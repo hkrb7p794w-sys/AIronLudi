@@ -152,7 +152,7 @@ class _PantryRecipesScreenState extends ConsumerState<PantryRecipesScreen> {
                             FilledButton.tonal(
                               style: tonalButtonStyle(context),
                               onPressed: () => controller.answer(ingredient, available: true),
-                              child: const Text('Ja'),
+                              child: Text(tr('Ja')),
                             ),
                           ],
                         ),

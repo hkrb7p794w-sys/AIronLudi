@@ -32,7 +32,7 @@ class _SuggestionCard extends StatelessWidget {
             Text(current.text),
             Text(
               [
-                '≈ ${current.amounts.carbs.round()} g KH',
+                tr('≈ {0} g KH', [current.amounts.carbs.round()]),
                 if (current.amounts.protein >= 5) tr('{0} g Protein', [current.amounts.protein.round()]),
                 if (coverage != null && !current.covers) tr('deckt {0} %', [(coverage * 100).round()]),
                 if (current.missing.isNotEmpty) tr('fehlt: {0}', [current.missing.map((f) => f.label).join(', ')]),

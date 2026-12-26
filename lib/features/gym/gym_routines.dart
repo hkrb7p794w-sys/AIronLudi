@@ -434,7 +434,7 @@ class _GymPlanScreenState extends ConsumerState<GymPlanScreen> {
         final existing = {for (final routine in gym.routines) routine.name};
         gym.routines.addAll([
           for (final routine in result.routines)
-            routine..name = existing.contains(routine.name) ? '${routine.name} (KI)' : routine.name,
+            routine..name = existing.contains(routine.name) ? tr('{0} (KI)', [routine.name]) : routine.name,
         ]);
       }
     });
@@ -446,7 +446,7 @@ class _GymPlanScreenState extends ConsumerState<GymPlanScreen> {
     final result = _result;
     return Scaffold(
       appBar: AppBar(
-        title: Text(result == null ? 'KI-Trainingsplan' : tr('Vorschlag')),
+        title: Text(result == null ? tr('KI-Trainingsplan') : tr('Vorschlag')),
         leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
       ),

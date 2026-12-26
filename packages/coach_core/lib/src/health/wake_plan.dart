@@ -48,7 +48,7 @@ enum WakeRepeat implements RawEnum {
 
   String get label => switch (this) {
     once => tr('Einmalig'),
-    weekdays => 'Mo–Fr',
+    weekdays => tr('Mo–Fr'),
     daily => tr('Täglich'),
   };
 

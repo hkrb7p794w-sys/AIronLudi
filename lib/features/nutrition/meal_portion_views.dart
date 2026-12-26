@@ -162,7 +162,7 @@ String macroSummary(List<MealItem> items) {
 
   return [
     part(Nutrient.protein, tr('Protein')),
-    part(Nutrient.carbs, 'KH'),
+    part(Nutrient.carbs, tr('KH')),
     part(Nutrient.fat, tr('Fett')),
   ].join(' · ');
 }

@@ -99,7 +99,7 @@ final class CookPlanController extends ChangeNotifier {
         people: people,
         meal: meal,
         amount: amount,
-        source: 'KI · ${response.model}',
+        source: tr('KI · {0}', [response.model]),
         created: _clock(),
       );
       cookNotes = result.notes;

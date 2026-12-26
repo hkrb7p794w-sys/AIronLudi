@@ -315,7 +315,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                 ListTile(
                   key: ValueKey('quads:squad-mitglied:${member.username}'),
                   leading: Avatar(person: member.person),
-                  title: Text(member.username == squad.me ? '${member.name} (du)' : member.name),
+                  title: Text(member.username == squad.me ? tr('{0} (du)', [member.name]) : member.name),
                   subtitle: Text(switch (member.status) {
                     _ when member.isHost =>
                       current.isPlanned ? tr('hat das Event geplant') : tr('hat den Squad erstellt'),

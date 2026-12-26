@@ -665,7 +665,7 @@ class _ConnectSection extends ConsumerWidget {
           ),
         ] else ...[
           _ControllerField(
-            label: 'E-Mail',
+            label: tr('E-Mail'),
             value: controller.connectEmail,
             keyboard: TextInputType.emailAddress,
             onChanged: (text) => controller.connectEmail = text,
@@ -762,7 +762,7 @@ class _AISection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ai = ref.watch(aiClientProvider);
     return FormSection(
-      header: 'KI-Worker',
+      header: tr('KI-Worker'),
       footer: tr(
         'Adresse und App-Token aus der Einrichtung des Cloudflare Workers (siehe docs/einrichtung.md). '
         'SideStore-Quelle und Android-Link sind privat: Wer den Link hat, kann die App laden – nur an Vertraute '

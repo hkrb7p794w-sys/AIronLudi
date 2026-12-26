@@ -567,7 +567,7 @@ class _LapsSection extends StatelessWidget {
       tr('Distanz'),
       tr('Zeit'),
       if (sport == ActivitySport.run || sport == ActivitySport.swim) tr('Pace') else 'km/h',
-      'Ø HF',
+      tr('Ø HF'),
       tr('Max HF'),
       tr('Anstieg'),
       tr('Kadenz'),

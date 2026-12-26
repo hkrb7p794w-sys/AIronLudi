@@ -393,7 +393,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     value: recovery == null
                         ? '–'
                         : formatNumber(recovery.trend.latest?.value, unit: recovery.unit, digits: recovery.digits),
-                    caption: 'HRV, Ruhepuls, Schlaf',
+                    caption: tr('HRV, Ruhepuls, Schlaf'),
                     onTap: () => _open((_) => RecoveryScreen(controller: controller, onRefresh: _refresh)),
                   ),
                   _HubRow(

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'chart_axes.dart';
 import 'components.dart';
+import 'dates.dart';
 import 'sport_style.dart';
 
 /// Trainingszeit je Woche, gestapelt nach Sportart (älteste Woche links, diese Woche rechts).
@@ -86,7 +87,9 @@ class WeekMinutesChart extends StatelessWidget {
                                   return SideTitleWidget(
                                     meta: meta,
                                     child: AxisLabel(
-                                      index == mondays.length - 1 ? tr('jetzt') : '${day.day}.${day.month}.',
+                                      index == mondays.length - 1
+                                          ? tr('jetzt')
+                                          : dateFormat('d.M.').format(day.referenceDate),
                                     ),
                                   );
                                 },

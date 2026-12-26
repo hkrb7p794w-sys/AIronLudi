@@ -39,7 +39,7 @@ class MeShortcutsSection extends ConsumerWidget {
         ),
         ListTile(
           leading: const Icon(Icons.auto_awesome_outlined),
-          title: const Text('KI'),
+          title: Text(tr('KI')),
           subtitle: Text(tr('Empfehlungen, Analyse, Chat, Export und Import')),
           trailing: const DisclosureChevron(),
           onTap: () => open(const AIScreen()),

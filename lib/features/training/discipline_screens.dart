@@ -16,7 +16,7 @@ class SwimScreen extends ConsumerWidget {
         children: [
           KilometersSection(controller: controller, sport: ActivitySport.swim, color: AppColors.of(context).info),
           TestTrendSection(
-            title: 'CSS · Schwellentempo /100 m',
+            title: tr('CSS · Schwellentempo /100 m'),
             kind: TestKind.css,
             format: (value) => PlanTokens.mmss(value.toInt()),
             lowerIsBetter: true,
@@ -69,7 +69,7 @@ class BikeScreen extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           KilometersSection(controller: controller, sport: ActivitySport.bike, color: AppColors.of(context).caution),
-          TestTrendSection(title: 'FTP · Zwift-Test', kind: TestKind.ftp, format: (value) => '${value.toInt()} W'),
+          TestTrendSection(title: tr('FTP · Zwift-Test'), kind: TestKind.ftp, format: (value) => '${value.toInt()} W'),
           VO2Section(title: tr('VO2max Rad (Uhr)'), trend: controller.vo2Bike),
           PaceTableSection(
             title: tr('Zonen aus FTP {0} W', [season.ftpWatts]),

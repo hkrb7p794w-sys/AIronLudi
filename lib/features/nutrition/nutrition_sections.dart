@@ -161,7 +161,7 @@ extension _NutritionSections on _NutritionScreenState {
     final ai = ref.read(aiClientProvider);
     final controller = _controller;
     return FormSection(
-      header: 'KI-Auswertung',
+      header: tr('KI-Auswertung'),
       footer: controller.reviewModel != null
           ? tr('KI · {0}. Schätzungen – Nährwerte aus Fotos können deutlich abweichen.', [controller.reviewModel])
           : (!ai.isConfigured ? tr('Dafür den KI-Worker in den Einstellungen einrichten.') : null),

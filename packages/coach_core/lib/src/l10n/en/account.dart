@@ -505,7 +505,7 @@ const accountEnglish = <String, String>{
   'Eingeschränkt': 'Limited',
   'Erholung nötig': 'Recovery needed',
   'Erholung unbekannt': 'Recovery unknown',
-  'Meine Belastung heute': 'My strain today',
+  'Meine Belastung heute': 'My load today',
   'Erledigt {0} Punkte, geplant {1}, üblicher Tag {2}': 'Done {0} points, planned {1}, typical day {2}',
   'Belastung (Skala wie WHOOP-Strain)': 'Strain (scale like WHOOP strain)',
   'Wert von WHOOP (Tageszyklus).': 'Value from WHOOP (daily cycle).',

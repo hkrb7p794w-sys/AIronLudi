@@ -38,7 +38,9 @@ extension PlannedUnitKindStyle on PlannedUnitKind {
   };
 }
 
-String _short(CalendarDay day) => '${day.day.toString().padLeft(2, '0')}.${day.month.toString().padLeft(2, '0')}.';
+String _short(CalendarDay day) => L10n.isEnglish
+    ? GermanFormat.dayMonth(day)
+    : '${day.day.toString().padLeft(2, '0')}.${day.month.toString().padLeft(2, '0')}.';
 
 /// Plan im Saisonmodus: alle Einheiten einer Woche mit Inhalt, Woche für Woche durch die Saison (Port von `PlanView`).
 class PlanScreen extends ConsumerStatefulWidget {

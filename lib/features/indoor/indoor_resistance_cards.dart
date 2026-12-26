@@ -195,7 +195,7 @@ class GearCard extends StatelessWidget {
             subtitle: Text(switch (ride.chosenShifting) {
               _ when ride.shiftingUnavailable => tr('Im Trainer – die Schaltung antwortet nicht, die App rechnet'),
               final chosen? => chosen.label,
-              null => '${ride.shifting.label} (automatisch)',
+              null => tr('{0} (automatisch)', [ride.shifting.label]),
             }),
             trailing: const DisclosureChevron(),
             onTap: () => _chooseShifting(context),

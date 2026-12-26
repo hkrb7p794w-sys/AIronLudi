@@ -322,7 +322,7 @@ final class RecipeController extends ChangeNotifier {
           targets: days,
           diet: nutrition.diet,
           allergens: settings.recipes.allergens,
-          source: 'KI · ${response.model}',
+          source: tr('KI · {0}', [response.model]),
           created: now,
         );
         if (plan == null) {

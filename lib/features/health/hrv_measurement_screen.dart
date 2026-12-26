@@ -64,7 +64,7 @@ class _HrvMeasurementScreenState extends ConsumerState<HrvMeasurementScreen> {
     final controller = ref.watch(hrvMeasurementControllerProvider);
     _keepAwake(controller.isRunning);
     return Scaffold(
-      appBar: AppBar(title: const Text('HRV-Messung')),
+      appBar: AppBar(title: Text(tr('HRV-Messung'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [

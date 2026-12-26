@@ -911,6 +911,18 @@ abstract final class RecipePlanner {
     ];
   }
 
+  static final _gap = RegExp(r'^(.+): im Schnitt (\d+) von (\d+) (\S+) \((\d+) %\)$');
+
+  /// Lücke aus [gaps] (immer deutsch, geht so an die KI) in der Sprache der App.
+  static String gapText(String gap) {
+    final match = _gap.firstMatch(gap);
+    if (match == null) return gap;
+    return tr('{0}: im Schnitt {1} von {2} {3} ({4} %)', [
+      tr(match[1]!),
+      for (var index = 2; index <= 5; index++) match[index]!,
+    ]);
+  }
+
   /// Einkaufsliste: gleiche Zutaten aller Rezepte im Zeitraum zusammengefasst, für [servings] Personen.
   /// Ohne [from]/[to] der ganze Plan.
   static List<ShoppingItem> shoppingList(

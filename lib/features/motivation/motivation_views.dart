@@ -207,7 +207,7 @@ class _LeagueSectionState extends ConsumerState<LeagueSection> {
                 ),
               ),
               title: Text(
-                member.id == me ? '${member.name} (du)' : member.name,
+                member.id == me ? tr('{0} (du)', [member.name]) : member.name,
                 style: TextStyle(fontWeight: member.id == me ? FontWeight.bold : null),
               ),
               subtitle: Text(tr('{0} von {1} Einheiten · Serie {2} Wo.', [member.done, member.planned, member.streak])),
@@ -466,7 +466,7 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
                     onTap: () => SharePlus.instance.share(
                       ShareParams(
                         sharePositionOrigin: shareOrigin(),
-                        subject: 'AIronLudi-Rangliste',
+                        subject: tr('AIronLudi-Rangliste'),
                         text: tr('Mach mit in meiner AIronLudi-Rangliste! {0}', [invite]),
                       ),
                     ),

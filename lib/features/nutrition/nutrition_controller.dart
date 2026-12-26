@@ -216,15 +216,11 @@ final class NutritionController extends ChangeNotifier {
   }
 
   /// Vorschlag übernehmen: Entwurf zum Prüfen (Portion, Zutaten, Zeitpunkt).
-  void draftFromRecipe(
-    Recipe recipe, {
-    String hint = 'Vorschlag „Was jetzt?“ (Nährwerte KI-geschätzt)',
-    DateTime? now,
-  }) {
+  void draftFromRecipe(Recipe recipe, {String? hint, DateTime? now}) {
     draft = MealDraft(
       title: recipe.title,
       category: currentCategory(now ?? _clock()),
-      hint: hint,
+      hint: hint ?? tr('Vorschlag „Was jetzt?“ (Nährwerte KI-geschätzt)'),
       items: recipe.ingredients,
     );
     _changed();

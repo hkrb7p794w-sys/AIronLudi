@@ -55,7 +55,7 @@ abstract final class ActivityDetails {
       row(tr('Distanz'), activity.distanceMeters, (value) => distance(value, sport)),
       row(tr('Zeit'), activity.durationSeconds, duration),
       row(speedLabel(sport), activity.averageSpeed, (value) => speed(value, sport)),
-      row('Ø Herzfrequenz', activity.averageHeartRate, bpm),
+      row(tr('Ø Herzfrequenz'), activity.averageHeartRate, bpm),
       row(tr('Kalorien'), activity.calories, (value) => tr('{0} kcal', [GermanFormat.grouped(value)])),
       row(tr('Anstieg'), activity.elevationGain, meters),
     ]);
@@ -74,7 +74,7 @@ abstract final class ActivityDetails {
       row(tr('Ø bewegt'), movingSpeed(activity), (value) => speed(value, sport)),
     ]);
     add(tr('Herzfrequenz'), [
-      row('Ø Herzfrequenz', activity.averageHeartRate, bpm),
+      row(tr('Ø Herzfrequenz'), activity.averageHeartRate, bpm),
       row(tr('Max. Herzfrequenz'), activity.maxHeartRate, bpm),
       ...zoneRows(activity.secondsInZones),
     ]);
@@ -86,20 +86,20 @@ abstract final class ActivityDetails {
     ]);
     final cadenceUnit = sport == ActivitySport.bike ? tr('U/min') : 'spm';
     add(sport == ActivitySport.run ? tr('Laufdynamik') : tr('Kadenz'), [
-      row('Ø Kadenz', activity.averageCadence, (value) => '${value.round()} $cadenceUnit'),
+      row(tr('Ø Kadenz'), activity.averageCadence, (value) => '${value.round()} $cadenceUnit'),
       row(tr('Max. Kadenz'), activity.maxCadence, (value) => '${value.round()} $cadenceUnit'),
       row(
         tr('Ø Schrittlänge'),
         activity.strideLength,
         (value) => '${GermanFormat.number(value.roundToDouble() / 100)} m',
       ),
-      row('Ø Bodenkontaktzeit', activity.groundContactTime, (value) => '${value.round()} ms'),
+      row(tr('Ø Bodenkontaktzeit'), activity.groundContactTime, (value) => '${value.round()} ms'),
       row(tr('Ø Vertikale Bewegung'), activity.verticalOscillation, (value) => '${GermanFormat.decimal(value)} cm'),
       row(tr('Ø Vertikales Verhältnis'), activity.verticalRatio, (value) => '${GermanFormat.decimal(value)} %'),
       row(tr('Schritte'), activity.steps, rounded),
     ]);
     add(tr('Leistung'), [
-      row('Ø Leistung', activity.averagePower, (value) => '${value.round()} W'),
+      row(tr('Ø Leistung'), activity.averagePower, (value) => '${value.round()} W'),
       row(tr('Max. Leistung'), activity.maxPower, (value) => '${value.round()} W'),
       row(
         AppTerms.pick(tr('Normalized Power'), tr('Gewichtete Leistung')),
@@ -149,7 +149,7 @@ abstract final class ActivityDetails {
   }
 
   static String speedLabel(ActivitySport sport) =>
-      sport == ActivitySport.run || sport == ActivitySport.swim ? 'Ø Pace' : 'Ø Geschwindigkeit';
+      sport == ActivitySport.run || sport == ActivitySport.swim ? 'Ø Pace' : tr('Ø Geschwindigkeit');
 
   /// Laufen: min/km, Schwimmen: min/100 m, sonst km/h.
   static String speed(double metersPerSecond, ActivitySport sport) {

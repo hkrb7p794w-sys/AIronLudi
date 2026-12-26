@@ -579,7 +579,7 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
               if (total.carbs > 0 || total.fluid > 0)
                 Text(
                   [
-                    if (total.carbs > 0) '${total.carbs.round()} g KH',
+                    if (total.carbs > 0) tr('{0} g KH', [total.carbs.round()]),
                     if (total.fluid > 0) '${GermanFormat.decimal(total.fluid / 1000)} l',
                   ].join(' · '),
                   style: LiquidText.label(context),

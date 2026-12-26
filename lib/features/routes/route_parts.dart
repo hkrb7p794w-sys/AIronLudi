@@ -153,7 +153,9 @@ class MapStyleButton extends ConsumerWidget {
 String tileAttribution(WidgetRef ref, {bool street = false}) {
   if (street && _streetSource(ref).value != null) return StreetTileSource.attribution;
   if (ref.watch(workerTilesProvider).value != null) return WorkerTiles.attribution;
-  return ref.watch(editionProvider).usesPublicOsmTiles ? '© OpenStreetMap-Mitwirkende' : StreetTileSource.attribution;
+  return ref.watch(editionProvider).usesPublicOsmTiles
+      ? tr('© OpenStreetMap-Mitwirkende')
+      : tr(StreetTileSource.attribution);
 }
 
 /// Quellenangabe unten rechts als kleine Glas-Pille (bricht nicht über den Rand wie `SimpleAttributionWidget`).

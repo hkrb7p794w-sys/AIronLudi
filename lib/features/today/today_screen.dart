@@ -365,7 +365,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       children: [
         ListTile(
           leading: const Icon(Icons.auto_awesome),
-          title: const Text('KI-Empfehlungen'),
+          title: Text(tr('KI-Empfehlungen')),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 6,

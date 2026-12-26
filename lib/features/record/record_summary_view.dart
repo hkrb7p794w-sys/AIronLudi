@@ -117,7 +117,7 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
                 ),
                 (value: '${recording.elevationGain.round()}', unit: 'm', label: tr('bergauf')),
                 (value: '${recording.calories}', unit: 'kcal', label: tr('Energie, geschätzt')),
-                if (summary.averageHeartRate case final average?) (value: '$average', unit: 'bpm', label: 'Ø Puls'),
+                if (summary.averageHeartRate case final average?) (value: '$average', unit: 'bpm', label: tr('Ø Puls')),
                 if (summary.maxHeartRate case final highest?)
                   (value: '$highest', unit: 'bpm', label: tr('höchster Puls')),
                 if (pause > 0) (value: TrackFormat.clock(pause), unit: null, label: tr('Pausen')),

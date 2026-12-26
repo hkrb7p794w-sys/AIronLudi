@@ -22,7 +22,9 @@ part 'discipline_screens.dart';
 
 String _day(CalendarDay day) => dateFormat('EEE, d. MMM').format(day.referenceDate);
 
-String _short(CalendarDay day) => '${day.day.toString().padLeft(2, '0')}.${day.month.toString().padLeft(2, '0')}.';
+String _short(CalendarDay day) => L10n.isEnglish
+    ? GermanFormat.dayMonth(day)
+    : '${day.day.toString().padLeft(2, '0')}.${day.month.toString().padLeft(2, '0')}.';
 
 // Bausteine
 
@@ -488,7 +490,7 @@ class _DecouplingRow extends StatelessWidget {
         ? GermanFormat.date(analysis.day)
         : [
             GermanFormat.date(analysis.day),
-            'HF ${result.firstHalfHeartRate.round()} → ${result.secondHalfHeartRate.round()}',
+            tr('HF {0} → {1}', [result.firstHalfHeartRate.round(), result.secondHalfHeartRate.round()]),
             if (result.firstHalfPace != null && result.secondHalfPace != null)
               '${PlanTokens.mmss(result.firstHalfPace!)} → ${PlanTokens.mmss(result.secondHalfPace!)} /km',
             if (result.firstHalfPower != null && result.secondHalfPower != null)
@@ -588,7 +590,7 @@ class _PaceCheckRowView extends StatelessWidget {
       if (row.workMinutes case final minutes?) tr('Arbeit {0} min', [minutes]),
       if (row.workPace case final pace?) '${PlanTokens.mmss(pace)} /km',
       if (row.workHeartRate case final heart?) tr('{0} bpm', [heart]),
-      if (row.heartRatePercentOfThreshold case final percent?) '$percent % Schwellen-HF',
+      if (row.heartRatePercentOfThreshold case final percent?) tr('{0} % Schwellen-HF', [percent]),
       if (row.estimatedThreshold case final estimate?) tr('geschätzt {0} /km', [PlanTokens.mmss(estimate)]),
       if (row.repetitionPeakPercentOfMax case final peak?) tr('Spitze {0} % HFmax', [peak]),
     ].join(' · ');

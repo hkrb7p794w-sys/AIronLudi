@@ -326,7 +326,7 @@ class _WeekDayRow extends StatelessWidget {
         spacing: 12,
         children: [
           SizedBox(
-            width: 28,
+            width: L10n.isEnglish ? 36 : 28,
             child: Text(
               weekday.short,
               style: TextStyle(

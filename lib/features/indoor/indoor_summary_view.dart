@@ -177,11 +177,11 @@ class _IndoorSummaryViewState extends ConsumerState<IndoorSummaryView> {
           metrics: [
             (value: rideClock(summary.seconds), unit: null, label: tr('Zeit')),
             (value: GermanFormat.decimal(summary.distanceMeters / 1000), unit: 'km', label: tr('Strecke')),
-            (value: watts(summary.averagePower), unit: 'W', label: 'Ø Leistung'),
+            (value: watts(summary.averagePower), unit: 'W', label: tr('Ø Leistung')),
             (value: watts(summary.normalizedPower), unit: 'W', label: tr('Normalisierte Leistung')),
             (value: watts(summary.maxPower), unit: 'W', label: tr('Höchste Leistung')),
             (value: watts(summary.bestMinutePower), unit: 'W', label: tr('Beste Minute')),
-            (value: watts(summary.averageHeartRate), unit: 'bpm', label: 'Ø Puls'),
+            (value: watts(summary.averageHeartRate), unit: 'bpm', label: tr('Ø Puls')),
             (value: '${summary.kilojoules}', unit: 'kJ', label: tr('Arbeit')),
           ],
         ),

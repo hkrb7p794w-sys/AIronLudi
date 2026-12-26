@@ -290,7 +290,7 @@ Future<String?> askFavoriteName(BuildContext context, {String initial = ''}) => 
   context,
   title: tr('Als Favorit speichern'),
   initial: initial,
-  hint: 'z. B. Zuhause, Hundewiese, Treffpunkt',
+  hint: tr('z. B. Zuhause, Hundewiese, Treffpunkt'),
 );
 
 /// Namen erfragen; `null` bei Abbruch oder leerem Namen.

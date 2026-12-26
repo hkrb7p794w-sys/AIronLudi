@@ -62,7 +62,7 @@ extension _RideGoalRecords on IndoorRideController {
   String get _recordingTitle => switch (_kind) {
     RideKind.free => tr('Freie Fahrt (AIronQuads)'),
     RideKind.workout => _workout?.title ?? tr('Einheit (AIronQuads)'),
-    RideKind.rampTest => 'FTP-Rampentest',
+    RideKind.rampTest => tr('FTP-Rampentest'),
     RideKind.ftpTest20 => tr('FTP-Test 20 Minuten'),
     RideKind.zone2 => _workout?.title ?? tr('Zone 2 (AIronQuads)'),
     RideKind.power => tr('Feste Watt (AIronQuads)'),

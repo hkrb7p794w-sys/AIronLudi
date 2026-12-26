@@ -323,7 +323,7 @@ final class TodayController extends ChangeNotifier {
         'day': snapshot.plan.today.iso,
         'level': snapshot.recommendation.level.rawValue,
         'points': points,
-        'source': 'KI · ${response.model}',
+        'source': tr('KI · {0}', [response.model]),
         'sources': CoachingNote.sources(response.output),
         if (advice != null) 'personal': true,
       });
@@ -347,11 +347,11 @@ final class TodayController extends ChangeNotifier {
       noteEvidence = [...snapshot.recommendation.evidenceIDs, ...cached.sources];
     } else if (advice != null) {
       notePoints = PersonalNote.fallback(advice: advice, recommendation: snapshot.recovery, week: snapshot.sessions);
-      noteSource = fallbackSource;
+      noteSource = tr(fallbackSource);
       noteEvidence = [...advice.evidenceIDs, if (snapshot.metrics != null) ...snapshot.recommendation.evidenceIDs];
     } else {
       notePoints = CoachingNote.fallback(snapshot.recommendation, plan: snapshot.plan);
-      noteSource = fallbackSource;
+      noteSource = tr(fallbackSource);
       noteEvidence = snapshot.recommendation.evidenceIDs;
     }
   }

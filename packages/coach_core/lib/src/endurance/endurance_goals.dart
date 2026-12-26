@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../profile/personalization.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_schedule.dart';
+import '../util/german_format.dart';
 import 'endurance_plan.dart';
 
 /// Ein Wettkampf, den die App schon kennt (Einrichtung bzw. Saisonplan), als Ziel für den Ausdauerplan.
@@ -220,8 +221,7 @@ abstract final class EnduranceGoals {
     return '${parts.join(' · ')}.';
   }
 
-  static String _date(CalendarDay day) =>
-      '${day.day.toString().padLeft(2, '0')}.${day.month.toString().padLeft(2, '0')}.${day.year}';
+  static String _date(CalendarDay day) => GermanFormat.date(day);
 
   /// Vorschlag für einen neuen Plan: mit bekanntem Wettkampf auf diesen hin, sonst für einen Zeitraum von 8 Wochen.
   static TrainingPlanRequest suggestion(

@@ -81,7 +81,7 @@ final class TrainingController extends ChangeNotifier {
       trend: MetricTrend(MetricTrend.values(sorted, field), days: 28, today: today),
     );
     recovery = [
-      card('HRV · 7-Tage-Schnitt', 'ms', (metrics) => metrics.hrvWeeklyAverage, higherIsBetter: null),
+      card(tr('HRV · 7-Tage-Schnitt'), 'ms', (metrics) => metrics.hrvWeeklyAverage, higherIsBetter: null),
       card(tr('Ruhepuls'), 'bpm', (metrics) => metrics.restingHeartRate, higherIsBetter: false),
       card(tr('Schlaf'), 'h', (metrics) => metrics.sleepHours, digits: 1, higherIsBetter: null),
       card(

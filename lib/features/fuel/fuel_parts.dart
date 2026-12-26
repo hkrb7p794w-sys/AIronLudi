@@ -226,7 +226,7 @@ class FuelTimelineRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final amounts = step.amounts;
     final values = [
-      if (amounts.carbs > 0) '${amounts.carbs.round()} g KH',
+      if (amounts.carbs > 0) tr('{0} g KH', [amounts.carbs.round()]),
       if (amounts.protein > 0) tr('{0} g Protein', [amounts.protein.round()]),
       if (amounts.fluid > 0) '${amounts.fluid.round()} ml',
       if (amounts.sodium > 0) tr('{0} mg Na', [amounts.sodium.round()]),
@@ -293,7 +293,7 @@ class FuelTimelineRow extends StatelessWidget {
 /// Kurztext eines Produkts: „25 g KH · 50 mg Na · je Gel“.
 String fuelProductSummary(FuelProduct product) {
   final values = [
-    '${GermanFormat.decimal(product.carbs)} g KH',
+    tr('{0} g KH', [GermanFormat.decimal(product.carbs)]),
     if (product.fructoseShare case final share?) tr('{0} % Fruktose', [(share * 100).round()]),
     if (product.sodium > 0) tr('{0} mg Na', [product.sodium.round()]),
     if (product.caffeine > 0) tr('{0} mg Koffein', [product.caffeine.round()]),

@@ -481,7 +481,7 @@ class _Ways extends StatelessWidget {
         children: [
           way(tr('Suchen'), Icons.search, null, selected: true),
           way(tr('Scannen'), Icons.qr_code_scanner, () => onSelect(CaptureOther.barcode)),
-          if (onCapture != null) way('KI · Foto/Text', Icons.auto_awesome, onCapture),
+          if (onCapture != null) way(tr('KI · Foto/Text'), Icons.auto_awesome, onCapture),
           way(tr('Nur kcal'), Icons.bolt, () => onSelect(CaptureOther.quick)),
           way(tr('Manuell'), Icons.edit_note, () => onSelect(CaptureOther.manual)),
         ],

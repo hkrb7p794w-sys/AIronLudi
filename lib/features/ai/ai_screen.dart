@@ -221,7 +221,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final controller = _controller;
     return Scaffold(
-      appBar: AppBar(title: const Text('KI')),
+      appBar: AppBar(title: Text(tr('KI'))),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
@@ -253,7 +253,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             if (groups.open.isNotEmpty) FormSection(header: tr('Aktuell'), children: _rows(groups.open)),
             FormSection(
               key: _analysisKey,
-              header: 'KI-Analyse',
+              header: tr('KI-Analyse'),
               footer: tr(
                 'Die KI wertet nur deine Daten aus, die die App selbst berechnet hat, und widerspricht den Regeln '
                 'nicht. Unsichere Aussagen sind gekennzeichnet.',
@@ -406,12 +406,12 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.settings_outlined),
-                  title: const Text('KI-Einstellungen'),
+                  title: Text(tr('KI-Einstellungen')),
                   trailing: const DisclosureChevron(),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => Scaffold(
-                        appBar: AppBar(title: const Text('KI-Einstellungen')),
+                        appBar: AppBar(title: Text(tr('KI-Einstellungen'))),
                         body: ListView(children: const [AISettingsSection()]),
                       ),
                     ),
@@ -564,7 +564,7 @@ class InsightBasisSheet extends StatelessWidget {
             children: [
               LabeledRow(
                 label: tr('Erstellt von'),
-                value: insight.origin == InsightOrigin.rules ? tr('Regeln der App') : 'KI',
+                value: insight.origin == InsightOrigin.rules ? tr('Regeln der App') : tr('KI'),
               ),
               if (insight.model case final model?) LabeledRow(label: tr('Modell'), value: tr(model)),
               LabeledRow(label: tr('Erstellt'), value: format.format(insight.created.toLocal())),

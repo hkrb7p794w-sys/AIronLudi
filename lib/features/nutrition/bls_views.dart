@@ -7,12 +7,17 @@ import '../../ui/components.dart';
 String mealItemSourceText(MealItem item) => switch (item.source) {
   MealItemSource.bls => '${BLS.sourceLabel}${item.blsCode == null ? '' : ' – ${BLS.food(item.blsCode!)?.title ?? ''}'}',
   MealItemSource.ai => tr('KI, geschätzt'),
-  _ => item.source.rawValue,
+  _ => tr(item.source.rawValue),
 };
 
 /// Kernwerte je 100 g.
 String blsSummary(NutrientValues values) {
-  const parts = [(Nutrient.kcal, 'kcal'), (Nutrient.protein, 'g P'), (Nutrient.carbs, 'g KH'), (Nutrient.fat, 'g F')];
+  final parts = [
+    (Nutrient.kcal, 'kcal'),
+    (Nutrient.protein, 'g P'),
+    (Nutrient.carbs, tr('g KH')),
+    (Nutrient.fat, 'g F'),
+  ];
   return tr('je 100 g: {0}', [
     [
       for (final (nutrient, unit) in parts)

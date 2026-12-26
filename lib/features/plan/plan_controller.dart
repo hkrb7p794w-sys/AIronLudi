@@ -55,13 +55,15 @@ final class PlanController extends ChangeNotifier {
       1,
       1,
     ).adding((DateTime.thursday - DateTime(thursday.year).weekday + 7) % 7);
-    return 'KW ${firstThursday.daysUntil(thursday) ~/ 7 + 1}';
+    return tr('KW {0}', [firstThursday.daysUntil(thursday) ~/ 7 + 1]);
   }
 
   String get weekRange {
     final monday = week?.monday;
     if (monday == null) return '';
-    String short(CalendarDay day) => '${day.day.toString().padLeft(2, '0')}.${day.month.toString().padLeft(2, '0')}.';
+    String short(CalendarDay day) => L10n.isEnglish
+        ? GermanFormat.dayMonth(day)
+        : '${day.day.toString().padLeft(2, '0')}.${day.month.toString().padLeft(2, '0')}.';
     return '${short(monday)} – ${short(monday.adding(6))}';
   }
 

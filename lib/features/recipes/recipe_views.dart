@@ -240,7 +240,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 ),
               FormSection(
                 children: [
-                  ListTile(title: const Text('Ab'), trailing: Text(formatDay(controller.start)), onTap: _pickStart),
+                  ListTile(title: Text(tr('Ab')), trailing: Text(formatDay(controller.start)), onTap: _pickStart),
                   ListTile(
                     title: Text(controller.length == 1 ? tr('1 Tag') : tr('{0} Tage', [controller.length])),
                     trailing: Row(
@@ -313,7 +313,9 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 FormSection(
                   header: tr('Wird gezielt ausgeglichen'),
                   footer: tr('Aus deinen erfassten Mahlzeiten der letzten 14 Tage (unter 80 % des Ziels).'),
-                  children: [for (final gap in controller.gaps) ListTile(dense: true, title: Text(gap))],
+                  children: [
+                    for (final gap in controller.gaps) ListTile(dense: true, title: Text(RecipePlanner.gapText(gap))),
+                  ],
                 ),
               if (plan != null) ...[
                 if (plan.notes.isNotEmpty)

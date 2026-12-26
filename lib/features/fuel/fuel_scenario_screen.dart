@@ -48,7 +48,7 @@ final class FuelPreset {
     distanceMeters: () => meters,
     swimMinutes: () => null,
     bikeMinutes: () => null,
-    title: label,
+    title: tr(label),
   );
 }
 
@@ -92,7 +92,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
 
   void _preset(FuelPreset preset) {
     _set(preset.applyTo(_s));
-    _title.text = preset.label;
+    _title.text = tr(preset.label);
     _distance.text = _km(preset.meters);
     _swim.clear();
     _bike.clear();
@@ -230,7 +230,7 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
                   for (final preset in FuelPreset.all)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: ActionChip(label: Text(preset.label), onPressed: () => _preset(preset)),
+                      child: ActionChip(label: Text(tr(preset.label)), onPressed: () => _preset(preset)),
                     ),
                 ],
               ),
