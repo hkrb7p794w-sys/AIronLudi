@@ -110,114 +110,107 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
               ),
               children: [],
             ),
-          FormSection(
-            header: tr('Geplant und gespeichert'),
-            footer: routes.isEmpty ? tr('Gespeicherte und in Einheiten übernommene Routen erscheinen hier.') : null,
-            children: [
-              for (final route in routes)
-                ListTile(
-                  leading: SportIcon(symbol: route.discipline.symbol, color: variantColor(route.variant), size: 32),
-                  title: Text(route.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(
-                    [
-                      RouteFormat.distance(route.stats.distanceMeters),
-                      if (route.stats.hasElevation) '↑ ${RouteFormat.elevation(route.stats.ascentMeters)}',
-                      ?plannedLabel(route),
-                    ].join(' · '),
+          if (routes.isNotEmpty || (archive.isEmpty && store.templates.isEmpty && store.favorites.isEmpty))
+            FormSection(
+              header: tr('Geplant und gespeichert'),
+              footer: routes.isEmpty
+                  ? tr(
+                      'Gespeicherte Routen erscheinen hier. Im Planer merkst du dir mit dem Stern Orte wie Zuhause und mit dem '
+                      'Lesezeichen ganze Vorlagen.',
+                    )
+                  : null,
+              children: [
+                for (final route in routes)
+                  ListTile(
+                    leading: SportIcon(symbol: route.discipline.symbol, color: variantColor(route.variant), size: 32),
+                    title: Text(route.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                      [
+                        RouteFormat.distance(route.stats.distanceMeters),
+                        if (route.stats.hasElevation) '↑ ${RouteFormat.elevation(route.stats.ascentMeters)}',
+                        ?plannedLabel(route),
+                      ].join(' · '),
+                    ),
+                    trailing: const DisclosureChevron(),
+                    onTap: () => open(RouteDetailScreen(routeID: route.id)),
                   ),
-                  trailing: const DisclosureChevron(),
-                  onTap: () => open(RouteDetailScreen(routeID: route.id)),
-                ),
-            ],
-          ),
+              ],
+            ),
           const _HeightRefreshSection(),
-          FormSection(
-            header: tr('Archiv'),
-            footer: archive.isEmpty
-                ? tr(
-                    'Abgeschlossene Routen landen hier – automatisch, sobald am geplanten Tag eine passende Aktivität '
-                    'vorliegt, oder über „Als erledigt markieren“.',
-                  )
-                : null,
-            children: [
-              for (final route in archive.take(5)) ArchivedRouteTile(route: route),
-              if (archive.length > 5)
-                ListTile(
-                  leading: const Icon(Icons.inventory_2_outlined),
-                  title: Text(tr('Alle {0} anzeigen', [archive.length])),
-                  trailing: const DisclosureChevron(),
-                  onTap: () => open(const RouteArchiveScreen()),
-                ),
-            ],
-          ),
-          FormSection(
-            header: tr('Vorlagen'),
-            footer: store.templates.isEmpty
-                ? tr(
-                    'Im Planer speichert das Lesezeichen oben die Vorgaben samt Start als Vorlage – z. B. „Gassi 3 km ab '
-                    'Zuhause“. Antippen plant sie dann mit einem Tipp.',
-                  )
-                : tr('Antippen plant die Vorlage sofort.'),
-            children: [
-              for (final template in store.templates)
-                ListTile(
-                  leading: SportIcon(symbol: template.discipline.symbol, color: AppPalette.teal, size: 32),
-                  title: Text(template.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(
-                    [template.summary, ?template.startLabel].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          if (archive.isNotEmpty)
+            FormSection(
+              header: tr('Archiv'),
+              children: [
+                for (final route in archive.take(5)) ArchivedRouteTile(route: route),
+                if (archive.length > 5)
+                  ListTile(
+                    leading: const Icon(Icons.inventory_2_outlined),
+                    title: Text(tr('Alle {0} anzeigen', [archive.length])),
+                    trailing: const DisclosureChevron(),
+                    onTap: () => open(const RouteArchiveScreen()),
                   ),
-                  trailing: PopupMenuButton<String>(
-                    tooltip: tr('Vorlage bearbeiten'),
-                    onSelected: (_) => unawaited(store.deleteTemplate(template.id)),
-                    itemBuilder: (_) => [PopupMenuItem(value: 'delete', child: Text(tr('Löschen')))],
-                  ),
-                  onTap: () {
-                    final planner = ref.read(routePlannerControllerProvider)..applyTemplate(template);
-                    open(const RoutePlannerScreen());
-                    unawaited(planner.plan());
-                  },
-                ),
-            ],
-          ),
-          FormSection(
-            header: tr('Favorisierte Orte'),
-            footer: store.favorites.isEmpty
-                ? tr(
-                    'Tippe im Planer auf den Stern neben Start oder Ziel, um einen Ort zu merken (z. B. Zuhause, '
-                    'Hundewiese). Favoriten erscheinen beim Antippen der Adresszeile.',
-                  )
-                : tr('Favoriten erscheinen beim Antippen der Adresszeile für Start und Ziel.'),
-            children: [
-              for (final favorite in store.favorites)
-                ListTile(
-                  leading: const Icon(Icons.star_rounded, color: AppPalette.amber),
-                  title: Text(favorite.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(
-                    favorite.address ??
-                        '${favorite.point.latitude.toStringAsFixed(5)}, ${favorite.point.longitude.toStringAsFixed(5)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: PopupMenuButton<String>(
-                    tooltip: tr('Favorit bearbeiten'),
-                    onSelected: (action) async {
-                      if (action == 'delete') {
-                        await store.deleteFavorite(favorite.id);
-                        return;
-                      }
-                      final name = await askFavoriteName(context, initial: favorite.name);
-                      if (name != null) await store.renameFavorite(favorite.id, name);
+              ],
+            ),
+          if (store.templates.isNotEmpty)
+            FormSection(
+              header: tr('Vorlagen'),
+              footer: tr('Antippen plant die Vorlage sofort.'),
+              children: [
+                for (final template in store.templates)
+                  ListTile(
+                    leading: SportIcon(symbol: template.discipline.symbol, color: AppPalette.teal, size: 32),
+                    title: Text(template.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                      [template.summary, ?template.startLabel].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: PopupMenuButton<String>(
+                      tooltip: tr('Vorlage bearbeiten'),
+                      onSelected: (_) => unawaited(store.deleteTemplate(template.id)),
+                      itemBuilder: (_) => [PopupMenuItem(value: 'delete', child: Text(tr('Löschen')))],
+                    ),
+                    onTap: () {
+                      final planner = ref.read(routePlannerControllerProvider)..applyTemplate(template);
+                      open(const RoutePlannerScreen());
+                      unawaited(planner.plan());
                     },
-                    itemBuilder: (_) => [
-                      PopupMenuItem(value: 'rename', child: Text(tr('Umbenennen'))),
-                      PopupMenuItem(value: 'delete', child: Text(tr('Löschen'))),
-                    ],
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
+          if (store.favorites.isNotEmpty)
+            FormSection(
+              header: tr('Favorisierte Orte'),
+              footer: tr('Favoriten erscheinen beim Antippen der Adresszeile für Start und Ziel.'),
+              children: [
+                for (final favorite in store.favorites)
+                  ListTile(
+                    leading: const Icon(Icons.star_rounded, color: AppPalette.amber),
+                    title: Text(favorite.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                      favorite.address ??
+                          '${favorite.point.latitude.toStringAsFixed(5)}, ${favorite.point.longitude.toStringAsFixed(5)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: PopupMenuButton<String>(
+                      tooltip: tr('Favorit bearbeiten'),
+                      onSelected: (action) async {
+                        if (action == 'delete') {
+                          await store.deleteFavorite(favorite.id);
+                          return;
+                        }
+                        final name = await askFavoriteName(context, initial: favorite.name);
+                        if (name != null) await store.renameFavorite(favorite.id, name);
+                      },
+                      itemBuilder: (_) => [
+                        PopupMenuItem(value: 'rename', child: Text(tr('Umbenennen'))),
+                        PopupMenuItem(value: 'delete', child: Text(tr('Löschen'))),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           FormSection(
             header: tr('Gebiete & Erkundung'),
             footer: tr(

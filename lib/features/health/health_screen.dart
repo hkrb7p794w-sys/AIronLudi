@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:coach_core/coach_core.dart';
+import 'package:collection/collection.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -213,21 +214,29 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
             else
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final width = (constraints.maxWidth - 12) / 2;
-                  return Wrap(
+                  final columns = constraints.maxWidth >= 600 ? 3 : 2;
+                  return Column(
                     spacing: 12,
-                    runSpacing: 12,
                     children: [
-                      for (final entry in visible)
-                        SizedBox(
-                          width: width,
-                          child: _Card(
-                            onTap: () => _push(switch (entry.kind) {
-                              HealthWidget.bodyBattery => const BodyBatteryScreen(),
-                              HealthWidget.sleep => const SleepCoachScreen(),
-                              final kind => HealthMetricDetail(kind: kind, data: data),
-                            }),
-                            child: HealthWidgetCard(entry: entry, data: data),
+                      for (final row in visible.slices(columns))
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 12,
+                            children: [
+                              for (final entry in row)
+                                Expanded(
+                                  child: _Card(
+                                    onTap: () => _push(switch (entry.kind) {
+                                      HealthWidget.bodyBattery => const BodyBatteryScreen(),
+                                      HealthWidget.sleep => const SleepCoachScreen(),
+                                      final kind => HealthMetricDetail(kind: kind, data: data),
+                                    }),
+                                    child: HealthWidgetCard(entry: entry, data: data),
+                                  ),
+                                ),
+                              for (var index = row.length; index < columns; index++) const Spacer(),
+                            ],
                           ),
                         ),
                     ],
@@ -299,7 +308,11 @@ class HealthWidgetCard extends StatelessWidget {
   }
 
   String _caption(DayValue latest, PersonalNorm? norm) {
-    final when = latest.day == data.today ? '' : '${shortDate(latest.day)} · ';
+    final when = latest.day != data.today
+        ? '${shortDate(latest.day)} · '
+        : entry.kind == HealthWidget.bodyBattery
+        ? tr('Beim Aufwachen · ')
+        : '';
     if (norm == null) return tr('{0}Eigener Bereich ab 7 Tagen', [when]);
     return when +
         switch (norm.position(latest.value)) {
@@ -312,6 +325,12 @@ class HealthWidgetCard extends StatelessWidget {
   Color _color(BuildContext context, DayValue latest, PersonalNorm? norm) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final higher = entry.kind.higherIsBetter;
+    // Wenig Schlaf und eine niedrige HRV sind ein Hinweis, viel davon ist kein Lob.
+    if (norm != null &&
+        (entry.kind == HealthWidget.sleep || entry.kind == HealthWidget.hrv) &&
+        norm.position(latest.value) == NormPosition.below) {
+      return AppColors.of(context).caution;
+    }
     if (norm == null || higher == null) return secondary;
     return switch (norm.position(latest.value)) {
       NormPosition.within => secondary,

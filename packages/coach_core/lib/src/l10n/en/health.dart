@@ -189,6 +189,7 @@ const healthEnglish = <String, String>{
   'An Tagen mit mehr Stress (Ø ab {0}) verbraucht sie im Schnitt {1}, an ruhigeren {2}.':
       'On days with more stress (avg from {0}) it drains {1} on average, on calmer ones {2}.',
   'niedrig': 'low',
+  'Beim Aufwachen · ': 'On waking · ',
   'hoch': 'high',
   'sehr hoch': 'very high',
   'Neujahr': 'New Year\'s Day',

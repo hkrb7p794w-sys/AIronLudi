@@ -69,14 +69,48 @@ class _IndoorGateState extends ConsumerState<IndoorScreen> {
           FormSection(
             footer: tr('Gefahrenes bleibt im Verlauf. Unterwegs aufzeichnen geht auch ohne Abo.'),
             children: [
-              EmptyNotice(
-                icon: Icons.lock_outline,
-                text: tr(
-                  'Fahren auf dem Smart-Trainer: Strecken mit Steigungen, Workouts nach Watt, Zone 2 und FTP-Test. '
-                  'AIronQuads ist noch in der Beta und im Abo enthalten.',
+              for (final (symbol, color, title, detail) in [
+                (
+                  'point.topleft.down.to.point.bottomright.curvepath',
+                  AppPalette.teal,
+                  tr('Echte Strecken nachfahren'),
+                  tr('Dein Smart-Trainer stellt den Widerstand passend zur Steigung ein.'),
                 ),
-                action: tr('Abo ansehen'),
-                onAction: () => unawaited(PaywallScreen.show(context, PlusFeature.indoor)),
+                (
+                  'chart.bar.xaxis',
+                  AppPalette.purple,
+                  tr('Workouts nach Watt'),
+                  tr('Aus der Bibliothek, selbst gebaut oder aus deinem Plan.'),
+                ),
+                ('bolt.heart', AppPalette.deepOrange, tr('Locker in Zone 2'), tr('Die Leistung folgt deinem Puls.')),
+                (
+                  'chart.line.uptrend.xyaxis',
+                  AppPalette.cyan,
+                  tr('FTP-Test'),
+                  tr('Findet deine Schwellenleistung für alle Bereiche.'),
+                ),
+              ])
+                ListTile(
+                  leading: SportIcon(symbol: symbol, color: color),
+                  title: Text(title),
+                  subtitle: Text(detail),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  spacing: 8,
+                  children: [
+                    FilledButton(
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                      onPressed: () => unawaited(PaywallScreen.show(context, PlusFeature.indoor)),
+                      child: Text(tr('Abo ansehen')),
+                    ),
+                    Text(
+                      tr('Im Abo enthalten, noch in der Beta.'),
+                      style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

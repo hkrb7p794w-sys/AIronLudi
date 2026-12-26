@@ -36,28 +36,22 @@ class PlanDayActions extends ConsumerWidget {
       if (note != null) PopupMenuItem(value: _DayAction.undo, child: Text(tr('Rückgängig'))),
     ];
     if (entries.isEmpty) return const SizedBox.shrink();
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        child: Builder(
-          builder: (buttonContext) => PopupMenuButton<_DayAction>(
-            tooltip: tr('Einheit ändern'),
-            icon: const Icon(Icons.more_horiz),
-            style: IconButton.styleFrom(minimumSize: const Size.square(44)),
-            itemBuilder: (_) => entries,
-            onSelected: (action) async {
-              switch (action) {
-                case _DayAction.move:
-                  if (await _pickTarget(buttonContext, options) case final target?) reminders.move(day, to: target);
-                case _DayAction.skip:
-                  reminders.skip(day);
-                case _DayAction.undo:
-                  settings.planAdjustments = settings.planAdjustments..undo(weekday, inWeekOf: day);
-              }
-            },
-          ),
-        ),
+    return Builder(
+      builder: (buttonContext) => PopupMenuButton<_DayAction>(
+        tooltip: tr('Einheit ändern'),
+        icon: const Icon(Icons.more_horiz),
+        style: IconButton.styleFrom(minimumSize: const Size.square(44)),
+        itemBuilder: (_) => entries,
+        onSelected: (action) async {
+          switch (action) {
+            case _DayAction.move:
+              if (await _pickTarget(buttonContext, options) case final target?) reminders.move(day, to: target);
+            case _DayAction.skip:
+              reminders.skip(day);
+            case _DayAction.undo:
+              settings.planAdjustments = settings.planAdjustments..undo(weekday, inWeekOf: day);
+          }
+        },
       ),
     );
   }

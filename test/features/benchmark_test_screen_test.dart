@@ -76,7 +76,7 @@ void main() {
     expect(find.text('Ausdauerplan'), findsNothing);
     final tile = find.text('Stadtlauf');
     await tester.scrollUntilVisible(tile, 300, scrollable: find.byType(Scrollable).last);
-    expect(find.text('30 Tage'), findsOneWidget);
+    expect(find.textContaining('30 Tage'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^Almere · ca\. \d+:\d\d h$')), findsOneWidget);
     await tester.ensureVisible(tile);
     await tester.pumpAndSettle();

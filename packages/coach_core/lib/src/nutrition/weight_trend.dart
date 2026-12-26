@@ -241,10 +241,7 @@ abstract final class WeightTrend {
     if (safety == WeightGoalGuard.noDeficit && kcal < 0) {
       return WeightTrendAdvice(
         kind: WeightAdviceKind.onTrack,
-        message: tr('Dein Gewicht ändert sich um etwa {0} % pro Woche {1}. Die App schlägt dir kein Defizit vor.', [
-          actual,
-          direction,
-        ]),
+        message: tr('Du nimmst etwa {0} % pro Woche {1}. Die App schlägt dir kein Defizit vor.', [actual, direction]),
         kilocalories: 0,
         evidenceIDs: const ['nutrition.reds'],
       );
@@ -269,7 +266,7 @@ abstract final class WeightTrend {
     return WeightTrendAdvice(
       kind: kcal > 0 ? WeightAdviceKind.eatMore : WeightAdviceKind.eatLess,
       message: tr(
-        'Dein Gewicht ändert sich um etwa {0} % pro Woche {1} ({2}). Vorschlag: täglich '
+        'Du nimmst etwa {0} % pro Woche {1} ({2}). Vorschlag: täglich '
         '{3}. In zwei Wochen prüft '
         'die App erneut.',
         [

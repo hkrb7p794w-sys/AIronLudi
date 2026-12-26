@@ -274,17 +274,13 @@ const routesEnglish = <String, String>{
   'Die gespeicherten Routen in diesem Speicher gehören einem anderen Benutzer und werden hier nicht angezeigt.':
       'The routes stored here belong to another user and aren’t shown.',
   'Geplant und gespeichert': 'Planned and saved',
-  'Gespeicherte und in Einheiten übernommene Routen erscheinen hier.':
-      'Routes you save or assign to sessions appear here.',
+  'Gespeicherte Routen erscheinen hier. Im Planer merkst du dir mit dem Stern Orte wie Zuhause und mit dem Lesezeichen ganze Vorlagen.': 'Your saved routes appear here. In the planner, use the star to remember places like home and the bookmark to save whole templates.',
   'Archiv': 'Archive',
-  'Abgeschlossene Routen landen hier – automatisch, sobald am geplanten Tag eine passende Aktivität vorliegt, oder über „Als erledigt markieren“.': 'Completed routes end up here – automatically once there’s a matching activity on the planned day, or via “Mark as done”.',
   'Alle {0} anzeigen': 'Show all {0}',
   'Vorlagen': 'Templates',
-  'Im Planer speichert das Lesezeichen oben die Vorgaben samt Start als Vorlage – z. B. „Gassi 3 km ab Zuhause“. Antippen plant sie dann mit einem Tipp.': 'In the planner, the bookmark at the top saves your settings and start as a template – e.g. “Dog walk 3 km from home”. Then plan it with one tap.',
   'Antippen plant die Vorlage sofort.': 'Tap to plan the template right away.',
   'Vorlage bearbeiten': 'Edit template',
   'Favorisierte Orte': 'Favourite places',
-  'Tippe im Planer auf den Stern neben Start oder Ziel, um einen Ort zu merken (z. B. Zuhause, Hundewiese). Favoriten erscheinen beim Antippen der Adresszeile.': 'In the planner, tap the star next to start or destination to remember a place (e.g. home, dog park). Favourites appear when you tap the address field.',
   'Favoriten erscheinen beim Antippen der Adresszeile für Start und Ziel.':
       'Favourites appear when you tap the address field for start and destination.',
   'Favorit bearbeiten': 'Edit favourite',

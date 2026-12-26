@@ -147,7 +147,7 @@ const nutritionEnglish = <String, String>{
   'Mindestens eine Position mit Name und Menge eintragen.': 'Enter at least one item with a name and amount.',
   'Aktivität': 'Activity',
   ', mit Einträgen': ', with entries',
-  'Heute wie dein Bedarf ({0})': 'Today matches your needs ({0})',
+  'Heute wie dein Bedarf': 'Today matches your needs',
   'Heute {0} kcal {1} deinem Bedarf ({2})': 'Today {0} kcal {1} your needs ({2})',
   'Normal': 'Normal',
   '{0}{1} kcal': '{0}{1} kcal',
@@ -230,7 +230,14 @@ const nutritionEnglish = <String, String>{
       'Body data is missing for a preview. Enter your weight under “Macro targets, protein and body data”.',
   'So rechnet die App (nächste 7 Tage)': 'How the app calculates (next 7 days)',
   ', mit der Anpassung aus deinem Verlauf': ', with the adjustment from your history',
-  'Bedarf: Grundumsatz × Alltag plus Training aus Uhr und Plan{0}. 7.700 kcal je kg sind eine Näherung; die App steuert anhand deiner Wägungen nach.{1}': 'Needs: basal metabolic rate × everyday life plus training from watch and plan{0}. 7,700 kcal per kg is an approximation; the app corrects itself using your weigh-ins.{1}',
+  '{2}{0}. 7.700 kcal je kg sind eine Näherung; die App steuert anhand deiner Wägungen nach.{1}':
+      '{2}{0}. 7,700 kcal per kg is an approximation; the app corrects itself using your weigh-ins.{1}',
+  'Bedarf: Grundumsatz × Alltag plus Training aus Uhr und Plan':
+      'Needs: basal metabolic rate × everyday life plus training from watch and plan',
+  'Bedarf: Grundumsatz × Alltag; Training zählt im Abo mit':
+      'Needs: basal metabolic rate × everyday life; training counts with a subscription',
+  '1,4 sitzend, 1,6 viel auf den Beinen, 1,8 körperliche Arbeit. Machst du viel Sport, stell etwas höher.':
+      '1.4 sitting, 1.6 on your feet a lot, 1.8 physical work. If you do a lot of sport, set it a little higher.',
   'Bedarf (Ø)': 'Needs (avg)',
   'Tagesziel (Ø)': 'Daily target (avg)',
   'Bilanz': 'Balance',
@@ -297,9 +304,10 @@ const nutritionEnglish = <String, String>{
       'Your weight is rising although your goal is to lose – check entries and portions.',
   'Du nimmst schneller zu als geplant – Überschuss etwas verringern.':
       'You’re gaining faster than planned – reduce the surplus a little.',
-  'Nur Tage mit Einträgen zählen für den Schnitt. Orange = Trainingstag, Raute = Tagesziel.':
-      'Only days with entries count towards the average. Orange = training day, diamond = daily target.',
-  'Kalorien je Tag, Raute = Ziel, orange = Trainingstag': 'Calories per day, diamond = target, orange = training day',
+  'Nur Tage mit Einträgen zählen für den Schnitt. Heller Balken: Tagesziel. Violett: Trainingstag.':
+      'Only days with entries count towards the average. Light bar: daily target. Purple: training day.',
+  'Kalorien je Tag, heller Balken = Ziel, violett = Trainingstag':
+      'Calories per day, light bar = target, purple = training day',
   'Schnitt': 'Average',
   '{0} kcal{1}': '{0} kcal{1}',
   'Protein im Schnitt': 'Average protein',
@@ -555,13 +563,13 @@ const nutritionEnglish = <String, String>{
   'Du nimmst gerade etwa {0} % pro Woche ab – schneller als die Obergrenze von 1 %. Iss täglich etwa {1} kcal mehr, damit du Muskeln behältst.': 'You are losing about {0}% per week – faster than the 1% limit. Eat about {1} kcal more per day to keep your muscle.',
   'Dein Gewicht entwickelt sich wie geplant (etwa {0} % pro Woche {1}). Weiter so.':
       'Your weight is developing as planned ({1} about {0}% per week). Keep it up.',
-  'Dein Gewicht ändert sich um etwa {0} % pro Woche {1}. Die App schlägt dir kein Defizit vor.':
+  'Du nimmst etwa {0} % pro Woche {1}. Die App schlägt dir kein Defizit vor.':
       'Your weight is going {1} by about {0}% per week. The app doesn\'t suggest a deficit for you.',
   'Der Verlauf weicht etwas vom Plan ab, die Anpassung ist aber schon ausgeschöpft. Prüfe, ob alle Mahlzeiten erfasst sind.':
       'Your trend is slightly off plan, but the adjustment is already at its limit. Check that all meals are logged.',
   'geplant: halten': 'planned: maintain',
   'geplant {0} % {1}': 'planned: {1} {0}%',
-  'Dein Gewicht ändert sich um etwa {0} % pro Woche {1} ({2}). Vorschlag: täglich {3}. In zwei Wochen prüft die App erneut.': 'Your weight is going {1} by about {0}% per week ({2}). Suggestion: {3} per day. The app checks again in two weeks.',
+  'Du nimmst etwa {0} % pro Woche {1} ({2}). Vorschlag: täglich {3}. In zwei Wochen prüft die App erneut.': 'Your weight is going {1} by about {0}% per week ({2}). Suggestion: {3} per day. The app checks again in two weeks.',
   '{0} kcal mehr': '{0} kcal more',
   '{0} kcal weniger': '{0} kcal less',
   'Frisch': 'Fresh',

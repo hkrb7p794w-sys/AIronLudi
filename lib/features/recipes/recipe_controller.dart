@@ -112,7 +112,8 @@ final class RecipeController extends ChangeNotifier {
           final planned = RecipeController.planned(day, settings);
           final values = NutritionPlanner.compute(
             activities: const [],
-            planItems: planned.items,
+            // Wie im Tagebuch: Ohne Abo zählt Training nicht mit.
+            planItems: settings.access().hasTrainingTargets ? planned.items : const [],
             settings: settings.nutrition,
             garminProfile: garminProfile,
             day: day,

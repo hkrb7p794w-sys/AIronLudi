@@ -70,8 +70,7 @@ class StartSurface extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-            if (status case final status?)
-              Text(status, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSurface)),
+            if (status case final status?) AppChip(text: status, color: theme.colorScheme.primary),
           ],
         ),
         Text(description, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),

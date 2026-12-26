@@ -749,6 +749,8 @@ void main() {
           testWidgets('${device.name} ${look.name} ${shot.name}$suffix', skip: !_enabled, (tester) async {
             _current = '${device.name}/${look.name}/${shot.name}$suffix';
             debugDefaultTargetPlatformOverride = device.platform;
+            // Tests zeichnen Schatten sonst als harte Kanten.
+            debugDisableShadows = false;
             tester.view.physicalSize = Size(device.size.width, height) * device.ratio;
             tester.view.devicePixelRatio = device.ratio;
             tester.platformDispatcher.localeTestValue = const Locale(_english ? 'en' : 'de');
@@ -772,6 +774,7 @@ void main() {
               rethrow;
             } finally {
               debugDefaultTargetPlatformOverride = null;
+              debugDisableShadows = true;
               tester.view.reset();
               tester.platformDispatcher.clearAllTestValues();
             }
@@ -781,6 +784,8 @@ void main() {
       testWidgets('${device.name} ${look.name} 00-einrichtung', skip: !_enabled || _only.isNotEmpty, (tester) async {
         _current = '${device.name}/${look.name}/00-einrichtung';
         debugDefaultTargetPlatformOverride = device.platform;
+        // Tests zeichnen Schatten sonst als harte Kanten.
+        debugDisableShadows = false;
         tester.view.physicalSize = device.size * device.ratio;
         tester.view.devicePixelRatio = device.ratio;
         tester.platformDispatcher.localeTestValue = const Locale(_english ? 'en' : 'de');
@@ -797,6 +802,7 @@ void main() {
           await expectLater(find.byKey(_shot), matchesGoldenFile(_path(device, look, '00-einrichtung')));
         } finally {
           debugDefaultTargetPlatformOverride = null;
+          debugDisableShadows = true;
           tester.view.reset();
           tester.platformDispatcher.clearAllTestValues();
         }

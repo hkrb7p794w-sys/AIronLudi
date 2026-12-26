@@ -147,8 +147,11 @@ final class MealRepository {
       )) {
         continue;
       }
-      await delete(other.id);
       replaced.add(other);
+    }
+    // In einem Schritt: Scheitert er, ist kein Platzhalter weg und „Rückgängig“ bleibt vollständig.
+    if (replaced.isNotEmpty) {
+      await (_db.delete(_db.mealRecords)..where((t) => t.id.isIn([for (final other in replaced) other.id]))).go();
     }
     return replaced;
   }

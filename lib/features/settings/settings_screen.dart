@@ -308,7 +308,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final model = ref.watch(appModelProvider);
     final profile = settings.profile;
     final season = profile.mode == ProfileMode.season;
-    final large = MediaQuery.textScalerOf(context).scale(10) > 15;
     return Scaffold(
       appBar: widget.isTab
           ? AppBar(title: CollapsingTitle(child: Text(tr('Ich'))))
@@ -372,6 +371,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onTap: () => _push(_destination(SettingsPage.season)),
                   ),
                   ListTile(
+                    leading: const Icon(Icons.person_outline),
+                    trailing: const DisclosureChevron(),
                     title: Text(tr('Zu persönlichem Profil wechseln')),
                     onTap: () => _push(
                       OnboardingScreen(isEditing: true, initial: UserProfile.personalDraft(settings.season)),
@@ -380,33 +381,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ] else ...[
                   ListTile(
-                    leading: Icon(AppSymbols.of(profile.goal == FitnessGoal.loseWeight ? 'flame.fill' : 'heart.fill')),
-                    title: Text(tr('Ernährung: {0}', [settings.coachingProfile.goal.label])),
-                  ),
-                  ListTile(
                     leading: Icon(AppSymbols.of('figure.mixed.cardio')),
-                    title: Text(profile.sports.map((sport) => sport.shortLabel).join(', ')),
-                  ),
-                  ListTile(
-                    title: Text(tr('Sportarten, Ziel, Körperdaten ändern')),
+                    trailing: const DisclosureChevron(),
+                    title: Text(tr('Sportarten, Ziel, Körperdaten')),
+                    subtitle: Text(
+                      '${profile.sports.map((sport) => sport.shortLabel).join(', ')} · '
+                      '${settings.coachingProfile.goal.label}',
+                    ),
                     onTap: () => _push(OnboardingScreen(isEditing: true, initial: profile), fullscreen: true),
                   ),
                 ],
                 ListTile(
+                  leading: const Icon(Icons.track_changes),
                   title: Text(tr('Ziele & Prioritäten')),
-                  // Bei sehr großer Schrift hätte der Text rechts keinen Platz.
-                  subtitle: large ? Text(profile.effectiveGoals(CalendarDay.today()).primary.label) : null,
-                  trailing: large ? null : Text(profile.effectiveGoals(CalendarDay.today()).primary.label),
+                  subtitle: Text(profile.effectiveGoals(CalendarDay.today()).primary.label),
+                  trailing: const DisclosureChevron(),
                   onTap: () => _push(const PersonalGoalsSettingsScreen()),
                 ),
                 ListTile(
+                  leading: Icon(AppSymbols.of('flag.checkered')),
                   title: Text(tr('Wettkämpfe')),
-                  trailing: Text(
+                  trailing: const DisclosureChevron(),
+                  subtitle: Text(
                     // Hauptrennen und Marathon zählen mit (Rückmeldung vom 21.12.2026); ab heute, ein Rennen je Tag.
-                    tr('{0} geplant', [
-                      EnduranceGoals.known(profile, settings.season, today: CalendarDay.today().adding(-1)).length,
-                    ]),
-                    style: AppText.footnote(context),
+                    switch (EnduranceGoals.known(
+                      profile,
+                      settings.season,
+                      today: CalendarDay.today().adding(-1),
+                    ).length) {
+                      0 => tr('Noch keiner eingetragen'),
+                      final count => tr('{0} geplant', [count]),
+                    },
                   ),
                   onTap: () => _push(const RacesScreen()),
                 ),

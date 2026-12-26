@@ -480,6 +480,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
               height: 160,
               child: ScatterChart(
                 ScatterChartData(
+                  gridData: const FlGridData(drawVerticalLine: false),
                   minX: 0,
                   maxX: (WeightTrend.windowDays - 1).toDouble(),
                   minY: minY,
@@ -510,7 +511,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
                               min: meta.min,
                               max: meta.max,
                               interval: meta.appliedInterval,
-                              minGap: 0.8,
+                              minGap: 1.1,
                             )
                             ? const SizedBox.shrink()
                             : SideTitleWidget(

@@ -50,10 +50,10 @@ void main() {
     });
 
     test('Widerspruch zwischen Regel und Plan', () {
-      const reasons = ['HRV-Status unausgeglichen, 7-Tage-Schnitt unter deinem Normalbereich'];
+      const reasons = ['HRV diese Woche unter deinem üblichen Bereich'];
       expect(
         TodayFocus.conflictText(level: RecoveryLevel.locker, reasons: reasons, planned: ['Qualitätslauf']),
-        'Regel: locker (HRV-Status unausgeglichen, 7-Tage-Schnitt unter deinem Normalbereich) · geplant: '
+        'Regel: locker (HRV diese Woche unter deinem üblichen Bereich) · geplant: '
         'Qualitätslauf. Es gilt die Regel.',
       );
       expect(

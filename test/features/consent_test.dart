@@ -52,6 +52,9 @@ void main() {
   testWidgets('Store: erst Einwilligung und Alter, beides leer, dann die Einrichtung', (tester) async {
     final container = await start(tester);
     expect(find.byType(ConsentScreen), findsOneWidget);
+    expect(find.byType(CheckboxListTile), findsNothing);
+    await tester.tap(find.text('Los geht’s'));
+    await tester.pumpAndSettle();
     expect(canGoOn(tester), isFalse);
     final boxes = find.byType(CheckboxListTile);
     await tester.tap(boxes.first);
@@ -80,6 +83,7 @@ void main() {
     settings.revoke(ConsentKind.health);
     await tester.pumpAndSettle();
     expect(find.byType(ConsentScreen), findsOneWidget);
+    expect(find.text('Los geht’s'), findsNothing);
     expect(settings.isReady, isFalse);
   });
 

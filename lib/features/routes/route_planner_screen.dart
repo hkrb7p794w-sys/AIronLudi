@@ -375,7 +375,10 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                   showSelectedIcon: false,
                   segments: [
                     for (final discipline in RouteDiscipline.values)
-                      ButtonSegment(value: discipline, label: SegmentLabel(discipline.label)),
+                      ButtonSegment(
+                        value: discipline,
+                        label: SegmentLabel(discipline == RouteDiscipline.walk ? tr('Gehen') : discipline.label),
+                      ),
                   ],
                   selected: {c.discipline},
                   onSelectionChanged: (selection) {

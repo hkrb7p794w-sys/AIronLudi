@@ -12,6 +12,7 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
+import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import 'nutrition_controller.dart';
 import 'nutrition_screen.dart' show mealSummary;
@@ -572,10 +573,12 @@ class NutritionWeekScreen extends StatelessWidget {
               final monday? when monday.adding(6) < today => FeedWeek(monday: monday, entries: const []).title,
               _ => tr('Diese Woche'),
             },
-            footer: tr('Nur Tage mit Einträgen zählen für den Schnitt. Orange = Trainingstag, Raute = Tagesziel.'),
+            footer: tr(
+              'Nur Tage mit Einträgen zählen für den Schnitt. Heller Balken: Tagesziel. Violett: Trainingstag.',
+            ),
             children: [
               Semantics(
-                label: tr('Kalorien je Tag, Raute = Ziel, orange = Trainingstag'),
+                label: tr('Kalorien je Tag, heller Balken = Ziel, violett = Trainingstag'),
                 excludeSemantics: true,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
@@ -584,6 +587,7 @@ class NutritionWeekScreen extends StatelessWidget {
                     child: BarChart(
                       BarChartData(
                         maxY: maxY * 1.1,
+                        gridData: const FlGridData(drawVerticalLine: false),
                         barGroups: [
                           for (final (index, day) in summary.days.indexed)
                             BarChartGroupData(
@@ -592,8 +596,13 @@ class NutritionWeekScreen extends StatelessWidget {
                                 BarChartRodData(
                                   toY: day.kilocalories,
                                   width: 18,
-                                  color: day.trained ? AppColors.of(context).caution : theme.colorScheme.primary,
+                                  color: day.trained ? AppPalette.purple : theme.colorScheme.primary,
                                   borderRadius: BorderRadius.circular(4),
+                                  backDrawRodData: BackgroundBarChartRodData(
+                                    show: day.targetKilocalories != null,
+                                    toY: day.targetKilocalories,
+                                    color: LiquidTheme.of(context).track,
+                                  ),
                                 ),
                               ],
                             ),
@@ -616,22 +625,6 @@ class NutritionWeekScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                ),
-              ),
-              // Ziele als Rauten über den Balken (fl_chart kennt keine Punkte im Balkendiagramm).
-              Padding(
-                padding: const EdgeInsets.fromLTRB(56, 0, 16, 8),
-                child: Row(
-                  children: [
-                    for (final day in summary.days)
-                      Expanded(
-                        child: Text(
-                          day.targetKilocalories == null ? '' : '◆ ${GermanFormat.grouped(day.targetKilocalories!)}',
-                          textAlign: TextAlign.center,
-                          style: AppText.caption(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
-                        ),
-                      ),
-                  ],
                 ),
               ),
               if (summary.averageKilocalories case final average?)
@@ -658,7 +651,7 @@ class NutritionWeekScreen extends StatelessWidget {
               children: [
                 LabeledRow(
                   label: tr('Trend'),
-                  value: tr('{0} % pro Woche', [GermanFormat.decimal(trend.weeklyPercent)]),
+                  value: tr('{0} % pro Woche', [GermanFormat.number(trend.weeklyPercent).replaceFirst('-', '−')]),
                 ),
                 if (paceNote(goal, trend.weeklyPercent) case final note?)
                   ListTile(

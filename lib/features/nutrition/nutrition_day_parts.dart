@@ -148,7 +148,7 @@ class _BudgetSection extends StatelessWidget {
   String get _balanceText {
     final balance = targets.balanceKilocalories;
     final need = tr('{0} kcal', [formatKilocalories(targets.adjustedMaintenanceKilocalories)]);
-    if (balance.abs() < 25) return tr('Heute wie dein Bedarf ({0})', [need]);
+    if (balance.abs() < 25) return tr('Heute wie dein Bedarf');
     return tr('Heute {0} kcal {1} deinem Bedarf ({2})', [
       formatKilocalories(balance.abs()),
       balance > 0 ? tr('über') : tr('unter'),

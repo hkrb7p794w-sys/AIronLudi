@@ -1,6 +1,14 @@
 /// Einrichtung und Einwilligungen.
 const onboardingEnglish = <String, String>{
-  'Willkommen': 'Welcome',
+  'Bevor es losgeht': 'Before you start',
+  'Wissen, was heute dran ist': 'Know what to do today',
+  'Dein Plan passt sich an, wenn du müde bist oder etwas ausfällt.':
+      'Your plan adapts when you’re tired or have to skip something.',
+  'Alles an einem Platz festhalten': 'Log everything in one place',
+  'Gym, Laufen und Radfahren aufzeichnen, Essen per Barcode eintragen.':
+      'Record gym, runs and rides, and log food by barcode.',
+  'Sehen, wie es dir bekommt': 'See how it affects you',
+  'Schlaf, Puls und Belastung verständlich erklärt.': 'Sleep, heart rate and strain in plain language.',
   'Training, Ernährung und Erholung an einem Ort.': 'Training, nutrition and recovery in one place.',
   'Deine Daten': 'Your data',
   'Du kannst das jederzeit unter Ich › Allgemein widerrufen.': 'You can withdraw this at any time under Me › General.',

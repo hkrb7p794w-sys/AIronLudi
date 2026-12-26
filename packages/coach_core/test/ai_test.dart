@@ -132,6 +132,24 @@ void main() {
       expect(normal, isEmpty);
     });
 
+    test('gleicher Hinweis zu mehreren Muskeln wird zu einer Empfehlung', () {
+      final insights = InsightRules.build(
+        InsightRulesInput(
+          now: now,
+          gymObservations: const [
+            'Brust: 6 Sätze in 7 Tagen – unter 10. Für mehr Zuwachs Sätze ergänzen.',
+            'Brust: nur an einem Tag trainiert – auf zwei Tage verteilen wirkt meist besser.',
+            'Beine: 0 Sätze in 7 Tagen – unter 10. Für mehr Zuwachs Sätze ergänzen.',
+          ],
+        ),
+      );
+      expect(insights.map((item) => item.text), [
+        'Unter 10 Sätzen in 7 Tagen: Brust (6), Beine (0).',
+        'nur an einem Tag trainiert – auf zwei Tage verteilen wirkt meist besser.',
+      ]);
+      expect(insights.first.basis, hasLength(2));
+    });
+
     test('KI-Antwort nur mit Belegen', () {
       final facts = InsightAnalysis.facts(['Ruhepuls heute 64, Schnitt 58', '']);
       expect(facts.map((fact) => fact.id), ['f1']);

@@ -5445,3 +5445,21 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Kein Absturzdienst:** App Store Connect und Play Console zeigen Abstürze ohne zusätzlichen Empfänger von Daten.
 - **Quellen in der App:** Unter „Rechtliches“ stehen Datenbanken und Karten, weil ihre Lizenzen das verlangen. Der Wunsch vom 25.11.2026
   („keine Quellen“) meinte Studien; die bleiben draußen.
+
+## 2026-12-26 – Roast der ganzen App, Runde 1
+
+Alle Seiten der Store-Ausgabe als Bilder durchgesehen und behoben, was nach Baustelle aussah (gilt für beide Ausgaben):
+
+- **Begrüßung vor der Einwilligung** (nur Store, dort fragt die App): Nutzen in drei Punkten, dann das Formular. Nach einem
+  Widerruf kommt gleich das Formular.
+- **Leere Abschnitte weg:** Routen zeigen Archiv, Vorlagen und Orte erst mit Inhalt. Die Woche steht oben, der Import am
+  Ende, solange ein Plan da ist (bisher immer oben).
+- **Zahlen mit Bedeutung:** Kacheln der Auswertungen nennen Bereich, Wert und was er heißt. Energiereserve sagt „Beim
+  Aufwachen“ bzw. „jetzt“. Unter dem Erholungsring steht „gut/mittel/niedrig“ statt „Messwert“.
+- **Keine Widersprüche:** Vor dem Training heißt es nicht mehr „nichts Intensives mehr“. Rezeptideen rechnen ohne Abo mit
+  demselben Tagesziel wie das Tagebuch. Der Satz zur Ampel steht nicht zusätzlich bei den KI-Empfehlungen.
+- **Verständlicher:** HRV-Gründe ohne „Status unausgeglichen“. Gleiche Hinweise zu mehreren Muskeln sind eine Empfehlung
+  (`InsightRules`); abweichend von Swift, das je Muskel eine zeigte. Wenig Schlaf und niedrige HRV sind orange.
+- **Diagramme:** Tagesziel als heller Balken hinter dem Gegessenen, keine senkrechten Linien, Wochen lesbar beschriftet.
+- **Daten:** Platzhalter des Fuel Planners werden in einem Schritt ersetzt, damit „Rückgängig“ vollständig bleibt.
+- Der Prüfstand zeichnet echte Schatten statt harter Kanten.

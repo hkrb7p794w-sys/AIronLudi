@@ -92,17 +92,17 @@ abstract final class RecoveryEvaluator {
     final status = metrics.hrvStatus?.toUpperCase();
     if (status == 'LOW' || status == 'POOR') {
       worsen(RecoveryLevel.pause);
-      reasons.add(tr('HRV-Status {0} (7-Tage-Schnitt deutlich unter deinem Normalbereich)', [hrvStatusText(status!)]));
+      reasons.add(tr('HRV {0}: diese Woche deutlich unter deinem üblichen Bereich', [hrvStatusText(status!)]));
     } else if (status == 'UNBALANCED') {
       final weekly = metrics.hrvWeeklyAverage;
       final low = metrics.hrvBaselineLow;
       if (weekly != null && low != null && weekly < low) {
         worsen(RecoveryLevel.locker);
-        reasons.add(tr('HRV-Status unausgeglichen, 7-Tage-Schnitt unter deinem Normalbereich'));
+        reasons.add(tr('HRV diese Woche unter deinem üblichen Bereich'));
       } else {
         // Über der Baseline ist nicht automatisch gut (kann bei viel lockerem Umfang auf Überlastung hindeuten) – nur
         // benennen, nicht herabstufen.
-        reasons.add(tr('HRV-Status unausgeglichen (über dem Normalbereich) – im Blick behalten'));
+        reasons.add(tr('HRV diese Woche über deinem üblichen Bereich – im Blick behalten'));
       }
     } else if (status == 'BALANCED') {
       reasons.add(tr('HRV-Status ausgeglichen'));

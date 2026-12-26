@@ -95,8 +95,8 @@ final class FeedEntry {
 }
 
 enum FeedPeriod {
-  weeks4('4 Wochen', 28),
-  months3('3 Monate', 91),
+  weeks4('4 Wo.', 28),
+  months3('3 Mon.', 91),
   year('Jahr', 365),
   all('Alles', null);
 
