@@ -496,7 +496,7 @@ enum HealthMetric implements RawEnum {
   bodyBattery('Body Battery', 'battery.75percent', MorningMetric.bodyBattery),
   sleep('Schlaf', 'bed.double.fill', MorningMetric.sleepDuration),
   hrv('HRV', 'waveform.path.ecg', MorningMetric.hrv),
-  recovery('Recovery', 'arrow.clockwise.heart', MorningMetric.recovery),
+  recovery('Erholung', 'arrow.clockwise.heart', MorningMetric.recovery),
   restingHeartRate('Ruhepuls', 'heart.fill', MorningMetric.restingHeartRate),
   stress('Stress', 'brain.head.profile', MorningMetric.stress);
 

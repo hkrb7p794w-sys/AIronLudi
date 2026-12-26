@@ -510,6 +510,15 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
     ];
   }
 
+  /// Alle drei Hauptmahlzeiten von heute stehen im Tagebuch.
+  Future<void> _praiseFullDay() async {
+    if (!mounted || _controller.day != CalendarDay.today()) return;
+    final eaten = {for (final meal in _todaysMeals) meal.category};
+    if (eaten.containsAll(const [MealCategory.breakfast, MealCategory.lunch, MealCategory.dinner])) {
+      await ref.read(reviewServiceProvider).succeeded(ReviewMoment.foodDay);
+    }
+  }
+
   /// Erfassen, Suche zuerst: Vorschläge zur Mahlzeit, Korb mit „+“, Eintragen in einem Schritt. Scannen und KI legen in
   /// denselben Korb; „Nur kcal“ und „Manuell“ stehen dort als Reiter. [start]: gleich mit Tastatur, Kamera oder
   /// Scanner.
@@ -542,6 +551,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
         _controller.present(review);
       case final FoodLogItems chosen:
         await _logItems(chosen);
+        await _praiseFullDay();
       case FoodLogOther(:final other, :final category, :final basket, :final unknownBarcode):
         // Schon Gewähltes erst eintragen – sonst ginge die Auswahl verloren.
         if (basket != null) await _logItems(basket);

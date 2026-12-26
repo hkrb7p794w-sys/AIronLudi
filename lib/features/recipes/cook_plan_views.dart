@@ -224,6 +224,7 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: SegmentedButton<bool>(
+                    showSelectedIcon: false,
                     segments: [
                       ButtonSegment(value: false, label: SegmentLabel(tr('Portionen'))),
                       ButtonSegment(value: true, label: SegmentLabel(tr('Tage'))),

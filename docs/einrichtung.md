@@ -213,6 +213,8 @@ sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Ka
    - `APP_NAME`: der Name. Mehr ist dafür nicht zu ändern; Symbolname, Texte in beiden Sprachen, Widgets, Siri und Dateinamen
      folgen daraus.
    - `APP_ID`: Kennung im Store, leer = `app.<name>.coach`. **Nach der ersten Veröffentlichung nie mehr ändern.**
+   - `APP_STORE_ID`: Nummer der App bei Apple (App Store Connect › App-Informationen › Apple-ID), sobald der Eintrag angelegt
+     ist. Damit erscheint „App bewerten“ auch auf dem iPhone.
    - `TERMS_URL`, `PRIVACY_URL`: AGB und Datenschutz. **Beide Stores verlangen sie**, also nicht ohne einreichen.
    - `SSO_…`: Anmeldung mit Apple und Google (Punkt 4). `SSO_APPLE` auf `true` setzt auch die nötige Berechtigung.
 

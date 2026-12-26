@@ -275,7 +275,7 @@ final class SocialPost {
         if (payload.elevationM case final up? when up >= 10) parts.add('${up.round()} hm');
         if (payload.sets case final sets? when sets > 0) parts.add(tr('{0} Sätze', [sets.truncate()]));
         if (payload.volumeKg case final volume? when volume > 0) {
-          parts.add(tr('{0} kg bewegt', [GermanFormat.number((volume / 100).roundToDouble() * 100)]));
+          parts.add(tr('{0} kg bewegt', [GermanFormat.grouped((volume / 100).round() * 100)]));
         }
       case SocialPostKind.meal:
         if (payload.meal case final meal?) {

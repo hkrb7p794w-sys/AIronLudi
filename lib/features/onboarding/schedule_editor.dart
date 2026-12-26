@@ -190,16 +190,18 @@ class _SlotChip extends StatelessWidget {
       ],
       child: Container(
         constraints: const BoxConstraints(minHeight: 34),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(99)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(AppSymbols.of(slot.symbol), size: 16, color: color),
             const SizedBox(width: 6),
-            Text(
-              slot.chipLabel,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w600),
+            Flexible(
+              child: Text(
+                slot.chipLabel,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w600),
+              ),
             ),
           ],
         ),

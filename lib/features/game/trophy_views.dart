@@ -511,7 +511,12 @@ class TrophyNewsSection extends ConsumerWidget {
           title: Text(title),
           subtitle: Text(text, style: AppText.footnote(context).copyWith(color: AppColors.muted(context))),
           trailing: IconButton(tooltip: tr('Schließen'), icon: const Icon(Icons.close), onPressed: service.clearNews),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TrophyScreen())),
+          onTap: () async {
+            // Gleich lesen: Nach dem Ansehen ist diese Karte weg.
+            final review = ref.read(reviewServiceProvider);
+            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TrophyScreen()));
+            await review.succeeded(ReviewMoment.trophy);
+          },
         ),
       ],
     );

@@ -19,38 +19,52 @@ import 'package:aironludi/data/settings/appearance.dart';
 import 'package:aironludi/data/settings/preferences.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/account/account_views.dart';
 import 'package:aironludi/features/activities/activities_screen.dart';
 import 'package:aironludi/features/ai/ai_screen.dart';
 import 'package:aironludi/features/ai/chat_screen.dart';
+import 'package:aironludi/features/endurance/endurance_screens.dart';
 import 'package:aironludi/features/game/game_views.dart';
 import 'package:aironludi/features/game/trophy_views.dart';
+import 'package:aironludi/features/gear/gear_screen.dart';
+import 'package:aironludi/features/gym/gym_library.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
+import 'package:aironludi/features/gym/gym_screen.dart';
 import 'package:aironludi/features/health/body_battery_screen.dart';
+import 'package:aironludi/features/health/habits_screen.dart';
+import 'package:aironludi/features/health/hrv_measurement_screen.dart';
 import 'package:aironludi/features/health/mobility_screen.dart';
 import 'package:aironludi/features/health/morning_report_views.dart';
 import 'package:aironludi/features/indoor/indoor_providers.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/indoor/indoor_settings_screen.dart';
 import 'package:aironludi/features/indoor/trainer_devices_screen.dart';
+import 'package:aironludi/features/indoor/workout_library_screen.dart';
 import 'package:aironludi/features/me/me_screen.dart';
 import 'package:aironludi/features/nutrition/nutrition_goal_screen.dart';
 import 'package:aironludi/features/nutrition/nutrition_screen.dart';
+import 'package:aironludi/features/onboarding/onboarding_screen.dart';
+import 'package:aironludi/features/record/record_screen.dart';
 import 'package:aironludi/features/routes/route_planner_screen.dart';
 import 'package:aironludi/features/settings/backup_screen.dart';
 import 'package:aironludi/features/settings/data_sources_screen.dart';
+import 'package:aironludi/features/settings/discipline_settings.dart';
 import 'package:aironludi/features/settings/legal_screen.dart';
 import 'package:aironludi/features/settings/lock_screen_settings.dart';
 import 'package:aironludi/features/settings/notification_settings_screen.dart';
 import 'package:aironludi/features/settings/nutrition_settings_screen.dart';
+import 'package:aironludi/features/settings/races_screen.dart';
 import 'package:aironludi/features/settings/settings_screen.dart';
 import 'package:aironludi/features/social/social_views.dart';
 import 'package:aironludi/features/subscription/paywall_screen.dart';
 import 'package:aironludi/features/subscription/plus_views.dart';
 import 'package:aironludi/features/today/today_dashboard_editor.dart';
 import 'package:aironludi/features/today/today_screen.dart';
+import 'package:aironludi/features/training/period_review_screen.dart';
 import 'package:aironludi/features/training/training_screen.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/store/subscription_service.dart';
+import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
@@ -660,6 +674,40 @@ final shots = <Shot>[
     await t.tap(find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text(tr('Verlauf'))));
     await settle(t);
   }, long: true),
+  Shot('80-aktivitaet', (t) async {
+    await tab(t, 'Verlauf');
+    await t.tap(find.text(tr('Grundlage drinnen')).first);
+    await settle(t);
+  }, long: true),
+  for (final (name, page) in [
+    ('81-aufzeichnen', () => const RecordScreen()),
+    ('82-trainingsplan-gym', null),
+    ('83-gym-auswertung', () => const GymAnalysisScreen()),
+    ('84-gym-verlauf', () => const GymHistoryScreen()),
+    ('85-ausdauerplan-neu', () => const EndurancePlanSetupScreen()),
+    ('86-gewohnheiten', () => const HabitsScreen()),
+    ('87-schuhe-raeder', () => const GearScreen()),
+    ('88-rueckblick', () => const PeriodReviewScreen()),
+    ('89-wettkampf', () => const RaceEditScreen()),
+    ('90-workouts', () => const WorkoutLibraryScreen()),
+    ('91-hrv-messung', () => const HrvMeasurementScreen()),
+    ('92-einst-gym', () => const GymSettingsScreen()),
+    ('93-einst-laufen', () => const EnduranceSettingsScreen(sport: TrainingSport.run)),
+    ('94-konto', () => const AccountAuthScreen(initialMode: AccountAuthMode.register)),
+  ])
+    Shot(name, (t) async {
+      await tab(t, 'Training');
+      // Die Auswertung bekommt ihre Einheiten vom Gym-Bereich.
+      if (name.startsWith('83')) await push(t, find.byType(TrainingScreen), const GymScreen());
+      await push(
+        t,
+        find.byType(name.startsWith('83') ? GymScreen : TrainingScreen),
+        page?.call() ??
+            GymPlanScreen(
+              gym: ProviderScope.containerOf(t.element(find.byType(LiquidTabBar))).read(gymControllerProvider),
+            ),
+      );
+    }, long: true),
   Shot('70-chat', (t) => push(t, find.byType(TodayScreen), const ChatScreen(snapshot: null), root: true)),
   Shot('71-rechtliches', (t) => push(t, find.byType(TodayScreen), const LegalScreen(), root: true), long: true),
   if (_store) ...[
@@ -684,6 +732,50 @@ Future<void> design(WidgetTester tester, AppDesign design) async {
 }
 
 String _path(Device device, Look look, String name) => '../../$_folder/${device.name}/${look.name}/$name.png';
+
+/// Jeder Schritt der Einrichtung; im Store vorher die Einwilligung. Gewählt wird, was „Weiter“ freigibt.
+Future<void> _setupSteps(WidgetTester tester, Device device, Look look) async {
+  final next = find.text(tr('Weiter'));
+  Future<void> shot(String name) async {
+    await settle(tester, frames: 12);
+    _current = '${device.name}/${look.name}/$name';
+    _collectTruncated(tester);
+    _collectGerman();
+    await expectLater(find.byKey(_shot), matchesGoldenFile(_path(device, look, name)));
+  }
+
+  if (find.text(tr('Los geht’s')).evaluate().isNotEmpty) {
+    await tester.tap(find.text(tr('Los geht’s')));
+    await shot('00-einrichtung-einwilligung');
+    for (var index = 0; index < find.byType(CheckboxListTile).evaluate().length; index++) {
+      await tester.ensureVisible(find.byType(CheckboxListTile).at(index));
+      await tester.tap(find.byType(CheckboxListTile).at(index));
+      await tester.pump();
+    }
+    await tester.tap(next);
+  }
+  for (final step in OnboardingStep.values) {
+    await settle(tester, frames: 12);
+    if (find.text(step.title).evaluate().isEmpty) continue;
+    if (step == OnboardingStep.sports) await tester.tap(find.byType(SelectionCard).at(1));
+    if (step == OnboardingStep.body) {
+      for (final (index, text) in const [(0, '75'), (1, '180'), (2, '35')]) {
+        await tester.enterText(find.byType(TextField).at(index), text);
+      }
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.ensureVisible(find.text(tr('Männlich')));
+      await tester.tap(find.text(tr('Männlich')));
+    }
+    if (step == OnboardingStep.schedule) {
+      for (final day in const [Weekday.monday, Weekday.wednesday, Weekday.saturday]) {
+        await tester.tap(find.text(day.short).first);
+      }
+    }
+    await shot('00-einrichtung-${step.index + 1}-${step.name}');
+    if (step == OnboardingStep.summary) return;
+    await tester.tap(next);
+  }
+}
 
 void main() {
   setUpAll(() async {
@@ -781,32 +873,37 @@ void main() {
           });
         }
       }
-      testWidgets('${device.name} ${look.name} 00-einrichtung', skip: !_enabled || _only.isNotEmpty, (tester) async {
-        _current = '${device.name}/${look.name}/00-einrichtung';
-        debugDefaultTargetPlatformOverride = device.platform;
-        // Tests zeichnen Schatten sonst als harte Kanten.
-        debugDisableShadows = false;
-        tester.view.physicalSize = device.size * device.ratio;
-        tester.view.devicePixelRatio = device.ratio;
-        tester.platformDispatcher.localeTestValue = const Locale(_english ? 'en' : 'de');
-        tester.platformDispatcher.platformBrightnessTestValue = look == Look.dunkel
-            ? Brightness.dark
-            : Brightness.light;
-        tester.platformDispatcher.textScaleFactorTestValue = look == Look.grossschrift ? _large / 100 : 1.0;
-        try {
-          final (widget, _) = (await tester.runAsync(() => demoApp(onboarded: false)))!;
-          await tester.pumpWidget(widget);
-          await settle(tester, frames: 20);
-          _collectTruncated(tester);
-          _collectGerman();
-          await expectLater(find.byKey(_shot), matchesGoldenFile(_path(device, look, '00-einrichtung')));
-        } finally {
-          debugDefaultTargetPlatformOverride = null;
-          debugDisableShadows = true;
-          tester.view.reset();
-          tester.platformDispatcher.clearAllTestValues();
-        }
-      });
+      testWidgets(
+        '${device.name} ${look.name} 00-einrichtung',
+        skip: !_enabled || (_only.isNotEmpty && !_only.contains('einrichtung')),
+        (tester) async {
+          _current = '${device.name}/${look.name}/00-einrichtung';
+          debugDefaultTargetPlatformOverride = device.platform;
+          // Tests zeichnen Schatten sonst als harte Kanten.
+          debugDisableShadows = false;
+          tester.view.physicalSize = device.size * device.ratio;
+          tester.view.devicePixelRatio = device.ratio;
+          tester.platformDispatcher.localeTestValue = const Locale(_english ? 'en' : 'de');
+          tester.platformDispatcher.platformBrightnessTestValue = look == Look.dunkel
+              ? Brightness.dark
+              : Brightness.light;
+          tester.platformDispatcher.textScaleFactorTestValue = look == Look.grossschrift ? _large / 100 : 1.0;
+          try {
+            final (widget, _) = (await tester.runAsync(() => demoApp(onboarded: false)))!;
+            await tester.pumpWidget(widget);
+            await settle(tester, frames: 20);
+            _collectTruncated(tester);
+            _collectGerman();
+            await expectLater(find.byKey(_shot), matchesGoldenFile(_path(device, look, '00-einrichtung')));
+            await _setupSteps(tester, device, look);
+          } finally {
+            debugDefaultTargetPlatformOverride = null;
+            debugDisableShadows = true;
+            tester.view.reset();
+            tester.platformDispatcher.clearAllTestValues();
+          }
+        },
+      );
     }
   }
 }

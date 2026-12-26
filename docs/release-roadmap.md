@@ -34,7 +34,7 @@ eigene Worker übernimmt Konten und Abo.
 | ✅ | Melden, Blockieren, Inhalte entfernen, Konten sperren | `reports.ts`, `report_views.dart` |
 | ✅ | Demo mit erfundenen Daten samt Rückweg (auch für die Store-Prüfer) | `demo_section.dart` |
 | ✅ | Bitte um ein Update, wenn eine Version nicht mehr zum Server passt | `store_version_service.dart` |
-| ✅ | Bitte um eine Bewertung, frühestens nach fünf Einheiten | `review_service.dart` |
+| ✅ | Bitte um eine Bewertung nach Erfolgen (Einheit, voller Ernährungstag, Trophäe), frühestens nach einer Woche und höchstens alle 120 Tage; „App bewerten“ unter Ich (iPhone: `APP_STORE_ID` eintragen) | `review_service.dart` |
 | ✅ | Große Schrift, Kontrast, Tap-Flächen | `test/a11y`, `layout_overflow_test.dart` |
 | 🟡 | Kaufbildschirm, Testphase, wiederherstellen, Abo verwalten | `features/subscription`; braucht echte Abo-Produkte |
 | 🟡 | Anmelden mit Apple und Google | `sso.ts`; braucht echte Schlüssel. Apple auf Android fehlt ⏳ |

@@ -3,8 +3,8 @@ import 'package:aironludi/app/user_providers.dart';
 import 'package:aironludi/features/endurance/endurance_controller.dart';
 import 'package:aironludi/features/endurance/endurance_screens.dart';
 import 'package:aironludi/services/providers.dart';
-import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
+import 'package:aironludi/ui/weekday_picker.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,7 +48,7 @@ void main() {
     // Lange Einheit: nur gewählte Trainingstage; fällt ihr Tag weg, rückt sie auf einen gewählten Tag.
     DropdownButton<Weekday> longDay() => tester.widget(find.byType(DropdownButton<Weekday>));
     List<Weekday?> offered() => [for (final item in longDay().items!) item.value];
-    final chips = find.byType(FlowChips<Weekday>);
+    final chips = find.byType(WeekdayPicker);
     await tester.scrollUntilVisible(chips, 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     final chosen = [

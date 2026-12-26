@@ -282,6 +282,7 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: SegmentedButton<PlanningMode>(
+                  showSelectedIcon: false,
                   segments: [
                     for (final mode in PlanningMode.values) ButtonSegment(value: mode, label: SegmentLabel(mode.label)),
                   ],
@@ -366,6 +367,7 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: SegmentedButton<int>(
+                    showSelectedIcon: false,
                     segments: [
                       ButtonSegment(value: 4, label: SegmentLabel(tr('4 Wochen'))),
                       ButtonSegment(value: 8, label: SegmentLabel(tr('8 Wochen'))),
@@ -405,21 +407,18 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
           FormSection(
             header: tr('Trainingstage'),
             children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: FlowChips<Weekday>(
-                  items: Weekday.values,
-                  label: (day) => day.short,
-                  isSelected: _days.contains,
-                  onToggle: (day) => setState(() {
-                    if (!_days.remove(day)) _days.add(day);
-                    // Die lange Einheit liegt immer auf einem Trainingstag: fällt ihr Tag weg, rückt sie auf den
-                    // letzten gewählten Tag der Woche.
-                    if (!_days.contains(_longDay)) {
-                      _longDay = Weekday.values.lastWhere(_days.contains, orElse: () => _longDay);
-                    }
-                  }),
-                ),
+              WeekdayPicker(
+                selected: _days,
+                onChanged: (days) => setState(() {
+                  _days
+                    ..clear()
+                    ..addAll(days);
+                  // Die lange Einheit liegt immer auf einem Trainingstag: fällt ihr Tag weg, rückt sie auf den
+                  // letzten gewählten Tag der Woche.
+                  if (!_days.contains(_longDay)) {
+                    _longDay = Weekday.values.lastWhere(_days.contains, orElse: () => _longDay);
+                  }
+                }),
               ),
               // Nur die gewählten Trainingstage stehen zur Wahl (vorher alle sieben).
               if (trainingDays.isEmpty)

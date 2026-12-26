@@ -42,6 +42,7 @@ import 'lock_screen_settings.dart';
 import 'notification_settings_screen.dart';
 import 'nutrition_settings_screen.dart';
 import 'races_screen.dart';
+import 'review_tile.dart';
 import 'season_plan_settings.dart';
 import 'settings_controller.dart';
 import 'settings_index.dart';
@@ -429,12 +430,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: () => _push(const NotificationSettingsScreen()),
                 ),
                 _area(SettingsPage.training, Icons.sports_gymnastics),
-                ListTile(
-                  leading: const Icon(Icons.restaurant),
-                  title: Text(tr('Ernährung')),
-                  trailing: const DisclosureChevron(),
-                  onTap: () => _push(const NutritionSettingsScreen()),
-                ),
+                _area(SettingsPage.nutrition, Icons.restaurant),
                 ListTile(
                   leading: const Icon(Icons.phone_iphone),
                   title: Text(tr('Sperrbildschirm')),
@@ -445,6 +441,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _area(SettingsPage.health, Icons.monitor_heart_outlined),
                 _area(SettingsPage.ai, Icons.auto_awesome),
                 _area(SettingsPage.technik, Icons.build_outlined),
+                if (ref.watch(reviewServiceProvider).canOpenStore) const ReviewTile(),
                 _area(SettingsPage.legal, Icons.gavel),
               ],
             ),

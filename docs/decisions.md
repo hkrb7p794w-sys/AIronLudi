@@ -5437,7 +5437,7 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
   Erlaubnis kommen Erinnerungen einige Minuten ungenau.
 - **Update nötig statt gesperrt:** Passt eine Version nicht mehr zum Server (`STORE_MIN_BUILD`), bittet ein Hinweis um das Update. Tagebuch
   und Training auf dem Gerät gehen weiter.
-- **Bewertung:** gefragt wird frühestens nach fünf beendeten Einheiten und höchstens alle 120 Tage, nie mitten in einer Aufgabe.
+- **Bewertung:** zuerst nach fünf beendeten Einheiten; seit Runde 3 nach Erfolgen (siehe „App bewerten“).
 - **Konto sperren** kann nur der Betreiber, aus einer Meldung heraus. Eine eigene Tabelle statt einer Spalte, weil fast kein Konto
   gesperrt ist. Die Antwort nennt die Sperre erst nach richtigem Passwort.
 - **Demo mit Rückweg:** Sie war im Store eine Sackgasse, weil es dort keine Benutzerauswahl gibt. „Demo beenden“ löscht den Demo-Benutzer.
@@ -5476,3 +5476,27 @@ Englisch dunkel, sportliche Designs und doppelt große Schrift durchgesehen:
 - **Texte:** Bewegte Last mit Tausenderpunkt, englische Anführungszeichen “…”, Hauptwörter mitten im englischen Satz klein
   (`inSentence`). Die Legende zu Fitness & Form erklärt beide Farben der Form.
 - **Health-Import:** „Gestern“ wird über das Datum gerechnet, nicht über 24 Stunden (Sommerzeit).
+
+## 2026-12-26 – Roast der ganzen App, Runde 3
+
+- **Einrichtung kürzer:** Beim ersten Start entfallen Prioritäten und (ohne Wettkampf oder Gewichtsziel) der Schwerpunkt; beim
+  Bearbeiten unter Ich sind alle Schritte da. Ziele werden aus den Sportarten vorgeschlagen, der Wochenplan entsteht schon
+  beim Antippen der Tage. Eigene Eingaben überschreibt der Vorschlag nie.
+- **Geschlecht ohne Vorauswahl:** Es geht in den Energiebedarf ein, ein übersehener Standard rechnet falsch.
+- **Trainingstage** in einer Zeile (`WeekdayPicker`), auch beim Ausdauerplan. Umschalter ohne Häkchen, damit die Schrift im
+  gewählten Feld gleich groß bleibt.
+- **Prüfstand:** jeder Schritt der Einrichtung und fünfzehn bisher nie fotografierte Seiten.
+
+## 2026-12-26 – App bewerten
+
+Auftrag: an passenden Stellen und in sinnvollen Abständen um eine Bewertung bitten, am liebsten fünf Sterne.
+
+- **Wann:** nach Erfolgen, sobald die Aufgabe zu ist: Einheit beendet (Gym, Aufzeichnung, Fahrt drinnen), alle drei
+  Hauptmahlzeiten eingetragen (einmal am Tag), neue Trophäe angesehen (zählt doppelt). Gefragt wird ab fünf Punkten,
+  frühestens nach einer Woche, höchstens alle 120 Tage und nicht in den zwei Tagen nach einem Fehler (`ReviewRule`).
+- **Wie:** nur das Fenster des Stores. Ob es erscheint, entscheiden Apple (höchstens dreimal im Jahr) und Google.
+- **Selbst bewerten:** Ich › App bewerten öffnet die Seite im Store. Auf dem iPhone braucht das `APP_STORE_ID` in
+  `store/store.json`, ohne sie bleibt der Eintrag weg.
+- **Bewusst nicht:** vorher fragen, ob die App gefällt, und nur Zufriedene weiterschicken, Sterne vorgeben oder etwas dafür
+  versprechen. Beide Stores verbieten das. Gute Bewertungen kommen über den Zeitpunkt.
+- Nur in der Store-Ausgabe, die private App hat keine Seite im Store.

@@ -83,7 +83,7 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
           BarTextButton(
             tr('Fertig'),
             onPressed: () {
-              unawaited(ref.read(reviewServiceProvider).workoutFinished());
+              unawaited(ref.read(reviewServiceProvider).succeeded(ReviewMoment.workout));
               unawaited(Navigator.of(context).maybePop());
             },
           ),

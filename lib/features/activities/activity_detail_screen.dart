@@ -337,7 +337,7 @@ class _Header extends StatelessWidget {
                 children: [
                   for (final row in overview)
                     SizedBox(
-                      width: 100,
+                      width: hasLargeText(context) ? 260 : 100,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 2,

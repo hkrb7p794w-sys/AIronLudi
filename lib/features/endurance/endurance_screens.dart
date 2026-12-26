@@ -15,6 +15,7 @@ import '../../ui/components.dart';
 import '../../ui/dates.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
+import '../../ui/weekday_picker.dart';
 import '../fuel/fuel_for_slot.dart';
 import '../plan/start_unit.dart';
 import '../routes/route_for_slot.dart';

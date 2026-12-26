@@ -278,6 +278,7 @@ class _RaceEditScreenState extends ConsumerState<RaceEditScreen> {
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: SegmentedButton<RacePriority>(
+                  showSelectedIcon: false,
                   segments: [
                     for (final priority in RacePriority.values)
                       ButtonSegment(value: priority, label: SegmentLabel(priority.short), tooltip: priority.label),

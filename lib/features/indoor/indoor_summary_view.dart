@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../services/providers.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import 'indoor_fuel_views.dart';
@@ -188,7 +191,14 @@ class _IndoorSummaryViewState extends ConsumerState<IndoorSummaryView> {
         const SizedBox(height: LiquidSpacing.m),
         if (ride.recording case final recording?) RideRecordingCard(recording: recording),
         const SizedBox(height: LiquidSpacing.s),
-        FilledButton(key: const ValueKey('quads:fertig'), onPressed: ride.reset, child: Text(tr('Fertig'))),
+        FilledButton(
+          key: const ValueKey('quads:fertig'),
+          onPressed: () {
+            unawaited(ref.read(reviewServiceProvider).succeeded(ReviewMoment.workout));
+            ride.reset();
+          },
+          child: Text(tr('Fertig')),
+        ),
       ],
     );
   }

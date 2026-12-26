@@ -469,10 +469,13 @@ class _CalendarSection extends StatelessWidget {
                         showTitles: true,
                         getTitlesWidget: (value, meta) => SideTitleWidget(
                           meta: meta,
-                          child: Text(
-                            dateFormat('d.M.').format(weeks[value.toInt()].monday.referenceDate),
-                            style: AppText.caption(context),
-                          ),
+                          // Große Schrift: nur jede zweite Woche, sonst liegen die Daten übereinander.
+                          child: hasLargeText(context) && value.toInt().isEven
+                              ? const SizedBox.shrink()
+                              : CompactText(
+                                  dateFormat('d.M.').format(weeks[value.toInt()].monday.referenceDate),
+                                  style: AppText.caption(context),
+                                ),
                         ),
                       ),
                     ),

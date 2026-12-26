@@ -488,6 +488,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: SegmentedButton<bool>(
+                    showSelectedIcon: false,
                     segments: [
                       ButtonSegment(value: true, label: SegmentLabel(tr('Portionen'))),
                       ButtonSegment(value: false, label: SegmentLabel(item.isDrink ? 'ml' : tr('Gramm'))),
