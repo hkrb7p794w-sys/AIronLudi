@@ -229,6 +229,13 @@ const SCHEMA = [
     origin TEXT NOT NULL,
     expires_at INTEGER NOT NULL
   )`,
+  // Einträge in KV, die einer Person gehören (owned.ts); `owner` ist `principalKey`.
+  `CREATE TABLE IF NOT EXISTS owned_keys (
+    key TEXT PRIMARY KEY,
+    owner TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS owned_keys_owner ON owned_keys(owner)",
 ];
 
 const ready = new WeakMap<SqlDatabase, Promise<void>>();

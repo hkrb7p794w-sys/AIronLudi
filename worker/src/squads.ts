@@ -29,8 +29,9 @@
  * DELETE /v1/squads/<code>                – beenden (nur wer erstellt hat)
  */
 import { ensureSchema, type SqlDatabase, type SqlStatement } from "./db";
+import { type PageLanguage, page } from "./pages";
 import { friendIdsSql, type Me } from "./social";
-import { readLimited } from "./tasks-util";
+import { readLimited, singleLine } from "./tasks-util";
 
 export const SQUAD_TTL_MS = 10 * 3600 * 1000;
 export const MAX_MEMBERS = 10;
@@ -166,7 +167,7 @@ export function sanitizeWorkout(value: unknown): Record<string, unknown> | null 
     )
       return null;
     total += seconds;
-    const label = typeof segment.l === "string" ? segment.l.trim().replace(/\s+/g, " ").slice(0, 60) : "";
+    const label = singleLine(segment.l, 60);
     clean.push({
       s: seconds,
       a: start,
@@ -178,10 +179,7 @@ export function sanitizeWorkout(value: unknown): Record<string, unknown> | null 
     });
   }
   if (total > MAX_WORKOUT_SECONDS) return null;
-  const title =
-    typeof workout.title === "string" && workout.title.trim()
-      ? workout.title.trim().replace(/\s+/g, " ").slice(0, 80)
-      : "Workout";
+  const title = singleLine(workout.title, 80) || "Workout";
   return { title, erg: workout.erg !== false, segments: clean };
 }
 
@@ -343,27 +341,28 @@ async function inviteFriends(db: SqlDatabase, me: Me, squadId: string, value: un
 }
 
 /** Seite für den geteilten Link: öffnet die App (iPhone `coach://`, Android `ironludi://`). */
-export function squadPage(pathname: string, origin: string): Response | null {
+export function squadPage(pathname: string, origin: string, language: PageLanguage = "de"): Response | null {
   const match = new RegExp(`^/q/([${CODE_ALPHABET}]{${CODE_LENGTH}})$`).exec(pathname);
   if (!match) return null;
   const code = match[1] as string;
   const query = `worker=${encodeURIComponent(origin)}&code=${code}`;
-  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>AIronQuads</title></head>
-<body style="font-family:-apple-system,system-ui,sans-serif;padding:24px;line-height:1.5;max-width:560px">
-<h1 style="font-size:22px">Fahr mit im Squad</h1>
-<p>Gemeinsam auf derselben Strecke oder im selben Workout, live mit Freunden.</p>
-<p><a href="coach://squad?${query}" style="font-size:18px">Auf dem iPhone öffnen</a></p>
-<p><a href="ironludi://squad?${query}" style="font-size:18px">Auf Android öffnen</a></p>
-<p>Falls nichts passiert: App öffnen › Training › AIronQuads › „Squad beitreten“ und den Code
-<strong>${code}</strong> eingeben. Du brauchst ein Konto auf diesem Server.</p></body></html>`;
-  return new Response(html, {
-    status: 200,
-    headers: {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "no-store",
-      "x-robots-tag": "noindex",
-    },
+  const german = language === "de";
+  return page(language, {
+    title: german ? "Fahr mit im Squad" : "Join the squad ride",
+    before: [
+      german
+        ? "Gemeinsam auf derselben Strecke oder im selben Workout, live mit Freunden."
+        : "Ride the same route or the same workout, live with friends.",
+    ],
+    links: [
+      { label: german ? "Auf dem iPhone öffnen" : "Open on iPhone", target: `coach://squad?${query}` },
+      { label: german ? "Auf Android öffnen" : "Open on Android", target: `ironludi://squad?${query}` },
+    ],
+    after: [
+      german
+        ? `Falls nichts passiert: App öffnen › Training › Indoor-Rad › „Squad beitreten“ und den Code <strong>${code}</strong> eingeben. Du brauchst ein Konto auf diesem Server.`
+        : `If nothing happens, open the app › Training › indoor cycling › “Join squad” and enter the code <strong>${code}</strong>. You need an account on this server.`,
+    ],
   });
 }
 
@@ -418,10 +417,7 @@ export async function handleSquads(
       return fail(400, "Die Strecke fehlt oder ist zu groß.", "invalid_route");
     if (body.workout !== undefined && !workout)
       return fail(400, "Das Workout ist ungültig oder zu lang.", "invalid_workout");
-    const title =
-      typeof body.title === "string" && body.title.trim()
-        ? body.title.trim().replace(/\s+/g, " ").slice(0, 80)
-        : ((workout?.title as string | undefined) ?? "Squad");
+    const title = singleLine(body.title, 80) || ((workout?.title as string | undefined) ?? "Squad");
     const plan = { ...(route ?? { length: 0, loop: false, limit: {} }), ...(workout ? { workout } : {}) };
     // Event: feste Startzeit (ganze Sekunden ab jetzt), auf Wunsch für alle sichtbar.
     const lead =

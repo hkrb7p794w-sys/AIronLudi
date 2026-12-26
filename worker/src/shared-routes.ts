@@ -17,7 +17,7 @@
 import { ensureSchema, type SqlDatabase, type SqlStatement } from "./db";
 import type { Me } from "./social";
 import { MAX_ROUTE } from "./squads";
-import { readLimited } from "./tasks-util";
+import { readLimited, singleLine } from "./tasks-util";
 
 /** Höchstens so viele geteilte Strecken je Person und so viele in der Liste. */
 export const MAX_ROUTES_PER_PERSON = 300;
@@ -77,7 +77,7 @@ export function sanitizeSharedRoute(value: unknown): {
   if (typeof polyline !== "string" || !POLYLINE.test(polyline)) return null;
   if (typeof elevations !== "string" || (elevations !== "" && !POLYLINE.test(elevations))) return null;
   if (polyline.length + elevations.length > MAX_ROUTE) return null;
-  const title = typeof body.title === "string" ? body.title.trim().replace(/\s+/g, " ").slice(0, 120) : "";
+  const title = singleLine(body.title, 120);
   if (!title) return null;
   const course = body.course === undefined || body.course === null ? null : body.course;
   if (course !== null && (typeof course !== "string" || !COURSE.test(course))) return null;

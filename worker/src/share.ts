@@ -12,7 +12,10 @@
  * Alle /v1-Aufrufe mit Haupt- oder Gast-Token (Prüfung in index.ts). Zurückziehen darf nur, wer geteilt hat
  * (Mahlzeiten von vor dieser Regel ohne Besitzer: jede angemeldete Person, sie verfallen ohnehin nach 7 Tagen).
  */
-import { nutrientLimit, readLimited } from "./tasks-util";
+import type { SqlDatabase } from "./db";
+import { forgetOwned, MAX_OWNED, ownedCount, rememberOwned } from "./owned";
+import { type PageLanguage, page } from "./pages";
+import { nutrientLimit, readLimited, singleLine } from "./tasks-util";
 
 export interface ShareStore {
   get(key: string): Promise<string | null>;
@@ -51,11 +54,11 @@ function finite(value: unknown, max: number): number | null {
 /** Nur bekannte Felder, begrenzte Längen und Zahlen – was die App nicht kennt, fällt weg. */
 export function sanitizeMeal(body: unknown): Record<string, unknown> | string {
   const value = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
-  const title = typeof value.title === "string" ? value.title.trim().slice(0, 80) : "";
+  const title = singleLine(value.title, 80);
   const rawItems = Array.isArray(value.items) ? value.items.slice(0, MAX_ITEMS) : [];
   const items = rawItems.flatMap((raw) => {
     const item = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
-    const name = typeof item.name === "string" ? item.name.trim().slice(0, 80) : "";
+    const name = singleLine(item.name, 80);
     const grams = finite(item.grams, 10_000);
     if (!name || grams === null || grams === 0) return [];
     const nutrients = (
@@ -71,9 +74,9 @@ export function sanitizeMeal(body: unknown): Record<string, unknown> | string {
         name,
         grams,
         isDrink: item.isDrink === true,
-        source: typeof item.source === "string" ? item.source.slice(0, 30) : "Eigene Angabe",
+        source: typeof item.source === "string" ? singleLine(item.source, 30) : "Eigene Angabe",
         per100g,
-        ...(typeof item.amountText === "string" ? { amountText: item.amountText.slice(0, 60) } : {}),
+        ...(typeof item.amountText === "string" ? { amountText: singleLine(item.amountText, 60) } : {}),
       },
     ];
   });
@@ -95,7 +98,7 @@ export function sanitizeMeal(body: unknown): Record<string, unknown> | string {
  */
 export function sanitizeCookShare(body: unknown): Record<string, unknown> | string {
   const value = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
-  const name = typeof value.name === "string" ? value.name.trim().slice(0, 30) : "";
+  const name = singleLine(value.name, 30);
   if (!name) return "Name fehlt";
   const result: Record<string, unknown> = { name };
   const kcal = finite(value.kcal, 8_000);
@@ -110,8 +113,15 @@ export function sanitizeCookShare(body: unknown): Record<string, unknown> | stri
   result.allergens = (Array.isArray(value.allergens) ? value.allergens : [])
     .filter((item): item is string => typeof item === "string" && /^[a-z_]{2,20}$/.test(item))
     .slice(0, 12);
-  result.dislikes = typeof value.dislikes === "string" ? value.dislikes.trim().slice(0, 200) : "";
+  result.dislikes = singleLine(value.dislikes, 200);
   return result;
+}
+
+function tooMany(): Response {
+  return json(429, {
+    error: "Du hast schon sehr viel geteilt. Zieh etwas zurück oder warte ein paar Tage.",
+    code: "too_many_shares",
+  });
 }
 
 /** Bearbeitet /v1/share/cook…: nur wer freigegeben hat, ändert oder zieht zurück. */
@@ -122,6 +132,7 @@ async function handleCookShare(
   callers: [string, ...string[]],
   code: () => string,
   id: string | undefined,
+  db: SqlDatabase | undefined,
 ): Promise<Response> {
   const expiresAt = new Date(now.getTime() + COOK_TTL_SECONDS * 1000).toISOString();
   const read = async (): Promise<Record<string, unknown> | Response> => {
@@ -134,15 +145,18 @@ async function handleCookShare(
       return json(400, { error: "Ungültiges JSON" });
     }
   };
-  const save = (shareCode: string, share: Record<string, unknown>) =>
-    store.put(`cook:${shareCode}`, JSON.stringify({ ...share, expiresAt, owner: callers[0] }), {
+  const save = async (shareCode: string, share: Record<string, unknown>) => {
+    if (db) await rememberOwned(db, `cook:${shareCode}`, callers[0], now.getTime() + COOK_TTL_SECONDS * 1000);
+    await store.put(`cook:${shareCode}`, JSON.stringify({ ...share, expiresAt, owner: callers[0] }), {
       expirationTtl: COOK_TTL_SECONDS,
     });
+  };
 
   if (id === undefined) {
     if (request.method !== "POST") return json(405, { error: "Nur POST" });
     const share = await read();
     if (share instanceof Response) return share;
+    if (db && (await ownedCount(db, callers, "cook:", now.getTime())) >= MAX_OWNED) return tooMany();
     const shareCode = code();
     await save(shareCode, share);
     return json(200, { code: shareCode, expiresAt });
@@ -162,6 +176,7 @@ async function handleCookShare(
     return json(403, { error: "Nur wer freigegeben hat, kann das ändern" });
   if (request.method === "DELETE") {
     await store.delete(`cook:${id}`);
+    if (db) await forgetOwned(db, `cook:${id}`);
     return json(200, { ok: true });
   }
   const updated = await read();
@@ -177,12 +192,13 @@ export async function handleShare(
   now: Date,
   callers: [string, ...string[]] = ["owner"],
   code: () => string = () => newCode(),
+  db?: SqlDatabase,
 ): Promise<Response | null> {
   const { pathname } = new URL(request.url);
   const cook = /^\/v1\/share\/cook(?:\/([^/]+))?$/.exec(pathname);
   if (cook) {
     if (!store) return json(503, { error: "Teilen nicht eingerichtet (KV fehlt)" });
-    return handleCookShare(request, store, now, callers, code, cook[1]);
+    return handleCookShare(request, store, now, callers, code, cook[1], db);
   }
   const match = /^\/v1\/share\/meal(?:\/([^/]+))?$/.exec(pathname);
   if (!match) return null;
@@ -201,8 +217,11 @@ export async function handleShare(
     }
     const meal = sanitizeMeal(body);
     if (typeof meal === "string") return json(400, { error: meal });
+    if (db && (await ownedCount(db, callers, "share:", now.getTime())) >= MAX_OWNED) return tooMany();
     const shareCode = code();
     const expiresAt = new Date(now.getTime() + SHARE_TTL_SECONDS * 1000).toISOString();
+    if (db)
+      await rememberOwned(db, `share:${shareCode}`, callers[0], now.getTime() + SHARE_TTL_SECONDS * 1000);
     await store.put(
       `share:${shareCode}`,
       JSON.stringify({ ...meal, sharedAt: now.toISOString(), expiresAt, owner: callers[0] }),
@@ -227,6 +246,7 @@ export async function handleShare(
     if (owner !== undefined && !callers.includes(String(owner)))
       return json(403, { error: "Nur wer geteilt hat, kann zurückziehen" });
     await store.delete(`share:${id}`);
+    if (db) await forgetOwned(db, `share:${id}`);
     return json(200, { ok: true });
   }
   return new Response(JSON.stringify(meal), {
@@ -235,57 +255,48 @@ export async function handleShare(
   });
 }
 
-function redirectPage(title: string, target: string, hint: string): Response {
-  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>
-<meta http-equiv="refresh" content="0;url=${target}"></head>
-<body style="font-family:-apple-system,system-ui,sans-serif;padding:24px;line-height:1.5">
-<h1 style="font-size:22px">${title}</h1><p>${hint}</p>
-<p><a href="${target}" style="font-size:18px">In IronLudi öffnen</a></p></body></html>`;
-  return new Response(html, {
-    status: 200,
-    headers: {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "no-store",
-      "x-robots-tag": "noindex",
-    },
-  });
-}
-
 /** Öffentliche Weiterleitungsseite ohne Inhalt der Mahlzeit (Messenger verlinken nur https). */
-export function sharePage(pathname: string): Response | null {
+export function sharePage(pathname: string, language: PageLanguage = "de"): Response | null {
+  const german = language === "de";
+  const label = german ? "In der App öffnen" : "Open in the app";
   if (pathname === "/k/einladen") {
-    return redirectPage(
-      "Gemeinsam kochen",
-      "coach://open/cookShare",
-      "Öffnet IronLudi. Dort entscheidest du selbst, welche Angaben du für gemeinsame Rezepte freigibst.",
-    );
+    const target = "coach://open/cookShare";
+    return page(language, {
+      title: german ? "Gemeinsam kochen" : "Cook together",
+      open: target,
+      before: [
+        german
+          ? "Öffnet die App. Dort entscheidest du selbst, welche Angaben du für gemeinsame Rezepte freigibst."
+          : "Opens the app. There you decide which details you share for joint recipes.",
+      ],
+      links: [{ label, target }],
+    });
   }
   const cook = /^\/k\/([a-z0-9]{10})$/.exec(pathname);
   if (cook) {
-    return redirectPage(
-      "Freigabe für gemeinsame Rezepte",
-      `coach://cook/${cook[1]}`,
-      `Öffnet IronLudi. Falls nicht: In der App unter Rezeptideen › Gemeinsam kochen den Code <strong>${cook[1]}</strong> eingeben.`,
-    );
+    const target = `coach://cook/${cook[1]}`;
+    return page(language, {
+      title: german ? "Freigabe für gemeinsame Rezepte" : "Shared details for joint recipes",
+      open: target,
+      before: [
+        german
+          ? `Öffnet die App. Falls nicht: In der App unter Rezeptideen › Gemeinsam kochen den Code <strong>${cook[1]}</strong> eingeben.`
+          : `Opens the app. If it doesn’t, enter the code <strong>${cook[1]}</strong> in the app under Recipe ideas › Cook together.`,
+      ],
+      links: [{ label, target }],
+    });
   }
   const match = /^\/m\/([a-z0-9]{10})$/.exec(pathname);
   if (!match) return null;
   const target = `coach://meal/${match[1]}`;
-  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Geteilte Mahlzeit</title>
-<meta http-equiv="refresh" content="0;url=${target}"></head>
-<body style="font-family:-apple-system,system-ui,sans-serif;padding:24px;line-height:1.5">
-<h1 style="font-size:22px">Geteilte Mahlzeit</h1>
-<p>Öffnet IronLudi. Falls nicht: App öffnen › Ernährung › „Geteilte Mahlzeit öffnen“ und den Code
-<strong>${match[1]}</strong> eingeben.</p>
-<p><a href="${target}" style="font-size:18px">In IronLudi öffnen</a></p></body></html>`;
-  return new Response(html, {
-    status: 200,
-    headers: {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "no-store",
-      "x-robots-tag": "noindex",
-    },
+  return page(language, {
+    title: german ? "Geteilte Mahlzeit" : "Shared meal",
+    open: target,
+    before: [
+      german
+        ? `Öffnet die App. Falls nicht: App öffnen › Ernährung › „Geteilte Mahlzeit öffnen“ und den Code <strong>${match[1]}</strong> eingeben.`
+        : `Opens the app. If it doesn’t, open the app › Nutrition › “Open shared meal” and enter the code <strong>${match[1]}</strong>.`,
+    ],
+    links: [{ label, target }],
   });
 }

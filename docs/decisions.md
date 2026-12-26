@@ -5367,3 +5367,19 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Beide Ausgaben, kostenlos:** Trophäen sind nicht Teil des Abos.
 - **Akzent im dunklen Design** „Schlicht“ minimal heller (`#1A8CFF` statt `#0A84FF`): Je nach Lage der Zeile auf dem
   Hintergrund lag blaue Schrift knapp unter 4,5 : 1 (gemessen 4,48).
+
+## 2026-12-26 – Server härten: Grenzen, Kopfzeilen, vollständiges Löschen
+
+- **Auftrag:** „Denke an alle möglichen Sicherheitsvorkehrungen, mandantentrennung, datenintegrität“.
+- **Mengengrenzen** (`guard.ts`) über die Rate-Limit-Bindings von Cloudflare: 1.200 Anfragen je Anschluss, 15 Anmeldungen je
+  Anschluss und 120 Schreibzugriffe je Sitzung in der Minute. Kartenkacheln und der Live-Stand im Squad sind ausgenommen. Die
+  Zähler gelten je Cloudflare-Standort und sind ungefähr; fällt einer aus, geht die Anfrage durch, denn die harten Grenzen
+  (Sperre nach Fehlversuchen, KI-Kontingent) hängen nicht daran.
+- **Bleibt:** Fünf falsche Passwörter sperren die Anmeldung eines Kontos 15 Minuten, auch wenn ein Fremder sie eingibt.
+  Bestehende Sitzungen laufen weiter. Eine Sperre nur je Anschluss würde Raten über viele Anschlüsse erlauben.
+- **Löschen ist vollständig:** Geteilte Mahlzeiten, Koch-Freigaben und die gekoppelte Uhr liegen in KV und blieben bisher
+  bis zum Ablauf liegen. `owned_keys` merkt sich, wem sie gehören. Freigaben von vor diesem Stand laufen von selbst ab. Jede Nacht
+  verschwinden abgelaufene und verwaiste Zeilen. Ein Test vergleicht alle Tabellen mit den Löschlisten.
+- **Namen und Titel** verlieren unsichtbare und richtungsändernde Zeichen; Namen wie „support“ oder „ironludi1“ lassen sich nicht mehr
+  neu anlegen. Bestehende Konten bleiben.
+- **Seiten hinter Links** sind zweisprachig und nennen keinen App-Namen, weil beide Ausgaben denselben Worker nutzen.

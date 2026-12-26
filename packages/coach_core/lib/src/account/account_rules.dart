@@ -12,7 +12,27 @@ final _whitespace = RegExp(r'\s+');
 abstract final class AccountRules {
   static const minPasswordLength = 10;
   static const maxPasswordLength = 128;
-  static const reserved = {'admin', 'administrator', 'coach', 'ironludi', 'support', 'system', 'root', 'owner'};
+  static const reserved = {
+    'admin',
+    'administrator',
+    'coach',
+    'support',
+    'system',
+    'root',
+    'owner',
+    'help',
+    'hilfe',
+    'info',
+    'moderator',
+    'mod',
+    'official',
+    'offiziell',
+    'security',
+    'service',
+    'staff',
+    'team',
+  };
+  static final _reservedPrefix = RegExp(r'^(admin|moderator|support|official|offiziell|a?ironludi)[0-9_.]*$');
 
   static String normalizeUsername(String text) => text.trim().toLowerCase();
 
@@ -25,7 +45,9 @@ abstract final class AccountRules {
         'Ziffer.',
       );
     }
-    if (reserved.contains(username)) return tr('Dieser Benutzername ist reserviert.');
+    if (reserved.contains(username) || _reservedPrefix.hasMatch(username)) {
+      return tr('Dieser Benutzername ist reserviert.');
+    }
     return null;
   }
 

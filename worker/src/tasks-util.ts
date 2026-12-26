@@ -1,3 +1,17 @@
+/**
+ * Angezeigter Text anderer Personen (Namen, Titel, Kommentare): eine Zeile, ohne Steuerzeichen und ohne unsichtbare
+ * Zeichen, die die Leserichtung drehen oder Namen gleich aussehen lassen. Der Verbinder in Emojis (U+200D) bleibt.
+ */
+export function singleLine(value: unknown, max: number): string {
+  if (typeof value !== "string") return "";
+  return value
+    .replace(/\s+/g, " ")
+    .replace(/[\p{Cc}\u{AD}\u{200B}\u{200E}\u{200F}\u{202A}-\u{202E}\u{2060}-\u{206F}\u{FEFF}]/gu, "")
+    .trim()
+    .slice(0, max)
+    .replace(/[\uD800-\uDBFF]$/, "");
+}
+
 /** Eingaben begrenzen: Die App ist vertrauenswürdig, aber Prompts sollen nicht beliebig wachsen. */
 export function text(value: unknown, max = 600): string {
   if (typeof value === "number" && Number.isFinite(value)) return String(value);

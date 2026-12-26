@@ -391,7 +391,7 @@ describe("Einladungsseite", () => {
     const html = await response.text();
     expect(response.status).toBe(200);
     expect(html).toContain(
-      `coach://account?worker=${encodeURIComponent(base)}&amp;invite=ABCDEFGHJK`.replace("&amp;", "&"),
+      `coach://account?worker=${encodeURIComponent(base)}&#38;invite=ABCDEFGHJK`.replace("&amp;", "&"),
     );
     expect(html).toContain("ironludi://account?");
     expect((await handle(new Request(`${base}/i/kurz`), env, fakeDeps([], NOW))).status).toBe(404);

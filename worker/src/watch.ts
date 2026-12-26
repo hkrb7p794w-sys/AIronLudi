@@ -23,7 +23,8 @@
  */
 
 import { ensureSchema, type SqlDatabase } from "./db";
-import { readLimited } from "./tasks-util";
+import { rememberOwned } from "./owned";
+import { readLimited, singleLine } from "./tasks-util";
 
 export interface WatchStore {
   get(key: string): Promise<string | null>;
@@ -210,6 +211,11 @@ async function ownerOf(store: WatchStore, device: string): Promise<string | null
   return store.get(`watch:device:${await sha256(device)}`);
 }
 
+/** Zufall in [0, 1) aus der Krypto-Quelle: Kopplungscodes dürfen nicht vorhersehbar sein. */
+function secureRandom(): number {
+  return (crypto.getRandomValues(new Uint32Array(1))[0] as number) / 2 ** 32;
+}
+
 function newCode(random: () => number): string {
   let code = "";
   for (let i = 0; i < 6; i++) code += CODE_ALPHABET[Math.floor(random() * CODE_ALPHABET.length)];
@@ -227,7 +233,7 @@ export async function handleWatch(request: Request, context: WatchContext): Prom
   if (!pathname.startsWith("/v1/watch/")) return null;
   const store = context.store;
   if (!store) return json(503, { error: "Ablage nicht eingerichtet (KV LEAGUE fehlt)" });
-  const random = context.random ?? Math.random;
+  const random = context.random ?? secureRandom;
 
   // Uhr
   if (pathname === "/v1/watch/hello") {
@@ -271,7 +277,10 @@ export async function handleWatch(request: Request, context: WatchContext): Prom
     if (!/^[A-Z0-9]{6}$/.test(code)) return json(400, { error: "Code mit sechs Zeichen eingeben" });
     const hash = await deviceForCode(store, context, code);
     if (!hash) return json(404, { error: "Code unbekannt oder abgelaufen", code: "unknown_code" });
-    await store.put(`watch:device:${hash}`, principal, { expirationTtl: DEVICE_TTL_SECONDS });
+    const deviceKey = `watch:device:${hash}`;
+    if (context.db)
+      await rememberOwned(context.db, deviceKey, principal, context.now + DEVICE_TTL_SECONDS * 1000);
+    await store.put(deviceKey, principal, { expirationTtl: DEVICE_TTL_SECONDS });
     if (context.db) await context.db.prepare("DELETE FROM watch_codes WHERE device = ?").bind(hash).run();
     await store.delete(`watch:code:${code}`);
     await store.delete(`watch:pending:${hash}`);
@@ -316,7 +325,7 @@ export async function handleWatch(request: Request, context: WatchContext): Prom
   if (request.method !== "PUT") return json(405, { error: "Nur PUT oder DELETE" });
   const body = await readJson(request);
   const chunks = body?.chunks;
-  const name = typeof body?.name === "string" ? body.name.slice(0, 60) : "";
+  const name = singleLine(body?.name, 60);
   const distance = typeof body?.distanceMeters === "number" ? Math.round(body.distanceMeters) : 0;
   const bytes = typeof body?.bytes === "number" ? Math.round(body.bytes) : 0;
   if (

@@ -11,7 +11,7 @@
  */
 import { ensureSchema, type SqlDatabase, type SqlStatement } from "./db";
 import { friendIdsSql, type Me } from "./social";
-import { readLimited } from "./tasks-util";
+import { readLimited, singleLine } from "./tasks-util";
 
 export const MAX_WORKOUTS_PER_PERSON = 100;
 export const MAX_LISTED = 300;
@@ -94,7 +94,7 @@ export function sanitizeWorkout(
 ): { title: string; blocks: { repeat: number; steps: Step[] }[] } | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
-  const title = typeof body.title === "string" ? body.title.trim().replace(/\s+/g, " ").slice(0, 120) : "";
+  const title = singleLine(body.title, 120);
   if (!title || !Array.isArray(body.blocks) || body.blocks.length === 0) return null;
   const blocks: { repeat: number; steps: Step[] }[] = [];
   let count = 0;

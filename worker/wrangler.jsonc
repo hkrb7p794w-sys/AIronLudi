@@ -23,6 +23,14 @@
   ],
   // Workers AI: offene Modelle bei Cloudflare (10.000 Neurons/Tag frei, keine Speicherung, kein Training).
   "ai": { "binding": "AI" },
+  // Mengengrenzen je Minute (src/guard.ts): alle Anfragen je Anschluss, Anmeldungen je Anschluss, Schreiben je Sitzung.
+  "ratelimits": [
+    { "name": "LIMIT_ALL", "namespace_id": "1001", "simple": { "limit": 1200, "period": 60 } },
+    { "name": "LIMIT_LOGIN", "namespace_id": "1002", "simple": { "limit": 15, "period": 60 } },
+    { "name": "LIMIT_WRITE", "namespace_id": "1003", "simple": { "limit": 120, "period": 60 } }
+  ],
+  // Tägliches Aufräumen (src/maintenance.ts), nachts um 2:23 UTC.
+  "triggers": { "crons": ["23 2 * * *"] },
   "observability": {
     "enabled": true
   },

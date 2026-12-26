@@ -17,6 +17,11 @@ getrennt).
 | `GET/PUT/DELETE /v1/workouts[/<id>]` | nur mit Konto: Workouts für AIronQuads, sichtbar für Freunde (`src/shared-workouts.ts`) |
 | `GET/POST/PUT/DELETE /v1/squads[/<code>…]` | nur mit Konto: Squads und Events in AIronQuads (gemeinsam fahren, Events mit fester Startzeit für alle mit Konto; `src/squads.ts`) |
 
+**Schutz und Aufräumen:** `src/guard.ts` begrenzt Anfragen je Minute (Bindings `LIMIT_ALL`, `LIMIT_LOGIN`, `LIMIT_WRITE` in
+`wrangler.jsonc`; Antwort 429 mit `code: "rate_limited"`) und ergänzt die Sicherheits-Kopfzeilen. `src/owned.ts` führt Buch,
+welche KV-Einträge wem gehören, damit sie mit dem Konto verschwinden. `src/maintenance.ts` räumt nachts Abgelaufenes und
+Verwaistes weg. Neue Tabelle mit einer Kontospalte: in `ACCOUNT_CLEANUP` und `ACCOUNT_TABLES` eintragen, `guard.test.ts` prüft das.
+
 **Eigener Claude-Key (optional):** Schickt die App zusätzlich `"ownKey": { "provider": "anthropic", "apiKey": "sk-ant-…",
 "model": "claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-opus-5-5" }`, läuft die Aufgabe mit genau diesem Key über die
 Anthropic Messages API (`src/anthropic.ts`): nur für diese Anfrage, ohne Speichern oder Protokollieren des Keys, ohne
