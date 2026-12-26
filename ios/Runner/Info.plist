@@ -158,7 +158,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>com.zwift.zwo</string>
 			<key>UTTypeDescription</key>
-			<string>Zwift Workout</string>
+			<string>Rad-Workout (.zwo)</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.xml</string>
@@ -239,7 +239,7 @@
 	<key>NSAlarmKitUsageDescription</key>
 	<string>AIronLudi stellt auf deinen Wunsch einen Wecker zur empfohlenen Aufstehzeit.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>AIronLudi verbindet sich auf deinen Wunsch mit einem Pulssender (Brustgurt oder Uhr mit „Herzfrequenz übertragen“), deinem Smart-Trainer, dem Zwift Click und eigenen Sensoren am Rad (Wattmesser, Trittfrequenz) – für Puls, Watt und Schalten in der Live-Einheit und in AIronQuads.</string>
+	<string>AIronLudi verbindet sich auf deinen Wunsch mit einem Pulssender (Brustgurt oder Uhr mit „Herzfrequenz übertragen“), deinem Smart-Trainer, deinen Schaltknöpfen und eigenen Sensoren am Rad (Wattmesser, Trittfrequenz) – für Puls, Watt und Schalten in der Live-Einheit und in AIronQuads.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>AIronLudi nutzt die Kamera für Fotos von Mahlzeiten und zum Scannen von Barcodes.</string>
 	<key>NSMicrophoneUsageDescription</key>

@@ -1,6 +1,6 @@
 /* Erzeugt mit `dart run tool/native_texts.dart`, nicht von Hand ändern. */
 "NSAlarmKitUsageDescription" = "AIronLudi stellt auf deinen Wunsch einen Wecker zur empfohlenen Aufstehzeit.";
-"NSBluetoothAlwaysUsageDescription" = "AIronLudi verbindet sich auf deinen Wunsch mit einem Pulssender (Brustgurt oder Uhr mit „Herzfrequenz übertragen“), deinem Smart-Trainer, dem Zwift Click und eigenen Sensoren am Rad (Wattmesser, Trittfrequenz) – für Puls, Watt und Schalten in der Live-Einheit und in AIronQuads.";
+"NSBluetoothAlwaysUsageDescription" = "AIronLudi verbindet sich auf deinen Wunsch mit einem Pulssender (Brustgurt oder Uhr mit „Herzfrequenz übertragen“), deinem Smart-Trainer, deinen Schaltknöpfen und eigenen Sensoren am Rad (Wattmesser, Trittfrequenz) – für Puls, Watt und Schalten in der Live-Einheit und in AIronQuads.";
 "NSCameraUsageDescription" = "AIronLudi nutzt die Kamera für Fotos von Mahlzeiten und zum Scannen von Barcodes.";
 "NSHealthShareUsageDescription" = "AIronLudi liest Workouts mit Verlauf und Strecke, Schlaf, Herzfrequenz, Schritte, Kalorien, VO2max und Gewicht aus Apple Health (z. B. von der Apple Watch), um Erholung, Training und Ernährung einzuordnen.";
 "NSHealthUpdateUsageDescription" = "AIronLudi speichert deine Krafttrainings als Workouts in Health, mit gekoppeltem Pulssender auch den Puls.";
