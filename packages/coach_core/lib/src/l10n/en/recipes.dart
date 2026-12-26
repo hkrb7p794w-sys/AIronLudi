@@ -210,7 +210,7 @@ const recipesEnglish = <String, String>{
   'Fehlende Tage erstellen ({0})': 'Create missing days ({0})',
   'Wünsche und Allergene': 'Preferences and allergens',
   'Rezeptideen nicht erstellt': 'Recipe ideas not created',
-  'Wird gezielt ausgeglichen': 'Being balanced specifically',
+  'Wird gezielt ausgeglichen': 'Nutrients to catch up on',
   'Aus deinen erfassten Mahlzeiten der letzten 14 Tage (unter 80 % des Ziels).':
       'From your logged meals of the last 14 days (below 80% of the target).',
   'Quelle: {0}. Nährwerte der Zutaten sind KI-Schätzungen. Bei Allergien zählt nur die Packung.':

@@ -103,7 +103,7 @@ class SeriesChart extends StatelessWidget {
                 Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
                 if (showsAverage)
                   Text(
-                    'Ø ${_value(average)} · ${reversed ? 'best' : 'max'} ${_value(best)}',
+                    '${GermanFormat.average(_value(average))} · ${reversed ? 'best' : 'max'} ${_value(best)}',
                     style: AppText.caption(context).copyWith(color: secondary),
                   ),
               ],

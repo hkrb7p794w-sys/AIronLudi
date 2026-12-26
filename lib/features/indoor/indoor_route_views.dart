@@ -457,7 +457,7 @@ String? resistanceLabel(TrainerCommand? command) => switch (command) {
 /// Anstieg, in dem der Fahrer ist, oder der nächste: Länge, mittlere Steigung, Höhenmeter.
 String climbLabel(ClimbAhead ahead, IndoorRoute route, RoutePosition position) {
   final climb = ahead.climb;
-  final average = 'Ø ${GermanFormat.decimal(climb.averageGrade)} %';
+  final average = GermanFormat.average(GermanFormat.percent(GermanFormat.decimal(climb.averageGrade)));
   if (ahead.inside) {
     final left = math.max(0, route.at(climb.end).elevation - position.elevation).round();
     return tr('Anstieg: noch {0} · {1} · {2} hm bis oben', [routeKilometers(ahead.ahead), average, left]);

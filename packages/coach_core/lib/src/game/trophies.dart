@@ -98,8 +98,16 @@ enum TrophyMetric {
     wins: 'Erste Challenge gewonnen',
   };
 
-  String detail(double target) =>
-      target == 1 && _single[this] != null ? tr(_single[this]!) : tr(_detail, [GermanFormat.compact(target)]);
+  /// In Meilen stünden 21 und 42 km als 13 und 26,1 da; gemeint sind Halbmarathon und Marathon.
+  double shownTarget(double target) => switch (this) {
+    runLongest when Units.isImperial && target == 21 => 21.0975,
+    runLongest when Units.isImperial && target == 42 => 42.195,
+    _ => target,
+  };
+
+  String detail(double target) => target == 1 && _single[this] != null
+      ? tr(_single[this]!)
+      : tr(_detail, [GermanFormat.compact(shownTarget(target))]);
 }
 
 final class Trophy {
@@ -347,13 +355,9 @@ final class TrophyCollection {
     final value = math.min(progress.value(trophy.metric), trophy.target);
     // Abrunden: „21 / 21 km“ stünde sonst schon vor dem Ziel da.
     final shown = trophy.target < 10 ? (value * 10).floorToDouble() / 10 : value.floorToDouble();
-    final text = '${GermanFormat.compact(shown)} / ${GermanFormat.compact(trophy.target)}';
+    final text = '${GermanFormat.compact(shown)} / ${GermanFormat.compact(trophy.metric.shownTarget(trophy.target))}';
     final unit = trophy.metric.unit;
-    return unit == null
-        ? text
-        : unit == 'm'
-        ? '$text $unit'
-        : Units.text('$text $unit');
+    return unit == null ? text : Units.text('$text $unit');
   }
 
   /// Die Trophäe, die am nächsten liegt.

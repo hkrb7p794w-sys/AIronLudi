@@ -286,9 +286,9 @@ const indoorEnglish = <String, String>{
   'Am Ziel sagt AIronQuads es an und wertet die Bestzeit; danach fährst du weiter, bis du beendest – spätestens bis zum Ende der Strecke.': 'AIronQuads announces the finish and records your best time; then you keep riding until you end the ride – at the latest until the end of the route.',
   'Du fährst die Strecke von Anfang bis Ende.': 'You ride the route from start to finish.',
   'Auf dem Rundkurs geht es über das Ziel weiter, bis die Kilometer gefahren sind.':
-      'On the circuit you continue past the finish until the kilometres are done.',
+      'On the circuit you continue past the finish until the distance is done.',
   'Die Fahrt endet nach den Kilometern, spätestens am Ende der Strecke.':
-      'The ride ends after the kilometres, at the latest at the end of the route.',
+      'The ride ends once the distance is done, at the latest at the end of the route.',
   'Die Fahrt endet nach Ablauf der Zeit, egal in welcher Runde du bist.':
       'The ride ends when time is up, whichever lap you’re on.',
   'Die Fahrt endet nach Ablauf der Zeit – ist die Strecke früher zu Ende, dann dort.':
@@ -296,10 +296,9 @@ const indoorEnglish = <String, String>{
   'Ganz': 'Full',
   'Start: am Anfang': 'Start: at the beginning',
   'Start: bei km {0}': 'Start: at km {0}',
-  'Start bei Kilometer {0}': 'Start at kilometre {0}',
   'Am Ziel weiterfahren': 'Keep riding after the finish',
   'Nach Ablauf der Zeit endet die Fahrt nicht': 'The ride doesn’t end when time is up',
-  'Nach den Kilometern endet die Fahrt nicht': 'The ride doesn’t end after the kilometres',
+  'Nach den Kilometern endet die Fahrt nicht': 'The ride doesn’t end after the distance',
   'Antippen fährt nur diesen Anstieg, mit 500 m Anlauf.': 'Tap to ride just this climb, with a 500 m run-in.',
   'Keine nennenswerten Anstiege.': 'No notable climbs.',
   'Ab km {0}: {1} · Ø {2} %': 'From km {0}: {1} · avg {2}%',
@@ -388,7 +387,7 @@ const indoorEnglish = <String, String>{
   'Strecke fahren': 'Ride a route',
   'Eigene GPX-Strecken, Ironman und Challenge': 'Your own GPX routes, Ironman and Challenge',
   'Eigene GPX-Strecken': 'Your own GPX routes',
-  'Locker Grundlage fahren – nach Zeit, Kilometern oder Strecke': 'Easy base riding – by time, kilometres or route',
+  'Locker Grundlage fahren – nach Zeit, Kilometern oder Strecke': 'Easy base riding – by time, distance or route',
   'Grundlage {0}': 'Base {0}',
   'Start bei {0} W, jede Minute {1} W mehr, bis es nicht mehr geht':
       'Starts at {0} W, {1} W more each minute until you can’t go on',
@@ -507,7 +506,6 @@ const indoorEnglish = <String, String>{
   '{0} Fahrten zurückholen': 'Restore {0} rides',
   'Auswahl nicht mehr anbieten': 'Stop offering selected',
   'Die Fahrten werden nicht mehr angeboten.': 'These rides are no longer offered.',
-  '{0}:{1} Uhr': '{0}:{1}',
   'Für {0}andere Apps.': 'For {0}other apps.',
   'Strava, TrainingPeaks und ': 'Strava, TrainingPeaks and ',
   'Unter einer Minute – zu kurz für den Verlauf.': 'Under a minute – too short for your history.',
@@ -545,7 +543,7 @@ const indoorEnglish = <String, String>{
   'Der Start muss mindestens 5 Minuten und höchstens 14 Tage entfernt sein.':
       'The start must be at least 5 minutes and at most 14 days away.',
   'Zu {0} springen?': 'Jump to {0}?',
-  'Du fährst an derselben Stelle der Strecke weiter. Deine Kilometer und Höhenmeter zählen nur, was du selbst gefahren bist. Für Bestzeiten zählt die Fahrt dann nicht.': 'You continue at the same point on the route. Your kilometres and ascent only count what you rode yourself. The ride then doesn’t count for best times.',
+  'Du fährst an derselben Stelle der Strecke weiter. Deine Kilometer und Höhenmeter zählen nur, was du selbst gefahren bist. Für Bestzeiten zählt die Fahrt dann nicht.': 'You continue at the same point on the route. Your distance and ascent only count what you rode yourself. The ride then doesn’t count for best times.',
   'Springen': 'Jump',
   'Du fährst jetzt bei {0}.': 'You’re now riding with {0}.',
   'Zu {0} kannst du gerade nicht springen.': 'You can’t jump to {0} right now.',

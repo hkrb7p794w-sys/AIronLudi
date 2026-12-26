@@ -102,6 +102,8 @@ const trainingEnglish = <String, String>{
   'Keine Aussage zum Zielkorridor – mindestens ein Wert ist ungetestet oder älter als 8 Wochen.':
       'No statement on the target range – at least one value is untested or older than 8 weeks.',
   'Abschnitte': 'Legs',
+  '1 Abschnitt': '1 step',
+  '{0} Abschnitte': '{0} steps',
   'Aktualität der Benchmarks': 'Benchmark status',
   'Antippen: so geht der Test': 'Tap to see how the test works',
   'kein Test': 'no test',
@@ -290,7 +292,7 @@ const trainingEnglish = <String, String>{
   'Belastung der Uhr': 'Load from the watch',
   '1 Wechsel fällig': '1 replacement due',
   '{0} Wechsel fällig': '{0} replacements due',
-  'Kilometer je Schuh, Rad und Teil': 'Kilometres per shoe, bike and part',
+  'Kilometer je Schuh, Rad und Teil': 'Distance per shoe, bike and part',
   'Beste Watt über 5 s bis 60 min': 'Best watts over 5 s to 60 min',
   'Wochenbericht': 'Weekly report',
   'Dein Monat, dein Jahr': 'Your month, your year',

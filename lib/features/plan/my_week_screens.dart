@@ -68,7 +68,6 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
 
   @override
   Widget build(BuildContext context) {
-    String two(int value) => value.toString().padLeft(2, '0');
     final load = ManualActivity.estimatedLoad(minutes: _minutes, effort: _effort).round();
     return Scaffold(
       appBar: AppBar(
@@ -101,7 +100,7 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
               ListTile(
                 title: Text(tr('Beginn')),
                 trailing: Text(
-                  '${GermanFormat.date(CalendarDay.fromDate(_start))}, ${two(_start.hour)}:${two(_start.minute)}',
+                  '${GermanFormat.date(CalendarDay.fromDate(_start))}, ${GermanFormat.clock(_start.hour, _start.minute, padded: true)}',
                 ),
                 onTap: _pickStart,
               ),

@@ -1,4 +1,5 @@
 import 'package:coach_core/coach_core.dart';
+import 'package:coach_core/src/l10n/american.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -111,5 +112,47 @@ void main() {
 
   test('Isolate übernimmt die Einheiten', () async {
     expect(await L10n.isolate(() => Units.text('10 km')), '6.2 mi');
+  });
+
+  group('USA: Datum, Uhrzeit, Texte', () {
+    setUp(() {
+      L10n.language = AppLanguage.english;
+      L10n.american = true;
+      Units.system = UnitSystem.imperial;
+    });
+
+    test('Zeitraum, Stunde, Durchschnitt, Volumen', () {
+      expect(GermanFormat.range(const CalendarDay(2026, 12, 21), const CalendarDay(2026, 12, 27)), 'Dec 21–27');
+      expect(GermanFormat.range(const CalendarDay(2026, 11, 30), const CalendarDay(2026, 12, 6)), 'Nov 30 – Dec 6');
+      expect([0, 8, 12, 18, 24].map(GermanFormat.hour), ['12 AM', '8 AM', '12 PM', '6 PM', '12 AM']);
+      expect(GermanFormat.average('190 W'), 'Avg 190 W');
+      expect(Units.volume(3720), '8,201 lb');
+    });
+
+    test('Halbmarathon und Marathon in Meilen, Höhenmeter in Fuß', () {
+      expect(TrophyMetric.runLongest.detail(21), contains('13.1 mi'));
+      expect(TrophyMetric.runLongest.detail(42), contains('26.2 mi'));
+    });
+
+    test('Feste Uhrzeiten und „analyses“ als Verb', () {
+      expect(tr('Morgens um 8 Uhr Morgenbericht'), 'Morning report at 8 AM');
+      expect(tr('Koffein nach 14 Uhr'), 'Caffeine after 2 PM');
+      expect(AmericanEnglish.text('In an emergency, call 112 or your local emergency number.'), contains('call 911'));
+      expect(Diet.omnivore.label, 'Everything');
+      expect(
+        AmericanEnglish.text('The AI only analyses data. Good for longer analyses.'),
+        'The AI only analyzes data. Good for longer analyses.',
+      );
+    });
+  });
+
+  test('Deutsch: Zeitraum, Stunde, Durchschnitt, Volumen', () {
+    L10n.language = AppLanguage.german;
+    Units.system = UnitSystem.metric;
+    expect(GermanFormat.range(const CalendarDay(2026, 11, 23), const CalendarDay(2026, 11, 29)), '23.–29.11.');
+    expect(GermanFormat.range(const CalendarDay(2026, 11, 30), const CalendarDay(2026, 12, 6)), '30.11.–6.12.');
+    expect(GermanFormat.hour(8), '8 Uhr');
+    expect(GermanFormat.average('190 W'), 'Ø 190 W');
+    expect(Units.volume(3720), '3,7 t');
   });
 }

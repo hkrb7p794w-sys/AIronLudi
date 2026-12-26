@@ -420,7 +420,7 @@ final class MorningReport {
       }
       return _item(MorningMetric.stress, null, MorningStatus.missing, tr('Kein Stresswert'));
     }
-    final value = 'Ø ${average.toInt()}';
+    final value = GermanFormat.average(average.toInt());
     if (norm != null && norm.position(average) == NormPosition.above) {
       return _item(MorningMetric.stress, value, MorningStatus.attention, tr('Stress gestern höher als sonst.'));
     }

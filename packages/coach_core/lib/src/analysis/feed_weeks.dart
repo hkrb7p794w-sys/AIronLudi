@@ -31,16 +31,7 @@ final class FeedWeek {
 
   /// „KW 47 · 23.–29.11.“
   String get title {
-    final sunday = monday.adding(6);
-    String dm(CalendarDay day) => '${day.day}.${day.month}.';
-    final range = L10n.isEnglish
-        ? (monday.month == sunday.month
-              ? '${monday.day}–${GermanFormat.dayMonth(sunday)}'
-              : '${GermanFormat.dayMonth(monday)} – ${GermanFormat.dayMonth(sunday)}')
-        : monday.month == sunday.month
-        ? '${monday.day}.–${dm(sunday)}'
-        : '${dm(monday)}–${dm(sunday)}';
-    return tr('KW {0} · {1}', [isoWeek, range]);
+    return tr('KW {0} · {1}', [isoWeek, GermanFormat.range(monday, monday.adding(6))]);
   }
 
   /// „KW 47 · 23.–29.11. · 6 Aktivitäten · 4:10 Std.“ (aufgezeichnet, daher Aktivitäten – Glossar).

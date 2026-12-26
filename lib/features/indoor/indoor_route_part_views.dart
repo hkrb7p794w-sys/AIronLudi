@@ -126,7 +126,7 @@ class IndoorRouteGoalSection extends StatelessWidget {
                 divisions: (latest / 100).round().clamp(1, 1000),
                 value: start,
                 label: Units.text('km ${_km(start)}'),
-                semanticFormatterCallback: (value) => tr('Start bei Kilometer {0}', [_km(value)]),
+                semanticFormatterCallback: (value) => tr('Start: bei km {0}', [_km(value)]),
                 onChanged: (value) => onGoal(goal.withStart(value)),
               ),
             ],

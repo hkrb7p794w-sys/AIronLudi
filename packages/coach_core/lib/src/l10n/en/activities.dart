@@ -81,7 +81,7 @@ const activitiesEnglish = <String, String>{
   'Auch seine Teile werden gelöscht. Deine Fahrten bleiben.': 'Its parts are deleted too. Your rides stay.',
   'Deine Aktivitäten bleiben.': 'Your activities stay.',
   'Die App zählt alle Kilometer ab dem Datum. Was vorher schon gefahren oder gelaufen war, trägst du hier ein.':
-      'The app counts every kilometre from this date. Enter any distance covered before that here.',
+      'The app counts all distance from this date. Enter any distance covered before that here.',
   'Im Einsatz seit': 'In use since',
   'Vorher schon gelaufen/gefahren': 'Distance before that',
   'Wechseln nach': 'Replace after',
@@ -163,7 +163,7 @@ const activitiesEnglish = <String, String>{
   'Herzfrequenz am Handgelenk ist im Wasser ungenau – Schwimmen gilt nie automatisch als hart.':
       'Wrist heart rate is inaccurate in water – swimming is never automatically rated as hard.',
   'Keine Strecke (Laufband, Rolle ohne Sensor?) – kein Tempo und keine Kilometer.':
-      'No route (treadmill, trainer without a sensor?) – no speed and no kilometres.',
+      'No route (treadmill, trainer without a sensor?) – no pace and no distance.',
   'Zweite Hälfte {0} schneller als die erste – gut eingeteilt.': 'Second half {0} faster than the first – well paced.',
   'Zweite Hälfte {0} langsamer als die erste – vermutlich zu schnell begonnen.':
       'Second half {0} slower than the first – probably started too fast.',

@@ -137,6 +137,7 @@ void main() {
     L10n.american = true;
     expect(format('EEE, d. MMM y, HH:mm'), 'Fri, Dec 25, 2026, 6:05 PM');
     expect(format('d. MMM'), 'Dec 25');
+    expect(format('EEEE, d. MMMM'), 'Friday, December 25');
     expect(format('dd.MM.yy'), '12/25/26');
     expect(GermanFormat.clock(0, 5), '12:05 AM');
     expect(GermanFormat.clock(12, 0), '12:00 PM');

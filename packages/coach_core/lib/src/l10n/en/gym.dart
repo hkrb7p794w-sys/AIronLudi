@@ -124,7 +124,7 @@ const gymEnglish = <String, String>{
       'Heart rate over {0} minutes: between {1} and {2} beats per minute',
   'Vom gekoppelten Pulssender während der Einheit aufgezeichnet.':
       'Recorded by the paired heart rate sensor during the workout.',
-  '{0} · {1} Sätze · {2} t': '{0} · {1} sets · {2} t',
+  '{0} · {1} Sätze · {2}': '{0} · {1} sets · {2}',
   '„{0}“ steht jetzt unter „Trainingspläne“.': '“{0}” is now under “Workout plans”.',
   ' In {0} bleibt der frühere Stand.': ' {0} keeps the earlier version.',
   'Berichtigt. Bestleistungen und Vorschläge rechnen mit den neuen Werten.{0}':

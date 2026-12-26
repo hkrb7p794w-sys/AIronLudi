@@ -113,6 +113,11 @@ abstract final class Units {
     return dative ? tr('{0} Kilometern', [text]) : tr('{0} Kilometer', [text]);
   }
 
+  /// Bewegtes Gewicht: „3,7 t“ bzw. „8,201 lb“ – Tonnen sagt in den USA im Gym niemand.
+  static String volume(double kilograms) => isImperial
+      ? '${GermanFormat.grouped(fromKilograms(kilograms))} lb'
+      : '${GermanFormat.decimal(kilograms / 1000)} t';
+
   /// Wert und Einheit, die getrennt angezeigt werden („10,2“ und „km“).
   static ({String value, String unit}) pair(String value, String unit) {
     final from = _units[unit];

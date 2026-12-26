@@ -141,13 +141,12 @@ class _LostRidesScreenState extends ConsumerState<LostRidesScreen> {
 
   static String _caption(RideRecording ride) {
     final start = ride.start.toLocal();
-    String two(int value) => value.toString().padLeft(2, '0');
     final summary = ride.summary;
     return [
-      tr('{0}:{1} Uhr', [two(start.hour), two(start.minute)]),
+      tr('{0} Uhr', [GermanFormat.clock(start.hour, start.minute, padded: true)]),
       tr('{0} min', [(ride.timerSeconds / 60).round()]),
       Units.text('${GermanFormat.decimal(summary.distanceMeters / 1000)} km'),
-      if (summary.averagePower case final watts?) 'Ø $watts W',
+      if (summary.averagePower case final watts?) GermanFormat.average('$watts W'),
     ].join(' · ');
   }
 }

@@ -269,7 +269,8 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                 tr('jede Person nach ihrer FTP'),
               ],
               if (current.limit.seconds case final seconds?) tr('{0} min', [seconds ~/ 60]),
-              if (current.limit.meters case final meters?) tr('bis {0}', [routeKilometers(meters)]),
+              if (current.limit.meters case final meters?)
+                L10n.pick(german: 'bis ${routeKilometers(meters)}', english: 'up to ${routeKilometers(meters)}'),
               if (current.isPublic)
                 tr('Offenes Event: Alle mit Konto auf diesem Server sehen es unter „Events“ und fahren ohne Code mit.')
               else

@@ -74,7 +74,7 @@ const companionEnglish = <String, String>{
       'WHOOP cancelled the sign-in ({0}). Please connect again; if it keeps happening: {1}',
   'Zeit für einen Snack – eintragen?': 'Time for a snack – log it?',
   'Zeit fürs {0} – jetzt eintragen?': '{0} time – log it now?',
-  'Als Nächstes: {0} um {1}:{2}': 'Up next: {0} at {1}:{2}',
+  'Als Nächstes: {0} um {1}': 'Up next: {0} at {1}',
   'Frühstück': 'Breakfast',
   'Mittagessen': 'Lunch',
   'Abendessen': 'Dinner',

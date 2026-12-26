@@ -153,7 +153,7 @@ enum Diet implements RawEnum {
   @override
   final String rawValue;
   final String _label;
-  String get label => tr(_label);
+  String get label => this == omnivore ? L10n.pick(german: _label, english: 'Everything') : tr(_label);
 
   /// Bezeichnung für Anfragen an die KI (immer deutsch).
   String get germanLabel => _label;

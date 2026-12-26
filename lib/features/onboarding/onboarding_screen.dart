@@ -683,7 +683,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             if (_goals.secondary.isNotEmpty)
               LabeledRow(label: tr('Nebenziele'), value: _goals.secondary.map((goal) => goal.label).join(', ')),
             if (_steps.contains(OnboardingStep.priorities))
-              LabeledRow(label: tr('Wichtig'), value: _goals.effectivePriorities.map((area) => area.label).join(', ')),
+              LabeledRow(
+                label: tr('Prioritäten'),
+                value: _goals.effectivePriorities.map((area) => area.label).join(', '),
+              ),
             if (event != null)
               LabeledRow(label: tr('Wettkampf'), value: '${event.name} · ${GermanFormat.date(event.date)}'),
             LabeledRow(label: tr('Trainingstage'), value: tr('{0} pro Woche', [_draft.schedule.trainingDays.length])),

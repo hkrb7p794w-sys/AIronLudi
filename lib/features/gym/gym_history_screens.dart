@@ -14,8 +14,8 @@ class SessionRow extends StatelessWidget {
       subtitle: Text(
         tr(
           '{0} · {1} Sätze · '
-          '{2} t',
-          [_day(session.day), session.doneSetCount, GermanFormat.number((session.volumeKg / 100).roundToDouble() / 10)],
+          '{2}',
+          [_day(session.day), session.doneSetCount, Units.volume(session.volumeKg)],
         ),
       ),
       trailing: Row(

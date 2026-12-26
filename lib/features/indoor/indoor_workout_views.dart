@@ -328,8 +328,8 @@ String customWorkoutCaption(CustomWorkout workout, {required int ftp}) {
   final count = workout.steps.length;
   return [
     CustomWorkout.durationLabel(workout.totalSeconds),
-    'Ø ${workout.averagePercent(ftp: ftp).round()} % FTP',
-    '$count ${count == 1 ? tr('Abschnitt') : tr('Abschnitte')}',
+    '${GermanFormat.average(GermanFormat.percent(workout.averagePercent(ftp: ftp).round()))} FTP',
+    count == 1 ? tr('1 Abschnitt') : tr('{0} Abschnitte', [count]),
   ].join(' · ');
 }
 

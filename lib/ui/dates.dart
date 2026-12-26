@@ -22,8 +22,7 @@ String englishDatePattern(String german) => german
 /// Monat vor dem Tag und zwölf Stunden: „Fri, Dec 25“, „12/25“, „6:30 PM“.
 String americanDatePattern(String german) =>
     englishDatePattern(german)
-        .replaceAll('d MMM y', 'MMM d, y')
-        .replaceAll('d MMM', 'MMM d')
+        .replaceAllMapped(RegExp(r'\bd (MMMM?)( y)?'), (match) => '${match[1]} d${match[2] == null ? '' : ', y'}')
         .replaceAllMapped(RegExp(r'\b(dd?)/(MM?)\b'), (match) => '${match[2]}/${match[1]}')
         .replaceAllMapped(RegExp(r'HH?:mm(:ss)?'), (match) => 'h:mm${match[1] ?? ''} a');
 

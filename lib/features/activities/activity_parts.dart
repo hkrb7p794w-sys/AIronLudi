@@ -101,7 +101,7 @@ class ZoneShareBar extends StatelessWidget {
             children: [
               for (var index = 0; index < shares.length; index++)
                 Text(
-                  'Z${index + 1} ${percent(index)} %',
+                  'Z${index + 1} ${GermanFormat.percent(percent(index))}',
                   style: AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
             ],
