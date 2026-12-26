@@ -493,7 +493,7 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
                   textColor: Theme.of(context).colorScheme.primary,
                   onTap: league.create,
                 ),
-                ListTile(
+                StackingTile(
                   title: TextField(
                     controller: _joinCode,
                     autocorrect: false,

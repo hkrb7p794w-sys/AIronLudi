@@ -74,7 +74,7 @@ class RacesScreen extends ConsumerWidget {
                 'Claude berücksichtigen sie.',
               ),
               children: [
-                ListTile(
+                StackingTile(
                   leading: const Icon(Icons.flag_outlined),
                   title: Text(tr('Noch keine weiteren Wettkämpfe')),
                   trailing: TextButton(onPressed: () => edit(null), child: Text(tr('Hinzufügen'))),

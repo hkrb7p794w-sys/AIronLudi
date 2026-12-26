@@ -696,7 +696,7 @@ class HeartRateRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = value;
     if (current == null) {
-      return ListTile(
+      return StackingTile(
         title: Text(title),
         subtitle: Text(tr('automatisch')),
         trailing: TextButton(

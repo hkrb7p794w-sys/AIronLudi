@@ -106,7 +106,7 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
         busy: history.saving,
       );
     } else if (current && history.saved != null) {
-      status = ListTile(
+      status = StackingTile(
         leading: Icon(Icons.check_circle, color: AppColors.of(context).good),
         title: Text(tr('Im Verlauf gespeichert')),
         subtitle: Text(recording.title, style: muted),
@@ -117,7 +117,7 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
         ),
       );
     } else if (current && history.removed) {
-      status = ListTile(
+      status = StackingTile(
         leading: Icon(Icons.history, color: AppColors.muted(context)),
         title: Text(tr('Nicht im Verlauf')),
         trailing: TextButton(

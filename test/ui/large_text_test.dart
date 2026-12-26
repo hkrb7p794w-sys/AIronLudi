@@ -23,4 +23,38 @@ void main() {
     expect(at('1.524 kcal · Ziel 2.381').dy, greaterThan(at('Schnitt').dy));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Knopf und Menü rechts rücken bei großer Schrift unter den Text', (tester) async {
+    for (final (scale, below) in [(1.0, false), (2.0, true)]) {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: const Size(390, 844), textScaler: TextScaler.linear(scale)),
+          child: MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  StackingTile(
+                    title: const Text('HFmax'),
+                    trailing: TextButton(onPressed: () {}, child: const Text('eigenen Wert setzen')),
+                  ),
+                  MenuPickerTile<int>(
+                    title: 'Ziel',
+                    value: 1,
+                    values: const [1],
+                    label: (_) => 'Halbmarathon-Distanz',
+                    onChanged: (_) {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      double bottom(String text) => tester.getBottomLeft(find.text(text)).dy;
+      expect(top('eigenen Wert setzen') >= bottom('HFmax'), below);
+      expect(top('Halbmarathon-Distanz') >= bottom('Ziel'), below);
+      expect(tester.takeException(), isNull);
+    }
+  });
 }

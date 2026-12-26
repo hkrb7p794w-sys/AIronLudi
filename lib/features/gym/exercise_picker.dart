@@ -172,7 +172,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
     final access = ref.watch(appAccessProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.multiple ? tr('Übungen wählen') : tr('Übung wählen')),
+        title: CompactText(widget.multiple ? tr('Übungen wählen') : tr('Übung wählen')),
         leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop()),
         leadingWidth: 100,
         actions: [

@@ -2,4 +2,10 @@
 
 Vom Prüfstand erzeugt (`test/screenshots`): sichtbare Texte, die mit Auslassungspunkten oder nach `maxLines` enden. Bei langen Namen in Listen gewollt; bei Beschriftungen, Werten und Knöpfen ein Fehler.
 
-- `iphone15/hell/01-heute-lang`: „Heute lockerer: Deine Erholung ist nur mittel. Halte „Lockere Radfahrt“ heute ruhig und eher kurz. Morgen (Donnerstag): Kraft leicht (Technik, Mobilität).“
+- `android-klein/grossschrift/05-ich`: „Einstellungen durchsuchen“
+- `android-klein/grossschrift/12-einstellungen`: „Einstellungen durchsuchen“
+- `android-klein/grossschrift/30-plan-woche`: „Woche“
+- `android-klein/grossschrift/33-gesundheit`: „Beim Aufwachen · unter deinem Bereich“
+- `android-klein/grossschrift/63-gym-uebungen`: „Übung oder Muskel suchen“
+- `android-klein/grossschrift/89-wettkampf`: „Neuer Wettkampf“
+- `android-klein/grossschrift/94-konto`: „https://coach-ai.<name>.workers.dev“, „Anzeigename (z. B. Vorname)“

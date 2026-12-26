@@ -168,7 +168,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                 key: const ValueKey('erinnerung:ftp'),
               ),
               if (reminders.ftpRetest)
-                ListTile(
+                StackingTile(
                   key: const ValueKey('erinnerung:ftp-takt'),
                   title: Text(tr('Abstand des FTP-Tests')),
                   trailing: DropdownButton<int>(

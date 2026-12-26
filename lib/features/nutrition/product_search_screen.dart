@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/repositories/meal_repository.dart';
 import '../../services/nutrition/open_food_facts_client.dart';
 import '../../services/providers.dart';
+import '../../ui/components.dart';
 import '../../ui/kpi_ring.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';

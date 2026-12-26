@@ -6,6 +6,54 @@ Erzeugt mit `flutter test --tags screenshots --dart-define=SCREENSHOTS=true --up
 Geräte: **iPhone 15** (393 × 852 pt, Faktor 3) und **Android klein** (360 × 640 dp, Faktor 2); je *hell*, *dunkel*, *große Schrift* (1,3).
 Langbilder (`-lang`) zeigen die ganze Seite (iPhone, hell).
 
+## 00-einrichtung-1-sports
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/00-einrichtung-1-sports.png" width="140"> | <img src="screenshots/iphone15/dunkel/00-einrichtung-1-sports.png" width="140"> | <img src="screenshots/iphone15/grossschrift/00-einrichtung-1-sports.png" width="140"> | <img src="screenshots/android-klein/hell/00-einrichtung-1-sports.png" width="140"> | <img src="screenshots/android-klein/dunkel/00-einrichtung-1-sports.png" width="140"> | <img src="screenshots/android-klein/grossschrift/00-einrichtung-1-sports.png" width="140"> |
+
+## 00-einrichtung-2-goal
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/00-einrichtung-2-goal.png" width="140"> | <img src="screenshots/iphone15/dunkel/00-einrichtung-2-goal.png" width="140"> | <img src="screenshots/iphone15/grossschrift/00-einrichtung-2-goal.png" width="140"> | <img src="screenshots/android-klein/hell/00-einrichtung-2-goal.png" width="140"> | <img src="screenshots/android-klein/dunkel/00-einrichtung-2-goal.png" width="140"> | <img src="screenshots/android-klein/grossschrift/00-einrichtung-2-goal.png" width="140"> |
+
+## 00-einrichtung-5-level
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/00-einrichtung-5-level.png" width="140"> | <img src="screenshots/iphone15/dunkel/00-einrichtung-5-level.png" width="140"> | <img src="screenshots/iphone15/grossschrift/00-einrichtung-5-level.png" width="140"> | <img src="screenshots/android-klein/hell/00-einrichtung-5-level.png" width="140"> | <img src="screenshots/android-klein/dunkel/00-einrichtung-5-level.png" width="140"> | <img src="screenshots/android-klein/grossschrift/00-einrichtung-5-level.png" width="140"> |
+
+## 00-einrichtung-6-body
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/00-einrichtung-6-body.png" width="140"> | <img src="screenshots/iphone15/dunkel/00-einrichtung-6-body.png" width="140"> | <img src="screenshots/iphone15/grossschrift/00-einrichtung-6-body.png" width="140"> | <img src="screenshots/android-klein/hell/00-einrichtung-6-body.png" width="140"> | <img src="screenshots/android-klein/dunkel/00-einrichtung-6-body.png" width="140"> | <img src="screenshots/android-klein/grossschrift/00-einrichtung-6-body.png" width="140"> |
+
+## 00-einrichtung-7-schedule
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/00-einrichtung-7-schedule.png" width="140"> | <img src="screenshots/iphone15/dunkel/00-einrichtung-7-schedule.png" width="140"> | <img src="screenshots/iphone15/grossschrift/00-einrichtung-7-schedule.png" width="140"> | <img src="screenshots/android-klein/hell/00-einrichtung-7-schedule.png" width="140"> | <img src="screenshots/android-klein/dunkel/00-einrichtung-7-schedule.png" width="140"> | <img src="screenshots/android-klein/grossschrift/00-einrichtung-7-schedule.png" width="140"> |
+
+## 00-einrichtung-8-tracker
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/00-einrichtung-8-tracker.png" width="140"> | <img src="screenshots/iphone15/dunkel/00-einrichtung-8-tracker.png" width="140"> | <img src="screenshots/iphone15/grossschrift/00-einrichtung-8-tracker.png" width="140"> | <img src="screenshots/android-klein/hell/00-einrichtung-8-tracker.png" width="140"> | <img src="screenshots/android-klein/dunkel/00-einrichtung-8-tracker.png" width="140"> | <img src="screenshots/android-klein/grossschrift/00-einrichtung-8-tracker.png" width="140"> |
+
+## 00-einrichtung-9-summary
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/00-einrichtung-9-summary.png" width="140"> | <img src="screenshots/iphone15/dunkel/00-einrichtung-9-summary.png" width="140"> | <img src="screenshots/iphone15/grossschrift/00-einrichtung-9-summary.png" width="140"> | <img src="screenshots/android-klein/hell/00-einrichtung-9-summary.png" width="140"> | <img src="screenshots/android-klein/dunkel/00-einrichtung-9-summary.png" width="140"> | <img src="screenshots/android-klein/grossschrift/00-einrichtung-9-summary.png" width="140"> |
+
+## 00-einrichtung-hinweise
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/00-einrichtung-hinweise.png" width="140"> | <img src="screenshots/iphone15/dunkel/00-einrichtung-hinweise.png" width="140"> | <img src="screenshots/iphone15/grossschrift/00-einrichtung-hinweise.png" width="140"> | <img src="screenshots/android-klein/hell/00-einrichtung-hinweise.png" width="140"> | <img src="screenshots/android-klein/dunkel/00-einrichtung-hinweise.png" width="140"> | <img src="screenshots/android-klein/grossschrift/00-einrichtung-hinweise.png" width="140"> |
+
 ## 00-einrichtung
 
 | iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
@@ -405,4 +453,144 @@ Ganze Seite: <img src="screenshots/iphone15/hell/64-gym-uebung-lang.png" width="
 | <img src="screenshots/iphone15/hell/67-gym-uebung-verlauf.png" width="140"> | <img src="screenshots/iphone15/dunkel/67-gym-uebung-verlauf.png" width="140"> | <img src="screenshots/iphone15/grossschrift/67-gym-uebung-verlauf.png" width="140"> | <img src="screenshots/android-klein/hell/67-gym-uebung-verlauf.png" width="140"> | <img src="screenshots/android-klein/dunkel/67-gym-uebung-verlauf.png" width="140"> | <img src="screenshots/android-klein/grossschrift/67-gym-uebung-verlauf.png" width="140"> |
 
 Ganze Seite: <img src="screenshots/iphone15/hell/67-gym-uebung-verlauf-lang.png" width="220">
+
+## 70-chat
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/70-chat.png" width="140"> | <img src="screenshots/iphone15/dunkel/70-chat.png" width="140"> | <img src="screenshots/iphone15/grossschrift/70-chat.png" width="140"> | <img src="screenshots/android-klein/hell/70-chat.png" width="140"> | <img src="screenshots/android-klein/dunkel/70-chat.png" width="140"> | <img src="screenshots/android-klein/grossschrift/70-chat.png" width="140"> |
+
+## 71-rechtliches
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/71-rechtliches.png" width="140"> | <img src="screenshots/iphone15/dunkel/71-rechtliches.png" width="140"> | <img src="screenshots/iphone15/grossschrift/71-rechtliches.png" width="140"> | <img src="screenshots/android-klein/hell/71-rechtliches.png" width="140"> | <img src="screenshots/android-klein/dunkel/71-rechtliches.png" width="140"> | <img src="screenshots/android-klein/grossschrift/71-rechtliches.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/71-rechtliches-lang.png" width="220">
+
+## 80-aktivitaet
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/80-aktivitaet.png" width="140"> | <img src="screenshots/iphone15/dunkel/80-aktivitaet.png" width="140"> | <img src="screenshots/iphone15/grossschrift/80-aktivitaet.png" width="140"> | <img src="screenshots/android-klein/hell/80-aktivitaet.png" width="140"> | <img src="screenshots/android-klein/dunkel/80-aktivitaet.png" width="140"> | <img src="screenshots/android-klein/grossschrift/80-aktivitaet.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/80-aktivitaet-lang.png" width="220">
+
+## 81-aufzeichnen
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/81-aufzeichnen.png" width="140"> | <img src="screenshots/iphone15/dunkel/81-aufzeichnen.png" width="140"> | <img src="screenshots/iphone15/grossschrift/81-aufzeichnen.png" width="140"> | <img src="screenshots/android-klein/hell/81-aufzeichnen.png" width="140"> | <img src="screenshots/android-klein/dunkel/81-aufzeichnen.png" width="140"> | <img src="screenshots/android-klein/grossschrift/81-aufzeichnen.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/81-aufzeichnen-lang.png" width="220">
+
+## 82-trainingsplan-gym
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/82-trainingsplan-gym.png" width="140"> | <img src="screenshots/iphone15/dunkel/82-trainingsplan-gym.png" width="140"> | <img src="screenshots/iphone15/grossschrift/82-trainingsplan-gym.png" width="140"> | <img src="screenshots/android-klein/hell/82-trainingsplan-gym.png" width="140"> | <img src="screenshots/android-klein/dunkel/82-trainingsplan-gym.png" width="140"> | <img src="screenshots/android-klein/grossschrift/82-trainingsplan-gym.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/82-trainingsplan-gym-lang.png" width="220">
+
+## 83-gym-auswertung
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/83-gym-auswertung.png" width="140"> | <img src="screenshots/iphone15/dunkel/83-gym-auswertung.png" width="140"> | <img src="screenshots/iphone15/grossschrift/83-gym-auswertung.png" width="140"> | <img src="screenshots/android-klein/hell/83-gym-auswertung.png" width="140"> | <img src="screenshots/android-klein/dunkel/83-gym-auswertung.png" width="140"> | <img src="screenshots/android-klein/grossschrift/83-gym-auswertung.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/83-gym-auswertung-lang.png" width="220">
+
+## 84-gym-verlauf
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/84-gym-verlauf.png" width="140"> | <img src="screenshots/iphone15/dunkel/84-gym-verlauf.png" width="140"> | <img src="screenshots/iphone15/grossschrift/84-gym-verlauf.png" width="140"> | <img src="screenshots/android-klein/hell/84-gym-verlauf.png" width="140"> | <img src="screenshots/android-klein/dunkel/84-gym-verlauf.png" width="140"> | <img src="screenshots/android-klein/grossschrift/84-gym-verlauf.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/84-gym-verlauf-lang.png" width="220">
+
+## 85-ausdauerplan-neu
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/85-ausdauerplan-neu.png" width="140"> | <img src="screenshots/iphone15/dunkel/85-ausdauerplan-neu.png" width="140"> | <img src="screenshots/iphone15/grossschrift/85-ausdauerplan-neu.png" width="140"> | <img src="screenshots/android-klein/hell/85-ausdauerplan-neu.png" width="140"> | <img src="screenshots/android-klein/dunkel/85-ausdauerplan-neu.png" width="140"> | <img src="screenshots/android-klein/grossschrift/85-ausdauerplan-neu.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/85-ausdauerplan-neu-lang.png" width="220">
+
+## 86-gewohnheiten
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/86-gewohnheiten.png" width="140"> | <img src="screenshots/iphone15/dunkel/86-gewohnheiten.png" width="140"> | <img src="screenshots/iphone15/grossschrift/86-gewohnheiten.png" width="140"> | <img src="screenshots/android-klein/hell/86-gewohnheiten.png" width="140"> | <img src="screenshots/android-klein/dunkel/86-gewohnheiten.png" width="140"> | <img src="screenshots/android-klein/grossschrift/86-gewohnheiten.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/86-gewohnheiten-lang.png" width="220">
+
+## 87-schuhe-raeder
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/87-schuhe-raeder.png" width="140"> | <img src="screenshots/iphone15/dunkel/87-schuhe-raeder.png" width="140"> | <img src="screenshots/iphone15/grossschrift/87-schuhe-raeder.png" width="140"> | <img src="screenshots/android-klein/hell/87-schuhe-raeder.png" width="140"> | <img src="screenshots/android-klein/dunkel/87-schuhe-raeder.png" width="140"> | <img src="screenshots/android-klein/grossschrift/87-schuhe-raeder.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/87-schuhe-raeder-lang.png" width="220">
+
+## 88-rueckblick
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/88-rueckblick.png" width="140"> | <img src="screenshots/iphone15/dunkel/88-rueckblick.png" width="140"> | <img src="screenshots/iphone15/grossschrift/88-rueckblick.png" width="140"> | <img src="screenshots/android-klein/hell/88-rueckblick.png" width="140"> | <img src="screenshots/android-klein/dunkel/88-rueckblick.png" width="140"> | <img src="screenshots/android-klein/grossschrift/88-rueckblick.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/88-rueckblick-lang.png" width="220">
+
+## 89-wettkampf
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/89-wettkampf.png" width="140"> | <img src="screenshots/iphone15/dunkel/89-wettkampf.png" width="140"> | <img src="screenshots/iphone15/grossschrift/89-wettkampf.png" width="140"> | <img src="screenshots/android-klein/hell/89-wettkampf.png" width="140"> | <img src="screenshots/android-klein/dunkel/89-wettkampf.png" width="140"> | <img src="screenshots/android-klein/grossschrift/89-wettkampf.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/89-wettkampf-lang.png" width="220">
+
+## 90-workouts
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/90-workouts.png" width="140"> | <img src="screenshots/iphone15/dunkel/90-workouts.png" width="140"> | <img src="screenshots/iphone15/grossschrift/90-workouts.png" width="140"> | <img src="screenshots/android-klein/hell/90-workouts.png" width="140"> | <img src="screenshots/android-klein/dunkel/90-workouts.png" width="140"> | <img src="screenshots/android-klein/grossschrift/90-workouts.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/90-workouts-lang.png" width="220">
+
+## 91-hrv-messung
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/91-hrv-messung.png" width="140"> | <img src="screenshots/iphone15/dunkel/91-hrv-messung.png" width="140"> | <img src="screenshots/iphone15/grossschrift/91-hrv-messung.png" width="140"> | <img src="screenshots/android-klein/hell/91-hrv-messung.png" width="140"> | <img src="screenshots/android-klein/dunkel/91-hrv-messung.png" width="140"> | <img src="screenshots/android-klein/grossschrift/91-hrv-messung.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/91-hrv-messung-lang.png" width="220">
+
+## 92-einst-gym
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/92-einst-gym.png" width="140"> | <img src="screenshots/iphone15/dunkel/92-einst-gym.png" width="140"> | <img src="screenshots/iphone15/grossschrift/92-einst-gym.png" width="140"> | <img src="screenshots/android-klein/hell/92-einst-gym.png" width="140"> | <img src="screenshots/android-klein/dunkel/92-einst-gym.png" width="140"> | <img src="screenshots/android-klein/grossschrift/92-einst-gym.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/92-einst-gym-lang.png" width="220">
+
+## 93-einst-laufen
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/93-einst-laufen.png" width="140"> | <img src="screenshots/iphone15/dunkel/93-einst-laufen.png" width="140"> | <img src="screenshots/iphone15/grossschrift/93-einst-laufen.png" width="140"> | <img src="screenshots/android-klein/hell/93-einst-laufen.png" width="140"> | <img src="screenshots/android-klein/dunkel/93-einst-laufen.png" width="140"> | <img src="screenshots/android-klein/grossschrift/93-einst-laufen.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/93-einst-laufen-lang.png" width="220">
+
+## 94-konto
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/94-konto.png" width="140"> | <img src="screenshots/iphone15/dunkel/94-konto.png" width="140"> | <img src="screenshots/iphone15/grossschrift/94-konto.png" width="140"> | <img src="screenshots/android-klein/hell/94-konto.png" width="140"> | <img src="screenshots/android-klein/dunkel/94-konto.png" width="140"> | <img src="screenshots/android-klein/grossschrift/94-konto.png" width="140"> |
+
+Ganze Seite: <img src="screenshots/iphone15/hell/94-konto-lang.png" width="220">
+
+## 95-statistik-betreiber
+
+| iPhone hell | iPhone dunkel | iPhone große Schrift | Android hell | Android dunkel | Android große Schrift |
+|---|---|---|---|---|---|
+| <img src="screenshots/iphone15/hell/95-statistik-betreiber.png" width="140"> | <img src="screenshots/iphone15/dunkel/95-statistik-betreiber.png" width="140"> | <img src="screenshots/iphone15/grossschrift/95-statistik-betreiber.png" width="140"> | <img src="screenshots/android-klein/hell/95-statistik-betreiber.png" width="140"> | <img src="screenshots/android-klein/dunkel/95-statistik-betreiber.png" width="140"> | <img src="screenshots/android-klein/grossschrift/95-statistik-betreiber.png" width="140"> |
 

@@ -275,7 +275,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> {
                   decoration: InputDecoration(labelText: tr('Was war es? (optional)')),
                 ),
               ),
-              ListTile(
+              StackingTile(
                 title: Text(tr('Mahlzeit')),
                 trailing: DropdownButton<MealCategory>(
                   value: _category,

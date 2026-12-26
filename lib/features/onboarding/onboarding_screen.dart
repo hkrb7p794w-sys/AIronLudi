@@ -318,7 +318,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       canPop: widget.isEditing,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_step.title),
+          title: CompactText(_step.title),
           automaticallyImplyLeading: false,
           leading: _step == OnboardingStep.sports
               ? null
@@ -743,8 +743,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
-              height: 48,
               child: FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                 onPressed: _canContinue ? () => _step == OnboardingStep.summary ? _finish() : _go(1) : null,
                 child: Text(_step == OnboardingStep.summary ? tr('Los geht’s') : tr('Weiter')),
               ),
