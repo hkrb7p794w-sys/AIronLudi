@@ -1,5 +1,23 @@
 # Entscheidungen
 
+## 2026-12-26 – Benutzer trennen, Sicherungen ganz oder gar nicht, Links fragen nach
+
+Prüfung der App vor dem Store auf Mandantentrennung und Datenintegrität. Datenbank, Schlüssel, Ordner und Provider waren
+schon je Benutzer getrennt; geändert ist, was bei Fehlern passiert:
+
+- **Benutzerliste:** `users.json` hat eine Kopie. Sind beide unlesbar, findet die App weitere Benutzer über ihre Ordner
+  wieder (als „Benutzer 2“ …). Bisher verschwanden sie aus der Liste, obwohl ihre Daten noch da waren.
+- **Benutzer löschen:** erst der Speicher, dann der Eintrag. Scheitert das Löschen, geht „Erneut versuchen“ wirklich.
+- **Wechsel scheitert:** Die App läuft beim bisherigen Benutzer weiter statt ohne Daten.
+- **Sicherung einspielen** gilt ganz oder gar nicht, Einstellungen eingeschlossen. Ist schon ein Server eingerichtet, bleibt
+  er: Der gespeicherte Zugang ginge sonst an die Adresse aus der Datei.
+- **Sicherung schreiben:** Die beiden bisherigen Dateien bleiben liegen, bis die neue fertig ist. Rezeptplan, Kochplan,
+  Angebote, Strecken, Offline-Karten und Fehlerprotokoll werden ebenso erst daneben geschrieben (`atomic_file.dart`).
+- **Links:** „In der App verbinden“ fragt mit Name des Servers nach. Einladungen auf einen anderen Server melden niemanden
+  mehr von seinem Konto ab.
+- **Android:** Cloud-Sicherung nur, wenn das Gerät sie verschlüsselt (Displaysperre). Der Umzug von Gerät zu Gerät bleibt.
+- **iOS:** Datenschutz-Manifest nennt die Einstellungen (`UserDefaults`), die Apple verlangt.
+
 ## 2026-11-13 – Migration nach Flutter
 
 - **Auftrag:** Die native iPhone-App (Coach-App) vollständig nach Flutter migrieren, eine Codebasis für iOS und

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../data/atomic_file.dart';
 import '../../data/settings/settings_store.dart';
 import '../../services/ai/ai_client.dart';
 
@@ -484,8 +485,7 @@ final class OfferController extends ChangeNotifier {
   Future<void> _save() async {
     try {
       final file = await _file();
-      await file.parent.create(recursive: true);
-      await file.writeAsString(jsonEncode([for (final catalog in catalogs) catalog.toJson()]), flush: true);
+      await file.replaceString(jsonEncode([for (final catalog in catalogs) catalog.toJson()]));
     } on Object {
       // Die Angebote bleiben im Speicher.
     }

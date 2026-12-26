@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:coach_core/coach_core.dart';
 import 'package:path/path.dart' as p;
 
+import '../atomic_file.dart';
 import '../secure/secret_store.dart';
 
 /// Wo der Speicher eines Benutzers liegt. Alles, was einem Benutzer gehört, wird ausschließlich hierüber gefunden:
@@ -41,27 +42,42 @@ final class UserDirectoryStore {
   /// App-Support-Ordner; `null` in Tests (dann nur im Arbeitsspeicher).
   final String? root;
 
-  File? get _file => root == null ? null : File(p.join(root!, UserDirectory.fileName));
+  static const copyName = 'users-kopie.json';
 
-  /// Ohne Datei: der vorhandene Speicher gehört dem ursprünglichen Benutzer.
+  /// Ohne lesbare Datei gilt die Kopie; fehlt auch sie, findet das Verzeichnis die Benutzer über ihre Ordner wieder. Ganz
+  /// ohne beides gehört der vorhandene Speicher dem ursprünglichen Benutzer.
   Future<UserDirectory> load() async {
-    final file = _file;
-    if (file == null || !file.existsSync()) return UserDirectory.initial();
+    final root = this.root;
+    if (root == null) return UserDirectory.initial();
+    for (final name in const [UserDirectory.fileName, copyName]) {
+      try {
+        if (UserDirectory.fromJson(jsonDecode(await File(p.join(root, name)).readAsString())) case final directory?) {
+          return directory;
+        }
+      } on Object {
+        // Fehlt oder ist unlesbar: die nächste.
+      }
+    }
+    return UserDirectory.recovered(await _folders(root));
+  }
+
+  static Future<List<String>> _folders(String root) async {
     try {
-      return UserDirectory.fromJson(jsonDecode(await file.readAsString())) ?? UserDirectory.initial();
-    } on Object {
-      return UserDirectory.initial();
+      return [
+        await for (final entry in Directory(p.join(root, UserLocation.usersFolder)).list())
+          if (entry is Directory) p.basename(entry.path),
+      ];
+    } on FileSystemException {
+      return const [];
     }
   }
 
-  /// Erst schreiben, dann umbenennen: nie eine halbe Datei.
   Future<void> save(UserDirectory directory) async {
-    final file = _file;
-    if (file == null) return;
-    await file.parent.create(recursive: true);
-    final temp = File('${file.path}.tmp');
-    await temp.writeAsString(jsonEncode(directory.toJson()), flush: true);
-    await temp.rename(file.path);
+    final root = this.root;
+    if (root == null) return;
+    final text = jsonEncode(directory.toJson());
+    await File(p.join(root, UserDirectory.fileName)).replaceString(text);
+    await File(p.join(root, copyName)).replaceString(text);
   }
 }
 

@@ -138,12 +138,13 @@ final class BackupService {
   static Future<File> write(AppBackup backup, {required Directory folder, String? owner}) async {
     final file = File(p.join(folder.path, folderFileName(owner)));
     final previous = File(p.join(folder.path, folderFileName(owner, previous: true)));
+    // Erst fertig schreiben, dann tauschen: Ist der Speicher voll, bleiben beide bisherigen Sicherungen liegen.
+    final temporary = File('${file.path}.tmp');
+    await temporary.writeAsBytes(backup.encoded(), flush: true);
     if (file.existsSync()) {
       if (previous.existsSync()) await previous.delete();
       await file.rename(previous.path);
     }
-    final temporary = File('${file.path}.tmp');
-    await temporary.writeAsBytes(backup.encoded(), flush: true);
     return temporary.rename(file.path);
   }
 
@@ -151,9 +152,9 @@ final class BackupService {
 
   /// Führt zusammen: Krafteinheiten und Mahlzeiten über ihre ID, Lebensmittel über ihren Schlüssel – Vorhandenes
   /// bleibt unverändert. Einstellungen werden ersetzt. Einträge, deren Inhalt nicht lesbar ist, fallen weg (wie in
-  /// Swift).
+  /// Swift). Alles oder nichts: Scheitert ein Teil, bleibt die Datenbank samt Einstellungen, wie sie war.
   Future<RestoreResult> restore(AppBackup backup) async {
-    var (gymCount, mealCount, foodCount, activityCount) = (0, 0, 0, 0);
+    var (gymCount, mealCount, foodCount, activityCount, settings) = (0, 0, 0, 0, 0);
     await _db.transaction(() async {
       final gymIDs = {for (final row in await _db.select(_db.gymSessionRecords).get()) row.id};
       for (final entry in AppBackup.missing(backup.gym, key: (BackupGym item) => item.id, existing: gymIDs)) {
@@ -233,8 +234,8 @@ final class BackupService {
             );
         activityCount += 1;
       }
+      settings = await _settings.restore(_ownServer(backup.settings));
     });
-    final settings = await _settings.restore(backup.settings);
     return RestoreResult(
       gym: gymCount,
       meals: mealCount,
@@ -243,6 +244,13 @@ final class BackupService {
       activities: activityCount,
     );
   }
+
+  /// Ist schon ein Server eingerichtet, bleibt er: Zugang und Sitzung im sicheren Speicher gehören zu ihm und gingen sonst
+  /// an die Adresse aus der Datei.
+  Map<String, BackupValue> _ownServer(Map<String, BackupValue> settings) =>
+      (_settings.string(SettingsKeys.workerURL) ?? '').isEmpty
+      ? settings
+      : ({...settings}..remove(SettingsKeys.workerURL));
 
   /// Sicherung der bisherigen Android-App einspielen (`KotlinBackup`). Wie [restore] zusammenführend: Vorhandenes
   /// bleibt, Trainings und Mahlzeiten über ihre Kennung, Lebensmittel über ihren Schlüssel, Pläne, eigene Übungen,

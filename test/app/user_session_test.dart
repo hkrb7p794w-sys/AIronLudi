@@ -240,6 +240,68 @@ void main() {
     session.dispose();
   });
 
+  test('users.json defekt: erst die Kopie, dann die Ordner der Benutzer', () async {
+    final session = await start();
+    final dora = await session.add(username: 'dora', displayName: 'Dora');
+    await session.container.read(companionPhotoProvider).save(_jpeg());
+    final main = File(p.join(folders.support!, UserDirectory.fileName));
+    final copy = File(p.join(folders.support!, UserDirectoryStore.copyName));
+    final store = UserDirectoryStore(folders.support);
+
+    main.writeAsStringSync('{"version":1,"us');
+    final fromCopy = await store.load();
+    expect((fromCopy.active, fromCopy.users.length), (dora, 2));
+
+    copy.deleteSync();
+    final found = await store.load();
+    expect([for (final user in found.users) user.id], [UserDirectory.legacyID, dora.id]);
+    expect(found.active.isLegacy, isTrue);
+    session.dispose();
+  });
+
+  test('Speicher lässt sich nicht öffnen: weiter beim bisherigen Benutzer', () async {
+    final store = UserDirectoryStore(folders.support);
+    late final LocalUser dora;
+    final session = UserSession(
+      directory: await store.load(),
+      store: store,
+      open: (user, session) => user.isLegacy ? open(user, session) : throw const FileSystemException('voll'),
+      folders: folders,
+      notificationCenter: center,
+      secrets: keychain.store,
+      waitForFrame: () async {},
+    );
+    await session.start();
+    await session.container.read(mealRepositoryProvider).save(meal('Linsen'));
+    dora = await session.add(username: 'dora', activate: false);
+    await expectLater(session.switchTo(dora.id), throwsA(isA<FileSystemException>()));
+    expect((session.user.isLegacy, session.isSwitching), (true, false));
+    expect((await session.container.read(mealRepositoryProvider).all()).single.title, 'Linsen');
+    expect((await store.load()).active.isLegacy, isTrue);
+    session.dispose();
+  });
+
+  test('löschen scheitert: der Benutzer bleibt in der Liste und lässt sich erneut löschen', () async {
+    var broken = true;
+    final store = UserDirectoryStore(folders.support);
+    final session = UserSession(
+      directory: await store.load(),
+      store: store,
+      open: open,
+      folders: folders,
+      secrets: (prefix) => broken ? throw StateError('Schlüsselbund gesperrt') : keychain.store(prefix),
+      waitForFrame: () async {},
+    );
+    await session.start();
+    final dora = await session.add(username: 'dora', activate: false);
+    await expectLater(session.remove(dora.id), throwsA(isA<StateError>()));
+    expect(session.users, contains(dora));
+    broken = false;
+    await session.remove(dora.id);
+    expect((await store.load()).users.map((user) => user.username), ['ich']);
+    session.dispose();
+  });
+
   test('Speicherorte: der ursprüngliche Benutzer behält die alten Stellen', () {
     final legacy = UserLocation(UserDirectory.initial().active);
     expect(legacy.databaseName, 'coach');

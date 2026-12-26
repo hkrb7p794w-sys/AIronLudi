@@ -219,16 +219,21 @@ final class LeagueInvite {
   String? get host => urlHost(workerURL);
 
   /// Was eine Einladung mit dem gespeicherten Zugang machen darf.
-  InviteDecision decision({required String currentURL, required String? currentToken}) =>
-      inviteDecision(host: host, currentURL: currentURL, currentToken: currentToken);
+  InviteDecision decision({required String currentURL, required String? currentToken, bool hasAccount = false}) =>
+      inviteDecision(host: host, currentURL: currentURL, currentToken: currentToken, hasAccount: hasAccount);
 
   /// Gemeinsame Regel für Einladungen und den Android-Link: Ohne Zugang gilt der aus dem Link; beim selben Server
-  /// bleibt der vorhandene; ein Haupt-Token wird nie durch einen Link für einen anderen Server ersetzt.
+  /// bleibt der vorhandene; ein Haupt-Token wird nie durch einen Link für einen anderen Server ersetzt. Wer mit einem Konto angemeldet ist
+  /// ([hasAccount]), bleibt es: Ein Link auf einen anderen Server meldete sonst ab.
   static InviteDecision inviteDecision({
     required String? host,
     required String currentURL,
     required String? currentToken,
+    bool hasAccount = false,
   }) {
+    if (hasAccount) {
+      return urlHost(currentURL) == host ? InviteDecision.keepCurrentToken : InviteDecision.rejectOtherServer;
+    }
     if (currentToken == null || currentToken.isEmpty) return InviteDecision.useInviteToken;
     if (urlHost(currentURL) == host) return InviteDecision.keepCurrentToken;
     return GuestToken.isGuest(currentToken) ? InviteDecision.useInviteToken : InviteDecision.rejectOtherServer;
@@ -280,8 +285,13 @@ final class AndroidConnectLink {
 
   String? get host => urlHost(workerURL);
 
-  InviteDecision decision({required String currentURL, required String? currentToken}) =>
-      LeagueInvite.inviteDecision(host: host, currentURL: currentURL, currentToken: currentToken);
+  InviteDecision decision({required String currentURL, required String? currentToken, bool hasAccount = false}) =>
+      LeagueInvite.inviteDecision(
+        host: host,
+        currentURL: currentURL,
+        currentToken: currentToken,
+        hasAccount: hasAccount,
+      );
 }
 
 /// Link zur Android-Download-Seite mit Gastzugang im Anker: Der Browser schickt den Anker nicht an den Server, die

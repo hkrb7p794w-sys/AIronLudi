@@ -9,6 +9,12 @@ const accountEnglish = <String, String>{
       'This squad is on {0}. Sign in with an account there.',
   'Für Squads brauchst du ein Konto.': 'You need an account for squads.',
   'KI-Zugang verbunden.': 'AI access connected.',
+  'Mit {0} verbinden?': 'Connect to {0}?',
+  'Deine Fragen an die KI, Fotos von Mahlzeiten und Trainingswerte gehen dann an diesen Server. Verbinde nur, wenn du '
+          'den Link selbst angefordert hast.':
+      'Your questions to the AI, photos of meals and training data will then go to this server. Only connect if you '
+      'requested the link yourself.',
+  'Benutzer {0}': 'User {0}',
   'KI-Zugang ist schon verbunden.': 'AI access is already connected.',
   'Dieser Link gehört zu einem anderen Server ({0}). Dein eigener KI-Zugang bleibt unverändert.':
       'This link belongs to another server ({0}). Your own AI access stays unchanged.',

@@ -107,6 +107,18 @@ final class UserDirectory {
     return UserDirectory._([user], legacyID);
   }
 
+  /// Verzeichnis verloren oder unlesbar, die Speicherbereiche [ids] liegen aber noch auf dem Gerät: Jeder bekommt wieder
+  /// einen Eintrag, damit seine Daten erreichbar bleiben. Namen kennt nur das Verzeichnis, deshalb neue.
+  factory UserDirectory.recovered(Iterable<String> ids) {
+    final directory = UserDirectory.initial();
+    for (final id in ids.where((id) => id != legacyID && isValidID(id)).toSet().toList()..sort()) {
+      if (directory._users.length >= maxUsers) break;
+      final number = directory._users.length + 1;
+      directory.add(username: 'benutzer$number', displayName: tr('Benutzer {0}', [number]), id: id);
+    }
+    return directory;
+  }
+
   final List<LocalUser> _users;
   String _activeID;
 
@@ -160,8 +172,15 @@ final class UserDirectory {
     _activeID = id;
   }
 
-  /// Entfernt den Benutzer aus dem Verzeichnis; seinen Speicher löscht der Aufrufer danach.
+  /// Entfernt den Benutzer aus dem Verzeichnis; seinen Speicher löscht der Aufrufer vorher.
   LocalUser remove(String id) {
+    final user = removable(id);
+    _users.removeWhere((other) => other.id == id);
+    return user;
+  }
+
+  /// Der Benutzer, wenn er sich löschen lässt; sonst [UserDirectoryError].
+  LocalUser removable(String id) {
     final user = byID(id);
     if (user == null) throw UserDirectoryError(tr('Diesen Benutzer gibt es nicht.'));
     if (id == _activeID) {
@@ -170,7 +189,6 @@ final class UserDirectory {
     // Sein Speicher liegt an den Stellen von vor der Mehrbenutzer-Version, zwischen den Verzeichnissen der anderen –
     // gezielt löschen ließe er sich nur unsicher.
     if (user.isLegacy) throw UserDirectoryError(tr('Der ursprüngliche Benutzer dieses Geräts bleibt bestehen.'));
-    _users.removeWhere((other) => other.id == id);
     return user;
   }
 

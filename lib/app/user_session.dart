@@ -83,15 +83,17 @@ final class UserSession extends ChangeNotifier {
 
   /// Benutzer und seinen gesamten Speicher löschen (nicht den aktiven, nicht den ursprünglichen).
   Future<void> remove(String id) async {
-    final removed = directory.remove(id);
-    await store.save(directory);
+    // Erst der Speicher, dann der Eintrag: Scheitert das Löschen, bleibt der Benutzer in der Liste und es lässt sich
+    // wiederholen. Andersherum lägen Daten auf dem Gerät, an die niemand mehr herankommt.
     await deleteUserStorage(
-      UserLocation(removed),
+      UserLocation(directory.removable(id)),
       documents: folders.documents,
       support: folders.support,
       cache: folders.cache,
       secrets: _secrets,
     );
+    directory.remove(id);
+    await store.save(directory);
     notifyListeners();
   }
 
@@ -122,10 +124,19 @@ final class UserSession extends ChangeNotifier {
       PaintingBinding.instance.imageCache
         ..clear()
         ..clearLiveImages();
-      directory.activate(id);
-      await store.save(directory);
-      _container = await _open(user, this);
+      final previous = user.id;
       generation++;
+      try {
+        directory.activate(id);
+        await store.save(directory);
+        _container = await _open(user, this);
+      } on Object {
+        // Lässt sich der Speicher nicht öffnen, geht es beim bisherigen Benutzer weiter statt mit einer leeren App.
+        directory.activate(previous);
+        _container = await _open(user, this);
+        await store.save(directory).catchError((Object _) {});
+        rethrow;
+      }
     } finally {
       isSwitching = false;
       notifyListeners();

@@ -49,6 +49,14 @@ void main() {
     expect(directory.users, hasLength(1));
   });
 
+  test('wiedergefunden: jeder Speicherbereich bekommt einen Eintrag, Fremdes nicht', () {
+    final directory = UserDirectory.recovered(['ZZZZZZZZ-1', 'AAAAAAAA-1', 'default', '../weg', 'AAAAAAAA-1']);
+    expect([for (final user in directory.users) user.id], ['default', 'AAAAAAAA-1', 'ZZZZZZZZ-1']);
+    expect([for (final user in directory.users) user.username], ['ich', 'benutzer2', 'benutzer3']);
+    expect(directory.active.isLegacy, isTrue);
+    expect(UserDirectory.recovered(const []).users, UserDirectory.initial().users);
+  });
+
   test('höchstens 20 Benutzer', () {
     final directory = UserDirectory.initial();
     for (var index = 1; index < UserDirectory.maxUsers; index++) {

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../data/atomic_file.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/nutrition/cook_share_service.dart';
@@ -185,8 +186,7 @@ final class CookPlanController extends ChangeNotifier {
   Future<void> _store() async {
     try {
       final file = await _file();
-      await file.parent.create(recursive: true);
-      await file.writeAsString(jsonEncode([for (final plan in cookPlans) plan.toJson()]), flush: true);
+      await file.replaceString(jsonEncode([for (final plan in cookPlans) plan.toJson()]));
     } on Object {
       // Die Pläne bleiben im Speicher.
     }

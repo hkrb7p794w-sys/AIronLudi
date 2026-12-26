@@ -366,5 +366,19 @@ void main() {
       expect(invite.decision(currentURL: home, currentToken: 'g1.alt.sig'), InviteDecision.useInviteToken);
       expect(invite.decision(currentURL: '', currentToken: null), InviteDecision.useInviteToken);
     });
+
+    test('mit einem Konto angemeldet: ein Link auf einen anderen Server meldet nicht ab', () {
+      const invite = LeagueInvite(workerURL: 'https://fremd.example', token: 'g1.gast.sig', code: 'team-abc234');
+      for (final token in [null, 'g1.alt.sig', 'haupt']) {
+        expect(
+          invite.decision(currentURL: 'https://mein.example', currentToken: token, hasAccount: true),
+          InviteDecision.rejectOtherServer,
+        );
+        expect(
+          invite.decision(currentURL: 'https://fremd.example', currentToken: token, hasAccount: true),
+          InviteDecision.keepCurrentToken,
+        );
+      }
+    });
   });
 }

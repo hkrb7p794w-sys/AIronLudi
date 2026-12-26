@@ -446,12 +446,34 @@ class _RootShellState extends ConsumerState<RootShell> {
     await openSquadLobby(context, ref, code: link.code);
   }
 
+  /// Einen Link kann jede Webseite und jede andere App öffnen. Wohin Fragen an die KI und Mahlzeiten gehen, entscheidet
+  /// deshalb die Person.
+  Future<bool> _trustsServer(String host) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(tr('Mit {0} verbinden?', [host])),
+          content: Text(
+            tr(
+              'Deine Fragen an die KI, Fotos von Mahlzeiten und Trainingswerte gehen dann an diesen Server. Verbinde nur, '
+              'wenn du den Link selbst angefordert hast.',
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
+            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(tr('Verbinden'))),
+          ],
+        ),
+      ) ??
+      false;
+
   Future<void> _connectWorker(AndroidConnectLink link) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final ai = ref.read(aiClientProvider);
     final String message;
-    switch (link.decision(currentURL: ai.workerURL, currentToken: ai.storedToken)) {
+    switch (link.decision(currentURL: ai.workerURL, currentToken: ai.storedToken, hasAccount: ai.hasSession)) {
       case InviteDecision.useInviteToken:
+        if (!await _trustsServer(link.host ?? link.workerURL)) return;
         await ai.configure(url: link.workerURL, token: link.token);
         message = tr('KI-Zugang verbunden.');
       case InviteDecision.keepCurrentToken:
