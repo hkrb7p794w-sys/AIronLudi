@@ -262,7 +262,7 @@ class PostCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      post.mine ? 'Du' : post.author.displayName,
+                      post.mine ? tr('Du') : post.author.displayName,
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     if (date != null)

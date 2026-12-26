@@ -67,7 +67,7 @@ String foodLine(NutrientValues per100g, double grams, {bool isDrink = false}) {
   return [
     part(Nutrient.kcal, ' kcal'),
     part(Nutrient.protein, ' P'),
-    part(Nutrient.carbs, ' K'),
+    part(Nutrient.carbs, tr(' K')),
     part(Nutrient.fat, ' F'),
     '${_number(grams)} ${isDrink ? 'ml' : 'g'}',
   ].join(' · ');

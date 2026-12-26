@@ -128,7 +128,7 @@ abstract final class TodayKpis {
           : KpiStatus.critical;
       return Kpi(
         title: tr('Erholung'),
-        value: '${score.round()} %',
+        value: GermanFormat.percent(score.round()),
         fraction: (score / 100).clamp(0, 1),
         status: measured.worse(ruled),
         caption: caption,

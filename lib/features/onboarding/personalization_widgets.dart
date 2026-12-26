@@ -160,7 +160,7 @@ class TrackerPicker extends ConsumerWidget {
       children: [
         SegmentedButton<bool>(
           segments: [
-            ButtonSegment(value: true, label: Text('Ja')),
+            ButtonSegment(value: true, label: Text(tr('Ja'))),
             ButtonSegment(value: false, label: Text(tr('Nein'))),
           ],
           selected: {?setup.usesTracker},

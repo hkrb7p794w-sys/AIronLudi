@@ -1,5 +1,14 @@
 import Foundation
 
+/// Sprache der App; Dart schreibt sie neben den Stand (`WidgetStore.languageFile`). `nil`: noch nie geöffnet.
+nonisolated enum NativeLanguage {
+  private static let file = WidgetStore.containerURL?.appendingPathComponent("widget-language.json")
+
+  static var stored: String? {
+    file.flatMap { try? String(contentsOf: $0, encoding: .utf8) }?.trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+  }
+}
+
 /// Gemeinsamer Speicher von App und Widgets in der App Group. Die tatsächliche Gruppe steht im Provisioning-Profil
 /// (SideStore hängt die Team-ID an); ohne Gruppe liefern alle Zugriffe `nil` und die Widgets bitten ums Öffnen.
 nonisolated enum WidgetStore {

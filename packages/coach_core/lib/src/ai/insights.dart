@@ -6,6 +6,7 @@ import '../coach/sleep_coach.dart';
 import '../json/json_value.dart';
 import '../l10n/l10n.dart';
 import '../nutrition/food_search.dart';
+import '../nutrition/recipe_plan.dart';
 import '../profile/plan_suggestion.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
@@ -695,16 +696,16 @@ abstract final class InsightRules {
         Insight(
           topic: InsightTopic.nutrition,
           subject: name,
-          title: tr('Mehr {0}', [name]),
+          title: tr('Mehr {0}', [tr(name)]),
           text: tr('{0} – in den letzten zwei Wochen unter 80 % deines Ziels.', [
-            gap.replaceAll('$name: ', tr('Du kommst ')),
+            RecipePlanner.gapText(gap).replaceAll('${tr(name)}: ', tr('Du kommst ')),
           ]),
           direction: InsightDirection.more,
           priority: 2,
           origin: InsightOrigin.rules,
           created: now,
           validUntil: inAWeek,
-          basis: [gap],
+          basis: [RecipePlanner.gapText(gap)],
         ),
       );
     }

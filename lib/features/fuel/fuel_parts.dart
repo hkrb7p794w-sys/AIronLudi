@@ -62,7 +62,7 @@ class FuelTargetRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = fuelCoverageStatus(coverage, generousAbove: generousAbove);
-    final percent = coverage == null ? '–' : '${(coverage! * 100).round()} %';
+    final percent = coverage == null ? '–' : GermanFormat.percent((coverage! * 100).round());
     return Semantics(
       label: tr('{0}: {1} {2}, gedeckt {3}', [label, value, unit, percent]),
       child: ExcludeSemantics(
@@ -173,7 +173,8 @@ class FuelDonut extends StatelessWidget {
     );
   }
 
-  static String _percent(double value, double total) => total <= 0 ? '–' : '${(value / total * 100).round()} %';
+  static String _percent(double value, double total) =>
+      total <= 0 ? '–' : GermanFormat.percent((value / total * 100).round());
 }
 
 class _DonutPainter extends CustomPainter {
@@ -226,7 +227,7 @@ class FuelTimelineRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final amounts = step.amounts;
     final values = [
-      if (amounts.carbs > 0) '${amounts.carbs.round()} g KH',
+      if (amounts.carbs > 0) tr('{0} g KH', [amounts.carbs.round()]),
       if (amounts.protein > 0) tr('{0} g Protein', [amounts.protein.round()]),
       if (amounts.fluid > 0) '${amounts.fluid.round()} ml',
       if (amounts.sodium > 0) tr('{0} mg Na', [amounts.sodium.round()]),
@@ -293,7 +294,7 @@ class FuelTimelineRow extends StatelessWidget {
 /// Kurztext eines Produkts: „25 g KH · 50 mg Na · je Gel“.
 String fuelProductSummary(FuelProduct product) {
   final values = [
-    '${GermanFormat.decimal(product.carbs)} g KH',
+    tr('{0} g KH', [GermanFormat.decimal(product.carbs)]),
     if (product.fructoseShare case final share?) tr('{0} % Fruktose', [(share * 100).round()]),
     if (product.sodium > 0) tr('{0} mg Na', [product.sodium.round()]),
     if (product.caffeine > 0) tr('{0} mg Koffein', [product.caffeine.round()]),

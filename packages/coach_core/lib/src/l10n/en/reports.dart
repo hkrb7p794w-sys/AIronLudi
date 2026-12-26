@@ -43,7 +43,7 @@ const reportsEnglish = <String, String>{
   'Diese Woche, {0}': 'This week, {0}',
   'Einheiten mit allen Sätzen, Trainingspläne, Übungsliste': 'Sessions with all sets, training plans, exercise list',
   'Ausdauertraining': 'Endurance training',
-  'Aktivitäten mit Dauer, Distanz, Herzfrequenz, Belastung': 'Activities with duration, distance, heart rate, strain',
+  'Aktivitäten mit Dauer, Distanz, Herzfrequenz, Belastung': 'Activities with duration, distance, heart rate, load',
   'Schritte, Stress, Kalorien, VO2max, SpO2': 'Steps, stress, calories, VO2max, SpO2',
   'Dauer, Score, Phasen, Einschlafzeit': 'Duration, score, stages, time you fell asleep',
   'Mahlzeiten mit Positionen und Tagessummen': 'Meals with items and daily totals',

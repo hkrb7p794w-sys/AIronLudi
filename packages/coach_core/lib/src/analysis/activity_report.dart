@@ -587,18 +587,18 @@ abstract final class ActivityFindings {
     return result;
   }
 
-  static String percent(double value) => '${GermanFormat.decimal(value)} %';
+  static String percent(double value) => GermanFormat.percent(GermanFormat.decimal(value));
 
   /// Überschrift der Split-Liste.
   static String splitTitle(double meters) => switch (meters) {
-    100 => '100-m-Abschnitte',
-    5000 => '5-km-Abschnitte',
+    100 => tr('100-m-Abschnitte'),
+    5000 => tr('5-km-Abschnitte'),
     _ => tr('Kilometer'),
   };
 
   static String splitName(double meters) => switch (meters) {
-    100 => '100-m-Abschnitt',
-    5000 => '5-km-Abschnitt',
+    100 => tr('100-m-Abschnitt'),
+    5000 => tr('5-km-Abschnitt'),
     _ => tr('Kilometer'),
   };
 

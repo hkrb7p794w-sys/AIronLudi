@@ -237,7 +237,7 @@ class _BudgetSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final kcal = NutritionBudget.line(Nutrient.kcal, targets: targets.values, totals: totals, intake: intake);
     return FormSection(
-      header: dayLabel == null ? tr('Tagesziel') : '$dayLabel · ${targets.source.rawValue}',
+      header: dayLabel == null ? tr('Tagesziel') : '$dayLabel · ${tr(targets.source.rawValue)}',
       footer: targets.customMacros
           ? [tr('Eigene Makroziele (Ich › Ernährung).'), ...targets.macroNotes].join(' ')
           : null,

@@ -473,7 +473,7 @@ class RoutinesScreen extends ConsumerWidget {
   final void Function(Routine routine) preview;
 
   static Routine duplicate(Routine routine) => Routine(
-    name: '${routine.name} (Kopie)',
+    name: tr('{0} (Kopie)', [routine.name]),
     items: [
       for (final item in routine.items) RoutineItem.fromJson({...item.toJson(), 'id': newUuid()})!,
     ],

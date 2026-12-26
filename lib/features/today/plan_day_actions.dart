@@ -71,7 +71,10 @@ class PlanDayActions extends ConsumerWidget {
       position: RelativeRect.fromRect(area, Offset.zero & overlay.size),
       items: [
         for (final target in options)
-          PopupMenuItem(value: target, child: Text(target == suggested ? '${target.long} (empfohlen)' : target.long)),
+          PopupMenuItem(
+            value: target,
+            child: Text(target == suggested ? tr('{0} (empfohlen)', [target.long]) : target.long),
+          ),
       ],
     );
   }

@@ -1,0 +1,24 @@
+/* Erzeugt mit `dart run tool/native_texts.dart`, nicht von Hand ändern. */
+"${amount} Wasser in ${applicationName} eintragen" = "Log ${amount} of water in ${applicationName}";
+"${applicationName} Erholung" = "${applicationName} recovery";
+"${applicationName} Kalorien" = "${applicationName} calories";
+"${applicationName} Plan für heute" = "${applicationName} plan for today";
+"${applicationName} Wochenstand" = "${applicationName} weekly progress";
+"${applicationName} aktualisieren" = "Update ${applicationName}";
+"${section} in ${applicationName} öffnen" = "Open ${section} in ${applicationName}";
+"Daten in ${applicationName} aktualisieren" = "Update data in ${applicationName}";
+"Essen in ${applicationName} eintragen" = "Log food in ${applicationName}";
+"Gewicht in ${applicationName} eintragen" = "Log my weight in ${applicationName}";
+"Ich habe getrunken in ${applicationName}" = "Log a drink in ${applicationName}";
+"Ich habe mich gewogen in ${applicationName}" = "I weighed myself in ${applicationName}";
+"In ${applicationName} eintragen, was ich gegessen habe" = "Log what I ate in ${applicationName}";
+"Mahlzeit in ${applicationName} eintragen" = "Log a meal in ${applicationName}";
+"Was kann ich heute noch essen laut ${applicationName}" = "What can I still eat today according to ${applicationName}";
+"Was steht heute an in ${applicationName}" = "What’s on today in ${applicationName}";
+"Was steht heute in ${applicationName} auf dem Plan" = "What’s on my ${applicationName} plan today";
+"Wasser in ${applicationName} eintragen" = "Log water in ${applicationName}";
+"Wie bin ich erholt laut ${applicationName}" = "How recovered am I according to ${applicationName}";
+"Wie ist meine Erholung in ${applicationName}" = "How’s my recovery in ${applicationName}";
+"Wie läuft meine Woche in ${applicationName}" = "How’s my week going in ${applicationName}";
+"Wie viele Kalorien habe ich noch in ${applicationName}" = "How many calories do I have left in ${applicationName}";
+"Öffne ${section} in ${applicationName}" = "Show ${section} in ${applicationName}";

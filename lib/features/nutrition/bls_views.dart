@@ -5,14 +5,19 @@ import '../../ui/components.dart';
 
 /// Herkunft der Nährwerte für Fußnoten: BLS mit Eintrag, KI als Schätzung.
 String mealItemSourceText(MealItem item) => switch (item.source) {
-  MealItemSource.bls => '${BLS.sourceLabel}${item.blsCode == null ? '' : ' – ${BLS.food(item.blsCode!)?.name ?? ''}'}',
+  MealItemSource.bls => '${BLS.sourceLabel}${item.blsCode == null ? '' : ' – ${BLS.food(item.blsCode!)?.title ?? ''}'}',
   MealItemSource.ai => tr('KI, geschätzt'),
-  _ => item.source.rawValue,
+  _ => tr(item.source.rawValue),
 };
 
 /// Kernwerte je 100 g.
 String blsSummary(NutrientValues values) {
-  const parts = [(Nutrient.kcal, 'kcal'), (Nutrient.protein, 'g P'), (Nutrient.carbs, 'g KH'), (Nutrient.fat, 'g F')];
+  final parts = [
+    (Nutrient.kcal, 'kcal'),
+    (Nutrient.protein, 'g P'),
+    (Nutrient.carbs, tr('g KH')),
+    (Nutrient.fat, 'g F'),
+  ];
   return tr('je 100 g: {0}', [
     [
       for (final (nutrient, unit) in parts)
@@ -68,7 +73,7 @@ class _BLSPickerScreenState extends State<BLSPickerScreen> {
                 ),
               for (final food in results)
                 ListTile(
-                  title: Text(food.name, maxLines: 2),
+                  title: Text(food.title, maxLines: 2),
                   subtitle: Text(blsSummary(food.per100g)),
                   onTap: () {
                     widget.onSelect(food);

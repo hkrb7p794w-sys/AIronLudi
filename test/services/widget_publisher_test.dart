@@ -106,6 +106,15 @@ void main() {
     );
     await widgets.publish(now: now);
     expect(host.reloads, 1);
+    // Danach richten sich die nativen Texte (`NativeText.swift`, `NativeText.kt`).
+    final language = File('${folder.path}/${WidgetStore.languageFile}');
+    expect(jsonDecode(language.readAsStringSync()), 'de');
+    L10n.language = AppLanguage.english;
+    addTearDown(() => L10n.language = AppLanguage.german);
+    await widgets.publish(now: now);
+    expect(jsonDecode(language.readAsStringSync()), 'en');
+    L10n.language = AppLanguage.german;
+    await widgets.publish(now: now);
 
     final raw = jsonDecode(File('${folder.path}/${WidgetSnapshot.fileName}').readAsStringSync()) as Map;
     // Zeitpunkte wie `JSONEncoder` (Sekunden seit 2001), damit die nativen Widgets sie lesen.
@@ -243,7 +252,7 @@ void main() {
       '\n  ]',
       RegExp(r'\.(\w+): "([^"]+)"'),
     );
-    final android = entries(kotlin, 'val options = listOf(', '\n    )', RegExp(r'"(\w+)" to "([^"]+)"'));
+    final android = entries(kotlin, 'val options get() = listOf(', '\n    )', RegExp(r'"(\w+)" to (?:tr\()?"([^"]+)"'));
     expect(android.keys.toSet(), ios.keys.toSet());
     expect(android.keys, containsAll(['carbs', 'fat', 'race']));
 

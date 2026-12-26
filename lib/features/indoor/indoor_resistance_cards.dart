@@ -184,7 +184,7 @@ class GearCard extends StatelessWidget {
               max: 15,
               divisions: 40,
               value: ride.gradePercent,
-              label: '${GermanFormat.decimal(ride.gradePercent)} %',
+              label: GermanFormat.percent(GermanFormat.decimal(ride.gradePercent)),
               semanticFormatterCallback: (value) => tr('Steigung {0} Prozent', [GermanFormat.decimal(value)]),
               onChanged: ride.setGrade,
             ),
@@ -195,7 +195,7 @@ class GearCard extends StatelessWidget {
             subtitle: Text(switch (ride.chosenShifting) {
               _ when ride.shiftingUnavailable => tr('Im Trainer – die Schaltung antwortet nicht, die App rechnet'),
               final chosen? => chosen.label,
-              null => '${ride.shifting.label} (automatisch)',
+              null => tr('{0} (automatisch)', [ride.shifting.label]),
             }),
             trailing: const DisclosureChevron(),
             onTap: () => _chooseShifting(context),

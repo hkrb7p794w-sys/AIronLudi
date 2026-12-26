@@ -606,7 +606,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 },
               ),
               // Übliche Maße zum Antippen, statt Name und Gramm selbst einzutragen.
-              if (HouseholdMeasures.of(item.name, isDrink: item.isDrink) case final measures when measures.isNotEmpty)
+              if (HouseholdMeasures.ofItem(item) case final measures when measures.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: Align(

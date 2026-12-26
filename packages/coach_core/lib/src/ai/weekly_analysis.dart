@@ -1,4 +1,5 @@
 import '../calendar/calendar_day.dart';
+import '../l10n/l10n.dart';
 
 /// Wochenanalyse: einmal je Kalenderwoche automatisch die KI-Analyse (wie „Analyse starten“ unter KI) – ab Montag beim
 /// ersten Öffnen der App oder im Hintergrundabruf. Kostenlos über die Anbieter des Workers (oder den eigenen
@@ -63,6 +64,7 @@ abstract final class WeeklyAnalysis {
   }
 
   /// Text der Mitteilung nach einer Analyse mit neuen Empfehlungen.
-  static String notificationBody(int added) =>
-      '$added neue Empfehlung${added == 1 ? '' : 'en'} – unter Heute › KI-Empfehlungen.';
+  static String notificationBody(int added) => added == 1
+      ? tr('1 neue Empfehlung – unter Heute › KI-Empfehlungen.')
+      : tr('{0} neue Empfehlungen – unter Heute › KI-Empfehlungen.', [added]);
 }

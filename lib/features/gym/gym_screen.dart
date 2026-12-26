@@ -123,7 +123,7 @@ class _GymScreenState extends ConsumerState<GymScreen> {
       days: days.take(3).toList(),
       gym: settings.gym,
     );
-    if (loadHints && !gym.hintSource.startsWith('KI')) {
+    if (loadHints && !gym.hintSource.startsWith(tr('KI'))) {
       unawaited(
         gym.loadHints(ref.read(aiClientProvider), goal: settings.coachingProfile.goal, trigger: AITrigger.automatic),
       );

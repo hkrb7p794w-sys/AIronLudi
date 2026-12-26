@@ -587,7 +587,7 @@ class EnduranceSettingsScreen extends ConsumerWidget {
               ),
               children: [
                 HeartRateRow(
-                  title: 'HFmax',
+                  title: tr('HFmax'),
                   value: heartRate.maxHeartRate,
                   min: 140,
                   max: 230,

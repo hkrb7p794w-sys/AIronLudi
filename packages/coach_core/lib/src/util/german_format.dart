@@ -52,6 +52,9 @@ abstract final class GermanFormat {
   static String dayMonth(CalendarDay day) =>
       L10n.pick(german: '${day.day}.${day.month}.', english: '${day.day} ${_months[day.month - 1]}');
 
+  /// `46 %`, auf Englisch `46%`.
+  static String percent(Object value) => L10n.pick(german: '$value %', english: '$value%');
+
   /// `m:ss`
   static String minutesSeconds(int seconds) => '${seconds ~/ 60}:${_two(seconds % 60)}';
 

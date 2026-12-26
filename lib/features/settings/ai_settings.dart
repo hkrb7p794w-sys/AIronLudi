@@ -23,7 +23,7 @@ class AISettingsSection extends ConsumerWidget {
     final hasClaudeKey = ref.watch(aiClientProvider).hasClaudeKey;
     final claudeActive = settings.claude.enabled && hasClaudeKey;
     return FormSection(
-      header: 'KI',
+      header: tr('KI'),
       footer: tr(
         'Empfehlungen, Ampel und Ziele kommen immer aus den Regeln der App; die KI formuliert und fasst nur '
         'zusammen. Fällt sie aus oder ist sie aus, bleibt alles nutzbar – auch Importe und der Export.',
@@ -155,7 +155,7 @@ class AIUsageScreen extends ConsumerStatefulWidget {
     'pantry_recipes' => tr('Aus dem Kühlschrank'),
     'offer_scan' => tr('Prospekt lesen'),
     'offer_search' => tr('Angebote suchen'),
-    'ai_insights' => 'KI-Analyse',
+    'ai_insights' => tr('KI-Analyse'),
     'ping' => tr('Verbindungstest'),
     _ => task,
   };

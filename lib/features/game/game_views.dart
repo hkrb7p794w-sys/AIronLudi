@@ -441,7 +441,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       ],
                     ),
                   ),
-                  title: Text(entry.me ? 'Du' : entry.displayName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  title: Text(
+                    entry.me ? tr('Du') : entry.displayName,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   subtitle: Text(tr('Stufe {0} · 🔥 {1}', [entry.level < 1 ? 1 : entry.level, entry.dayStreak])),
                   trailing: Text(
                     entry.reported ? '${entry.weekPoints}' : '–',
@@ -515,7 +518,7 @@ class _ChallengeRow extends ConsumerWidget {
               Expanded(child: Text(challenge.title, style: AppText.headline(context))),
               if (challenge.finished)
                 Text(
-                  challenge.iWon ? '🏆 Gewonnen' : tr('Beendet'),
+                  challenge.iWon ? tr('🏆 Gewonnen') : tr('Beendet'),
                   style: AppText.caption(context).copyWith(
                     fontWeight: FontWeight.bold,
                     color: challenge.iWon ? AppColors.of(context).caution : secondary,
@@ -541,7 +544,7 @@ class _ChallengeRow extends ConsumerWidget {
                   SizedBox(
                     width: 110,
                     child: Text(
-                      '${member.winner ? '🏆 ' : ''}${member.me ? 'Du' : member.displayName}',
+                      '${member.winner ? '🏆 ' : ''}${member.me ? tr('Du') : member.displayName}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

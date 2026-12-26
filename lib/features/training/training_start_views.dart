@@ -1,3 +1,4 @@
+import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../ui/components.dart';
@@ -20,7 +21,7 @@ class StartSection extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 18, right: 18, bottom: 8),
-          child: Text('STARTEN', style: LiquidText.sectionHeader(context)),
+          child: Text(tr('STARTEN'), style: LiquidText.sectionHeader(context)),
         ),
         IntrinsicHeight(
           child: Column(

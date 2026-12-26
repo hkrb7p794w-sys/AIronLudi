@@ -179,7 +179,7 @@ class _DaySection extends StatelessWidget {
                   showSelectedIcon: false,
                   segments: [
                     ButtonSegment(value: false, label: Text(tr('Nein'))),
-                    ButtonSegment(value: true, label: Text('Ja')),
+                    ButtonSegment(value: true, label: Text(tr('Ja'))),
                   ],
                   selected: {?log.answer(habit.id, day)},
                   onSelectionChanged: (chosen) => onChanged(log.answering(habit.id, day, chosen.firstOrNull)),

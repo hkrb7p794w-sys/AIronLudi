@@ -410,7 +410,7 @@ class _Links extends ConsumerWidget {
       children: [
         TextButton(style: style, onPressed: onRestore, child: Text(tr('Käufe wiederherstellen'))),
         if (links.terms.isNotEmpty)
-          TextButton(style: style, onPressed: () => open(links.terms), child: const Text('AGB')),
+          TextButton(style: style, onPressed: () => open(links.terms), child: Text(tr('AGB'))),
         if (links.privacy.isNotEmpty)
           TextButton(style: style, onPressed: () => open(links.privacy), child: Text(tr('Datenschutz'))),
       ],

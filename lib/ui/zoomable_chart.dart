@@ -138,7 +138,7 @@ class _ZoomableTrendChartState extends State<ZoomableTrendChart> {
           showSelectedIcon: false,
           emptySelectionAllowed: true,
           segments: [
-            for (final preset in ChartZoom.presets) ButtonSegment(value: preset.label, label: Text(preset.label)),
+            for (final preset in ChartZoom.presets) ButtonSegment(value: preset.label, label: Text(tr(preset.label))),
           ],
           selected: {?_presetLabel},
           onSelectionChanged: (selection) {

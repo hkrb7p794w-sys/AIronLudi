@@ -13,6 +13,7 @@ import 'dart:io';
 
 import 'package:aironludi/app/app.dart';
 import 'package:aironludi/app/day_change.dart';
+import 'package:aironludi/app/language.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/appearance.dart';
 import 'package:aironludi/data/settings/preferences.dart';
@@ -65,6 +66,11 @@ const _enabled = bool.fromEnvironment('SCREENSHOTS');
 
 /// Nur einzelne Screens (Kommagetrennt, Teil des Namens), z. B. `--dart-define=SHOTS=heute,training`.
 const _only = String.fromEnvironment('SHOTS');
+
+/// Alle Bilder auf Englisch (`--dart-define=ENGLISH=true`): nach `build/screenshots-en`, dazu `deutsch.md` mit den
+/// Texten, die noch deutsch sind.
+const _english = bool.fromEnvironment('ENGLISH');
+const _folder = _english ? 'build/screenshots-en' : 'docs/roast/screenshots';
 
 final class Device {
   const Device(this.name, this.size, this.ratio, this.platform);
@@ -152,6 +158,7 @@ Future<(Widget, ProviderContainer)> demoApp({required bool onboarded, List<Overr
       ...overrides,
     ],
   );
+  container.read(languageProvider);
   if (onboarded) await seedDemo(container);
   return (
     RepaintBoundary(
@@ -202,6 +209,37 @@ void _collectTruncated(WidgetTester tester) {
   }
 }
 
+/// Sichtbare deutsche Texte je Bild, wenn die App Englisch zeigt (Demo-Namen und Saisoninhalte bleiben deutsch).
+final german = <String, Set<String>>{};
+final _word = RegExp('[A-Za-zÄÖÜäöüß]{2,}');
+Iterable<String> _words(String text) =>
+    _word.allMatches(text.replaceAll(RegExp(r'\{\d+\}'), ' ')).map((match) => match[0]!.toLowerCase());
+
+/// Wörter, die nur in den deutschen Texten vorkommen.
+final _germanWords = englishCatalog.keys
+    .expand(_words)
+    .toSet()
+    .difference(englishCatalog.values.expand(_words).toSet());
+
+void _collectGerman() {
+  if (!_english) return;
+  void add(String? text) {
+    final line = text?.replaceAll('\n', ' ').trim() ?? '';
+    if (line.isEmpty) return;
+    if (_words(line).any(_germanWords.contains) || RegExp('[äöüß]').hasMatch(line)) {
+      german.putIfAbsent(line, () => {}).add(_current.split('/').last);
+    }
+  }
+
+  for (final element in find.byType(RichText, skipOffstage: false).evaluate()) {
+    add((element.widget as RichText).text.toPlainText());
+  }
+  for (final element in find.byType(Semantics, skipOffstage: false).evaluate()) {
+    final properties = (element.widget as Semantics).properties;
+    [properties.label, properties.value, properties.hint, properties.tooltip].forEach(add);
+  }
+}
+
 Future<void> settle(WidgetTester tester, {int frames = 12}) async {
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
   for (var i = 0; i < frames; i++) {
@@ -214,7 +252,7 @@ Future<void> settle(WidgetTester tester, {int frames = 12}) async {
 }
 
 Future<void> tab(WidgetTester tester, String label) async {
-  await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text(label)));
+  await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text(tr(label))));
   await settle(tester);
 }
 
@@ -229,7 +267,7 @@ Future<void> push(WidgetTester tester, Finder host, Widget page, {bool root = fa
 
 /// Zeile mit [text] in die Sicht scrollen und antippen.
 Future<void> tapText(WidgetTester tester, String text) async {
-  final target = find.text(text);
+  final target = find.text(tr(text));
   if (target.evaluate().isEmpty) {
     final scrollables = find.byType(Scrollable);
     await tester.scrollUntilVisible(target, 250, scrollable: scrollables.last, maxScrolls: 40);
@@ -314,7 +352,7 @@ final shots = <Shot>[
   }),
   Shot('06-auswertungen', (t) async {
     await tab(t, 'Verlauf');
-    await t.tap(find.byTooltip('Auswertungen'));
+    await t.tap(find.byTooltip(tr('Auswertungen')));
     await settle(t);
   }, long: true),
   // Heute
@@ -362,7 +400,7 @@ final shots = <Shot>[
         await tab(t, 'Training');
       } else {
         await tab(t, 'Verlauf');
-        await t.tap(find.byTooltip('Auswertungen'));
+        await t.tap(find.byTooltip(tr('Auswertungen')));
         await settle(t);
       }
       await tapText(t, row);
@@ -399,8 +437,8 @@ final shots = <Shot>[
     long: true,
     overrides: () => [
       ..._fakeBluetooth(),
-      indoorPlanOptionsProvider.overrideWithValue(const [
-        IndoorPlanOption(title: 'Sweet Spot 3 × 12 min', caption: 'Heute · 60 min'),
+      indoorPlanOptionsProvider.overrideWithValue([
+        IndoorPlanOption(title: 'Sweet Spot 3 × 12 min', caption: '${tr('Heute')} · 60 min'),
       ]),
     ],
   ),
@@ -439,7 +477,7 @@ final shots = <Shot>[
     }, long: name == '51-fuel-planner'),
   Shot('55-erfassen', (t) async {
     await tab(t, 'Ernährung');
-    await t.tap(find.byTooltip('Erfassen').first);
+    await t.tap(find.byTooltip(tr('Erfassen')).first);
     await settle(t);
   }),
   Shot('56-ernaehrung-uebersicht', (t) async {
@@ -449,14 +487,14 @@ final shots = <Shot>[
   // Ernährungsziel über die Fahne in der Kopfzeile (Rückmeldung vom 06.12.2026).
   Shot('57-ernaehrungsziel', (t) async {
     await tab(t, 'Ernährung');
-    await t.tap(find.byTooltip('Ernährungsziel anpassen').first);
+    await t.tap(find.byTooltip(tr('Ernährungsziel anpassen')).first);
     await settle(t);
     await settle(t);
   }, long: true),
   // Zieldatum zu knapp: Hinweis mit realistischem Zeitraum.
   Shot('58-ernaehrungsziel-zieldatum', (t) async {
     await tab(t, 'Ernährung');
-    await t.tap(find.byTooltip('Ernährungsziel anpassen').first);
+    await t.tap(find.byTooltip(tr('Ernährungsziel anpassen')).first);
     await settle(t);
     final list = find.descendant(of: find.byType(NutritionGoalScreen), matching: find.byType(Scrollable)).first;
     Future<void> tapIn(Finder target) async {
@@ -468,12 +506,12 @@ final shots = <Shot>[
       await settle(t);
     }
 
-    await tapIn(find.text('Abnehmen'));
-    final field = find.widgetWithText(TextField, 'optional');
+    await tapIn(find.text(tr('Abnehmen')));
+    final field = find.widgetWithText(TextField, tr('optional'));
     await t.scrollUntilVisible(field, 150, scrollable: list, maxScrolls: 40);
     await t.enterText(field, '66');
-    await tapIn(find.text('Zieldatum'));
-    await tapIn(find.text('8 Wochen'));
+    await tapIn(find.text(tr('Zieldatum')));
+    await tapIn(find.text(tr('8 Wochen')));
     // Zurück zum Anfang des Abschnitts.
     await t.drag(list, const Offset(0, 3000));
     await settle(t);
@@ -482,13 +520,13 @@ final shots = <Shot>[
   Shot('60-gym-live', _startGym),
   Shot('61-gym-pause', (t) async {
     await _startGym(t);
-    await t.tap(find.text('Satz erledigt'));
+    await t.tap(find.text(tr('Satz erledigt')));
     await settle(t);
   }),
   Shot('62-gym-abschluss', (t) async {
     await _startGym(t);
     for (var set = 0; set < 2; set++) {
-      await t.tap(find.text('Satz erledigt'));
+      await t.tap(find.text(tr('Satz erledigt')));
       await settle(t);
       await tapText(t, 'Weiter');
     }
@@ -499,7 +537,7 @@ final shots = <Shot>[
   Shot('63-gym-uebungen', _openLibrary),
   Shot('64-gym-uebung', (t) async {
     await _openLibrary(t);
-    await t.tap(find.text('Bankdrücken').first);
+    await t.tap(find.text(tr('Bankdrücken')).first);
     await settle(t);
   }, long: true),
   // Gym-Überarbeitung vom 23.12.2026: Liste mit „Zuletzt“, Übungsauswahl, eigener Verlauf einer Übung.
@@ -514,25 +552,25 @@ final shots = <Shot>[
       ..addExercise(ExerciseLibrary.byID['plank']!);
     await settle(t);
     await tapText(t, 'Liste');
-    await t.tap(find.byTooltip('Satz abhaken').first);
+    await t.tap(find.byTooltip(tr('Satz abhaken')).first);
     await settle(t);
   }),
   Shot('66-gym-auswahl', (t) async {
     await _startGym(t);
-    await t.tap(find.byTooltip('Mehr'));
+    await t.tap(find.byTooltip(tr('Mehr')));
     await settle(t);
     await tapText(t, 'Übungen hinzufügen');
-    await t.enterText(find.widgetWithText(TextField, 'Übung suchen'), 'bench press');
+    await t.enterText(find.widgetWithText(TextField, tr('Übung suchen')), 'bench press');
     await settle(t);
-    await t.tap(find.text('Kurzhantel-Bankdrücken').first, warnIfMissed: false);
+    await t.tap(find.text(tr('Kurzhantel-Bankdrücken')).first, warnIfMissed: false);
     await settle(t);
   }),
   Shot('67-gym-uebung-verlauf', (t) async {
     await _openLibrary(t);
     _benchHistory(t);
-    await t.tap(find.text('Bankdrücken').first);
+    await t.tap(find.text(tr('Bankdrücken')).first);
     await settle(t);
-    await t.tap(find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text('Verlauf')));
+    await t.tap(find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text(tr('Verlauf'))));
     await settle(t);
   }, long: true),
 ];
@@ -552,8 +590,7 @@ Future<void> design(WidgetTester tester, AppDesign design) async {
   await settle(tester);
 }
 
-String _path(Device device, Look look, String name) =>
-    '../../docs/roast/screenshots/${device.name}/${look.name}/$name.png';
+String _path(Device device, Look look, String name) => '../../$_folder/${device.name}/${look.name}/$name.png';
 
 void main() {
   setUpAll(() async {
@@ -562,6 +599,16 @@ void main() {
 
   final failures = <String>[];
   tearDownAll(() {
+    if (_enabled && _english) {
+      File('$_folder/deutsch.md')
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(
+          [
+            for (final entry in (german.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
+              '- ${entry.key} (${entry.value.take(3).join(', ')})\n',
+          ].join(),
+        );
+    }
     if (_enabled && _only.isEmpty) {
       final lines = [
         '# Layoutfehler im Prüfstand',
@@ -571,7 +618,7 @@ void main() {
         for (final entry in (layoutErrors.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
           '- `${entry.key}`: ${entry.value.join('; ')}',
       ];
-      File('docs/roast/screenshots/layoutfehler.md').writeAsStringSync('${lines.join('\n')}\n');
+      File('$_folder/layoutfehler.md').writeAsStringSync('${lines.join('\n')}\n');
       final cut = [
         '# Abgeschnittene Texte im Prüfstand',
         '',
@@ -581,7 +628,7 @@ void main() {
         for (final entry in (truncated.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
           '- `${entry.key}`: ${entry.value.map((text) => '„$text“').join(', ')}',
       ];
-      File('docs/roast/screenshots/abgeschnitten.md').writeAsStringSync('${cut.join('\n')}\n');
+      File('$_folder/abgeschnitten.md').writeAsStringSync('${cut.join('\n')}\n');
     }
     if (failures.isNotEmpty) {
       // ignore: avoid_print
@@ -601,6 +648,7 @@ void main() {
             debugDefaultTargetPlatformOverride = device.platform;
             tester.view.physicalSize = Size(device.size.width, height) * device.ratio;
             tester.view.devicePixelRatio = device.ratio;
+            tester.platformDispatcher.localeTestValue = const Locale(_english ? 'en' : 'de');
             tester.platformDispatcher.platformBrightnessTestValue = look == Look.dunkel
                 ? Brightness.dark
                 : Brightness.light;
@@ -614,6 +662,7 @@ void main() {
               await shot.open(tester);
               await settle(tester);
               _collectTruncated(tester);
+              _collectGerman();
               await expectLater(find.byKey(_shot), matchesGoldenFile(_path(device, look, '${shot.name}$suffix')));
             } on Object catch (error) {
               failures.add('${device.name}/${look.name}/${shot.name}$suffix: $error');
@@ -631,6 +680,7 @@ void main() {
         debugDefaultTargetPlatformOverride = device.platform;
         tester.view.physicalSize = device.size * device.ratio;
         tester.view.devicePixelRatio = device.ratio;
+        tester.platformDispatcher.localeTestValue = const Locale(_english ? 'en' : 'de');
         tester.platformDispatcher.platformBrightnessTestValue = look == Look.dunkel
             ? Brightness.dark
             : Brightness.light;
@@ -640,6 +690,7 @@ void main() {
           await tester.pumpWidget(widget);
           await settle(tester, frames: 20);
           _collectTruncated(tester);
+          _collectGerman();
           await expectLater(find.byKey(_shot), matchesGoldenFile(_path(device, look, '00-einrichtung')));
         } finally {
           debugDefaultTargetPlatformOverride = null;

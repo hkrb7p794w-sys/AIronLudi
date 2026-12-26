@@ -10,6 +10,7 @@ import '../../data/storage.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/compared_row.dart';
 import '../../ui/components.dart';
+import '../../ui/dates.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../activities/activity_detail_screen.dart';
@@ -232,7 +233,7 @@ class _Bars extends StatelessWidget {
   final PeriodReview review;
 
   String _label(CalendarDay start) =>
-      review.period.isYear ? ReviewPeriod.monthInitial(start.month) : '${start.day}.${start.month}.';
+      review.period.isYear ? ReviewPeriod.monthInitial(start.month) : dateFormat('d.M.').format(start.referenceDate);
 
   @override
   Widget build(BuildContext context) {

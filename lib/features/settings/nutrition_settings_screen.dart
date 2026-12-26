@@ -159,7 +159,7 @@ class NutritionSettingsScreen extends ConsumerWidget {
                   min: NutritionSettings.fatShareRange.$1,
                   max: NutritionSettings.fatShareRange.$2,
                   divisions: 15,
-                  label: '${share.round()} %',
+                  label: GermanFormat.percent(share.round()),
                   onChanged: (number) => change((value) => value.fatSharePercent = number.roundToDouble()),
                 ),
             ],
@@ -283,7 +283,9 @@ class _OptionalNumberFieldState extends State<_OptionalNumberField> {
               textAlign: TextAlign.end,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
-                hintText: widget.placeholder == null ? '–' : '${GermanFormat.decimal(widget.placeholder!)} (Uhr)',
+                hintText: widget.placeholder == null
+                    ? '–'
+                    : tr('{0} (Uhr)', [GermanFormat.decimal(widget.placeholder!)]),
                 border: InputBorder.none,
               ),
               onChanged: (text) => widget.onChanged(text.trim().isEmpty ? null : parseNumber(text)),

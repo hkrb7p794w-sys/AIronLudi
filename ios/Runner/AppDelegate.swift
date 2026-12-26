@@ -152,6 +152,16 @@ final class FileBridge: NSObject, FlutterSceneLifeCycleDelegate {
   }
 }
 
+/// Sprache der App für Texte, die nicht aus Dart kommen (Siri ohne Antwort, Wecker). Kommt mit dem Neuladen der Widgets.
+nonisolated enum NativeLanguage {
+  private static let key = "native.language"
+
+  static var stored: String? {
+    get { UserDefaults.standard.string(forKey: key) }
+    set { UserDefaults.standard.set(newValue, forKey: key) }
+  }
+}
+
 /// Kanal `aironludi/widgets`: gemeinsamer Speicher mit den Widgets (App Group). Die Gruppe ermittelt Dart aus dem
 /// Provisioning-Profil (`AppGroupProfile`), hier nur Profil lesen, Ordner auflösen, Warteschlange koordiniert ändern
 /// und Widgets neu laden (wie `WidgetStore` und `WidgetPublisher` der Swift-App).
@@ -178,6 +188,7 @@ enum WidgetBridge {
         removeQueueEntries(at: URL(fileURLWithPath: path), ids: Set(ids))
         result(nil)
       case "reload":
+        if let language = arguments["language"] as? String { NativeLanguage.stored = language }
         WidgetCenter.shared.reloadAllTimelines()
         result(nil)
       default:
@@ -473,8 +484,8 @@ enum SiriRequest {
 
   static func run(kind: String, text: String) async -> String {
     if engine != nil, Date().timeIntervalSince(startedAt) > staleAfter { stop() }
-    if engine != nil { return "Einen Moment, ich bin noch bei der letzten Anfrage." }
-    guard start(kind: kind, text: text) else { return "AIronLudi konnte gerade nicht starten. Öffne die App." }
+    if engine != nil { return tr("Einen Moment, ich bin noch bei der letzten Anfrage.") }
+    guard start(kind: kind, text: text) else { return tr("AIronLudi konnte gerade nicht starten. Öffne die App.") }
     let id = UUID()
     return await withCheckedContinuation { continuation in
       waiting = continuation
@@ -484,8 +495,8 @@ enum SiriRequest {
           guard waitingID == id else { return }
           answer(
             kind == "meal"
-              ? "Das dauert gerade länger. Ich trage es nach, sobald die Auswertung fertig ist."
-              : "Das dauert gerade zu lange. Öffne AIronLudi.")
+              ? tr("Das dauert gerade länger. Ich trage es nach, sobald die Auswertung fertig ist.")
+              : tr("Das dauert gerade zu lange. Öffne AIronLudi."))
         }
       }
     }
@@ -521,7 +532,7 @@ enum SiriRequest {
     }
     backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "AIronLudi: Siri") {
       MainActor.assumeIsolated {
-        answer("Das hat zu lange gedauert. Öffne AIronLudi.")
+        answer(tr("Das hat zu lange gedauert. Öffne AIronLudi."))
         endBackgroundTask()
       }
     }
@@ -538,7 +549,7 @@ enum SiriRequest {
   }
 
   private static func stop() {
-    answer("Das hat leider nicht geklappt. Öffne AIronLudi und versuche es dort.")
+    answer(tr("Das hat leider nicht geklappt. Öffne AIronLudi und versuche es dort."))
     channel?.setMethodCallHandler(nil)
     channel = nil
     engine?.destroyContext()
@@ -922,8 +933,10 @@ enum AlarmBridge {
     static func schedule(id: UUID, hour: Int, minute: Int, weekdays: [Locale.Weekday]) async throws {
       let schedule = Alarm.Schedule.relative(
         .init(time: .init(hour: hour, minute: minute), repeats: weekdays.isEmpty ? .never : .weekly(weekdays)))
-      let stop = AlarmButton(text: "Aus", textColor: .white, systemImageName: "sun.max.fill")
-      let alert = AlarmPresentation.Alert(title: "Guten Morgen – Zeit aufzustehen", stopButton: stop)
+      let stop = AlarmButton(
+        text: LocalizedStringResource(stringLiteral: tr("Aus")), textColor: .white, systemImageName: "sun.max.fill")
+      let alert = AlarmPresentation.Alert(
+        title: LocalizedStringResource(stringLiteral: tr("Guten Morgen – Zeit aufzustehen")), stopButton: stop)
       let attributes = AlarmAttributes<IronLudiAlarmMetadata>(
         presentation: AlarmPresentation(alert: alert), metadata: IronLudiAlarmMetadata(), tintColor: .indigo)
       let configuration = AlarmManager.AlarmConfiguration<IronLudiAlarmMetadata>(
@@ -960,7 +973,7 @@ final class BackupFolder: NSObject, UIDocumentPickerDelegate {
       let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
         .first(where: { $0.activationState == .foregroundActive }),
       var top = scene.keyWindow?.rootViewController
-    else { return result(FlutterError(code: "busy", message: "Die Auswahl ist gerade nicht möglich.", details: nil)) }
+    else { return result(FlutterError(code: "busy", message: tr("Die Auswahl ist gerade nicht möglich."), details: nil)) }
     while let presented = top.presentedViewController { top = presented }
     self.result = result
     let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])

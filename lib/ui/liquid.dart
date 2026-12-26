@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:coach_core/coach_core.dart' show GermanFormat;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
@@ -756,7 +757,7 @@ class LiquidProgressBar extends StatelessWidget {
     final radius = BorderRadius.circular(height / 2);
     return Semantics(
       label: semanticsLabel,
-      value: '${(target * 100).round()} %',
+      value: GermanFormat.percent((target * 100).round()),
       child: SizedBox(
         height: height,
         child: DecoratedBox(

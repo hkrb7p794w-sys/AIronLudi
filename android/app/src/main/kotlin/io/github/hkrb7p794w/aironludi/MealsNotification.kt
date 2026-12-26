@@ -23,14 +23,15 @@ object MealsNotification {
     fun cancel(context: Context) = manager(context).cancel(NOTIFICATION_ID)
 
     fun update(context: Context, state: Map<*, *>?) {
+        NativeText.refresh(context)
         val manager = manager(context)
         if (state == null) {
             manager.cancel(NOTIFICATION_ID)
             return
         }
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Mahlzeiten heute", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Mahlzeiten des Tages und nächste Mahlzeit auf dem Sperrbildschirm, ohne Ton"
+            NotificationChannel(CHANNEL_ID, tr("Mahlzeiten heute"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = tr("Mahlzeiten des Tages und nächste Mahlzeit auf dem Sperrbildschirm, ohne Ton")
                 setShowBadge(false)
             },
         )
@@ -42,9 +43,9 @@ object MealsNotification {
         // Zur Essenszeit wie unter iOS „Zeit fürs …“, sonst die Kopfzeile des Tages.
         val due = nextAt != null && nextTitle != null && now >= nextAt
         val title = when {
-            due && (nextID == "snack" || nextID == "sonstiges") -> "Zeit für einen Snack – eintragen?"
-            due -> "Zeit fürs $nextTitle – jetzt eintragen?"
-            else -> state["headline"] as? String ?: "Mahlzeiten heute"
+            due && (nextID == "snack" || nextID == "sonstiges") -> tr("Zeit für einen Snack – eintragen?")
+            due -> tr("Zeit fürs {0} – jetzt eintragen?", nextTitle)
+            else -> state["headline"] as? String ?: tr("Mahlzeiten heute")
         }
         val text = meals.joinToString(" · ") { meal ->
             val kcal = (meal["kcal"] as? Number)?.toInt() ?: 0
@@ -52,7 +53,7 @@ object MealsNotification {
         }
         val remaining = (state["kcalRemaining"] as? Number)?.toInt()
         val subText = listOfNotNull(
-            remaining?.let { if (it >= 0) "noch $it kcal" else "${-it} kcal über Ziel" },
+            remaining?.let { if (it >= 0) tr("noch {0} kcal", it) else tr("{0} kcal über Ziel", -it) },
             if (!due) state["nextMealText"] as? String else null,
         ).joinToString(" · ")
 
@@ -84,9 +85,9 @@ object MealsNotification {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val label = if (target != null) {
-            "${meals.firstOrNull { it["id"] == target }?.get("title") ?: nextTitle ?: "Mahlzeit"} eintragen"
+            tr("{0} eintragen", meals.firstOrNull { it["id"] == target }?.get("title") ?: nextTitle ?: tr("Mahlzeit"))
         } else {
-            "Mahlzeit eintragen"
+            tr("Mahlzeit eintragen")
         }
         builder.addAction(Notification.Action.Builder(null, label, logIntent).build())
         manager.notify(NOTIFICATION_ID, builder.build())

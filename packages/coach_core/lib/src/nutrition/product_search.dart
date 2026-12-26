@@ -43,7 +43,7 @@ final class FoodProduct {
     final measure = HouseholdMeasures.of(food.name, isDrink: BLS.isDrink(food)).firstOrNull;
     return FoodProduct(
       id: 'bls:${food.code}',
-      name: food.name,
+      name: food.title,
       source: ProductSource.bls,
       per100g: food.per100g,
       servingGrams: measure?.grams,
@@ -100,7 +100,7 @@ final class FoodProduct {
   final MealItem Function({double grams}) item;
 
   /// Haushaltsmaße zum Lebensmittel (EL, Scheibe, Stück …).
-  List<Portion> get measures => HouseholdMeasures.of(name, isDrink: item(grams: 1).isDrink);
+  List<Portion> get measures => HouseholdMeasures.ofItem(item(grams: 1));
 
   String get title => brand == null ? name : '$name ($brand)';
 

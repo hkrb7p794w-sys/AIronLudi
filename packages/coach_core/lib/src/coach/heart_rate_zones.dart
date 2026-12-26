@@ -58,9 +58,9 @@ final class WatchZones {
 
   String get methodText {
     final upper = method.toUpperCase();
-    if (upper.contains('MAX')) return '% HFmax';
-    if (upper.contains('RESERVE')) return 'HF-Reserve';
-    if (upper.contains('LACTATE') || upper.contains('THRESHOLD')) return '% Laktatschwelle';
+    if (upper.contains('MAX')) return tr('% HFmax');
+    if (upper.contains('RESERVE')) return tr('HF-Reserve');
+    if (upper.contains('LACTATE') || upper.contains('THRESHOLD')) return tr('% Laktatschwelle');
     return method;
   }
 }

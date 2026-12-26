@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+import 'bls.dart';
 import 'food_search.dart';
 import 'meal.dart';
 
@@ -119,6 +121,13 @@ abstract final class HouseholdMeasures {
   );
 
   static const _drinks = {'Glas', 'Flasche', 'Tasse', 'Schuss'};
+
+  /// Maße für eine Position: Auf Englisch zählt der deutsche Name aus dem BLS oder der KI, denn die Tabelle ist deutsch.
+  static List<Portion> ofItem(MealItem item) {
+    final code = item.blsCode;
+    final german = L10n.isEnglish ? (code == null ? null : BLS.food(code)?.name) ?? item.searchTerm : null;
+    return of(german ?? item.name, isDrink: item.isDrink);
+  }
 
   /// Übliche Maße für [name]; leer, wenn nichts Passendes bekannt ist. Im Deutschen steht die Hauptsache hinten
   /// („Butter Keks“ = Keks), daher zählt das letzte bekannte Wort.

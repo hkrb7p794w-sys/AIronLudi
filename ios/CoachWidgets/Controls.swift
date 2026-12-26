@@ -59,9 +59,9 @@ struct WaterControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: ControlKind.kind("water")) {
       ControlWidgetButton(action: AddWaterIntent()) {
-        Label("250 ml Wasser", systemImage: "drop.fill")
+        Label(tr("250 ml Wasser"), systemImage: "drop.fill")
       } actionLabel: { isActive in
-        if isActive { Text("Eingetragen") }
+        if isActive { Text(tr("Eingetragen")) }
       }
     }
     .displayName("250 ml Wasser")

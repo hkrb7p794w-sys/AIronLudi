@@ -365,7 +365,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       children: [
         ListTile(
           leading: const Icon(Icons.auto_awesome),
-          title: const Text('KI-Empfehlungen'),
+          title: Text(tr('KI-Empfehlungen')),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 6,
@@ -535,7 +535,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                         size: 52,
                         stroke: 6,
                         child: Text(
-                          '${(progress.fraction.clamp(0, 9.99) * 100).round()} %',
+                          GermanFormat.percent((progress.fraction.clamp(0, 9.99) * 100).round()),
                           style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),

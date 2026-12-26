@@ -346,7 +346,7 @@ final class GymController extends ChangeNotifier {
       final points = CoachingNote.points(response.output);
       if (points.isNotEmpty) {
         hints = points;
-        hintSource = 'KI · ${response.model}';
+        hintSource = tr('KI · {0}', [response.model]);
         hintEvidence = ['gym.progression', ...CoachingNote.sources(response.output)];
       }
     } on Object {

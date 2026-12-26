@@ -107,7 +107,7 @@ class IndoorRouteFuelSection extends ConsumerWidget {
             title: Text(tr('Pro Stunde')),
             subtitle: Text(
               [
-                '${plan.targets.carbsPerHour} g KH',
+                tr('{0} g KH', [plan.targets.carbsPerHour]),
                 '${plan.targets.fluidPerHour} ml',
                 if (plan.targets.sodiumPerHour > 0) tr('{0} mg Natrium', [plan.targets.sodiumPerHour]),
               ].join(' · '),
@@ -317,7 +317,7 @@ String rideFuelSummary(FuelPlan plan, List<RideFuelState> states) {
   final count = states.where((state) => state == RideFuelState.taken).length;
   return [
     tr('{0} von {1} Einnahmen', [count, plan.intra.length]),
-    if (taken.carbs > 0) '${taken.carbs.round()} g KH',
+    if (taken.carbs > 0) tr('{0} g KH', [taken.carbs.round()]),
     if (taken.fluid > 0) '${taken.fluid.round()} ml',
   ].join(' · ');
 }

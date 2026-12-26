@@ -236,7 +236,7 @@ class _WeekSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final secondary = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return FormSection(
-      header: tr('Woche ({0}, noch {1} Tage)', [plan.weekday, plan.daysLeftInWeek]),
+      header: tr('Woche ({0}, noch {1} Tage)', [tr(plan.weekday), plan.daysLeftInWeek]),
       footer: plan.weekOpen.isEmpty ? null : tr('Noch offen: {0}', [plan.weekOpen.join(', ')]),
       children: [
         for (final item in plan.targets)

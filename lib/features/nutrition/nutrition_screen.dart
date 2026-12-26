@@ -281,7 +281,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
       title: 'Wasser',
       category: NutritionController.category(DateTime.now()),
       items: [MealItem.water(milliliters: milliliters)],
-      label: '${milliliters.round()} ml Wasser',
+      label: tr('{0} ml Wasser', [milliliters.round()]),
     ),
   );
 
@@ -736,7 +736,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
                 title: yesterday.map((entry) => entry.title).join(', '),
                 category: category,
                 items: [for (final entry in yesterday) ...entry.items],
-                label: '${category.label} wie gestern eingetragen',
+                label: tr('{0} wie gestern eingetragen', [category.label]),
               ),
             ),
           ),

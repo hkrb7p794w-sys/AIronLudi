@@ -5,7 +5,9 @@ import 'package:coach_core/coach_core.dart';
 import 'package:test/test.dart';
 
 void main() {
-  setUpAll(() => BLS.load(File('assets/bls.tsv').readAsStringSync()));
+  setUpAll(
+    () => BLS.load(File('assets/bls.tsv').readAsStringSync(), english: File('assets/bls_en.tsv').readAsStringSync()),
+  );
 
   test('Tabelle lädt', () {
     expect(BLS.foods.length, greaterThan(7000));
@@ -14,6 +16,50 @@ void main() {
     expect(oats.per100g[Nutrient.kcal], 348);
     expect(oats.per100g[Nutrient.protein], 13.22);
     expect(oats.per100g[Nutrient.vitaminC], isNull);
+  });
+
+  group('Auf Englisch', () {
+    setUp(() => L10n.language = AppLanguage.english);
+    tearDown(() => L10n.language = AppLanguage.german);
+
+    test('hat jedes Lebensmittel einen englischen Namen', () {
+      expect(BLS.foods.where((food) => food.english?.isEmpty ?? true), isEmpty);
+      expect(BLS.food('C133000')!.title, 'Oat flakes');
+      expect(BLS.food('C133000')!.item().name, 'Oat flakes');
+    });
+
+    const first = {
+      'eggs': 'Chicken egg raw',
+      'milk': 'Whole milk, fresh, 3.5 % fat, pasteurised',
+      'porridge': 'Oat flakes',
+      'cooked rice': 'White rice boiled',
+      'greek yoghurt': 'Yogurt min. 10 % fat',
+      'ground beef': 'Beef mince, raw',
+      'tomatoes': 'Tomato raw',
+      'eggplant': 'Aubergine raw',
+      'potatoes': 'Potatoe peeled, raw',
+      'coffee': 'Coffee (infusion)',
+    };
+    first.forEach((query, title) => test('„$query“ → $title', () => expect(BLS.search(query).first.title, title)));
+
+    test('findet die Suche auch deutsche Namen, die KI sucht weiter deutsch', () {
+      expect(BLS.search('Haferflocken').map((food) => food.code), contains('C133000'));
+      expect(BLS.match('Haferflocken')?.code, 'C133000');
+      expect(BLS.vocabulary, contains('potatoes'));
+    });
+
+    test('Haushaltsmaße kommen vom deutschen Namen', () {
+      final egg = BLS.search('eggs').first;
+      expect(HouseholdMeasures.ofItem(egg.item()), HouseholdMeasures.of('Hühnerei'));
+      final fromAI = MealItem(
+        name: 'Rolled oats',
+        grams: 50,
+        source: MealItemSource.ai,
+        per100g: NutrientValues(),
+        searchTerm: 'Haferflocken',
+      );
+      expect(HouseholdMeasures.ofItem(fromAI), HouseholdMeasures.of('Haferflocken'));
+    });
   });
 
   group('Suchbegriff der KI findet das Lebensmittel', () {

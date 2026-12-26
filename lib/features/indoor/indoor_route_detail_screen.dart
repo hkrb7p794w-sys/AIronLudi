@@ -654,7 +654,7 @@ class _HeightsSection extends StatelessWidget {
             _ => tr('Höhen aus dem Geländemodell'),
           }),
           subtitle: Text(switch (heights) {
-            _ when loading => '${((progress ?? 0) * 100).round()} %',
+            _ when loading => GermanFormat.percent(((progress ?? 0) * 100).round()),
             RouteHeights.file => tr('Jetzt aus der Datei. Antippen, um sie zu ersetzen.'),
             RouteHeights.terrain => tr('Höhen kommen aus dem Geländemodell.'),
             RouteHeights.none => tr('Die Datei hat keine Höhen – ohne sie ist die Strecke flach.'),

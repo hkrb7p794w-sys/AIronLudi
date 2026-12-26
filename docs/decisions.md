@@ -5313,8 +5313,9 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Nur die Anzeige wird übersetzt.** Gespeicherte Daten, Sicherungen und Vergleiche behalten die deutschen Texte, damit ein
   Wechsel der Sprache nichts verändert.
 - **Britisches Englisch:** 24 Stunden, Kilometer, Kilogramm; Datum „25 Dec 2026“, weil reine Zahlen Tag und Monat offen ließen.
-- **Auswahl** unter Ich › Allgemein: wie das Gerät, Deutsch oder Englisch. Sichtbar erst mit `--dart-define=ENGLISH=true`, bis
-  alles übersetzt ist; so sieht niemand eine halb englische App.
+- **Auswahl** unter Ich › Allgemein: wie das Gerät, Deutsch oder Englisch. Seit dem 26.12.2026 in beiden Ausgaben frei (Auftrag:
+  Neues für den Store bekommt bis auf weiteres auch die SideStore-Version); `--dart-define=ENGLISH=false` schaltet es ab. Tests
+  laufen auf Deutsch (`test/flutter_test_config.dart`), weil das Testgerät Englisch meldet.
 - **Reihenfolge:** Einstieg und Einwilligungen, Heute, Gym, Aufzeichnen, Ernährung, Verlauf, Training und AIronQuads,
   Einstellungen, danach KI-Antworten und Fehlermeldungen des Workers, Widgets, Siri und Systemtexte.
 - **Rechenlogik:** Gespeichert, verglichen und an die KI geschickt wird der deutsche Text (`L10n.inGerman`). Texte, die beim
@@ -5331,3 +5332,17 @@ Löst die Entscheidung vom 01.12.2026 ab, keine eigene GPS-Aufzeichnung zu bauen
 - **Meldungen des Workers** kommen deutsch an und werden in der App übersetzt (`WorkerErrors`); ein Test liest `worker/src` und
   verlangt zu jeder festen Meldung eine englische Fassung.
 - **Export und Prompts** für fremde KIs: Daten und Antwortformat bleiben deutsch, davor steht die Bitte um englische Antworten.
+- **Widgets, Siri und Systemtexte:** Swift und Kotlin nutzen `tr("…")` wie Dart, mit demselben Katalog (`en/native.dart`).
+  `dart run tool/native_texts.dart` erzeugt daraus `en.lproj`/`de.lproj` und `res/raw/native_en.json`; `test/native_texts_test.dart`
+  verlangt Vollständigkeit und aktuelle Dateien. Inhalte folgen der Sprache der App (`widget-language.json` neben dem Stand der
+  Widgets), dagegen folgen Namen in der Widget-Auswahl, Einstellungen der Widgets, Siri-Sätze und Systemabfragen dem Gerät, weil
+  iOS und Android sie selbst übersetzen. Sie erscheinen auf einem englischen Gerät deshalb auch bei deutscher App auf Englisch.
+- **Lebensmittel:** Die englischen Namen stammen aus dem offiziellen Datensatz des BLS 4.0 (Max Rubner-Institut, CC BY 4.0, auch
+  gewerblich nutzbar) und liegen als `assets/bls_en.tsv` neben der Tabelle, unverändert samt Schreibfehlern. Die Suche ordnet
+  schlichte Lebensmittel vor Zusammengesetztes und kennt Alltagsnamen („porridge“, „ground beef“); deutsche Namen findet sie
+  weiter. KI-Abgleich und Haushaltsmaße nutzen den deutschen Namen. Einträge behalten den Namen, mit dem sie gespeichert wurden.
+- **Karten und Adressen** fragen in der Sprache der App nach Ortsnamen.
+- **Prüfung am Bild:** Der Prüfstand erzeugt mit `--dart-define=ENGLISH=true` englische Bilder und listet in `deutsch.md` jeden Text
+  mit Wörtern, die nur im deutschen Katalog vorkommen. So fielen kurze Beschriftungen ohne Umlaut auf (`en/short.dart`).
+- **Ernährungslücken** gehen weiter deutsch an die KI; `RecipePlanner.gapText` übersetzt sie für die Anzeige.
+- **Deutsch bleiben** der fest eingebaute Saisonplan (nur private App) und die Quellen für die KI.

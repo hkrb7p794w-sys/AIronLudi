@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Erzeugt mit `dart run tool/native_texts.dart`, nicht von Hand ändern. -->
+<resources>
+    <string name="widget_today_description">Daily readiness, today’s sessions and your week</string>
+    <string name="widget_nutrition_description">Calories, protein and water with a water button</string>
+    <string name="widget_meals_description">Today’s meals with “+” to log</string>
+    <string name="widget_health_description">Body Battery, sleep, HRV and more from the morning report</string>
+    <string name="widget_vitals_description">Overview: recovery, load, HRV and calories</string>
+    <string name="widget_gym_description">Next workout, current workout and weekly progress</string>
+    <string name="widget_race_description">Days until your next race</string>
+    <string name="widget_week_plan_description">Sessions for today and the next few days</string>
+    <string name="widget_rings_description">The three rings from “Today” with Body Battery</string>
+    <string name="widget_sleep_ring_description">Last night’s sleep and Body Battery</string>
+    <string name="widget_recovery_ring_description">Today’s recovery and Body Battery</string>
+    <string name="widget_strain_ring_description">Today’s load (0–21) and Body Battery</string>
+    <string name="widget_fitness_age_description">Your watch’s fitness age compared with your actual age</string>
+</resources>

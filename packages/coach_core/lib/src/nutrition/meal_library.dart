@@ -182,7 +182,7 @@ abstract final class MealPortion {
       final full = rest.round();
       if (full >= 0 && (rest - full).abs() < 0.01) return full == 0 ? sign : '$full$sign';
     }
-    return '${(fraction * 100).round()} %';
+    return GermanFormat.percent((fraction * 100).round());
   }
 
   /// „½ Portion · 250 von 500 g“, „Ganze Portion · 500 g“, „1½ Portionen · 750 statt 500 g“. „Nur Kalorien“ hat keine

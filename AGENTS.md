@@ -65,11 +65,12 @@ Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
   Einstellungsschlüssel `coach.*`, Link-Schemata `coach://` und `ironludi://` (Android, bisherige App).
   Bundle-/Application-ID nicht ändern (die Flutter-App ersetzt die bisherigen Apps).
 - UI-Texte auf Deutsch mit echten Umlauten, Bezeichner auf Englisch, Kommentare auf Deutsch.
-- **Zweisprachig** (Auftrag vom 25.12.2026, im Aufbau): Neue angezeigte Texte als `tr('Noch {0} km', [rest])` schreiben und die
+- **Zweisprachig** (Auftrag vom 25.12.2026): Neue angezeigte Texte als `tr('Noch {0} km', [rest])` schreiben und die
   englische Fassung in `coach_core/src/l10n/en/` eintragen; `l10n_test.dart` prüft Vollständigkeit und Platzhalter.
   Gespeichert, verglichen und gerechnet wird immer mit dem deutschen Text.
   Werkzeuge: `tool/wrap_texts.dart` (Texte umstellen), `tool/wrap_fields.dart` (Enums, feste Listen), `tool/missing_texts.dart`
-  (was noch keine englische Fassung hat). Datum und Uhrzeit nur über `dateFormat`/`pickerLocale` (`lib/ui/dates.dart`).
+  (was noch keine englische Fassung hat). Native Texte (Swift, Kotlin, `Info.plist`): `tr("…")`, Englisch in
+  `l10n/en/native.dart`, danach `dart run tool/native_texts.dart`. Datum und Uhrzeit nur über `dateFormat`/`pickerLocale` (`lib/ui/dates.dart`).
 - iOS 18+, Android 8.0+ (minSdk 26), Telefone nur Hochformat. Tablets (iPad, Android ab 600 dp) drehen frei: Seiten stehen als
   Spalte in der Mitte (`WideLayout`), mit `WideContent` über die ganze Breite (AIronQuads im Querformat).
 
@@ -96,7 +97,8 @@ Coach-App; was schon portiert ist, Abschnitt 8 des Migrationsplans.
 - **Zwei Ausgaben aus einem Code** (`AppEdition` in `coach_core/src/app/app_edition.dart`): ohne Angabe die private App mit
   allen Funktionen, mit `--dart-define=EDITION=store` die Store-Fassung. Was im Store fehlt, steht nur dort. Dienste und
   Screens lesen `editionProvider`; Tests für beide Ausgaben in `test/app/edition_test.dart`. Neue Funktionen mit
-  inoffiziellen Zugängen oder fremden Marken gleich dort eintragen. Fremde Marken und
+  inoffiziellen Zugängen oder fremden Marken gleich dort eintragen. Alles Neue für den Store (Englisch, Verbesserungen)
+  bekommt bis auf weiteres auch die private App (SideStore; Auftrag vom 26.12.2026). Fremde Marken und
   Skalen in Texten nur über `AppTerms.pick(privat, store)` (`test/app/store_terms_test.dart` prüft das); die Belastung zeigt
   der Store als 0–100, gerechnet und gespeichert wird immer 0–21.
 
@@ -155,6 +157,9 @@ Screenshot-Prüfstand (nicht im normalen Testlauf; Bilder und Übersicht in `doc
 flutter test --tags screenshots --dart-define=SCREENSHOTS=true --update-goldens test/screenshots
 bash test/screenshots/make_index.sh
 ```
+
+Mit `--dart-define=ENGLISH=true` entstehen englische Bilder in `build/screenshots-en` (nicht eingecheckt), dazu `deutsch.md` mit
+Texten, die noch deutsch sind.
 
 ## CI
 

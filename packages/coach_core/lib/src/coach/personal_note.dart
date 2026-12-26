@@ -87,12 +87,12 @@ abstract final class PersonalNote {
   }) {
     final lines = ['${advice.headline}: ${advice.detail}'];
     if (recommendation != null && recommendation.reasons.isNotEmpty) {
-      lines.add('Grund: ${recommendation.reasons.join('; ')}.');
+      lines.add(tr('Grund: {0}.', [recommendation.reasons.join('; ')]));
     }
     final results = week?.results;
     if (results != null && results.isNotEmpty) {
       final done = results.where((result) => result.status.counts).length;
-      lines.add('Diese Woche: $done von ${results.length} Einheiten geschafft.');
+      lines.add(tr('Diese Woche: {0} von {1} Einheiten geschafft.', [done, results.length]));
     }
     return lines;
   }

@@ -356,7 +356,7 @@ class _SquadRow extends StatelessWidget {
   String _gap() {
     final member = this.member;
     final state = this.state;
-    if (member == null) return ranked ? 'du' : _aim(mine);
+    if (member == null) return ranked ? tr('du') : _aim(mine);
     if (state == null) return tr('noch nicht losgefahren');
     if (member.isStale) return tr('Verbindung weg');
     if (state.finished) return '${ranked ? tr('im Ziel') : tr('fertig')} · ${RideRecords.clock(state.elapsed)}';
@@ -381,7 +381,7 @@ class _SquadRow extends StatelessWidget {
             if (state.wattsPerKilogram case final wkg?) '${GermanFormat.decimal((wkg * 10).round() / 10)} W/kg',
             if (ranked) '${GermanFormat.decimal((state.speedKmh * 10).round() / 10)} km/h',
           ].join(' · ');
-    final name = member?.name ?? 'Du';
+    final name = member?.name ?? tr('Du');
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: switch (member) {

@@ -129,7 +129,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                     .map(
                       (item) =>
                           '${item.name}: ${ShoppingListScreen.label(item)}'
-                          '${hits[item.id] == null ? '' : ' (Angebot: ${offerText(hits[item.id]!)})'}',
+                          '${hits[item.id] == null ? '' : tr(' (Angebot: {0})', [offerText(hits[item.id]!)])}',
                     )
                     .join('\n'),
               ),

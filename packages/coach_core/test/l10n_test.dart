@@ -75,6 +75,25 @@ void main() {
     ], isEmpty);
   });
 
+  test('Tabellen, die erst bei der Anzeige übersetzt werden, sind vollständig', () {
+    expect([
+      for (final text in [
+        ...RecoveryEvaluator.hrvStatusGerman.values,
+        ...SeasonPlan.weekdayNames,
+        ...TargetsSource.values.map((source) => source.rawValue).where((text) => text != 'Garmin'),
+      ])
+        if (!englishCatalog.containsKey(text)) text,
+    ], isEmpty);
+  });
+
+  test('Ernährungslücken bleiben für die KI deutsch und erscheinen in der Sprache der App', () {
+    const gap = 'Ballaststoffe: im Schnitt 24 von 30 g (79 %)';
+    expect(RecipePlanner.gapText(gap), gap);
+    L10n.language = AppLanguage.english;
+    expect(RecipePlanner.gapText(gap), 'Fibre: on average 24 of 30 g (79%)');
+    expect(RecipePlanner.gapText('unbekannt'), 'unbekannt');
+  });
+
   test('Kein deutscher Text steht in zwei Dateien der Übersetzung', () {
     expect(englishParts.fold(0, (sum, part) => sum + part.length), englishCatalog.length);
   });

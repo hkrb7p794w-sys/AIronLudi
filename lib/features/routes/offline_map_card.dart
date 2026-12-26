@@ -12,7 +12,7 @@ import '../../ui/tokens.dart';
 /// Größe in MB für die Anzeige („etwa 12 MB“, unter 1 MB „unter 1 MB“).
 String offlineSizeText(int bytes) {
   final megabytes = bytes / 1e6;
-  if (megabytes < 1) return 'unter 1 MB';
+  if (megabytes < 1) return tr('unter 1 MB');
   return '${megabytes.round()} MB';
 }
 
@@ -145,7 +145,7 @@ class OfflineMapCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: LiquidSpacing.s,
         children: [
-          Text('OFFLINE-KARTE', style: LiquidText.sectionHeader(context)),
+          Text(tr('OFFLINE-KARTE'), style: LiquidText.sectionHeader(context)),
           body,
         ],
       ),

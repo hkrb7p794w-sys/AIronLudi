@@ -446,7 +446,7 @@ class _StartView extends ConsumerWidget {
             _StartRow(
               key: const ValueKey('quads:ftp'),
               icon: Icons.trending_up,
-              title: 'FTP-Test (Rampe)',
+              title: tr('FTP-Test (Rampe)'),
               caption: tr(
                 'Start bei {0} W, jede Minute {1} W mehr, bis es nicht '
                 'mehr geht',

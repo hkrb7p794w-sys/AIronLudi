@@ -63,10 +63,10 @@ private struct MealsActivityView: View {
   /// Der Satz stammt vom letzten Stand der App. Nach Mitternacht gilt er nicht mehr: neuer Tag, noch leer. Zur
   /// gewohnten Essenszeit (wie `MealLiveNext.text` in Dart): „Zeit fürs Mittagessen – jetzt eintragen?“.
   private var title: String {
-    if stale { return state.streakDays >= 2 ? "Neuer Tag – Serie fortsetzen?" : "Neuer Tag – Frühstück eintragen?" }
+    if stale { return state.streakDays >= 2 ? tr("Neuer Tag – Serie fortsetzen?") : tr("Neuer Tag – Frühstück eintragen?") }
     if let due = dueMeal {
       return due.id == MealCategory.snack.rawValue || due.id == MealCategory.other.rawValue
-        ? "Zeit für einen Snack – eintragen?" : "Zeit fürs \(due.title) – jetzt eintragen?"
+        ? tr("Zeit für einen Snack – eintragen?") : tr("Zeit fürs {0} – jetzt eintragen?", due.title)
     }
     return state.headline ?? streak.headline
   }
@@ -93,7 +93,7 @@ private struct MealsActivityView: View {
               badge: kcal > 0 ? .check : .plus, title: meal.title, value: "\(kcal) kcal",
               active: kcal > 0, size: 48)
           }
-          .accessibilityLabel("\(meal.title) eintragen, bisher \(kcal) kcal")
+          .accessibilityLabel(tr("{0} eintragen, bisher {1} kcal", meal.title, kcal))
         }
       }
     }

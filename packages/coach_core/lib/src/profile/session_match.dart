@@ -440,7 +440,7 @@ abstract final class ManualActivity {
     String two(int value) => value.toString().padLeft(2, '0');
     return GarminActivity(id)
       ..typeKey = typeKey(sport)
-      ..name = name == null || name.isEmpty ? '${sport.label} (nachgetragen)' : name
+      ..name = name == null || name.isEmpty ? tr('{0} (nachgetragen)', [sport.label]) : name
       ..startLocal =
           '${local.year.toString().padLeft(4, '0')}-${two(local.month)}-${two(local.day)} '
           '${two(local.hour)}:${two(local.minute)}:${two(local.second)}'

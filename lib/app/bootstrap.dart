@@ -38,6 +38,15 @@ Future<LocalUser> activeUser({DeviceFolders? folders}) async {
   return (await UserDirectoryStore(resolved.support).load()).active;
 }
 
+Future<void> _loadFoods() async {
+  const folder = 'packages/coach_core/assets';
+  final (foods, english) = await (
+    rootBundle.loadString('$folder/bls.tsv'),
+    rootBundle.loadString('$folder/bls_en.tsv'),
+  ).wait;
+  BLS.load(foods, english: english);
+}
+
 /// Gemeinsamer Start von App und Hintergrundabruf: Einstellungen, Speicher des Benutzers, Saisonplan und Ordner öffnen
 /// und den Provider-Container damit füllen. Jeder Benutzer bekommt einen eigenen Container mit eigener Datenbank,
 /// eigenen Geheimnissen und eigenen Ordnern – nichts davon ist zwischen Benutzern geteilt.
@@ -50,7 +59,7 @@ Future<ProviderContainer> createAppContainer({
   final preferences = await SharedPreferencesWithCache.create(cacheOptions: const SharedPreferencesWithCacheOptions());
   // Lebensmitteltabelle im Hintergrund laden; bis dahin bleiben KI-Schätzungen stehen (wie ohne Treffer). Sie ist für
   // alle gleich (mitgelieferte Daten, keine Nutzerdaten).
-  if (BLS.foods.isEmpty) unawaited(rootBundle.loadString('packages/coach_core/assets/bls.tsv').then(BLS.load));
+  if (BLS.foods.isEmpty) unawaited(_loadFoods());
   final folders = await deviceFolders();
   final owner = user ?? await activeUser(folders: folders);
   final location = UserLocation(owner);

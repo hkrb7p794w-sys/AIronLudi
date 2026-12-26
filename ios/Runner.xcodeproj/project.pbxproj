@@ -35,6 +35,12 @@
 		9B054781776CDEFC968F2C9A /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 70D618E1848EF3E59AB14D77 /* SwiftUI.framework */; };
 		A9F8AAC98E57596710CABE96 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 79A34711071E33DB4808A043 /* WidgetKit.framework */; };
 		DA0EB539D4E1F7A879A943B5 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ADFE8D22A53B77CFFF9A26DC /* Foundation.framework */; };
+		A5EC72000000000000000012 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A5EC72000000000000000011 /* Localizable.strings */; };
+		A5EC72000000000000000016 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A5EC72000000000000000015 /* Localizable.strings */; };
+		A5EC7200000000000000001A /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = A5EC72000000000000000019 /* AppShortcuts.strings */; };
+		A5EC7200000000000000001E /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A5EC7200000000000000001D /* InfoPlist.strings */; };
+		A5EC72000000000000000022 /* NativeText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5EC72000000000000000021 /* NativeText.swift */; };
+		A5EC72000000000000000023 /* NativeText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5EC72000000000000000021 /* NativeText.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -114,6 +120,15 @@
 		C00EFBCAC93B03EE51CBCE1A /* WidgetStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetStore.swift; sourceTree = "<group>"; };
 		CE9CF1445FF4DD2AC48B86F1 /* HomeWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeWidgets.swift; sourceTree = "<group>"; };
 		ED195B11C776C0E78CE7F39F /* WidgetCore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetCore.swift; sourceTree = "<group>"; };
+		A5EC72000000000000000013 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A5EC72000000000000000014 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A5EC72000000000000000017 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A5EC72000000000000000018 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A5EC7200000000000000001B /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A5EC7200000000000000001C /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A5EC7200000000000000001F /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A5EC72000000000000000020 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A5EC72000000000000000021 /* NativeText.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativeText.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -143,6 +158,7 @@
 		20D99263F9B0D70AA9EC62F7 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				A5EC72000000000000000021 /* NativeText.swift */,
 				A5EC71000000000000000001 /* AppSection.swift */,
 				A04CE318B94AC0CDE9F52CDD /* MealsActivity.swift */,
 				97DDED27F2061220DF0B2F17 /* WorkoutActivity.swift */,
@@ -217,6 +233,9 @@
 		97C146F01CF9000F007C117D /* Runner */ = {
 			isa = PBXGroup;
 			children = (
+				A5EC72000000000000000015 /* Localizable.strings */,
+				A5EC72000000000000000019 /* AppShortcuts.strings */,
+				A5EC7200000000000000001D /* InfoPlist.strings */,
 				97C146FA1CF9000F007C117D /* Main.storyboard */,
 				97C146FD1CF9000F007C117D /* Assets.xcassets */,
 				97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */,
@@ -234,6 +253,7 @@
 		A1CD135ABAD2A0920D7BFAF7 /* CoachWidgets */ = {
 			isa = PBXGroup;
 			children = (
+				A5EC72000000000000000011 /* Localizable.strings */,
 				A5EC71000000000000000004 /* Controls.swift */,
 				CE9CF1445FF4DD2AC48B86F1 /* HomeWidgets.swift */,
 				BF0B1A55965004D035157DD9 /* MealsLiveActivity.swift */,
@@ -331,9 +351,10 @@
 			};
 			buildConfigurationList = 97C146E91CF9000F007C117D /* Build configuration list for PBXProject "Runner" */;
 			compatibilityVersion = "Xcode 9.3";
-			developmentRegion = en;
+			developmentRegion = de;
 			hasScannedForEncodings = 0;
 			knownRegions = (
+				de,
 				en,
 				Base,
 			);
@@ -364,6 +385,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A5EC72000000000000000012 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -371,6 +393,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A5EC72000000000000000016 /* Localizable.strings in Resources */,
+				A5EC7200000000000000001A /* AppShortcuts.strings in Resources */,
+				A5EC7200000000000000001E /* InfoPlist.strings in Resources */,
 				97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */,
 				A1D0F1B2C3D4E5F600000002 /* PrivacyInfo.xcprivacy in Resources */,
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
@@ -428,6 +453,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A5EC72000000000000000022 /* NativeText.swift in Sources */,
 				A5EC71000000000000000002 /* AppSection.swift in Sources */,
 				A5EC71000000000000000005 /* Controls.swift in Sources */,
 				03935D131B7935A0EE781184 /* HomeWidgets.swift in Sources */,
@@ -444,6 +470,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A5EC72000000000000000023 /* NativeText.swift in Sources */,
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
@@ -484,6 +511,42 @@
 				97C147001CF9000F007C117D /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		A5EC72000000000000000011 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A5EC72000000000000000013 /* de */,
+				A5EC72000000000000000014 /* en */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		A5EC72000000000000000015 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A5EC72000000000000000017 /* de */,
+				A5EC72000000000000000018 /* en */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		A5EC72000000000000000019 /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A5EC7200000000000000001B /* de */,
+				A5EC7200000000000000001C /* en */,
+			);
+			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
+		A5EC7200000000000000001D /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A5EC7200000000000000001F /* de */,
+				A5EC72000000000000000020 /* en */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

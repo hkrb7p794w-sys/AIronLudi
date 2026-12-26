@@ -529,7 +529,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
           ),
         ),
         LabeledRow(label: tr('Trendgewicht heute'), value: '${GermanFormat.number(result.trendKilograms)} kg'),
-        LabeledRow(label: tr('Änderung pro Woche'), value: '${_signed(result.weeklyPercent)} %'),
+        LabeledRow(label: tr('Änderung pro Woche'), value: GermanFormat.percent(_signed(result.weeklyPercent))),
         ...advice,
       ],
     );

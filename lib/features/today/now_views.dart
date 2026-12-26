@@ -39,7 +39,9 @@ class CoachChip extends StatelessWidget {
 }
 
 /// „26.10.“
-String shortDate(CalendarDay day) => '${day.day.toString().padLeft(2, '0')}.${day.month.toString().padLeft(2, '0')}.';
+String shortDate(CalendarDay day) => L10n.isEnglish
+    ? GermanFormat.dayMonth(day)
+    : '${day.day.toString().padLeft(2, '0')}.${day.month.toString().padLeft(2, '0')}.';
 
 /// „Jetzt dran“: immer die erste Karte auf „Heute“, in beiden Modi gleich. Heutige Einheiten mit Soll, Ampel, eine
 /// Zeile „warum“ und – wenn Regel und Plan sich widersprechen – beides mit der Entscheidung (Port von `NowSection`).
@@ -103,7 +105,7 @@ class NowSection extends ConsumerWidget {
     final highlighted =
         starts.nonNulls.where((start) => start.resumesGym).firstOrNull ?? (paused ? null : starts.nonNulls.firstOrNull);
     return FormSection(
-      header: tr('Jetzt dran · {0}, {1}', [plan.weekday, shortDate(today)]),
+      header: tr('Jetzt dran · {0}, {1}', [tr(plan.weekday), shortDate(today)]),
       children: [
         Padding(
           padding: const EdgeInsets.all(16),

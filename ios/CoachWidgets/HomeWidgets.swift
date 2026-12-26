@@ -409,10 +409,10 @@ private struct NoDataView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       Image(systemName: "arrow.up.forward.app").font(.title3)
-      Text(WidgetStore.isAvailable ? "AIronLudi einmal öffnen" : "Widget-Daten nicht verfügbar")
+      Text(WidgetStore.isAvailable ? tr("AIronLudi einmal öffnen") : tr("Widget-Daten nicht verfügbar"))
         .font(.caption.bold())
       if !WidgetStore.isAvailable {
-        Text("Die App-Gruppe fehlt (Installation über SideStore prüfen).").font(.caption2)
+        Text(tr("Die App-Gruppe fehlt (Installation über SideStore prüfen).")).font(.caption2)
           .foregroundStyle(.secondary)
       }
     }
@@ -441,10 +441,10 @@ enum Style {
 
   static func label(_ status: MorningReport.Status) -> String {
     switch status {
-    case .good: "gut"
-    case .normal: "üblich"
-    case .attention: "auffällig"
-    case .missing: "fehlt"
+    case .good: tr("gut")
+    case .normal: tr("üblich")
+    case .attention: tr("auffällig")
+    case .missing: tr("fehlt")
     }
   }
 
@@ -510,29 +510,29 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     switch self {
     case .training: "Training"
     case .gym: "Gym"
-    case .calories: "Kalorien"
+    case .calories: tr("Kalorien")
     case .protein: "Protein"
-    case .water: "Wasser"
-    case .week: "Woche"
+    case .water: tr("Wasser")
+    case .week: tr("Woche")
     case .bodyBattery: "Battery"
-    case .recovery: "Erholung"
-    case .strain: "Belastung"
-    case .sleep: "Schlaf"
+    case .recovery: tr("Erholung")
+    case .strain: tr("Belastung")
+    case .sleep: tr("Schlaf")
     case .hrv: "HRV"
-    case .steps: "Schritte"
+    case .steps: tr("Schritte")
     case .stress: "Stress"
     // Nicht „Kalorien“: So heißt schon die Kachel der übrigen Kalorien.
-    case .activeCalories: "Aktiv"
-    case .heartRate: "Ø Puls"
-    case .streak: "Serie"
-    case .mealStreak: "Mahlzeiten"
-    case .restingHeartRate: "Ruhepuls"
-    case .carbs: "KH"
-    case .fat: "Fett"
-    case .race: "Wettkampf"
-    case .dayStatus: "Heute"
-    case .addWater: "Wasser"
-    case .capture: "Erfassen"
+    case .activeCalories: tr("Aktiv")
+    case .heartRate: tr("Ø Puls")
+    case .streak: tr("Serie")
+    case .mealStreak: tr("Mahlzeiten")
+    case .restingHeartRate: tr("Ruhepuls")
+    case .carbs: tr("KH")
+    case .fat: tr("Fett")
+    case .race: tr("Wettkampf")
+    case .dayStatus: tr("Heute")
+    case .addWater: tr("Wasser")
+    case .capture: tr("Erfassen")
     case .hidden: ""
     }
   }
@@ -574,13 +574,13 @@ enum WidgetTile: String, AppEnum, CaseIterable {
       tile.symbol = next?.symbol ?? (total > 0 ? "checkmark" : "moon.zzz.fill")
       tile.fraction = total > 0 ? Double(done) / Double(total) : nil
       tile.badge = total > 0 && next == nil ? .check : .hidden
-      tile.value = next?.title ?? (total > 0 ? "erledigt" : "frei")
-      tile.short = total > 0 ? "\(done)/\(total)" : "frei"
+      tile.value = next?.title ?? (total > 0 ? tr("erledigt") : tr("frei"))
+      tile.short = total > 0 ? "\(done)/\(total)" : tr("frei")
       tile.active = total > 0
     case .gym:
       guard let gym = snapshot.gym else { break }
       tile.badge = .play
-      tile.value = gym.running ? (gym.runningTitle ?? "läuft") : (gym.next ?? "starten")
+      tile.value = gym.running ? (gym.runningTitle ?? tr("läuft")) : (gym.next ?? tr("starten"))
       tile.short = gym.weekPlanned.map { "\(gym.weekDone)/\($0)" } ?? "\(gym.weekDone)"
       if let planned = gym.weekPlanned, planned > 0 { tile.fraction = min(Double(gym.weekDone) / Double(planned), 1) }
       tile.active = true
@@ -589,7 +589,7 @@ enum WidgetTile: String, AppEnum, CaseIterable {
       tile.emoji = "🍽️"
       tile.fraction = nutrition.kcalFraction
       if let remaining = nutrition.kcalRemaining {
-        tile.value = remaining >= 0 ? "\(Style.kcal(remaining)) übrig" : "\(Style.kcal(-remaining)) drüber"
+        tile.value = remaining >= 0 ? tr("{0} übrig", Style.kcal(remaining)) : tr("{0} drüber", Style.kcal(-remaining))
         tile.short = Style.kcal(abs(remaining))
       } else {
         tile.value = "\(Style.kcal(nutrition.kcal)) kcal"
@@ -622,7 +622,7 @@ enum WidgetTile: String, AppEnum, CaseIterable {
       let days = display.day.days(until: race.day)
       tile.fraction = 1
       tile.value = RaceText.countdown(days)
-      tile.short = days == 0 ? "heute" : "\(days)"
+      tile.short = days == 0 ? tr("heute") : "\(days)"
       tile.active = true
     case .water:
       guard let nutrition = snapshot.nutrition else { break }
@@ -709,7 +709,7 @@ enum WidgetTile: String, AppEnum, CaseIterable {
       tile.active = true
     case .streak, .mealStreak:
       guard let streak = self == .streak ? snapshot.streak : snapshot.mealStreak, streak.days > 0 else { break }
-      tile.value = streak.days == 1 ? "1 Tag" : "\(streak.days) Tage"
+      tile.value = streak.days == 1 ? tr("1 Tag") : tr("{0} Tage", streak.days)
       tile.short = "\(streak.days)"
       tile.fraction = 1
       tile.tint = streak.activeToday ? RingStyle.flame : .secondary
@@ -737,7 +737,7 @@ enum WidgetTile: String, AppEnum, CaseIterable {
       tile.active = true
     case .capture:
       tile.badge = .plus
-      tile.value = "Foto, Text"
+      tile.value = tr("Foto, Text")
       tile.short = "+"
       tile.active = true
     case .hidden:
@@ -819,7 +819,7 @@ struct TileCell: View {
     if tile == .addWater, WidgetStore.isAvailable {
       Button(intent: AddWaterIntent()) { TileView(value: value, size: size) }
         .buttonStyle(.plain)
-        .accessibilityLabel("250 Milliliter Wasser eintragen")
+        .accessibilityLabel(tr("250 Milliliter Wasser eintragen"))
     } else if links {
       Link(destination: value.route.url) { TileView(value: value, size: size) }
     } else {
@@ -909,7 +909,7 @@ struct WidgetHeader: View {
         .font(.subheadline)
         .foregroundStyle(streak.activeToday ? Style.flame : Color.secondary)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Serie: \(streak.days) Tage")
+        .accessibilityLabel(tr("Serie: {0} Tage", streak.days))
       }
     }
   }
@@ -992,7 +992,7 @@ private struct LockHeader: View {
     }
     .font(.system(size: 10, weight: .semibold))
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(streak.map { "\(title), Serie: \($0.days) Tage" } ?? title)
+    .accessibilityLabel(streak.map { tr("{0}, Serie: {1} Tage", title, $0.days) } ?? title)
   }
 }
 
@@ -1117,7 +1117,7 @@ struct TodayWidgetView: View {
       let headline = heading(display)
       VStack(alignment: .leading, spacing: 8) {
         WidgetHeader(
-          title: family == .systemSmall ? (headerLeft == .hidden ? "" : "Heute") : headline.text,
+          title: family == .systemSmall ? (headerLeft == .hidden ? "" : tr("Heute")) : headline.text,
           corner: HeaderCorner(headerRight, display: display), dot: headline.dot)
         if family == .systemSmall, !headline.text.isEmpty {
           Text(headline.text).font(.footnote.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
@@ -1172,9 +1172,9 @@ struct MealsWidgetView: View {
 
   private static func short(_ category: MealCategory) -> String {
     switch category {
-    case .breakfast: "Früh"
-    case .lunch: "Mittag"
-    case .dinner: "Abend"
+    case .breakfast: tr("Früh")
+    case .lunch: tr("Mittag")
+    case .dinner: tr("Abend")
     case .snack, .other: "Snack"
     }
   }
@@ -1217,7 +1217,7 @@ struct MealsWidgetView: View {
               emoji: Self.emoji(part.category), fraction: part.fraction, badge: part.kcal > 0 ? .check : .plus,
               title: part.category.label, value: "\(Style.kcal(part.kcal)) kcal", active: part.kcal > 0)
           }
-          .accessibilityLabel("\(part.category.label) eintragen, bisher \(Style.kcal(part.kcal)) kcal")
+          .accessibilityLabel(tr("{0} eintragen, bisher {1} kcal", part.category.label, Style.kcal(part.kcal)))
         }
       }
     }
@@ -1231,7 +1231,7 @@ struct MealsWidgetView: View {
     VStack(spacing: 2) {
       if let streak, streak.days > 0 {
         LockHeader(
-          title: streak.isRunning ? "Weiter so!" : streak.activeToday ? "Guter Start" : "Heute eintragen",
+          title: streak.isRunning ? tr("Weiter so!") : streak.activeToday ? tr("Guter Start") : tr("Heute eintragen"),
           streak: streak)
       }
       HStack(alignment: .top, spacing: 0) {
@@ -1282,7 +1282,7 @@ struct NutritionWidgetView: View {
   private func headline(_ nutrition: WidgetSnapshot.Nutrition) -> String {
     switch choice {
     case .remaining:
-      nutrition.kcalRemaining.map { $0 >= 0 ? "\(Style.kcal($0)) kcal übrig" : "\(Style.kcal(-$0)) kcal drüber" }
+      nutrition.kcalRemaining.map { $0 >= 0 ? tr("{0} kcal übrig", Style.kcal($0)) : tr("{0} kcal drüber", Style.kcal(-$0)) }
         ?? "\(Style.kcal(nutrition.kcal)) kcal"
     case .eaten:
       nutrition.kcalTarget.map { "\(Style.kcal(nutrition.kcal)) / \(Style.kcal($0)) kcal" }
@@ -1290,11 +1290,11 @@ struct NutritionWidgetView: View {
     case .protein:
       nutrition.proteinTarget.map { "Protein \(Style.grams(nutrition.protein)) / \(Style.grams($0))" }
         ?? "Protein \(Style.grams(nutrition.protein))"
-    case .carbs: Self.macro("KH", nutrition.carbs, nutrition.carbsTarget)
-    case .fat: Self.macro("Fett", nutrition.fat, nutrition.fatTarget)
+    case .carbs: Self.macro(tr("KH"), nutrition.carbs, nutrition.carbsTarget)
+    case .fat: Self.macro(tr("Fett"), nutrition.fat, nutrition.fatTarget)
     case .lastMeal:
       nutrition.lastMeal.map { "\($0.title) · \($0.at.formatted(date: .omitted, time: .shortened))" }
-        ?? "Noch keine Mahlzeit"
+        ?? tr("Noch keine Mahlzeit")
     }
   }
 
@@ -1320,16 +1320,16 @@ struct NutritionWidgetView: View {
     func short(_ grams: Double?) -> String { grams.map { "\(Int($0.rounded()))" } ?? "–" }
     switch choice {
     case .protein: return ("💪", "Protein", "bolt.fill", short(nutrition.protein))
-    case .carbs: return ("🍞", "Kohlenhydrate", "leaf.fill", short(nutrition.carbs))
-    case .fat: return ("🥑", "Fett", "drop.halffull", short(nutrition.fat))
-    default: return ("🍽️", "Kalorien", "fork.knife", Style.kcal(nutrition.kcalRemaining ?? nutrition.kcal))
+    case .carbs: return ("🍞", tr("Kohlenhydrate"), "leaf.fill", short(nutrition.carbs))
+    case .fat: return ("🥑", tr("Fett"), "drop.halffull", short(nutrition.fat))
+    default: return ("🍽️", tr("Kalorien"), "fork.knife", Style.kcal(nutrition.kcalRemaining ?? nutrition.kcal))
     }
   }
 
   /// Ein großer Ring für den gewählten Wert.
   private func small(_ nutrition: WidgetSnapshot.Nutrition, corner: HeaderCorner) -> some View {
     VStack(spacing: 6) {
-      WidgetHeader(title: "Ernährung", corner: corner)
+      WidgetHeader(title: tr("Ernährung"), corner: corner)
       Spacer(minLength: 0)
       if choice == .lastMeal, let meal = nutrition.lastMeal {
         RingTile(
@@ -1407,7 +1407,7 @@ struct HealthWidgetView: View {
       case .accessoryRectangular:
         LockRow(
           symbol: metric.symbol, fraction: ring, title: metric.title, value: value ?? "–",
-          detail: value == nil ? "kein Wert" : (health.map { Style.label($0.status) } ?? "fehlt"),
+          detail: value == nil ? tr("kein Wert") : (health.map { Style.label($0.status) } ?? tr("fehlt")),
           streak: display.snapshot.streak)
       case .accessoryInline:
         Text("\(metric.title) \(value ?? "–")")
@@ -1423,7 +1423,7 @@ struct HealthWidgetView: View {
           } else {
             RingTile(
               symbol: metric.symbol, fraction: nil, title: "–",
-              value: display.healthIsOld ? "noch kein Wert" : "kein Wert", active: false, size: 64)
+              value: display.healthIsOld ? tr("noch kein Wert") : tr("kein Wert"), active: false, size: 64)
           }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -1447,12 +1447,12 @@ struct GymWidgetView: View {
       case .accessoryRectangular:
         LockRow(
           symbol: "dumbbell.fill", fraction: Self.weekFraction(gym), badge: "play.circle.fill",
-          title: gym.running ? "Training läuft" : "Gym", value: gym.runningTitle ?? gym.next ?? "Kein Plan",
+          title: gym.running ? tr("Training läuft") : "Gym", value: gym.runningTitle ?? gym.next ?? tr("Kein Plan"),
           detail: gym.weekText, streak: snapshot.streak)
       case .systemMedium:
         VStack(alignment: .leading, spacing: 8) {
           WidgetHeader(
-            title: gym.running ? "Training läuft" : "Gym", corner: HeaderCorner(headerRight, display: display!))
+            title: gym.running ? tr("Training läuft") : "Gym", corner: HeaderCorner(headerRight, display: display!))
           Spacer(minLength: 0)
           // Drei frei wählbare Anzeigen; „Nächstes Training“ startet die Einheit, sonst der Gym-Bereich.
           HStack(alignment: .top, spacing: 0) {
@@ -1475,7 +1475,7 @@ struct GymWidgetView: View {
     } else if display != nil {
       VStack(alignment: .leading, spacing: 4) {
         Image(systemName: "dumbbell")
-        Text("Kein Krafttraining im Profil").font(.caption)
+        Text(tr("Kein Krafttraining im Profil")).font(.caption)
       }
     } else {
       NoDataView()
@@ -1493,22 +1493,22 @@ struct GymWidgetView: View {
     case .next:
       return RingTile(
         symbol: "dumbbell.fill", fraction: gym.running ? 1 : nil, badge: .play,
-        title: gym.runningTitle ?? gym.next ?? "Kein Plan",
-        value: gym.running ? "läuft" : (gym.nextDetail ?? "starten"), size: size)
+        title: gym.runningTitle ?? gym.next ?? tr("Kein Plan"),
+        value: gym.running ? tr("läuft") : (gym.nextDetail ?? tr("starten")), size: size)
     case .last:
       if let last = gym.last {
         return RingTile(
           symbol: "clock.arrow.circlepath", fraction: 1, badge: .check, title: last.title,
-          value: "\(GermanFormat.date(last.day).prefix(6)) · \(last.sets) Sätze", size: size)
+          value: tr("{0} · {1} Sätze", GermanFormat.dayAndMonth(last.day), last.sets), size: size)
       }
       return RingTile(
-        symbol: "clock.arrow.circlepath", fraction: nil, title: "Letzte", value: "noch keine", active: false,
+        symbol: "clock.arrow.circlepath", fraction: nil, title: tr("Letzte"), value: tr("noch keine"), active: false,
         size: size)
     case .week:
       var fraction: Double?
       if let planned = gym.weekPlanned, planned > 0 { fraction = min(Double(gym.weekDone) / Double(planned), 1) }
       return RingTile(
-        symbol: "calendar", fraction: fraction, badge: fraction == 1 ? .check : .hidden, title: "Woche",
+        symbol: "calendar", fraction: fraction, badge: fraction == 1 ? .check : .hidden, title: tr("Woche"),
         value: gym.weekText, size: size)
     }
   }
@@ -1528,14 +1528,14 @@ struct PlanWidgets: WidgetBundle {
 
 /// Texte des Countdowns und der Tage (gleich in Kachel, Widgets und unter Android).
 enum RaceText {
-  static let weekdays = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+  static var weekdays: [String] { [tr("Mo"), tr("Di"), tr("Mi"), tr("Do"), tr("Fr"), tr("Sa"), tr("So")] }
 
   /// „heute“, „morgen“, „42 Tage“
   static func countdown(_ days: Int) -> String {
     switch days {
-    case 0: "heute"
-    case 1: "morgen"
-    default: "\(days) Tage"
+    case 0: tr("heute")
+    case 1: tr("morgen")
+    default: tr("{0} Tage", days)
     }
   }
 
@@ -1629,7 +1629,7 @@ struct RaceWidgetView: View {
     let days = today.days(until: race.day)
     switch family {
     case .accessoryCircular:
-      LockCircle(symbol: "flag.checkered", fraction: 1, value: days == 0 ? "heute" : "\(days)")
+      LockCircle(symbol: "flag.checkered", fraction: 1, value: days == 0 ? tr("heute") : "\(days)")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(race.name): \(RaceText.countdown(days))")
     case .accessoryRectangular:
@@ -1643,7 +1643,7 @@ struct RaceWidgetView: View {
         countdown(race, days: days)
         if !others.isEmpty {
           VStack(alignment: .leading, spacing: 8) {
-            Text("Weitere").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text(tr("Weitere")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             ForEach(Array(others.prefix(3).enumerated()), id: \.offset) { _, other in
               VStack(alignment: .leading, spacing: 0) {
                 Text(other.name).font(.caption.weight(.semibold)).lineLimit(1)
@@ -1664,17 +1664,17 @@ struct RaceWidgetView: View {
 
   private func countdown(_ race: WidgetSnapshot.Race, days: Int) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      Label("Wettkampf", systemImage: "flag.checkered").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+      Label(tr("Wettkampf"), systemImage: "flag.checkered").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
         .lineLimit(1)
       Spacer(minLength: 0)
       if days > 1 {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
           Text("\(days)").font(.system(size: 44, weight: .bold, design: .rounded)).monospacedDigit()
-          Text("Tage").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+          Text(tr("Tage")).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
         }
         .lineLimit(1).minimumScaleFactor(0.6)
       } else {
-        Text(days == 0 ? "Heute" : "Morgen").font(.system(size: 34, weight: .bold, design: .rounded)).lineLimit(1)
+        Text(days == 0 ? tr("Heute") : tr("Morgen")).font(.system(size: 34, weight: .bold, design: .rounded)).lineLimit(1)
           .minimumScaleFactor(0.6)
       }
       Text(race.name).font(.footnote.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
@@ -1688,13 +1688,13 @@ struct RaceWidgetView: View {
   @ViewBuilder private var empty: some View {
     switch family {
     case .accessoryCircular: LockCircle(symbol: "flag.checkered", value: "–")
-    case .accessoryInline: Text("Kein Wettkampf")
+    case .accessoryInline: Text(tr("Kein Wettkampf"))
     default:
       VStack(alignment: .leading, spacing: 4) {
         Image(systemName: "flag.checkered")
-        Text("Kein Wettkampf eingetragen").font(.caption.bold())
+        Text(tr("Kein Wettkampf eingetragen")).font(.caption.bold())
         if family != .accessoryRectangular {
-          Text("Unter Ich › Wettkämpfe anlegen.").font(.caption2).foregroundStyle(.secondary)
+          Text(tr("Unter Ich › Wettkämpfe anlegen.")).font(.caption2).foregroundStyle(.secondary)
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -1734,10 +1734,10 @@ struct WeekPlanWidgetView: View {
   var body: some View {
     if let display {
       VStack(alignment: .leading, spacing: family == .systemLarge ? 10 : 6) {
-        WidgetHeader(title: "Wochenplan", corner: HeaderCorner(headerRight, display: display))
+        WidgetHeader(title: tr("Wochenplan"), corner: HeaderCorner(headerRight, display: display))
         // Ohne kommende Tage (älterer Stand oder lange nicht geöffnet) keine leere Woche vortäuschen.
         if display.snapshot.upcoming?.isEmpty ?? true {
-          Text("AIronLudi öffnen, um den Plan der nächsten Tage zu laden").font(.footnote)
+          Text(tr("AIronLudi öffnen, um den Plan der nächsten Tage zu laden")).font(.footnote)
             .foregroundStyle(.secondary)
           Spacer(minLength: 0)
         } else {
@@ -1757,7 +1757,7 @@ struct WeekPlanWidgetView: View {
     let done = !row.sessions.isEmpty && row.sessions.allSatisfy(\.done)
     let free = row.text.isEmpty
     return HStack(spacing: 8) {
-      Text(row.isToday ? "Heute" : RaceText.weekdays[row.day.weekdayIndex])
+      Text(row.isToday ? tr("Heute") : RaceText.weekdays[row.day.weekdayIndex])
         .font(.footnote.weight(row.isToday ? .bold : .semibold)).lineLimit(1).minimumScaleFactor(0.8)
         .foregroundStyle(row.isToday ? AnyShapeStyle(Style.accent) : AnyShapeStyle(.primary))
         .frame(width: 42, alignment: .leading)
@@ -1767,13 +1767,13 @@ struct WeekPlanWidgetView: View {
       )
       .font(.footnote).frame(width: 20)
       .foregroundStyle(free ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
-      Text(free ? "frei" : row.text).font(.footnote).lineLimit(1)
+      Text(free ? tr("frei") : row.text).font(.footnote).lineLimit(1)
         .foregroundStyle(free ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
       Spacer(minLength: 0)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
-      "\(row.isToday ? "Heute" : RaceText.date(row.day)): \(free ? "frei" : row.text)\(done ? ", erledigt" : "")")
+      "\(row.isToday ? tr("Heute") : RaceText.date(row.day)): \(free ? tr("frei") : row.text)\(done ? ", " + tr("erledigt") : "")")
   }
 }
 
@@ -2118,8 +2118,8 @@ private struct RingsMissingView: View {
     } else {
       VStack(alignment: .leading, spacing: 4) {
         Image(systemName: "bolt.heart").font(.title3)
-        Text("AIronLudi öffnen").font(.caption.bold())
-        Text("Die Werte von heute erscheinen nach dem nächsten Abruf.").font(.caption2)
+        Text(tr("AIronLudi öffnen")).font(.caption.bold())
+        Text(tr("Die Werte von heute erscheinen nach dem nächsten Abruf.")).font(.caption2)
           .foregroundStyle(.secondary)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -2328,7 +2328,7 @@ struct FitnessAgeView: View {
           VStack(spacing: 1) {
             Text(vitals.fitnessAge.map(GermanFormat.decimal) ?? "–")
               .font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
-            Text("FITNESSALTER").font(.system(size: 8, weight: .bold)).tracking(1).foregroundStyle(.secondary)
+            Text(tr("FITNESSALTER")).font(.system(size: 8, weight: .bold)).tracking(1).foregroundStyle(.secondary)
             note(vitals)
               .font(.system(size: 10, weight: .semibold))
               .multilineTextAlignment(.center)
@@ -2358,19 +2358,19 @@ struct FitnessAgeView: View {
   /// „5,4 Jahre jünger“ (grün) bzw. „1,2 Jahre älter“ (gelb); ohne Wert der Uhr ein Hinweis.
   @ViewBuilder private func note(_ vitals: WidgetSnapshot.Vitals) -> some View {
     if vitals.fitnessAge == nil {
-      Text("noch kein Wert").foregroundStyle(.secondary)
+      Text(tr("noch kein Wert")).foregroundStyle(.secondary)
     } else if let younger = vitals.yearsYounger, younger != 0 {
-      Text(younger > 0 ? "\(GermanFormat.decimal(younger)) J. jünger" : "\(GermanFormat.decimal(-younger)) J. älter")
+      Text(younger > 0 ? tr("{0} J. jünger", GermanFormat.decimal(younger)) : tr("{0} J. älter", GermanFormat.decimal(-younger)))
         .foregroundStyle(younger > 0 ? Self.green : RingStyle.color(.moderate))
     }
   }
 
   private func accessibility(_ vitals: WidgetSnapshot.Vitals) -> String {
-    guard let age = vitals.fitnessAge else { return "Fitnessalter: noch kein Wert der Uhr" }
-    var text = "Fitnessalter \(GermanFormat.decimal(age)) Jahre"
+    guard let age = vitals.fitnessAge else { return tr("Fitnessalter: noch kein Wert der Uhr") }
+    var text = tr("Fitnessalter {0} Jahre", GermanFormat.decimal(age))
     if let younger = vitals.yearsYounger, younger != 0 {
       text += younger > 0
-        ? ", \(GermanFormat.decimal(younger)) Jahre jünger" : ", \(GermanFormat.decimal(-younger)) Jahre älter"
+        ? tr(", {0} Jahre jünger", GermanFormat.decimal(younger)) : tr(", {0} Jahre älter", GermanFormat.decimal(-younger))
     }
     return text
   }
@@ -2577,7 +2577,7 @@ struct LockTileView: View {
         Image(systemName: tile.symbol).font(.system(size: 12, weight: .semibold))
         Text("–").font(.system(size: 14, weight: .bold))
       }
-      .accessibilityLabel("\(tile.title): AIronLudi öffnen")
+      .accessibilityLabel(tr("{0}: AIronLudi öffnen", tile.title))
     }
   }
 
@@ -2618,7 +2618,7 @@ private struct LockColumns: View {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     } else {
-      Text("AIronLudi öffnen").font(.caption.bold())
+      Text(tr("AIronLudi öffnen")).font(.caption.bold())
     }
   }
 }
@@ -2659,24 +2659,24 @@ enum SampleSnapshot {
   static let value = WidgetSnapshot(
     createdAt: .now, day: CalendarDay(date: .now),
     today: .init(
-      level: .normal, headline: "Normal trainieren",
-      sessions: [.init(title: "Push", target: "6 Übungen", done: false, symbol: "dumbbell")],
-      week: "2/4 Einheiten · 95 min", weekFraction: 0.5),
+      level: .normal, headline: tr("Normal trainieren"),
+      sessions: [.init(title: "Push", target: tr("6 Übungen"), done: false, symbol: "dumbbell")],
+      week: tr("2/4 Einheiten · 95 min"), weekFraction: 0.5),
     nutrition: .init(
       kcal: 1_450, kcalTarget: 2_400, protein: 95, proteinTarget: 150, waterMilliliters: 1_250, waterTarget: 2_500,
-      lastMeal: .init(title: "Mittagessen", at: .now, kcal: 680),
+      lastMeal: .init(title: tr("Mittagessen"), at: .now, kcal: 680),
       meals: [
         .init(category: .breakfast, kcal: 520, target: 600), .init(category: .lunch, kcal: 680, target: 840),
         .init(category: .dinner, kcal: 0, target: 720), .init(category: .snack, kcal: 250, target: 240),
       ], carbs: 180, carbsTarget: 310, fat: 48, fatTarget: 75),
     gym: .init(
-      next: "Push", nextDetail: "6 Übungen · ca. 55 min", running: false, runningTitle: nil,
+      next: "Push", nextDetail: tr("6 Übungen · ca. 55 min"), running: false, runningTitle: nil,
       last: .init(title: "Pull", day: CalendarDay(date: .now).adding(days: -2), sets: 18, volumeKg: 7_400),
       weekDone: 1, weekPlanned: 3),
     health: [
-      .init(metric: .bodyBattery, value: "72", gauge: 72, status: .normal, note: "Im üblichen Bereich"),
-      .init(metric: .sleep, value: "7,4 h", gauge: nil, status: .good, note: "Über deinem Bedarf"),
-      .init(metric: .hrv, value: "58 ms", gauge: nil, status: .normal, note: "Im Bereich der Baseline"),
+      .init(metric: .bodyBattery, value: "72", gauge: 72, status: .normal, note: tr("Im üblichen Bereich")),
+      .init(metric: .sleep, value: "7,4 h", gauge: nil, status: .good, note: tr("Über deinem Bedarf")),
+      .init(metric: .hrv, value: "58 ms", gauge: nil, status: .normal, note: tr("Im Bereich der Baseline")),
     ]
   ).withStreak()
 }
@@ -2687,9 +2687,9 @@ extension WidgetSnapshot {
     var copy = self
     copy.streak = Streak(days: 34, activeToday: true)
     let plan: [(String, String, String)?] = [
-      ("Lockerer Lauf", "45 min", "figure.run"), ("Pull", "6 Übungen", "dumbbell"), nil,
-      ("Schwimmen", "2.000 m", "figure.pool.swim"), ("Lange Radeinheit", "150 min", "figure.outdoor.cycle"),
-      ("Longrun", "16 km", "figure.run"), nil,
+      (tr("Lockerer Lauf"), "45 min", "figure.run"), ("Pull", tr("6 Übungen"), "dumbbell"), nil,
+      (tr("Schwimmen"), "2.000 m", "figure.pool.swim"), (tr("Lange Radeinheit"), "150 min", "figure.outdoor.cycle"),
+      (tr("Longrun"), "16 km", "figure.run"), nil,
     ]
     copy.upcoming = plan.enumerated().map { index, item in
       PlannedDay(
@@ -2697,8 +2697,8 @@ extension WidgetSnapshot {
         sessions: item.map { [Session(title: $0.0, target: $0.1, done: false, symbol: $0.2)] } ?? [])
     }
     copy.races = [
-      Race(name: "Halbmarathon", day: day.adding(days: 42), detail: "Halbmarathon", main: false),
-      Race(name: "Triathlon", day: day.adding(days: 133), detail: "Triathlon Mitteldistanz", main: true),
+      Race(name: tr("Halbmarathon"), day: day.adding(days: 42), detail: tr("Halbmarathon"), main: false),
+      Race(name: "Triathlon", day: day.adding(days: 133), detail: tr("Triathlon Mitteldistanz"), main: true),
     ]
     copy.mealStreak = Streak(days: 34, activeToday: true)
     copy.vitals = Vitals(

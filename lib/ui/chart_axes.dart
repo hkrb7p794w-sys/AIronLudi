@@ -42,7 +42,7 @@ bool isCrowdedEdge(
   required double min,
   required double max,
   required double interval,
-  double minGap = 0.5,
+  double minGap = 0.7,
 }) {
   if (!isOffGridEdge(value, min: min, max: max, interval: interval)) return false;
   final below = (value / interval).floorToDouble() * interval;
