@@ -5,6 +5,7 @@ library;
 import 'dart:math' as math;
 
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import 'indoor_route.dart';
@@ -366,7 +367,7 @@ final class RideRecords {
         : '${value ~/ 60}:${two(value % 60)}';
   }
 
-  static String _kilometers(double meters) => '${GermanFormat.decimal((meters / 100).round() / 10)} km';
+  static String _kilometers(double meters) => Units.text('${GermanFormat.decimal((meters / 100).round() / 10)} km');
 
   /// Abstand zum Ghost: bei Zeitzielen in Metern (positiv = voraus), sonst in Sekunden (positiv = voraus); `null`
   /// ohne Ghost oder hinter seinem Ende.

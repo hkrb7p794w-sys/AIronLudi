@@ -344,7 +344,9 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
     final chips = [
       _duration(s.minutes),
       s.isRace ? tr('Wettkampf') : s.intensity.label,
-      '${GermanFormat.decimal(s.temperatureCelsius)} °C${s.humidity == FuelHumidity.humid ? tr(', schwül') : ''}',
+      Units.text(
+        '${GermanFormat.decimal(s.temperatureCelsius)} °C${s.humidity == FuelHumidity.humid ? tr(', schwül') : ''}',
+      ),
       s.gut.label,
       if (s.day case final day?) day == CalendarDay.today() ? tr('heute') : GermanFormat.date(day),
       if (s.startMinuteOfDay case final start?) tr('Start {0}', [fuelClock(start)]),

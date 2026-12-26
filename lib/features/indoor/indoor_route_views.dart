@@ -19,12 +19,12 @@ import 'indoor_ride_controller.dart';
 typedef RouteFriend = ({String name, String initial, double meters, Color color});
 
 /// Kilometer mit einer Nachkommastelle („12,3 km“).
-String routeKilometers(double meters) => '${GermanFormat.decimal(meters / 1000)} km';
+String routeKilometers(double meters) => Units.text('${GermanFormat.decimal(meters / 1000)} km');
 
 /// Kurzbeschreibung einer Strecke: Länge, Höhenmeter, Runde.
 /// Mit [time] auch die geschätzte Fahrzeit ([routeTimeProvider]).
 String routeFacts({required double length, required double gain, required bool isLoop, String? time}) =>
-    [routeKilometers(length), '${gain.round()} hm', ?time, if (isLoop) tr('Runde')].join(' · ');
+    [routeKilometers(length), Units.text('${gain.round()} hm'), ?time, if (isLoop) tr('Runde')].join(' · ');
 
 /// Karte der Strecke (OpenStreetMap bzw. Kacheln des Workers). Ohne [distance] zeigt sie die ganze Strecke nach Norden
 /// ausgerichtet. Mit [distance] (Meter seit dem Start) ist sie eine Navigationsansicht wie in Karten-Apps
@@ -328,21 +328,21 @@ class IndoorElevationProfile extends StatelessWidget {
       );
     }
     final samples = route.profile();
-    final low = samples.map((sample) => sample.elevation).reduce(math.min);
-    final high = samples.map((sample) => sample.elevation).reduce(math.max);
+    final low = samples.map((sample) => Units.number(sample.elevation, 'm')).reduce(math.min);
+    final high = samples.map((sample) => Units.number(sample.elevation, 'm')).reduce(math.max);
     final padding = math.max(10.0, (high - low) * 0.15);
     final scale = ChartScale.nice(low - padding, high + padding, ticks: 3);
-    final maxX = math.max(0.1, route.length / 1000);
+    final maxX = math.max(0.1, route.length / Units.splitMeters);
     final xInterval = ChartScale.axisInterval(maxX, ticks: 4);
     final here = position?.lapDistance;
     const color = AppPalette.mapBlue;
     return Semantics(
       container: true,
       label: [
-        tr('Höhenprofil: von {0} bis {1} Meter, {2} Höhenmeter', [
-          low.round(),
-          high.round(),
-          route.elevationGain.round(),
+        tr('Höhenprofil: von {0} bis {1}, {2} Anstieg', [
+          '${GermanFormat.grouped(low)} ${Units.unit('m')}',
+          '${GermanFormat.grouped(high)} ${Units.unit('m')}',
+          Units.elevation(route.elevationGain),
         ]),
         if (here != null) tr('du bist bei {0}', [routeKilometers(here)]),
         if (ghost case final ghost?) tr('Ghost bei {0}', [routeKilometers(ghost.lapDistance)]),
@@ -369,19 +369,27 @@ class IndoorElevationProfile extends StatelessWidget {
               verticalLines: [
                 if (ghost case final ghost?)
                   VerticalLine(
-                    x: ghost.lapDistance / 1000,
+                    x: ghost.lapDistance / Units.splitMeters,
                     color: AppPalette.mapGrey,
                     strokeWidth: 2,
                     dashArray: const [4, 3],
                   ),
                 for (final friend in friends)
-                  VerticalLine(x: route.at(friend.meters).lapDistance / 1000, color: friend.color, strokeWidth: 2),
-                if (here != null) VerticalLine(x: here / 1000, color: AppPalette.mapOrange, strokeWidth: 2),
+                  VerticalLine(
+                    x: route.at(friend.meters).lapDistance / Units.splitMeters,
+                    color: friend.color,
+                    strokeWidth: 2,
+                  ),
+                if (here != null)
+                  VerticalLine(x: here / Units.splitMeters, color: AppPalette.mapOrange, strokeWidth: 2),
               ],
             ),
             lineBarsData: [
               LineChartBarData(
-                spots: [for (final sample in samples) FlSpot(sample.distance / 1000, sample.elevation)],
+                spots: [
+                  for (final sample in samples)
+                    FlSpot(sample.distance / Units.splitMeters, Units.number(sample.elevation, 'm')),
+                ],
                 color: color,
                 barWidth: 2,
                 dotData: const FlDotData(show: false),
@@ -410,7 +418,9 @@ class IndoorElevationProfile extends StatelessWidget {
                     }
                     return SideTitleWidget(
                       meta: meta,
-                      child: AxisLabel(value == 0 ? '0' : '${axisNumber(value, interval: xInterval)} km'),
+                      child: AxisLabel(
+                        value == 0 ? '0' : '${axisNumber(value, interval: xInterval)} ${Units.distanceUnit}',
+                      ),
                     );
                   },
                 ),
@@ -429,7 +439,7 @@ String? windLabel(RideWind wind, double headwind) {
   if (wind.isCalm) return null;
   final kmh = (headwind.abs() * 3.6).round();
   if (kmh < 2) return tr('Seitenwind');
-  return '${headwind > 0 ? tr('Gegenwind') : tr('Rückenwind')} $kmh km/h';
+  return Units.text('${headwind > 0 ? tr('Gegenwind') : tr('Rückenwind')} $kmh km/h');
 }
 
 /// Während der Fahrt auf einer Strecke: Navigationskarte, Steigung, Rest, Wind und Höhenprofil.

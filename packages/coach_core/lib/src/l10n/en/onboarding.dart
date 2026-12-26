@@ -157,4 +157,10 @@ const onboardingEnglish = <String, String>{
   'Fitness-Tracker': 'Fitness tracker',
   'Alles bereit': 'All set',
   'Deine Angaben im Check': 'Your details, checked',
+  'Strecke am Stück in Meilen (z. B. 6)': 'Distance in one go in miles (e.g. 6)',
+  'Wunschtempo in Minuten je Meile (z. B. 9:15)': 'Target pace in minutes per mile (e.g. 9:15)',
+  'Zielgewicht in Pfund': 'Target weight in pounds',
+  'Meilen pro Woche': 'Miles per week',
+  'Gewicht in Pfund': 'Weight in pounds',
+  'Größe in Zoll (5 Fuß 7 = 67)': 'Height in inches (5 ft 7 = 67)',
 };

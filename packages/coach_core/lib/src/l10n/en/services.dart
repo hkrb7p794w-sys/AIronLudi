@@ -316,4 +316,7 @@ const servicesEnglish = <String, String>{
   'Strecke Gehen/Laufen': 'Walking/running distance',
   'Strecke Rad': 'Cycling distance',
   'Strecke Schwimmen': 'Swimming distance',
+  'Gewicht {0} Pfund eingetragen.': 'Weight of {0} pounds logged.',
+  '{0} Pfund weniger als {1}': '{0} pounds less than {1}',
+  '{0} Pfund mehr als {1}': '{0} pounds more than {1}',
 };

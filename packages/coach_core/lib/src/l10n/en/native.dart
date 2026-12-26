@@ -208,7 +208,7 @@ const nativeEnglish = <String, String>{
   'Trägt dein Gewicht von heute ein und vergleicht es mit der letzten Wägung.':
       'Logs today’s weight and compares it with your last weigh-in.',
   'Wie viel wiegst du?': 'How much do you weigh?',
-  '{0} kg eintragen': 'Log {0} kg',
+  'Gewicht {0} eintragen': 'Log a weight of {0}',
   'Öffnet AIronLudi direkt beim gewählten Bereich.': 'Opens AIronLudi right at the section you choose.',
   '{0} öffnen': 'Open {0}',
   'Was steht heute an in {0}': 'What’s on today in {0}',

@@ -26,6 +26,7 @@ eigene Worker übernimmt Konten und Abo.
 | ✅ | Eigene Ausgabe ohne inoffizielle Zugänge und fremde Marken | `AppEdition`, `store_terms_test.dart` |
 | ✅ | Name, Kennung und Symbol an einer Stelle | `store/store.json`, `tool/store_build.dart` |
 | ✅ | Deutsch und Englisch, auch Widgets, Siri und Servermeldungen | `l10n_test.dart` |
+| ✅ | USA: Meilen und Pfund, amerikanische Schreibweise, Datum und 12-Stunden-Uhr, Lebensmittelsuche nach Land | `units.dart`, `american.dart`, `units_test.dart` |
 | ✅ | Einwilligung Gesundheitsdaten, 18+, eigene Einwilligung für KI, Widerruf | `consent_views.dart` |
 | ✅ | KI gekennzeichnet: Chat, Tagesnotiz, Empfehlungen, Pläne, geschätzte Nährwerte | `chat_screen.dart` u. a. |
 | ✅ | **Niemand kommt daran vorbei:** Nutzungsbedingungen (Store) und „Wichtige Hinweise“ (beide Ausgaben) vor jeder Nutzung, für jeden Benutzer, bei neuem Text erneut | `router.dart`, `notices_screen.dart`, `ConsentKind` |
@@ -70,6 +71,8 @@ eigene Worker übernimmt Konten und Abo.
 | ✅ | Entwürfe: Verzeichnis der Verarbeitungen, technische Maßnahmen, Folgenabschätzung, Store-Angaben | `docs/commercialization/06…` |
 | ✅ | Zweckbestimmung: kein Medizinprodukt | `docs/decisions.md`, Rechtliches in der App |
 | ✅ | Widerrufsrecht mit Muster und Weg zum Store, auch unter Ich › Abo; Kontaktstelle (DSA), Streitbeilegung (VSBG), Allergien, Verkehr | `legal.ts`, `plus_views.dart` |
+| ✅ | Entwurf: eigene Seite zu Gesundheitsdaten für die USA (Washington, Nevada) | `/health-privacy` in `legal.ts` |
+| ⚖️ | USA: Gesetze zur Altersprüfung im App Store (Texas, seit 2026 durchsetzbar; Utah und Louisiana prüfen). Die App ist ab 18; klären, ob sie zusätzlich die Alterssignale von Apple und Google abfragen muss | – |
 | 👤 | `OPERATOR_EXTRA`: Telefon, USt-IdNr. oder Register, soweit vorhanden | `docs/einrichtung.md` |
 | ⚖️ | Klären: Widerrufsbutton (§ 356a BGB) bei Käufen über die Stores, Grundlage der Übermittlung je Anbieter in den USA, Ausnahme für Kleinstunternehmen beim Barrierefreiheitsstärkungsgesetz, Teilnahme an der Streitbeilegung | – |
 | ✅ | Quellen zu den Gesundheitsempfehlungen (Apple-Richtlinie 1.4.1): Seite „Wissenschaftliche Quellen“ unter „Rechtliches“, nur im Store | `source_topics.dart` |
@@ -83,6 +86,7 @@ eigene Worker übernimmt Konten und Abo.
 | ✅ | Name, Untertitel, Beschreibung, Suchwörter, deutsch und englisch | `store/listing/de.md`, `en.md` |
 | ✅ | Bilder mit Überschrift in den verlangten Größen | `store/listing/screenshots.mjs` |
 | ✅ | Antworten auf alle Fragebögen und Hinweise für die Prüfer | `store/listing/angaben.md` |
+| ✅ | Länder in drei Wellen und Preise je Währung | `store/listing/angaben.md`, „Länder und Preise“ |
 | 👤 | Beide Einträge ausfüllen, Abo-Produkte anlegen | `docs/einrichtung.md`, Abschnitt 10 |
 
 ## 7. Testen

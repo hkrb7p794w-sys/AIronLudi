@@ -8,6 +8,7 @@ import '../integration/source_merge.dart';
 import '../l10n/l10n.dart';
 import '../profile/session_match.dart';
 import '../profile/user_profile.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 import 'activity_details.dart';
 import 'activity_source.dart';
@@ -247,7 +248,7 @@ abstract final class ActivityFeed {
   static List<String> gymValues(GymItem gym) => [
     if (gym.minutes != null) tr('{0} min', [gym.minutes]),
     tr('{0} Sätze', [gym.sets]),
-    if (gym.volumeKg > 0) '${GermanFormat.number((gym.volumeKg / 10).roundToDouble() * 10)} kg',
+    if (gym.volumeKg > 0) Units.text('${GermanFormat.number((gym.volumeKg / 10).roundToDouble() * 10)} kg'),
   ];
 
   /// Laufen min/km, Schwimmen min/100 m, Rad km/h.
@@ -256,9 +257,9 @@ abstract final class ActivityFeed {
     final seconds = activity.activeSeconds;
     if (meters == null || meters <= 0 || seconds == null || seconds <= 0) return null;
     return switch (activity.sport) {
-      ActivitySport.run => '${GermanFormat.minutesSeconds((seconds / (meters / 1000)).round())} /km',
+      ActivitySport.run => Units.text('${GermanFormat.minutesSeconds((seconds / (meters / 1000)).round())} /km'),
       ActivitySport.swim => '${GermanFormat.minutesSeconds((seconds / (meters / 100)).round())} /100 m',
-      ActivitySport.bike => '${GermanFormat.decimal(meters / seconds * 3.6)} km/h',
+      ActivitySport.bike => Units.text('${GermanFormat.decimal(meters / seconds * 3.6)} km/h'),
       _ => null,
     };
   }

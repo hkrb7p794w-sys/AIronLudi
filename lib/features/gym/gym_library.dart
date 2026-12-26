@@ -384,8 +384,6 @@ String olderSessions(int count) => count == 1 ? tr('1 ältere Einheit') : tr('{0
 class EquipmentSettingsScreen extends ConsumerWidget {
   const EquipmentSettingsScreen({super.key});
 
-  static const plateOptions = <double>[25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(coachSettingsProvider);
@@ -431,10 +429,10 @@ class EquipmentSettingsScreen extends ConsumerWidget {
               StackingTile(
                 title: Text(tr('Langhantelstange')),
                 trailing: DropdownButton<double>(
-                  value: const <double>[20, 15, 10, 7.5].contains(gym.barKg) ? gym.barKg : 20,
+                  value: PlateCalculator.bars.contains(gym.standardBar) ? gym.standardBar : PlateCalculator.bars.first,
                   underline: const SizedBox.shrink(),
                   items: [
-                    for (final weight in const <double>[20, 15, 10, 7.5])
+                    for (final weight in PlateCalculator.bars)
                       DropdownMenuItem(value: weight, child: Text(tr('{0} kg', [GermanFormat.number(weight)]))),
                   ],
                   onChanged: (weight) {
@@ -442,13 +440,13 @@ class EquipmentSettingsScreen extends ConsumerWidget {
                   },
                 ),
               ),
-              for (final plate in plateOptions)
+              for (final plate in PlateCalculator.options)
                 SwitchListTile.adaptive(
                   title: Text(tr('Scheibe {0} kg', [GermanFormat.number(plate)])),
-                  value: gym.plates.contains(plate),
+                  value: gym.availablePlates.contains(plate),
                   onChanged: (on) => change((gym) {
-                    gym.plates.removeWhere((other) => other == plate);
-                    if (on) gym.plates = [...gym.plates, plate]..sort((a, b) => b.compareTo(a));
+                    final others = gym.availablePlates.where((other) => other != plate);
+                    gym.plates = [...others, if (on) plate]..sort((a, b) => b.compareTo(a));
                   }),
                 ),
             ],

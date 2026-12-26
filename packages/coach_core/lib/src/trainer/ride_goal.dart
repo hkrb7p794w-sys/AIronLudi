@@ -7,6 +7,7 @@ library;
 import 'dart:math' as math;
 
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 import 'indoor_route.dart';
 
@@ -86,7 +87,7 @@ final class RideGoal {
           return (route: route.part(from, end) ?? route, limit: open);
         }
         final rotated = route.startingAt(from);
-        final title = '${route.title} (${_km(wanted)} km${from > 0 ? ' $atKm' : ''})';
+        final title = '${route.title} (${Units.text('${_km(wanted)} km')}${from > 0 ? ' $atKm' : ''})';
         if (wanted < rotated.length) {
           final part = rotated.part(0, wanted);
           if (part != null) return (route: part.withTitle(title), limit: open);
@@ -126,11 +127,11 @@ final class RideGoal {
         final wanted = math.max(IndoorRoute.minPartLength, meters);
         if (!route.isLoop) {
           final end = math.min(route.length, from + wanted);
-          return 'km ${_km(from)}–${_km(end)} · ${_km(end - from)} km';
+          return Units.text('km ${_km(from)}–${_km(end)} · ${_km(end - from)} km');
         }
         final laps = wanted / route.length;
         final lapText = laps > 1 ? ' · ${tr('{0} Runden', [_decimal(laps)])}' : '';
-        return '${_km(wanted)} km${from > 0 ? ' ${tr('ab km {0}', [_km(from)])}' : ''}$lapText';
+        return '${Units.text('${_km(wanted)} km')}${from > 0 ? ' ${tr('ab km {0}', [_km(from)])}' : ''}$lapText';
       case RideGoalKind.time:
         final duration = minutes.clamp(minMinutes, maxMinutes);
         return '$duration min${from > 0 ? ' ${tr('ab km {0}', [_km(from)])}' : ''}';

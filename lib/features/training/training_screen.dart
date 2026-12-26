@@ -506,7 +506,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       title: tr('Laufen'),
                       symbol: 'figure.run',
                       color: AppColors.of(context).good,
-                      value: '${PlanTokens.mmss(season.thresholdPaceSecondsPerKm)} /km',
+                      value: Units.text('${PlanTokens.mmss(season.thresholdPaceSecondsPerKm)} /km'),
                       caption: tr('Schwelle'),
                       onTap: () => _open((_) => RunScreen(controller: controller)),
                     ),

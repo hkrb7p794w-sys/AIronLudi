@@ -2,6 +2,7 @@ import '../app/app_terms.dart';
 import '../fit/fit_decoder.dart';
 import '../garmin/garmin_activity.dart';
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 
 final class DetailRow {
@@ -48,7 +49,7 @@ abstract final class ActivityDetails {
     }
 
     String bpm(double value) => tr('{0} bpm', [value.round()]);
-    String meters(double value) => '${value.round()} m';
+    String meters(double value) => Units.elevation(value);
     String rounded(double value) => '${value.round()}';
 
     add(tr('Übersicht'), [
@@ -91,10 +92,16 @@ abstract final class ActivityDetails {
       row(
         tr('Ø Schrittlänge'),
         activity.strideLength,
-        (value) => '${GermanFormat.number(value.roundToDouble() / 100)} m',
+        (value) => Units.isImperial
+            ? '${GermanFormat.decimal(value / 100 * Units.feetPerMeter)} ft'
+            : '${GermanFormat.number(value.roundToDouble() / 100)} m',
       ),
       row(tr('Ø Bodenkontaktzeit'), activity.groundContactTime, (value) => '${value.round()} ms'),
-      row(tr('Ø Vertikale Bewegung'), activity.verticalOscillation, (value) => '${GermanFormat.decimal(value)} cm'),
+      row(
+        tr('Ø Vertikale Bewegung'),
+        activity.verticalOscillation,
+        (value) => Units.text('${GermanFormat.decimal(value)} cm'),
+      ),
       row(
         tr('Ø Vertikales Verhältnis'),
         activity.verticalRatio,
@@ -115,7 +122,7 @@ abstract final class ActivityDetails {
       row(tr('Bahnlänge'), activity.poolLength, (value) => '${GermanFormat.number(value)} m'),
       row(tr('Bahnen'), activity.lengths, rounded),
       row(tr('Züge gesamt'), activity.strokes, rounded),
-      row('Ø Zugfrequenz', activity.strokeRate, (value) => tr('{0} Züge/min', [value.round()])),
+      row(tr('Ø Zugfrequenz'), activity.strokeRate, (value) => tr('{0} Züge/min', [value.round()])),
       row('Ø SWOLF', activity.swolf, rounded),
     ]);
     add(tr('Trainingseffekt'), [
@@ -127,8 +134,10 @@ abstract final class ActivityDetails {
     ]);
     add(tr('Sonstiges'), [
       row(tr('Aktive Kalorien'), activity.activeKilocalories, (value) => tr('{0} kcal', [GermanFormat.grouped(value)])),
-      if (activity.minTemperature case final value?) DetailRow(tr('Min. Temperatur'), '${value.round()} °C'),
-      if (activity.maxTemperature case final value?) DetailRow(tr('Max. Temperatur'), '${value.round()} °C'),
+      if (activity.minTemperature case final value?)
+        DetailRow(tr('Min. Temperatur'), Units.text('${value.round()} °C')),
+      if (activity.maxTemperature case final value?)
+        DetailRow(tr('Max. Temperatur'), Units.text('${value.round()} °C')),
       row(tr('Runden'), activity.lapCount, rounded),
       if (activity.locationName case final name?) DetailRow(tr('Ort'), name),
     ]);
@@ -159,15 +168,15 @@ abstract final class ActivityDetails {
   static String speed(double metersPerSecond, ActivitySport sport) {
     if (metersPerSecond <= 0) return '–';
     return switch (sport) {
-      ActivitySport.run => '${clock(1000 / metersPerSecond)} /km',
+      ActivitySport.run => '${clock(Units.splitMeters / metersPerSecond)} ${Units.paceUnit}',
       ActivitySport.swim => '${clock(100 / metersPerSecond)} /100 m',
-      _ => '${GermanFormat.decimal(metersPerSecond * 3.6)} km/h',
+      _ => '${GermanFormat.decimal(Units.fromKilometers(metersPerSecond * 3.6))} ${Units.speedUnit}',
     };
   }
 
   static String distance(double meters, ActivitySport sport) => sport == ActivitySport.swim
       ? '${meters.round()} m'
-      : '${GermanFormat.number((meters / 10).roundToDouble() / 100)} km';
+      : '${GermanFormat.number((meters / Units.splitMeters * 100).roundToDouble() / 100)} ${Units.distanceUnit}';
 
   /// „1:05:30“ bzw. „42:10“.
   static String duration(double seconds) {

@@ -110,7 +110,7 @@ class _IndoorRoutePacingSectionState extends State<IndoorRoutePacingSection> {
               title: Text(tr('Anstieg bei km {0}', [GermanFormat.decimal(climb.climb.start / 1000)])),
               subtitle: Text(
                 [
-                  '${GermanFormat.decimal(climb.climb.length / 1000)} km',
+                  Units.text('${GermanFormat.decimal(climb.climb.length / 1000)} km'),
                   GermanFormat.percent(GermanFormat.decimal(climb.climb.averageGrade)),
                   '${climb.watts} W',
                   '≈ ${pacingDuration(climb.seconds)}',

@@ -5,6 +5,7 @@ import '../endurance/endurance_plan.dart';
 import '../garmin/garmin_workout.dart';
 import '../l10n/l10n.dart';
 import '../trainer/ride_cues.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 import 'track_cues.dart';
 import 'track_recorder.dart';
@@ -192,7 +193,7 @@ final class TrackIntervals {
 abstract final class TrackPaceChoice {
   static final List<int> values = [for (var pace = 180; pace <= 540; pace += 5) pace];
 
-  static String label(int? pace) => pace == null ? tr('Ohne') : '${GermanFormat.minutesSeconds(pace)} /km';
+  static String label(int? pace) => pace == null ? tr('Ohne') : Units.text('${GermanFormat.minutesSeconds(pace)} /km');
 }
 
 /// Geführte Einheit als Folge von Schritten.
@@ -319,7 +320,9 @@ final class TrackWorkoutRunner {
 
   static String _distance(double meters) {
     final left = meters < 0 ? 0.0 : meters;
-    return left >= 1000
+    return Units.isImperial
+        ? tr('noch {0}', [Units.distance(left)])
+        : left >= 1000
         ? tr('noch {0} km', [TrackFormat.kilometers(left)])
         : tr('noch {0} m', [(left / 10).ceil() * 10]);
   }

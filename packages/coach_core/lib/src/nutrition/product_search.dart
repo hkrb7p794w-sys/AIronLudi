@@ -207,8 +207,38 @@ abstract final class ProductSearch {
   /// Open Food Facts erst ab drei Zeichen (Suchanfragen sind dort auf etwa 10 je Minute begrenzt).
   static const onlineMinimumLength = 3;
 
-  /// Suche bei Open Food Facts, Produkte aus Deutschland zuerst (Unterdomäne `de`), nur benötigte Felder.
-  static Uri searchUri(String query, {int pageSize = 24}) => Uri.https('de.openfoodfacts.org', '/cgi/search.pl', {
+  /// Länder mit eigener Unterdomäne; Großbritannien heißt dort `uk`.
+  static const _countries = {
+    'DE',
+    'AT',
+    'CH',
+    'US',
+    'IE',
+    'AU',
+    'NZ',
+    'CA',
+    'FR',
+    'IT',
+    'ES',
+    'PT',
+    'NL',
+    'BE',
+    'LU',
+    'DK',
+    'SE',
+    'NO',
+    'FI',
+    'PL', //
+  };
+
+  static String get _host => switch (L10n.country) {
+    'GB' => 'uk',
+    final country? when _countries.contains(country) => country.toLowerCase(),
+    _ => L10n.pick(german: 'de', english: 'world'),
+  };
+
+  /// Suche bei Open Food Facts, Produkte aus dem eigenen Land zuerst (Unterdomäne), nur benötigte Felder.
+  static Uri searchUri(String query, {int pageSize = 24}) => Uri.https('$_host.openfoodfacts.org', '/cgi/search.pl', {
     'search_terms': query.trim(),
     'search_simple': '1',
     'action': 'process',
@@ -218,10 +248,10 @@ abstract final class ProductSearch {
   });
 
   /// Volltextsuche von Open Food Facts („Search-a-licious“, `search.openfoodfacts.org`): schnell, findet auch
-  /// Marken wie „Nutella“ zuverlässig. Deutsche Namen bevorzugt (`langs`), nur benötigte Felder.
+  /// Marken wie „Nutella“ zuverlässig. Namen in der Sprache der App bevorzugt (`langs`), nur benötigte Felder.
   static Uri fullTextUri(String query, {int pageSize = 24}) => Uri.https('search.openfoodfacts.org', '/search', {
     'q': query.trim(),
-    'langs': 'de,en',
+    'langs': L10n.pick(german: 'de,en', english: 'en,de'),
     'page_size': '$pageSize',
     'fields': OpenFoodFacts.fields,
   });

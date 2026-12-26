@@ -6,7 +6,10 @@ import 'package:intl/intl.dart';
 /// „Fr., 25. Dez.“ wird „Fri, 25 Dec“, „25.12.“ wird „25/12“.
 DateFormat dateFormat(String german) => switch (L10n.language) {
   AppLanguage.german => DateFormat(german, AppLanguage.german.locale),
-  AppLanguage.english => DateFormat(englishDatePattern(german), AppLanguage.english.locale),
+  AppLanguage.english => DateFormat(
+    L10n.isAmerican ? americanDatePattern(german) : englishDatePattern(german),
+    L10n.locale,
+  ),
 };
 
 String englishDatePattern(String german) => german
@@ -16,8 +19,16 @@ String englishDatePattern(String german) => german
     })
     .replaceAll('d. MMM', 'd MMM');
 
+/// Monat vor dem Tag und zwölf Stunden: „Fri, Dec 25“, „12/25“, „6:30 PM“.
+String americanDatePattern(String german) =>
+    englishDatePattern(german)
+        .replaceAll('d MMM y', 'MMM d, y')
+        .replaceAll('d MMM', 'MMM d')
+        .replaceAllMapped(RegExp(r'\b(dd?)/(MM?)\b'), (match) => '${match[2]}/${match[1]}')
+        .replaceAllMapped(RegExp(r'HH?:mm(:ss)?'), (match) => 'h:mm${match[1] ?? ''} a');
+
 /// Sprache für die Datums- und Zeitwähler des Systems.
 Locale get pickerLocale {
-  final [code, country] = L10n.language.locale.split('_');
+  final [code, country] = L10n.locale.split('_');
   return Locale(code, country);
 }

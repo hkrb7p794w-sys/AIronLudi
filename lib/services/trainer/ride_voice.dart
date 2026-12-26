@@ -93,7 +93,7 @@ final class SystemRideVoice implements RideVoice {
   Future<void> _speak(String text) async {
     try {
       final tts = _tts ??= await _setUp(FlutterTts());
-      await tts.setLanguage(L10n.language.locale.replaceAll('_', '-'));
+      await tts.setLanguage(L10n.locale.replaceAll('_', '-'));
       // Ein Ton davor hat die Sitzung der App für sich eingestellt (ohne Leiser): vor jeder Ansage zurück.
       await tts.setIosAudioCategory(speechCategory, speechOptions, speechMode);
       await tts.speak(text);

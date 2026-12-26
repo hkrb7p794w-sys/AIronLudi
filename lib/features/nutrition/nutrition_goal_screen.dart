@@ -59,7 +59,9 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
         : _Horizon.pace;
     _pace = targets.weightPace ?? _nearestPace(nutrition.weeklyWeightChangePercent);
     _target = TextEditingController(
-      text: targets.targetWeightKilograms == null ? '' : GermanFormat.decimal(targets.targetWeightKilograms!),
+      text: targets.targetWeightKilograms == null
+          ? ''
+          : GermanFormat.decimal(Units.fromKilograms(targets.targetWeightKilograms!)),
     )..addListener(() => setState(() {}));
     _activityFactor = nutrition.activityFactor;
     _adjustment = nutrition.energyAdjustmentKilocalories;
@@ -92,7 +94,8 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
   }
 
   double? get _targetKilograms {
-    final value = parseNumber(_target.text);
+    final entered = parseNumber(_target.text);
+    final value = entered == null ? null : Units.toKilograms(entered);
     return value != null && value >= 30 && value <= 250 ? value : null;
   }
 
@@ -265,7 +268,7 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 hintText: tr('optional'),
-                suffixText: 'kg',
+                suffixText: Units.weightUnit,
                 border: InputBorder.none,
                 errorText: _targetInvalid ? tr('30–250 kg') : null,
               ),
@@ -509,7 +512,7 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
           for (final point in result.points)
             LabeledRow(
               label: tr('In {0} Wochen ({1})', [point.weeks, dateFormat('d. MMM').format(point.day.referenceDate)]),
-              value: '${GermanFormat.decimal(point.kilograms)} kg',
+              value: Units.text('${GermanFormat.decimal(point.kilograms)} kg'),
             ),
         if ((result.target, result.targetDay) case (final target?, final day?))
           LabeledRow(

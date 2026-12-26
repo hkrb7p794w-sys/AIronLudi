@@ -144,7 +144,7 @@ final class RecordLiveActivity extends RideLivePresenter {
     final following = record.following;
     if (following == null) return null;
     if (following.arrived) return tr('Ziel erreicht');
-    if (following.isOffRoute) return tr('Abseits der Route ({0} m)', [following.offRouteMeters.round()]);
+    if (following.isOffRoute) return tr('Abseits der Route ({0})', [Units.shortDistance(following.offRouteMeters)]);
     final (next, meters) = (record.guidance?.next, record.guidance?.distanceToNext);
     if (next == null || meters == null) return tr('Noch {0}', [RouteFormat.distance(following.remainingMeters)]);
     return 'In ${NavigationMath.shownDistance(meters)}: ${next.instruction}';

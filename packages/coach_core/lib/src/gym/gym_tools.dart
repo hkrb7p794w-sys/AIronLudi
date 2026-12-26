@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../l10n/l10n.dart';
 import '../profile/user_profile.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 import 'exercise_library.dart';
 import 'gym_session.dart';
@@ -32,13 +33,31 @@ abstract final class PlateCalculator {
   static const List<double> standardPlates = [25, 20, 15, 10, 5, 2.5, 1.25];
   static const standardBar = 20.0;
 
+  /// Übliche Scheiben und Stangen in Pfund, umgerechnet in kg.
+  static final List<double> poundPlates = [
+    for (final plate in const [45, 35, 25, 10, 5, 2.5]) _kilograms(plate),
+  ];
+  static final List<double> poundOptions = [
+    for (final plate in const [55, 45, 35, 25, 10, 5, 2.5, 1.25]) _kilograms(plate),
+  ];
+  static const kilogramOptions = <double>[25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5];
+  static final List<double> poundBars = [
+    for (final bar in const [45, 35, 25, 15]) _kilograms(bar),
+  ];
+  static const kilogramBars = <double>[20, 15, 10, 7.5];
+
+  static double _kilograms(num pounds) => pounds / Units.poundsPerKilogram;
+
+  static List<double> get options => Units.isImperial ? poundOptions : kilogramOptions;
+  static List<double> get bars => Units.isImperial ? poundBars : kilogramBars;
+
   /// `null`, wenn das Gewicht unter der Stange liegt.
   static PlateResult? plates(double total, {double bar = standardBar, List<double> available = standardPlates}) {
     if (total < bar) return null;
     var side = (total - bar) / 2;
     final result = <double>[];
     for (final plate in [...available]..sort((a, b) => b.compareTo(a))) {
-      while (side + 0.001 >= plate) {
+      while (side + 0.01 >= plate) {
         result.add(plate);
         side -= plate;
       }
@@ -48,9 +67,9 @@ abstract final class PlateCalculator {
 
   static String text(PlateResult result) {
     if (result.perSide.isEmpty) return tr('Nur die Stange');
-    final plates = result.perSide.map(GermanFormat.number).join(' + ');
-    final rest = result.remainder > 0 ? tr(' ({0} kg fehlen)', [GermanFormat.number(result.remainder)]) : '';
-    return tr('Je Seite: {0} kg{1}', [plates, rest]);
+    final plates = result.perSide.map((plate) => GermanFormat.number(Units.fromKilograms(plate))).join(' + ');
+    final rest = result.remainder >= 0.05 ? tr(' ({0} kg fehlen)', [GermanFormat.number(result.remainder)]) : '';
+    return tr('Je Seite: {0}{1}', ['$plates ${Units.weightUnit}', rest]);
   }
 }
 
@@ -88,7 +107,7 @@ abstract final class WarmUp {
   }) {
     if (working <= 0 || equipment.isEmpty || equipment.first == Equipment.bodyweight) return [];
     final first = equipment.first;
-    final step = first == Equipment.barbell ? 2.5 : 1.0;
+    final step = Units.weightStep(first == Equipment.barbell ? 2.5 : 1.0);
     List<WarmUpStep> feeler(double share, int reps) {
       final weight = (working * share / step).roundToDouble() * step;
       return weight > 0 && weight < working ? [WarmUpStep(weightKg: weight, reps: reps)] : [];
@@ -106,7 +125,7 @@ abstract final class WarmUp {
       // Einsteiger:innen bewegen wenig Last; ein Satz nah am Arbeitsgewicht ermüdet dann nur.
       if (working >= 60 && level != ExperienceLevel.beginner) shares.add((0.85, 2));
       for (final (share, reps) in shares) {
-        final weight = (working * share / 2.5).roundToDouble() * 2.5;
+        final weight = (working * share / step).roundToDouble() * step;
         if (weight > steps.last.weightKg && weight < working) steps.add(WarmUpStep(weightKg: weight, reps: reps));
       }
       return steps;
@@ -115,7 +134,7 @@ abstract final class WarmUp {
       if (working < 12) return [];
       return [
         for (final (share, reps) in const [(0.5, 8), (0.75, 4)])
-          if ((working * share).roundToDouble() case final weight when weight > 0 && weight < working)
+          if ((working * share / step).roundToDouble() * step case final weight when weight > 0 && weight < working)
             WarmUpStep(weightKg: weight, reps: reps),
       ];
     }

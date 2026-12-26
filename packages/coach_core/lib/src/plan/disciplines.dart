@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../calendar/calendar_day.dart';
 import '../coach/season_plan.dart';
 import '../coach/trends.dart';
+import '../units/units.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import 'season_schedule.dart';
@@ -233,9 +234,13 @@ final class RaceEstimate {
     final legs = [
       RaceLeg(label: 'Schwimmen 1,9 km', assumption: '${PlanTokens.mmss(swim.toInt())} /100 m', minutes: swimMinutes),
       const RaceLeg(label: 'Wechsel 1', assumption: 'Annahme', minutes: transition1),
-      RaceLeg(label: 'Rad 94 km', assumption: '${GermanFormat.decimal(bike)} km/h', minutes: bikeMinutes),
+      RaceLeg(label: 'Rad 94 km', assumption: Units.text('${GermanFormat.decimal(bike)} km/h'), minutes: bikeMinutes),
       const RaceLeg(label: 'Wechsel 2', assumption: 'Annahme', minutes: transition2),
-      RaceLeg(label: 'Lauf 21,1 km', assumption: '${PlanTokens.mmss(run.toInt())} /km', minutes: runMinutes),
+      RaceLeg(
+        label: 'Lauf 21,1 km',
+        assumption: Units.text('${PlanTokens.mmss(run.toInt())} /km'),
+        minutes: runMinutes,
+      ),
     ];
     int? age(TestKind kind) => TestHistory.latest(kind, tests)?.day.daysUntil(today);
     return RaceEstimate._(

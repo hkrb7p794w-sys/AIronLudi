@@ -36,7 +36,7 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
       (!_kind.isPart && !ref.read(coachSettingsProvider).gear.items.any((item) => item.kind == _kind && item.isActive));
   late bool _indoor = _item?.indoor ?? _kind.indoor;
 
-  static String _number(double? value) => value == null ? '' : GermanFormat.number(value);
+  static String _number(double? value) => value == null ? '' : GermanFormat.plain(Units.fromKilometers(value));
 
   @override
   void initState() {
@@ -54,7 +54,12 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
     super.dispose();
   }
 
-  double? get _beforeValue => _before.text.trim().isEmpty ? 0 : parseNumber(_before.text);
+  static double? _kilometers(TextEditingController field) => switch (parseNumber(field.text)) {
+    final value? => Units.toKilometers(value),
+    null => null,
+  };
+
+  double? get _beforeValue => _before.text.trim().isEmpty ? 0 : _kilometers(_before);
   bool get _limitValid => _limit.text.trim().isEmpty || (parseNumber(_limit.text) ?? 0) > 0;
   bool get _valid => _name.text.trim().isNotEmpty && (_beforeValue ?? -1) >= 0 && _limitValid;
 
@@ -72,7 +77,7 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
       start: _start,
       end: _end,
       startKilometers: _beforeValue ?? 0,
-      limitKilometers: parseNumber(_limit.text),
+      limitKilometers: _kilometers(_limit),
       bikeID: widget.bikeID,
       isDefault: _isDefault,
       indoor: _indoor,
@@ -169,7 +174,10 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
                   key: const ValueKey('material:vorher'),
                   controller: _before,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: tr('Vorher schon gelaufen/gefahren'), suffixText: 'km'),
+                  decoration: InputDecoration(
+                    labelText: tr('Vorher schon gelaufen/gefahren'),
+                    suffixText: Units.distanceUnit,
+                  ),
                 ),
               ),
               Padding(
@@ -181,7 +189,7 @@ class _GearEditScreenState extends ConsumerState<GearEditScreen> {
                   decoration: InputDecoration(
                     labelText: tr('Wechseln nach'),
                     hintText: tr('ohne Hinweis'),
-                    suffixText: 'km',
+                    suffixText: Units.distanceUnit,
                   ),
                 ),
               ),

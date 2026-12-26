@@ -89,7 +89,7 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
         builder: (_) => ItemDetailScreen(item: item, onChanged: () => setState(() {})),
       ),
     );
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Future<void> _pickDate() async {
@@ -102,7 +102,7 @@ class _MealEditorScreenState extends ConsumerState<MealEditorScreen> {
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(current));
-    if (time == null) return;
+    if (time == null || !mounted) return;
     setState(() {
       draft.date = DateTime(date.year, date.month, date.day, time.hour, time.minute);
       draft.category = NutritionController.category(draft.date!);

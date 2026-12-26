@@ -1,6 +1,7 @@
 import '../calendar/calendar_day.dart';
 import '../l10n/app_language.dart';
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 
 /// Zahlen und Daten in deutscher Schreibweise (Port von `GermanFormat`).
 abstract final class GermanFormat {
@@ -45,20 +46,46 @@ abstract final class GermanFormat {
 
   /// `dd.MM.yyyy`, auf Englisch `25 Dec 2026`: Nur Zahlen ließen offen, was Tag und was Monat ist.
   static String date(CalendarDay day) => L10n.language == AppLanguage.english
-      ? '${day.day} ${_months[day.month - 1]} ${day.year}'
+      ? (L10n.isAmerican
+            ? '${_months[day.month - 1]} ${day.day}, ${day.year}'
+            : '${day.day} ${_months[day.month - 1]} ${day.year}')
       : '${_two(day.day)}.${_two(day.month)}.${day.year.toString().padLeft(4, '0')}';
 
   /// `5.11.`, auf Englisch `5 Nov`.
-  static String dayMonth(CalendarDay day) =>
-      L10n.pick(german: '${day.day}.${day.month}.', english: '${day.day} ${_months[day.month - 1]}');
+  static String dayMonth(CalendarDay day) => L10n.pick(
+    german: '${day.day}.${day.month}.',
+    english: L10n.isAmerican ? '${_months[day.month - 1]} ${day.day}' : '${day.day} ${_months[day.month - 1]}',
+  );
 
   /// `46 %`, auf Englisch `46%`.
   static String percent(Object value) => L10n.pick(german: '$value %', english: '$value%');
 
-  /// `m:ss`
+  static final _groups = RegExp(r'^[1-9]\d{0,2}([.,])\d{3}(\1\d{3})*$');
+
+  /// Liest eine eingetippte Zahl. Punkt und Komma gelten beide als Dezimalzeichen, denn je nach Tastatur fehlt eins
+  /// davon. Ausnahme ist die Schreibweise mit Tausendertrennung der Sprache: deutsch „2.500“, englisch „2,500“.
+  static double? parse(String text) {
+    var value = text.trim();
+    if (_groups.firstMatch(value)?.group(1) == _groupMark) {
+      value = value.replaceAll(_groupMark, '');
+    } else if (value.contains(_groupMark) && value.contains(_decimalMark)) {
+      value = value.replaceAll(_groupMark, '');
+    }
+    return double.tryParse(value.replaceAll(',', '.'));
+  }
+
   /// Ganze Zahlen mit Tausenderpunkt, sonst eine Nachkommastelle: 2.500 / 3,8.
   static String compact(double value) => value == value.roundToDouble() ? grouped(value) : decimal(value);
 
+  /// Für Eingabefelder: metrisch zwei Nachkommastellen, umgerechnete Werte nur eine.
+  static String plain(double value) => Units.isImperial ? decimal(value) : number(value);
+
+  /// Uhrzeit: „9:05“, amerikanisch „9:05 AM“. [padded] setzt auf 24 Stunden eine führende Null.
+  static String clock(int hour, int minute, {bool padded = false}) => L10n.isAmerican
+      ? '${hour % 12 == 0 ? 12 : hour % 12}:${_two(minute)} ${hour < 12 ? 'AM' : 'PM'}'
+      : '${padded ? _two(hour) : hour}:${_two(minute)}';
+
+  /// `m:ss`
   static String minutesSeconds(int seconds) => '${seconds ~/ 60}:${_two(seconds % 60)}';
 
   static String _two(int value) => value.toString().padLeft(2, '0');

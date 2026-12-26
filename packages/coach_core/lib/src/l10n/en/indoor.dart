@@ -316,8 +316,6 @@ const indoorEnglish = <String, String>{
   'Karte der Strecke': 'Map of the route',
   'Karte der Strecke in Fahrtrichtung': 'Map of the route in riding direction',
   'Die Datei hat keine Höhen – die Strecke ist flach.': 'The file has no elevation – the route is flat.',
-  'Höhenprofil: von {0} bis {1} Meter, {2} Höhenmeter':
-      'Elevation profile: from {0} to {1} metres, {2} metres of ascent',
   'du bist bei {0}': 'you’re at {0}',
   'Ghost bei {0}': 'ghost at {0}',
   '{0} bei {1}': '{0} at {1}',
@@ -518,7 +516,7 @@ const indoorEnglish = <String, String>{
   'Erst mit dem Garmin-Konto anmelden (Einstellungen).': 'Sign in to your Garmin account first (settings).',
   'In {0} eintragen': 'Add to {0}',
   'Zu intervals.icu hochladen': 'Upload to intervals.icu',
-  '„{0}“ startet um {1}:{2}': '“{0}” starts at {1}:{2}',
+  '„{0}“ startet um {1}': '“{0}” starts at {1}',
   'Trainer verbinden und den Wartebereich öffnen: Bei null fahren alle gemeinsam los.':
       'Connect your trainer and open the lobby: at zero everyone starts together.',
   'läuft seit {0}': 'running for {0}',
@@ -739,4 +737,7 @@ const indoorEnglish = <String, String>{
   'Beispiel übernehmen': 'Use example',
   'Noch nicht verstanden': 'Not understood yet',
   'Zeile {0}': 'Line {0}',
+  'Windstärke {0} Meilen pro Stunde': 'Wind speed {0} miles per hour',
+  'Meilen': 'Miles',
+  'In {0}: Anstieg, {1} mit {2} Prozent.': 'In {0}: climb, {1} at {2} per cent.',
 };

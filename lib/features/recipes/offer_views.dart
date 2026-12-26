@@ -355,11 +355,9 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
 String _formatTime(DateTime time) {
   final local = time.toLocal();
   final now = DateTime.now();
-  final clock = '${local.hour}:${local.minute.toString().padLeft(2, '0')}';
+  final clock = GermanFormat.clock(local.hour, local.minute);
   final sameDay = local.year == now.year && local.month == now.month && local.day == now.day;
-  return sameDay
-      ? tr('heute {0}', [clock])
-      : '${GermanFormat.date(CalendarDay.fromDate(local)).substring(0, 6)} $clock';
+  return sameDay ? tr('heute {0}', [clock]) : '${GermanFormat.dayMonth(CalendarDay.fromDate(local))} $clock';
 }
 
 class _CatalogSection extends StatelessWidget {
@@ -397,8 +395,8 @@ class _CatalogSection extends StatelessWidget {
             catalog.offers.length,
             catalog.offers.length == 1 ? tr('Angebot') : tr('Angebote'),
             web ? tr('automatisch gefunden') : tr('aus {0}', [catalog.source.label]),
-            GermanFormat.date(catalog.validFrom).substring(0, 6),
-            GermanFormat.date(catalog.validTo).substring(0, 6),
+            GermanFormat.dayMonth(catalog.validFrom),
+            GermanFormat.dayMonth(catalog.validTo),
           ],
         ),
         if (unsuitable > 0)

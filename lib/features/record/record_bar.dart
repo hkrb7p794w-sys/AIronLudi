@@ -17,7 +17,8 @@ class RecordBar extends ConsumerWidget {
     if (!ref.watch(recordProvider.select((record) => record.isRunning))) return const SizedBox.shrink();
     final record = ref.watch(recordProvider);
     final paused = record.isPaused;
-    final values = '${TrackFormat.kilometers(record.distance)} km · ${TrackFormat.clock(record.elapsed)}';
+    final values =
+        '${TrackFormat.kilometers(record.distance)} ${Units.distanceUnit} · ${TrackFormat.clock(record.elapsed)}';
     final title = paused ? tr('{0}: Pause', [record.sport.title]) : tr('{0} läuft', [record.sport.title]);
     return Semantics(
       button: true,

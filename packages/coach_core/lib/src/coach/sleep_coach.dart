@@ -319,6 +319,6 @@ abstract final class SleepCoach {
   /// „22:15“
   static String clock(int minutes) {
     final value = (minutes % 1440 + 1440) % 1440;
-    return '${value ~/ 60}:${(value % 60).toString().padLeft(2, '0')}';
+    return GermanFormat.clock(value ~/ 60, value % 60);
   }
 }

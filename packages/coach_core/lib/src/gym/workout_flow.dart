@@ -239,6 +239,8 @@ final class NumberPadDelete extends NumberPadKey {
 
 /// Eingabe über den großen Ziffernblock (Gewicht mit Komma, Wiederholungen ganzzahlig).
 abstract final class NumberPad {
+  static String get mark => L10n.pick(german: ',', english: '.');
+
   /// Hängt eine Taste an den Text an. Gewichte erlauben ein Komma und zwei Nachkommastellen, höchstens 4 Ziffern
   /// vor dem Komma; Wiederholungen höchstens 3 Ziffern.
   static String apply(NumberPadKey key, String text, {required bool allowsDecimals}) {
@@ -248,11 +250,11 @@ abstract final class NumberPad {
         final characters = text.runes.toList()..removeLast();
         return String.fromCharCodes(characters);
       case NumberPadComma():
-        if (!allowsDecimals || text.contains(',')) return text;
-        return '${text.isEmpty ? '0' : text},';
+        if (!allowsDecimals || text.contains(mark)) return text;
+        return '${text.isEmpty ? '0' : text}$mark';
       case NumberPadDigit(:final digit):
         if (digit < 0 || digit > 9) return text;
-        final comma = text.indexOf(',');
+        final comma = text.indexOf(mark);
         if (comma >= 0) return text.length - comma - 1 < 2 ? '$text$digit' : text;
         final limit = allowsDecimals ? 4 : 3;
         if (text == '0') return '$digit';

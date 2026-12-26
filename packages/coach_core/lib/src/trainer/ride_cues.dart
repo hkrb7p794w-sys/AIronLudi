@@ -1,6 +1,7 @@
 import '../fuel/fuel_plan.dart';
 import '../garmin/garmin_workout.dart';
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 import 'power_hold.dart';
 import 'route_climbs.dart';
@@ -128,7 +129,7 @@ abstract final class RideCues {
             : tr('{0} mal {1}', [GermanFormat.decimal(portion.servings), spoken(portion.product.label)]),
       if (step.water > 0) tr('{0} Milliliter Wasser', [step.water.round()]),
     ];
-    final what = parts.isEmpty ? step.title : parts.join(' und ');
+    final what = parts.isEmpty ? step.title : parts.join(tr(' und '));
     return RideCue(tone: CueTone.change, speech: tr('Verpflegung: {0}.', [what]));
   }
 
@@ -145,15 +146,13 @@ abstract final class RideCues {
     final climb = now.climb;
     return RideCue(
       tone: CueTone.change,
-      speech: tr(
-        'In {0} Metern: Anstieg, {1} '
-        'Kilometer mit {2} Prozent.',
-        [
-          (now.ahead / 50).round() * 50,
-          GermanFormat.decimal(climb.length / 1000),
-          GermanFormat.decimal(climb.averageGrade),
-        ],
-      ),
+      speech: tr('In {0}: Anstieg, {1} mit {2} Prozent.', [
+        Units.spokenDistance(now.ahead, dative: true),
+        Units.isImperial
+            ? Units.spokenDistance(climb.length)
+            : tr('{0} Kilometer', [GermanFormat.decimal(climb.length / 1000)]),
+        GermanFormat.decimal(climb.averageGrade),
+      ]),
     );
   }
 
@@ -167,7 +166,10 @@ abstract final class RideCues {
       return tr('{0}, noch {1}, {2} Watt.', [name, duration(position.remainingInSegment), target]);
     }
     final parts = [
-      if (remainingMeters != null) tr('Noch {0} Kilometer', [GermanFormat.decimal(remainingMeters / 1000)]),
+      if (remainingMeters != null)
+        Units.isImperial
+            ? tr('Noch {0}', [Units.spokenDistance(remainingMeters)])
+            : tr('Noch {0} Kilometer', [GermanFormat.decimal(remainingMeters / 1000)]),
       if (watts != null) tr('{0} Watt', [watts]),
     ];
     return parts.isEmpty ? tr('Keine Werte.') : '${parts.join(', ')}.';

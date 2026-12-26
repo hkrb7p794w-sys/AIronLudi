@@ -37,7 +37,11 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
   static List<TrackGoal?> _goals(TrackSport sport) => [
     null,
     for (final kilometers
-        in sport.isBike ? const [10.0, 20.0, 40.0, 60.0, 100.0] : const [3.0, 5.0, 10.0, 21.0975, 42.195])
+        in sport.isBike
+            ? [
+                for (final value in const [10.0, 20.0, 40.0, 60.0, 100.0]) value / 1000 * Units.splitMeters,
+              ]
+            : const [3.0, 5.0, 10.0, 21.0975, 42.195])
       TrackGoal.distance(kilometers * 1000),
     for (final minutes in const [20, 30, 45, 60, 90, 120]) TrackGoal.time(minutes * 60),
   ];
@@ -84,7 +88,7 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
     final monitor = ref.watch(heartRateMonitorProvider);
     final route = record.route;
     final settings = record.settings;
-    final lap = settings.lapMeters(record.sport);
+    final lap = settings.lapChoice(record.sport);
     return Scaffold(
       appBar: AppBar(title: Text(tr('Aufzeichnen'))),
       body: ListView(
@@ -219,7 +223,7 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
                     if (record.workout != null)
                       tr('Runden nach den Intervallen')
                     else
-                      lap == null ? tr('Runden von Hand') : tr('Runde alle {0}', [TrackFormat.lapLength(lap)]),
+                      lap == 0 ? tr('Runden von Hand') : tr('Runde alle {0}', [TrackFormat.lapLength(lap)]),
                     settings.voice ? tr('mit Ansage') : tr('ohne Ansage'),
                     if (settings.autoPause && record.workout == null) tr('automatische Pause'),
                   ].join(' · '),

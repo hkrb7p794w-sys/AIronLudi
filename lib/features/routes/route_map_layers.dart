@@ -64,7 +64,7 @@ class KilometerMarkers extends StatelessWidget {
             height: 22,
             child: IgnorePointer(
               child: Semantics(
-                label: tr('Kilometer {0}', [mark.kilometer]),
+                label: Units.isImperial ? tr('Meile {0}', [mark.kilometer]) : tr('Kilometer {0}', [mark.kilometer]),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: AppPalette.onColor,
@@ -279,18 +279,18 @@ class ElevationProfileChart extends StatelessWidget {
       );
     }
     final color = variantColor(route.variant);
-    final low = samples.map((sample) => sample.elevation).reduce(math.min);
-    final high = samples.map((sample) => sample.elevation).reduce(math.max);
+    final low = samples.map((sample) => Units.number(sample.elevation, 'm')).reduce(math.min);
+    final high = samples.map((sample) => Units.number(sample.elevation, 'm')).reduce(math.max);
     final padding = math.max(10.0, (high - low) * 0.15);
     final scale = ChartScale.nice(low - padding, high + padding, ticks: 3);
-    final maxX = samples.last.kilometers;
+    final maxX = Units.fromKilometers(samples.last.kilometers);
     final xInterval = ChartScale.axisInterval(maxX <= 0 ? 1 : maxX, ticks: 4);
     return Semantics(
-      label: tr(
-        'Höhenprofil: von {0} bis {1} Meter, {2} Höhenmeter '
-        'Anstieg',
-        [low.round(), high.round(), route.stats.ascentMeters.round()],
-      ),
+      label: tr('Höhenprofil: von {0} bis {1}, {2} Anstieg', [
+        '${GermanFormat.grouped(low)} ${Units.unit('m')}',
+        '${GermanFormat.grouped(high)} ${Units.unit('m')}',
+        Units.elevation(route.stats.ascentMeters),
+      ]),
       excludeSemantics: true,
       child: SizedBox(
         height: height,
@@ -311,7 +311,7 @@ class ElevationProfileChart extends StatelessWidget {
                 getTooltipItems: (spots) => [
                   for (final spot in spots)
                     LineTooltipItem(
-                      '${GermanFormat.mark(spot.x.toStringAsFixed(1))} km · ${spot.y.round()} m',
+                      '${GermanFormat.mark(spot.x.toStringAsFixed(1))} ${Units.distanceUnit} · ${GermanFormat.grouped(spot.y)} ${Units.unit('m')}',
                       AppText.caption(context).copyWith(color: AppPalette.onColor, fontWeight: FontWeight.w600),
                     ),
                 ],
@@ -319,7 +319,10 @@ class ElevationProfileChart extends StatelessWidget {
             ),
             lineBarsData: [
               LineChartBarData(
-                spots: [for (final sample in samples) FlSpot(sample.kilometers, sample.elevation)],
+                spots: [
+                  for (final sample in samples)
+                    FlSpot(Units.fromKilometers(sample.kilometers), Units.number(sample.elevation, 'm')),
+                ],
                 isCurved: true,
                 curveSmoothness: 0.2,
                 preventCurveOverShooting: true,
@@ -351,7 +354,9 @@ class ElevationProfileChart extends StatelessWidget {
                     }
                     return SideTitleWidget(
                       meta: meta,
-                      child: AxisLabel(value == 0 ? '0' : '${axisNumber(value, interval: xInterval)} km'),
+                      child: AxisLabel(
+                        value == 0 ? '0' : '${axisNumber(value, interval: xInterval)} ${Units.distanceUnit}',
+                      ),
                     );
                   },
                 ),

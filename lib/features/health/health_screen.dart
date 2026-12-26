@@ -283,11 +283,12 @@ class _Card extends StatelessWidget {
 String _value(HealthWidget kind, double value) => formatNumber(value, unit: kind.unit, digits: kind.digits);
 
 /// Graues Band für den eigenen Bereich im Diagramm.
-HorizontalRangeAnnotation _band(PersonalNorm norm, {double alpha = 0.12}) => HorizontalRangeAnnotation(
-  y1: norm.low,
-  y2: norm.high,
-  color: AppPalette.grey.withValues(alpha: alpha),
-);
+HorizontalRangeAnnotation _band(PersonalNorm norm, {double alpha = 0.12, String unit = ''}) =>
+    HorizontalRangeAnnotation(
+      y1: Units.number(norm.low, unit),
+      y2: Units.number(norm.high, unit),
+      color: AppPalette.grey.withValues(alpha: alpha),
+    );
 
 /// Ein Widget: aktueller Wert, Einordnung gegen den eigenen Bereich und je nach Darstellung ein kleiner Verlauf.
 class HealthWidgetCard extends StatelessWidget {
@@ -487,7 +488,9 @@ class _HealthMetricDetailState extends State<HealthMetricDetail> {
                       LineChartData(
                         lineBarsData: [
                           LineChartBarData(
-                            spots: [for (final point in series) FlSpot(_x(point.day), point.value)],
+                            spots: [
+                              for (final point in series) FlSpot(_x(point.day), Units.number(point.value, kind.unit)),
+                            ],
                             color: kind.color,
                             barWidth: 2,
                             isCurved: true,
@@ -499,7 +502,7 @@ class _HealthMetricDetailState extends State<HealthMetricDetail> {
                           ),
                         ],
                         rangeAnnotations: RangeAnnotations(
-                          horizontalRangeAnnotations: [if (norm != null) _band(norm, alpha: 0.15)],
+                          horizontalRangeAnnotations: [if (norm != null) _band(norm, alpha: 0.15, unit: kind.unit)],
                         ),
                         titlesData: FlTitlesData(
                           topTitles: AxisTitles(),

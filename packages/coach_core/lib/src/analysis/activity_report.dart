@@ -4,6 +4,7 @@ import '../calendar/calendar_day.dart';
 import '../fit/fit_decoder.dart';
 import '../garmin/garmin_activity.dart';
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import '../util/rounding.dart';
@@ -283,9 +284,9 @@ abstract final class ActivityReportBuilder {
   static const movingSpeed = 0.5;
 
   static double splitLength(ActivitySport sport) => switch (sport) {
-    ActivitySport.bike => 5000,
+    ActivitySport.bike => 5 * Units.splitMeters,
     ActivitySport.swim => 100,
-    _ => 1000,
+    _ => Units.splitMeters,
   };
 
   static ActivityReport build(GarminActivity activity, FitActivity fit) {
@@ -593,12 +594,16 @@ abstract final class ActivityFindings {
   static String splitTitle(double meters) => switch (meters) {
     100 => tr('100-m-Abschnitte'),
     5000 => tr('5-km-Abschnitte'),
+    > 8000 => tr('5-Meilen-Abschnitte'),
+    > 1600 => tr('Meilen'),
     _ => tr('Kilometer'),
   };
 
   static String splitName(double meters) => switch (meters) {
     100 => tr('100-m-Abschnitt'),
     5000 => tr('5-km-Abschnitt'),
+    > 8000 => tr('5-Meilen-Abschnitt'),
+    > 1600 => tr('Meile'),
     _ => tr('Kilometer'),
   };
 

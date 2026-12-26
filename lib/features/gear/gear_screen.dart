@@ -20,7 +20,7 @@ List<GearItem> dueGear(GearLibrary gear, List<GarminActivity> activities) {
   ];
 }
 
-String gearKilometers(double value) => '${GermanFormat.decimal(value.roundToDouble())} km';
+String gearKilometers(double value) => Units.text('${GermanFormat.decimal(value.roundToDouble())} km');
 
 /// Schuhe, Räder und Radteile mit ihren Kilometern.
 class GearScreen extends ConsumerStatefulWidget {

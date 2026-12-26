@@ -17,15 +17,15 @@ class RecordSettingsScreen extends ConsumerWidget {
     final settings = record.settings;
     final change = record.updateSettings;
     // Laut vorlesen, was die Wahl bedeutet: ein Beispiel mit runden Zahlen.
-    const lap = TrackLap(
+    final lap = TrackLap(
       number: 3,
-      meters: 1000,
+      meters: Units.splitMeters,
       seconds: 332,
-      totalMeters: 3000,
+      totalMeters: 3 * Units.splitMeters,
       totalSeconds: 1000,
       averageHeartRate: 148,
     );
-    final example = TrackCues.lap(const TrackLapEvent(lap, lap), sport: TrackSport.run, fields: settings.fields);
+    final example = TrackCues.lap(TrackLapEvent(lap, lap), sport: TrackSport.run, fields: settings.fields);
     return Scaffold(
       appBar: AppBar(title: Text(tr('Aufzeichnung'))),
       body: ListView(
@@ -42,7 +42,7 @@ class RecordSettingsScreen extends ConsumerWidget {
                 MenuPickerTile<int>(
                   key: ValueKey('aufzeichnung:runde-${sport.rawValue}'),
                   title: sport.label,
-                  value: settings.lapMeters(sport) ?? 0,
+                  value: settings.lapChoice(sport),
                   values: [0, ...sport.lapChoices],
                   label: TrackFormat.lapLength,
                   onChanged: (meters) => change(settings.withLap(sport, meters)),

@@ -535,7 +535,7 @@ class _SetHeader extends StatelessWidget {
               ),
             ),
             cell(tr('Zuletzt'), _SetColumns.previous),
-            cell('kg', _SetColumns.weight),
+            cell(Units.weightUnit, _SetColumns.weight),
             cell(isTime ? tr('Sekunden') : tr('Wdh.'), _SetColumns.reps),
             const SizedBox(width: _SetColumns.check),
           ],
@@ -621,7 +621,7 @@ class _SetRow extends StatelessWidget {
     final big = LiquidText.kpi(context, size: 20);
     final small = AppText.caption(context).copyWith(color: muted);
     // Hilfe steht als „−20“, Zusatzgewicht als „+10“; die Einheit nennt die Überschrift.
-    final short = set.weightKg == 0 ? '–' : (weight.unit == 'kg Hilfe' ? '−${weight.value}' : weight.value);
+    final short = set.weightKg == 0 ? '–' : (set.weightKg < 0 ? '−${weight.value}' : weight.value);
     Widget value(String text, int flex, String label, SetField field, {String? below}) => Expanded(
       flex: flex,
       child: Semantics(

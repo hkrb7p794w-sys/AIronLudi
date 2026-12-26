@@ -315,7 +315,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
           ],
         ),
       );
-      if (confirmed != true) return;
+      if (confirmed != true || !mounted) return;
     }
     setState(_route.reset);
   }

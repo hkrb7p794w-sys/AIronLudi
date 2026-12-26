@@ -22,7 +22,7 @@ class ShoppingListScreen extends ConsumerStatefulWidget {
   final OfferController? offers;
 
   static String amount(double grams) =>
-      grams >= 1000 ? '${GermanFormat.number((grams / 100).round() / 10)} kg' : '${grams.toInt()} g';
+      grams >= 1000 ? Units.text('${GermanFormat.number((grams / 100).round() / 10)} kg') : '${grams.toInt()} g';
 
   /// Menge zum Einkaufen: in Stück, wo man Stück kauft („9 × Ei (500 g)“), sonst Gramm.
   static String label(ShoppingItem item) => switch ((item.count, item.portion)) {

@@ -44,7 +44,7 @@ final class DeviceSpeechEngine implements SpeechEngine {
 final class Dictation extends ChangeNotifier {
   Dictation({SpeechEngine? engine}) : _engine = engine ?? DeviceSpeechEngine();
 
-  static String get localeId => L10n.language.locale;
+  static String get localeId => L10n.locale;
 
   final SpeechEngine _engine;
 

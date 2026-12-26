@@ -43,13 +43,19 @@ abstract final class BenchmarkTests {
     final season = settings.season;
     return TestEntrySection(
       title: tr('Rad-Schnitt für Almere'),
-      fields: [(label: tr('km/h auf 94 km'), placeholder: GermanFormat.decimal(season.raceBikeSpeedKmh))],
+      fields: [
+        (
+          label: tr('Tempo auf 94 km (km/h)'),
+          placeholder: GermanFormat.decimal(Units.fromKilometers(season.raceBikeSpeedKmh)),
+        ),
+      ],
       footer: tr('Benchmark aus einer langen Ausfahrt im Renntempo; fließt in die Zielzeit ein.'),
       evaluate: (values) {
-        final speed = double.tryParse(values.first.replaceAll(',', '.'));
+        final entered = parseNumber(values.first);
+        final speed = entered == null ? null : Units.toKilometers(entered);
         if (speed == null || speed < 15 || speed > 50) return null;
         return (
-          preview: '${GermanFormat.decimal(speed)} km/h',
+          preview: Units.text('${GermanFormat.decimal(speed)} km/h'),
           apply: () => settings.record(TestKind.bikeSpeed, speed),
         );
       },
@@ -60,16 +66,17 @@ abstract final class BenchmarkTests {
   static TestEntrySection threshold(CoachSettings settings) {
     return TestEntrySection(
       title: tr('30-min-Test eintragen'),
-      fields: [(label: tr('Ø-Pace letzte 20 min'), placeholder: 'z. B. 4:50')],
+      fields: [(label: tr('Ø-Pace letzte 20 min'), placeholder: Units.isImperial ? 'z. B. 7:47' : 'z. B. 4:50')],
       footer: tr(
         '15 min einlaufen, 30 min so schnell wie gleichmäßig möglich; die Ø-Pace der letzten 20 min ist die neue '
         'Schwelle. Die Ø-Herzfrequenz derselben 20 min ist die Schwellen-HF (unter Herzfrequenz eintragen).',
       ),
       evaluate: (values) {
-        final pace = TimeText.seconds(values.first);
+        final entered = TimeText.seconds(values.first);
+        final pace = entered == null ? null : Units.toPace(entered).round();
         if (pace == null || pace < 150 || pace > 480) return null;
         return (
-          preview: '${PlanTokens.mmss(pace)} /km',
+          preview: Units.text('${PlanTokens.mmss(pace)} /km'),
           apply: () => settings.record(TestKind.threshold, pace.toDouble()),
         );
       },
@@ -80,13 +87,14 @@ abstract final class BenchmarkTests {
   static TestEntrySection racePace(CoachSettings settings) {
     return TestEntrySection(
       title: tr('Renn-Laufpace (nach dem Rad)'),
-      fields: [(label: tr('Pace /km'), placeholder: 'z. B. 5:42')],
+      fields: [(label: tr('Pace /km'), placeholder: Units.isImperial ? 'z. B. 9:10' : 'z. B. 5:42')],
       footer: tr('Benchmark aus einem Koppellauf im Renntempo; fließt in die Zielzeit Almere ein.'),
       evaluate: (values) {
-        final pace = TimeText.seconds(values.first);
+        final entered = TimeText.seconds(values.first);
+        final pace = entered == null ? null : Units.toPace(entered).round();
         if (pace == null || pace < 150 || pace > 600) return null;
         return (
-          preview: '${PlanTokens.mmss(pace)} /km',
+          preview: Units.text('${PlanTokens.mmss(pace)} /km'),
           apply: () => settings.record(TestKind.racePace, pace.toDouble()),
         );
       },

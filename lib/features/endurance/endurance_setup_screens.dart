@@ -3,7 +3,9 @@ part of 'endurance_screens.dart';
 /// Eingabe der Schwellen (Lauf-Pace, FTP, CSS, Schwellenpuls).
 class ThresholdFields {
   ThresholdFields(AthleteThresholds initial)
-    : pace = TextEditingController(text: initial.runThresholdPace == null ? '' : clockText(initial.runThresholdPace!)),
+    : pace = TextEditingController(
+        text: initial.runThresholdPace == null ? '' : clockText(Units.fromPace(initial.runThresholdPace!).round()),
+      ),
       ftp = TextEditingController(text: initial.ftpWatts?.toString() ?? ''),
       css = TextEditingController(text: initial.swimCss == null ? '' : clockText(initial.swimCss!)),
       heartRate = TextEditingController(text: initial.runThresholdHeartRate?.toString() ?? '');
@@ -15,9 +17,10 @@ class ThresholdFields {
 
   /// Werte oder Fehlermeldung.
   (AthleteThresholds?, String?) read() {
-    int? clock(TextEditingController field, String label, int low, int high) {
+    int? clock(TextEditingController field, String label, int low, int high, {bool pace = false}) {
       if (field.text.trim().isEmpty) return null;
-      final value = parseClock(field.text);
+      final entered = parseClock(field.text);
+      final value = pace && entered != null ? Units.toPace(entered).round() : entered;
       if (value == null || value < low || value > high) {
         throw FormatException(tr('{0} bitte als m:ss angeben.', [label]));
       }
@@ -36,7 +39,7 @@ class ThresholdFields {
     try {
       return (
         AthleteThresholds(
-          runThresholdPace: clock(pace, tr('Schwellen-Pace Laufen'), 150, 600),
+          runThresholdPace: clock(pace, tr('Schwellen-Pace Laufen'), 150, 600, pace: true),
           ftpWatts: whole(ftp, 'FTP', 60, 600),
           swimCss: clock(css, 'CSS', 60, 300),
           runThresholdHeartRate: whole(heartRate, tr('Schwellenpuls'), 100, 220),

@@ -136,7 +136,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
         strong: true,
         notify: _settings.reminders.offRoute,
         title: tr('Abseits der Route'),
-        body: tr('{0} m neben „{1}“ – zurück zur Linie.', [state.offRouteMeters.round(), widget.route.name]),
+        body: tr('{0} neben „{1}“ – zurück zur Linie.', [Units.shortDistance(state.offRouteMeters), widget.route.name]),
       );
     }
     if (!state.isOffRoute && (previous?.isOffRoute ?? false) && !_foreground) {
@@ -251,7 +251,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
                                 : state.arrived
                                 ? tr('Geschafft – Ziel erreicht!')
                                 : offRoute
-                                ? tr('Abseits der Route ({0} m)', [state.offRouteMeters.round()])
+                                ? tr('Abseits der Route ({0})', [Units.shortDistance(state.offRouteMeters)])
                                 : tr('Auf der Route')),
                         textAlign: TextAlign.center,
                         maxLines: 2,

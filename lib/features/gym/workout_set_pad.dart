@@ -25,6 +25,12 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
   /// Werte auch für die folgenden offenen Sätze übernehmen; ohne Haken ändert sich nur dieser Satz.
   bool _forFollowing = false;
 
+  /// Text beim Öffnen: Unverändert bleibt das gespeicherte Gewicht, auch wenn die Umrechnung in Pfund rundet.
+  String _initialWeight = '';
+
+  double get _kilograms =>
+      _weight == _initialWeight ? _setValue?.weightKg.abs() ?? 0 : Units.toKilograms(NumberPad.value(_weight) ?? 0);
+
   /// Unterstützung statt Zusatzgewicht (negatives Gewicht), nur bei Körpergewichtsübungen.
   bool _assisted = false;
 
@@ -41,7 +47,7 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
     super.initState();
     if (_setValue case final set?) {
       _assisted = set.weightKg < 0;
-      _weight = NumberPad.text(set.weightKg.abs());
+      _weight = _initialWeight = NumberPad.text(Units.fromKilograms(set.weightKg.abs()));
       _reps = set.reps > 0 ? '${set.reps}' : '';
     }
   }
@@ -66,7 +72,7 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
     final isTime = gymSettings.exercise(exercise.exerciseID)?.tracking == ExerciseTracking.time;
     final history = widget.gym.history(exercise.exerciseID);
     final best = history.isEmpty ? null : history.map((point) => point.topWeightKg).reduce((a, b) => a > b ? a : b);
-    final weight = NumberPad.value(_weight) ?? 0;
+    final weight = _kilograms;
     final reps = (NumberPad.value(_reps) ?? 0).toInt();
     final warning =
         SetCheck.warning(weightKg: _assisted ? 0 : weight, reps: 0, isTime: isTime, previousBestKg: best) ??
@@ -92,7 +98,7 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
   void _apply() {
     final set = _setValue;
     if (set == null) return Navigator.of(context).pop();
-    final weight = (NumberPad.value(_weight) ?? 0) * (_assisted ? -1 : 1);
+    final weight = _kilograms * (_assisted ? -1 : 1);
     final reps = (NumberPad.value(_reps) ?? 0).toInt();
     final weightChanged = (weight - set.weightKg).abs() >= 0.001;
     final repsChanged = reps != set.reps;
@@ -128,10 +134,11 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
     final step = exercise == null
         ? 2.5
         : ExerciseLibrary.rule(exercise.exerciseID, name: exercise.name, custom: gymSettings.customExercises).step;
-    final deltas = isWeight ? [-step, step, 5.0, 10.0] : (isTime ? [-5.0, 5.0, 15.0] : [-1.0, 1.0, 2.0]);
+    final weightStep = double.parse(Units.fromKilograms(step).toStringAsFixed(2));
+    final deltas = isWeight ? [-weightStep, weightStep, 5.0, 10.0] : (isTime ? [-5.0, 5.0, 15.0] : [-1.0, 1.0, 2.0]);
     final previous = widget.set > 0 && exercise != null && widget.set - 1 < exercise.sets.length
         ? (isWeight
-              ? NumberPad.text(exercise.sets[widget.set - 1].weightKg.abs())
+              ? NumberPad.text(Units.fromKilograms(exercise.sets[widget.set - 1].weightKg.abs()))
               : '${exercise.sets[widget.set - 1].reps}')
         : null;
     final following = exercise == null
@@ -240,7 +247,13 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
             Row(
               spacing: 10,
               children: [
-                valueBox(SetField.weight, _weight, _assisted ? tr('kg Hilfe') : 'kg', tr('Gewicht'), _replacesWeight),
+                valueBox(
+                  SetField.weight,
+                  _weight,
+                  _assisted ? ExerciseUnits.assistanceUnit : Units.weightUnit,
+                  tr('Gewicht'),
+                  _replacesWeight,
+                ),
                 valueBox(
                   SetField.reps,
                   _reps,
@@ -295,7 +308,10 @@ class _SetValuePadState extends ConsumerState<SetValuePad> {
                   Row(children: [for (final digit in row) key('$digit', NumberPadDigit(digit))]),
                 Row(
                   children: [
-                    if (isWeight) key(',', const NumberPadComma()) else const Expanded(child: SizedBox(height: 66)),
+                    if (isWeight)
+                      key(NumberPad.mark, const NumberPadComma())
+                    else
+                      const Expanded(child: SizedBox(height: 66)),
                     key('0', const NumberPadDigit(0)),
                     key('⌫', const NumberPadDelete(), semantics: tr('Löschen')),
                   ],

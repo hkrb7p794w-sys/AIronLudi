@@ -45,7 +45,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
   @override
   void initState() {
     super.initState();
-    _distanceField = TextEditingController(text: _kmText(_c.kilometers));
+    _distanceField = TextEditingController(text: _fieldText(_c.kilometers));
     // Bei vorhandenen Vorschlägen (Rückkehr in den Planer) die Karte darauf ausrichten.
     _fitted = _c.routes.isEmpty ? _c.fitGeneration : _c.fitGeneration - 1;
   }
@@ -58,6 +58,9 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
 
   static String _kmText(double value) =>
       value == value.roundToDouble() ? '${value.round()}' : GermanFormat.mark(value.toStringAsFixed(1));
+
+  /// Wert im Eingabefeld, in Kilometern oder Meilen.
+  static String _fieldText(double kilometers) => _kmText(Units.fromKilometers(kilometers));
 
   Future<void> _useLocation() async {
     setState(() => _locating = true);
@@ -172,7 +175,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
     final place = favorite?.name ?? c.startAddress?.split(', ').first;
     final suggestion =
         '${c.discipline == RouteDiscipline.walk ? tr('Gassi') : c.discipline.label} '
-        '${_kmText(c.kilometers)} km${place == null ? '' : tr(' ab {0}', [place])}';
+        '${Units.text('${_kmText(c.kilometers)} km')}${place == null ? '' : tr(' ab {0}', [place])}';
     final name = await askName(
       context,
       title: tr('Als Vorlage speichern'),
@@ -383,7 +386,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                   selected: {c.discipline},
                   onSelectionChanged: (selection) {
                     c.setDiscipline(selection.single);
-                    _distanceField.text = _kmText(c.kilometers);
+                    _distanceField.text = _fieldText(c.kilometers);
                   },
                 ),
               ),
@@ -587,7 +590,11 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                           controller: _distanceField,
                           textAlign: TextAlign.end,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: const InputDecoration(isDense: true, border: InputBorder.none, suffixText: 'km'),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            border: InputBorder.none,
+                            suffixText: Units.distanceUnit,
+                          ),
                           onSubmitted: _setDistanceText,
                           onTapOutside: (_) => _setDistanceText(_distanceField.text),
                         ),
@@ -600,13 +607,15 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                   min: c.minKm,
                   max: c.maxKm,
                   divisions: ((c.maxKm - c.minKm) * (c.discipline.isBike ? 1 : 2)).round(),
-                  label: '${_kmText(c.kilometers)} km',
+                  label: Units.text('${_kmText(c.kilometers)} km'),
                   onChanged: (value) {
                     c.update((planner) {
-                      planner.kilometers = planner.discipline.isBike ? value.roundToDouble() : (value * 2).round() / 2;
+                      final step = planner.discipline.isBike ? 1.0 : 0.5;
+                      final shown = (Units.fromKilometers(value) / step).round() * step;
+                      planner.kilometers = Units.toKilometers(shown).clamp(planner.minKm, planner.maxKm);
                       planner.clearResults();
                     });
-                    _distanceField.text = _kmText(c.kilometers);
+                    _distanceField.text = _fieldText(c.kilometers);
                   },
                 ),
               ],
@@ -627,7 +636,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                   value: c.elevation.toDouble().clamp(0, c.maxElevation.toDouble()),
                   max: c.maxElevation.toDouble(),
                   divisions: c.maxElevation ~/ (c.discipline.isBike ? 50 : 10),
-                  label: '${c.elevation} hm',
+                  label: Units.text('${c.elevation} hm'),
                   onChanged: (value) => c.update((planner) {
                     planner.elevation = value.round();
                     planner.clearResults();
@@ -722,12 +731,14 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
   }
 
   void _setDistanceText(String text) {
-    final value = parseNumber(text);
     final c = ref.read(routePlannerControllerProvider);
+    if (text.trim() == _fieldText(c.kilometers)) return;
+    final entered = parseNumber(text);
+    final value = entered == null ? null : Units.toKilometers(entered);
     c.update((planner) {
       if (value != null) planner.kilometers = value.clamp(planner.minKm, planner.maxKm).toDouble();
       planner.clearResults();
     });
-    _distanceField.text = _kmText(c.kilometers);
+    _distanceField.text = _fieldText(c.kilometers);
   }
 }

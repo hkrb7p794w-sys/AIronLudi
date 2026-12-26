@@ -97,7 +97,7 @@ class _PeriodReviewScreenState extends ConsumerState<PeriodReviewScreen> {
     final before = review.before;
     Widget row(String title, String value, String previous) =>
         ComparedRow(label: title, value: value, previous: previous);
-    String unit(double? value, String unit) => value == null ? '–' : '${GermanFormat.number(value)} $unit';
+    String unit(double? value, String unit) => value == null ? '–' : Units.text('${GermanFormat.number(value)} $unit');
     String tons(double kilograms) => '${GermanFormat.decimal(kilograms / 1000)} t';
     final other = _period.isYear ? tr('Vorjahr') : tr('Vormonat');
     final canGoOn = _period.next.start <= _today;

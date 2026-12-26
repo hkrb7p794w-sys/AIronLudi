@@ -43,6 +43,7 @@ class LegalScreen extends ConsumerWidget {
       (tr('Hilfe und Kontakt'), links.support),
       (tr('Impressum'), links.imprint),
       (tr('Datenschutzerklärung'), links.privacy),
+      if (L10n.country == 'US') (tr('Gesundheitsdaten (USA)'), links.healthPrivacy),
       (tr('Nutzungsbedingungen'), links.terms),
     ].where((page) => page.$2.isNotEmpty).toList();
     return Scaffold(

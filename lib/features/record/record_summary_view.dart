@@ -107,7 +107,7 @@ class _RecordSummaryViewState extends ConsumerState<RecordSummaryView> {
             padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
             child: RideMetricGrid(
               metrics: [
-                (value: TrackFormat.kilometers(summary.distanceMeters), unit: 'km', label: tr('Strecke')),
+                (value: TrackFormat.kilometers(summary.distanceMeters), unit: Units.distanceUnit, label: tr('Strecke')),
                 (value: TrackFormat.clock(seconds), unit: null, label: tr('Zeit in Bewegung')),
                 (
                   value: TrackFormat.pace(sport, seconds == 0 ? null : summary.distanceMeters / seconds),

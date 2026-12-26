@@ -43,8 +43,8 @@ class _FuelProfileScreenState extends ConsumerState<FuelProfileScreen> {
 
   void _measure() {
     final rate = FuelProfile.measuredSweatRate(
-      weightBefore: parseNumber(_before.text) ?? 0,
-      weightAfter: parseNumber(_after.text) ?? 0,
+      weightBefore: Units.toKilograms(parseNumber(_before.text) ?? 0),
+      weightAfter: Units.toKilograms(parseNumber(_after.text) ?? 0),
       drankLiters: parseNumber(_drank.text) ?? 0,
       minutes: (parseNumber(_minutes.text) ?? 0).round(),
     );

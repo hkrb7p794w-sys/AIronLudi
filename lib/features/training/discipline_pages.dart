@@ -190,7 +190,7 @@ class _TestEntrySectionState extends State<TestEntrySection> {
               controller: _inputs[index],
               keyboardType: TextInputType.text,
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9:,.]'))],
-              decoration: InputDecoration(labelText: field.label, hintText: field.placeholder),
+              decoration: InputDecoration(labelText: field.label, hintText: tr(field.placeholder)),
             ),
           ),
         if (result != null) LabeledRow(label: tr('Ergebnis'), value: result.preview),
@@ -231,7 +231,7 @@ class KilometersSection extends StatelessWidget {
     final average = previous.isEmpty ? 0.0 : previous.reduce((a, b) => a + b) / previous.length;
     final secondary = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return FormSection(
-      header: tr('Kilometer pro Woche'),
+      header: Units.isImperial ? tr('Meilen pro Woche') : tr('Kilometer pro Woche'),
       children: [
         ListTile(
           title: Text(tr('Diese Woche')),
@@ -252,7 +252,7 @@ class KilometersSection extends StatelessWidget {
                       x: index,
                       barRods: [
                         BarChartRodData(
-                          toY: week.volume.kilometers[sport] ?? 0,
+                          toY: Units.fromKilometers(week.volume.kilometers[sport] ?? 0),
                           width: 14,
                           color: index == weeks.length - 1 ? color : color.withValues(alpha: 0.45),
                           borderRadius: BorderRadius.circular(3),
@@ -492,7 +492,7 @@ class _DecouplingRow extends StatelessWidget {
             GermanFormat.date(analysis.day),
             tr('HF {0} → {1}', [result.firstHalfHeartRate.round(), result.secondHalfHeartRate.round()]),
             if (result.firstHalfPace != null && result.secondHalfPace != null)
-              '${PlanTokens.mmss(result.firstHalfPace!)} → ${PlanTokens.mmss(result.secondHalfPace!)} /km',
+              Units.text('${PlanTokens.mmss(result.firstHalfPace!)} → ${PlanTokens.mmss(result.secondHalfPace!)} /km'),
             if (result.firstHalfPower != null && result.secondHalfPower != null)
               '${result.firstHalfPower} → ${result.secondHalfPower} W',
           ].join(' · ');
@@ -588,7 +588,7 @@ class _PaceCheckRowView extends StatelessWidget {
   Widget build(BuildContext context) {
     final details = [
       if (row.workMinutes case final minutes?) tr('Arbeit {0} min', [minutes]),
-      if (row.workPace case final pace?) '${PlanTokens.mmss(pace)} /km',
+      if (row.workPace case final pace?) Units.text('${PlanTokens.mmss(pace)} /km'),
       if (row.workHeartRate case final heart?) tr('{0} bpm', [heart]),
       if (row.heartRatePercentOfThreshold case final percent?) tr('{0} % Schwellen-HF', [percent]),
       if (row.estimatedThreshold case final estimate?) tr('geschätzt {0} /km', [PlanTokens.mmss(estimate)]),

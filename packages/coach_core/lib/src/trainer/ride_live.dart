@@ -1,4 +1,5 @@
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 import 'ride_cues.dart';
 import 'trainer_workout.dart';
@@ -282,7 +283,7 @@ abstract final class RideLive {
   /// „12,4 von 42,0 km“ bzw. „12,4 km“.
   static String _distance(double meters, double? total) {
     String km(double value) => GermanFormat.mark((value / 1000).toStringAsFixed(1));
-    return total == null ? '${km(meters)} km' : tr('{0} von {1} km', [km(meters), km(total)]);
+    return total == null ? Units.text('${km(meters)} km') : tr('{0} von {1} km', [km(meters), km(total)]);
   }
 }
 

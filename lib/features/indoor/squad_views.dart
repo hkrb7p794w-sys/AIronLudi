@@ -379,7 +379,7 @@ class _SquadRow extends StatelessWidget {
         : [
             '${state.watts} W',
             if (state.wattsPerKilogram case final wkg?) '${GermanFormat.decimal((wkg * 10).round() / 10)} W/kg',
-            if (ranked) '${GermanFormat.decimal((state.speedKmh * 10).round() / 10)} km/h',
+            if (ranked) Units.text('${GermanFormat.decimal((state.speedKmh * 10).round() / 10)} km/h'),
           ].join(' · ');
     final name = member?.name ?? tr('Du');
     return ListTile(

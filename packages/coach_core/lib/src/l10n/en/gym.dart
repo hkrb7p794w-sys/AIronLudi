@@ -531,7 +531,7 @@ const gymEnglish = <String, String>{
   '{0}: {1} {2} – Bestwert': '{0}: {1} {2} – best',
   'Nur die Stange': 'Bar only',
   ' ({0} kg fehlen)': ' ({0} kg missing)',
-  'Je Seite: {0} kg{1}': 'Per side: {0} kg{1}',
+  'Je Seite: {0}{1}': 'Per side: {0}{1}',
   'noch {0} s bis {1} s': '{0} s to go until {1} s',
   '+{0} s über Ziel': '+{0} s over target',
   'Vordere Schulter': 'Front delts',

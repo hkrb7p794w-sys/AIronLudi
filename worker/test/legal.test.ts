@@ -9,7 +9,7 @@ const operator = {
   OPERATOR_ADDRESS: "Musterweg 1\n12345 Musterstadt",
   OPERATOR_EMAIL: "kontakt@example.com",
 };
-const PATHS = ["/privacy", "/terms", "/imprint", "/support", "/delete-account"];
+const PATHS = ["/privacy", "/health-privacy", "/terms", "/imprint", "/support", "/delete-account"];
 
 describe("öffentliche Seiten für die Stores", () => {
   it("bleiben ohne Angaben oder ohne Namen der App unsichtbar", async () => {
@@ -73,6 +73,26 @@ describe("öffentliche Seiten für die Stores", () => {
     expect(await legalPage("/imprint", "de", full, "Probe")?.text()).toContain(
       "Telefon 0123<br>USt-IdNr. &#60;DE1&#62;",
     );
+  });
+
+  it("Gesundheitsdaten in den USA: eigene Seite mit allen Pflichtangaben, verlinkt aus dem Datenschutz", async () => {
+    const html = (await legalPage("/health-privacy", "en", operator, "Probe")?.text()) ?? "";
+    for (const part of [
+      "we collect",
+      "comes from",
+      "share",
+      "do not sell",
+      "45 days",
+      "appeal",
+      "attorney general",
+    ]) {
+      expect(html).toContain(part);
+    }
+    for (const language of ["de", "en"] as const) {
+      expect(await legalPage("/privacy", language, operator, "Probe")?.text()).toContain(
+        'href="/health-privacy"',
+      );
+    }
   });
 
   it("Datenschutz: Drittländer, freiwillige Angaben, keine automatische Entscheidung, Statistik", async () => {

@@ -11,10 +11,13 @@ const target = join(folder, '..', 'overlay')
 const resources = 'android/app/src/main/res'
 
 const noBackground = (text) => text.replace(/<rect id="background"[^>]*>/, '')
-const white = (text) => noBackground(text).replace(/fill="url\(#g\)"/, 'fill="#FFFFFF"')
-const dark = svg.replace('fill="#FFFFFF"', 'fill="#0B1220"').replace('#0D9488', '#2DD4BF').replace('#2563EB', '#60A5FA')
+const dark = svg
+  .replace(/(<rect id="background"[^>]*)fill="url\(#g\)"/, '$1fill="#0B1220"')
+  .replace('<g id="mark" fill="#FFFFFF"', '<g id="mark" fill="url(#g)"')
+  .replace('#0D9488', '#2DD4BF')
+  .replace('#2563EB', '#60A5FA')
 const scaled = (text, factor) =>
-  text.replace('<g id="mark"', `<g id="mark" transform="translate(512 512) scale(${factor}) translate(-512 -542)"`)
+  text.replace('<g id="mark"', `<g id="mark" transform="translate(512 512) scale(${factor}) translate(-512 -527)"`)
 
 const images = [
   ['ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon.png', scaled(svg, 1), 1024],
@@ -24,9 +27,9 @@ const images = [
 for (const [density, factor] of [['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhdpi', 3], ['xxxhdpi', 4]]) {
   images.push(
     [`${resources}/mipmap-${density}/ic_launcher.png`, scaled(svg, 1), 48 * factor],
-    [`${resources}/mipmap-${density}/ic_launcher_foreground.png`, scaled(noBackground(svg), 0.76), 108 * factor],
-    [`${resources}/mipmap-${density}/ic_launcher_monochrome.png`, scaled(white(svg), 0.76), 108 * factor],
-    [`${resources}/drawable-${density}/ic_notification.png`, scaled(white(svg), 1.5), 24 * factor],
+    [`${resources}/mipmap-${density}/ic_launcher_foreground.png`, scaled(noBackground(svg), 0.6), 108 * factor],
+    [`${resources}/mipmap-${density}/ic_launcher_monochrome.png`, scaled(noBackground(svg), 0.6), 108 * factor],
+    [`${resources}/drawable-${density}/ic_notification.png`, scaled(noBackground(svg), 1.2), 24 * factor],
   )
 }
 

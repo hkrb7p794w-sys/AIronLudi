@@ -10,6 +10,7 @@ import '../calendar/calendar_day.dart';
 import '../l10n/l10n.dart';
 import '../routes/geo.dart';
 import '../social/social.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 import '../util/url_query.dart';
 import 'indoor_route.dart';
@@ -412,7 +413,7 @@ abstract final class SquadEvent {
 
   static const _englishWeekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-  static String _time(DateTime value) => '${value.hour}:${value.minute.toString().padLeft(2, '0')}';
+  static String _time(DateTime value) => GermanFormat.clock(value.hour, value.minute);
 
   /// Tag des Starts: „heute“, „morgen“ oder „Sa., 20.12.“.
   static String _day(DateTime start, DateTime now) {
@@ -493,6 +494,7 @@ abstract final class SquadGap {
   /// „120 m“ bzw. „1,2 km“.
   static String meters(double value) {
     final abs = value.abs();
+    if (Units.isImperial) return Units.distance(abs);
     if (abs < 1000) return '${abs.round()} m';
     final km = (abs / 100).round() / 10;
     return '${GermanFormat.mark(km.toStringAsFixed(km.truncateToDouble() == km ? 0 : 1))} km';

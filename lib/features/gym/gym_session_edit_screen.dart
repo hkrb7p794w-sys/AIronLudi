@@ -243,10 +243,10 @@ class _SetRow extends StatelessWidget {
               child: _NumberField(
                 key: ValueKey('gym:kg-${set.id}'),
                 label: tr('Satz {0}, Gewicht', [number]),
-                suffix: 'kg',
-                value: set.weightKg,
+                suffix: Units.weightUnit,
+                value: Units.fromKilograms(set.weightKg),
                 signed: true,
-                onChanged: onWeight,
+                onChanged: (value) => onWeight(value == null ? null : Units.toKilograms(value)),
               ),
             ),
             Expanded(
@@ -297,7 +297,7 @@ class _NumberField extends StatefulWidget {
 }
 
 class _NumberFieldState extends State<_NumberField> {
-  late final _text = TextEditingController(text: GermanFormat.number(widget.value));
+  late final _text = TextEditingController(text: GermanFormat.plain(widget.value));
 
   @override
   void dispose() {

@@ -19,8 +19,11 @@ part 'training_trend_pages.dart';
 /// „62 ms“, „7,5 h“ oder „–“ (wie `Formatters.number`).
 String formatNumber(double? value, {String unit = '', int digits = 0}) {
   if (value == null) return '–';
-  final text = NumberFormat.decimalPatternDigits(locale: L10n.language.locale, decimalDigits: digits).format(value);
-  return unit.isEmpty ? text : '$text $unit';
+  final text = NumberFormat.decimalPatternDigits(
+    locale: L10n.locale,
+    decimalDigits: digits,
+  ).format(Units.number(value, unit));
+  return unit.isEmpty ? text : '$text ${Units.unit(unit)}';
 }
 
 /// Veränderung mit Vorzeichen; was auf 0 rundet, steht als „0“ da, nicht als „-0“ oder „+0“.
@@ -185,7 +188,7 @@ class TrendCardView extends StatelessWidget {
     final changeColor = change == null || higher == null || change.abs() < 0.05
         ? theme.colorScheme.onSurfaceVariant
         : ((change > 0) == higher ? AppColors.of(context).good : AppColors.of(context).caution);
-    final values = [for (final point in trend.points) point.value];
+    final values = [for (final point in trend.points) Units.number(point.value, card.unit)];
     final low = values.isEmpty ? 0.0 : values.reduce(math.min);
     final high = values.isEmpty ? 1.0 : values.reduce(math.max);
     final padding = math.max((high - low) * 0.15, 1.0);
@@ -217,7 +220,7 @@ class TrendCardView extends StatelessWidget {
                   maxY: high + padding,
                   lineBarsData: [
                     LineChartBarData(
-                      spots: [for (final point in trend.points) FlSpot(_x(point.day), point.value)],
+                      spots: [for (final (index, point) in trend.points.indexed) FlSpot(_x(point.day), values[index])],
                       isCurved: true,
                       preventCurveOverShooting: true,
                       color: theme.colorScheme.primary,
@@ -229,7 +232,7 @@ class TrendCardView extends StatelessWidget {
                     horizontalLines: [
                       if (trend.average case final average?)
                         HorizontalLine(
-                          y: average,
+                          y: Units.number(average, card.unit),
                           color: theme.colorScheme.onSurfaceVariant,
                           strokeWidth: 1,
                           dashArray: const [4, 4],

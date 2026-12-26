@@ -745,4 +745,8 @@ const settingsEnglish = <String, String>{
   'wechseln hinzufügen Person': 'switch add person',
   'widerrufen KI Gesundheitsdaten DSGVO': 'withdraw AI health data GDPR',
   'Übung Pause Notiz': 'exercise rest note',
+  'Maßeinheiten': 'Units',
+  'Kilometer und Kilogramm': 'Kilometres and kilograms',
+  'Meilen und Pfund': 'Miles and pounds',
+  'Gesundheitsdaten (USA)': 'Consumer health data (US)',
 };

@@ -42,7 +42,7 @@ final class OpenFoodFactsProduct {
 abstract final class OpenFoodFacts {
   static final userAgent = AppTerms.pick('AIronLudi/2.0 (Flutter; privat)', '${AppTerms.userAgent}/2.0 (Flutter)');
   static const fields =
-      'code,product_name,product_name_de,generic_name_de,brands,quantity,serving_quantity,serving_size,nutriments';
+      'code,product_name,product_name_de,product_name_en,generic_name_de,brands,quantity,serving_quantity,serving_size,nutriments';
 
   /// Prüfziffer nach GS1 für EAN-8, UPC-A, EAN-13 und GTIN-14.
   static bool isValidBarcode(String text) {
@@ -105,8 +105,11 @@ abstract final class OpenFoodFacts {
     values = NutrientPlausibility.per100g(values);
     if (values[Nutrient.kcal] == null) return null;
     final names = [
+      ...L10n.pick(
+        german: const ['product_name_de', 'product_name'],
+        english: const ['product_name_en', 'product_name'],
+      ),
       'product_name_de',
-      'product_name',
       'generic_name_de',
     ].map((key) => product[key]?.stringValue).nonNulls;
     final name = names.where((candidate) => candidate.trim().isNotEmpty).firstOrNull ?? tr('Produkt {0}', [barcode]);

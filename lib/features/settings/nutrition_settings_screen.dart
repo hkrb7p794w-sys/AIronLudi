@@ -66,17 +66,18 @@ class NutritionSettingsScreen extends ConsumerWidget {
             children: [
               _OptionalNumberField(
                 title: tr('Gewicht'),
-                unit: 'kg',
-                value: nutrition.weightKilograms,
-                placeholder: garmin?.weightKilograms,
-                onChanged: (number) => change((value) => value.weightKilograms = number),
+                unit: Units.weightUnit,
+                value: _convert(nutrition.weightKilograms, Units.fromKilograms),
+                placeholder: _convert(garmin?.weightKilograms, Units.fromKilograms),
+                onChanged: (number) => change((value) => value.weightKilograms = _convert(number, Units.toKilograms)),
               ),
               _OptionalNumberField(
                 title: tr('Größe'),
-                unit: 'cm',
-                value: nutrition.heightCentimeters,
-                placeholder: garmin?.heightCentimeters,
-                onChanged: (number) => change((value) => value.heightCentimeters = number),
+                unit: Units.heightUnit,
+                value: _convert(nutrition.heightCentimeters, Units.fromCentimeters),
+                placeholder: _convert(garmin?.heightCentimeters, Units.fromCentimeters),
+                onChanged: (number) =>
+                    change((value) => value.heightCentimeters = _convert(number, Units.toCentimeters)),
               ),
               _OptionalNumberField(
                 title: tr('Körperfett'),
@@ -241,6 +242,8 @@ String _goalSummary(NutritionSettings nutrition) {
     GermanFormat.number(rate.abs()),
   ]);
 }
+
+double? _convert(double? value, double Function(double value) convert) => value == null ? null : convert(value);
 
 class _OptionalNumberField extends StatefulWidget {
   const _OptionalNumberField({

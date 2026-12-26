@@ -1,7 +1,7 @@
 /**
  * Öffentliche Seiten, die beide Stores verlangen: Datenschutz, Impressum, Hilfe und Löschen des Kontos.
  *
- *   GET /privacy, /terms, /imprint, /support, /delete-account   (deutsch oder englisch nach Browser, sonst `?lang=en`)
+ *   GET /privacy, /health-privacy, /terms, /imprint, /support, /delete-account   (deutsch oder englisch nach Browser, sonst `?lang=en`)
  *
  * Sichtbar erst, wenn `OPERATOR_NAME`, `OPERATOR_ADDRESS` und `OPERATOR_EMAIL` als Secrets gesetzt sind und die Store-Ausgabe einen
  * Namen hat. Das Repo ist öffentlich, die Angaben gehören deshalb nicht hierher. Der Text folgt
@@ -26,11 +26,12 @@ interface Operator {
   extra: string;
 }
 
-const PATHS = ["/privacy", "/terms", "/imprint", "/support", "/delete-account"] as const;
+const PATHS = ["/privacy", "/health-privacy", "/terms", "/imprint", "/support", "/delete-account"] as const;
 type LegalPath = (typeof PATHS)[number];
 
 const TITLES: Record<LegalPath, [string, string]> = {
   "/privacy": ["Datenschutz", "Privacy"],
+  "/health-privacy": ["Gesundheitsdaten in den USA", "Consumer health data privacy policy"],
   "/terms": ["Nutzungsbedingungen", "Terms of use"],
   "/imprint": ["Impressum", "Legal notice"],
   "/support": ["Hilfe und Kontakt", "Help and contact"],
@@ -142,6 +143,10 @@ function privacy(operator: Operator, german: boolean): string[] {
         "Alter",
         "Die App ist für Erwachsene ab 18 Jahren. Daten von Kindern verarbeiten wir nicht wissentlich.",
       ),
+      section(
+        "USA",
+        `Wohnst du in den USA, gilt zusätzlich unsere <a href="/health-privacy">Seite zu Gesundheitsdaten</a>. Wir verkaufen keine personenbezogenen Daten und geben sie nicht für Werbung weiter.`,
+      ),
     ];
   }
   return [
@@ -219,6 +224,96 @@ function privacy(operator: Operator, german: boolean): string[] {
       `Access, rectification, erasure, restriction, objection and portability. The backup in the app contains all your data, and you can <a href="/delete-account">delete your account</a> yourself. For anything else, write to us. You can also lodge a complaint with a data protection authority, for example the one where you live.`,
     ),
     section("Age", "The app is for adults aged 18 or over. We don’t knowingly process children’s data."),
+    section(
+      "United States",
+      `If you live in the United States, also read our <a href="/health-privacy">consumer health data privacy policy</a>. We don’t sell personal data, and we don’t share it for advertising.`,
+    ),
+  ];
+}
+
+/**
+ * Eigene Seite für Gesundheitsdaten nach dem Recht von Washington (My Health My Data Act, RCW 19.373) und Nevada (SB 370):
+ * welche Daten, woher, wozu, an wen, Rechte und Beschwerde. Beide Gesetze verlangen sie getrennt von der Datenschutzerklärung.
+ */
+function healthPrivacy(operator: Operator, german: boolean): string[] {
+  const { app, email } = operator;
+  if (german) {
+    return [
+      `Diese Seite gilt zusätzlich zur <a href="/privacy">Datenschutzerklärung</a> für Menschen in den USA, vor allem in Washington und Nevada. App: ${app}. Stand: ${LEGAL_VERSION}. Maßgeblich ist die englische Fassung.`,
+      section(
+        "Welche Gesundheitsdaten",
+        list([
+          "Gewicht, Größe, Alter, Geschlecht, Ziele, Ernährungsform",
+          "Ernährungstagebuch, Wasser und Koffein",
+          "Training, Puls, Herzfrequenzvariabilität, Schlaf, Erholung und Belastung",
+          "Eingaben im KI-Chat und Fotos von Mahlzeiten",
+        ]),
+      ),
+      section(
+        "Woher",
+        "Von dir selbst, aus Apple Health oder Health Connect, von Geräten und Diensten, die du verbindest.",
+      ),
+      section(
+        "Wozu",
+        "Nur für die Funktionen der App: Tagebuch, Auswertungen, Empfehlungen, Pläne und das, was du selbst teilst. Nicht für Werbung.",
+      ),
+      section(
+        "Mit wem wir sie teilen",
+        list([
+          "KI-Anbieter (Groq, Cerebras, GitHub Models, Cloudflare, Google, Mistral): deine Eingaben und dafür nötige Angaben, nur mit deiner eigenen Einwilligung",
+          "Cloudflare: betreibt unseren Server",
+          "Freunde: nur, was du teilst",
+        ]),
+        "Wir haben keine verbundenen Unternehmen, die sie bekommen. Wir verkaufen keine Gesundheitsdaten. Andere erheben über die App keine Gesundheitsdaten von dir über längere Zeit und verschiedene Websites hinweg.",
+      ),
+      section(
+        "Deine Rechte",
+        `Du kannst erfahren, ob und welche Gesundheitsdaten wir haben, eine Kopie und die Liste der Empfänger bekommen, deine Einwilligung zurückziehen und alles löschen lassen. In der App: Ich › Allgemein, die Datensicherung und <a href="/delete-account">Konto löschen</a>. Oder schreib an <a href="mailto:${email}">${email}</a>. Wir antworten innerhalb von 45 Tagen. Lehnen wir ab, kannst du unter derselben Adresse widersprechen; darüber entscheiden wir ebenfalls innerhalb von 45 Tagen. Danach kannst du dich an den Attorney General deines Bundesstaats wenden.`,
+      ),
+      section(
+        "Änderungen",
+        "Neue Arten von Daten oder neue Zwecke gibt es nur, wenn wir hier darüber informieren und du vorher zustimmst.",
+      ),
+      section("Kontakt", contact(operator)),
+    ];
+  }
+  return [
+    `This policy adds to our <a href="/privacy">privacy notice</a> for people in the United States, in particular in Washington and Nevada. App: ${app}. Version: ${LEGAL_VERSION}.`,
+    section(
+      "Consumer health data we collect",
+      list([
+        "Weight, height, age, sex, goals and diet",
+        "Food diary, water and caffeine",
+        "Workouts, heart rate, heart rate variability, sleep, recovery and training load",
+        "What you enter in the AI chat, and photos of meals",
+      ]),
+    ),
+    section(
+      "Where it comes from",
+      "From you, from Apple Health or Health Connect, and from devices and services you connect.",
+    ),
+    section(
+      "Why we collect and use it",
+      "Only to provide the app’s features: the diary, insights, recommendations, plans and whatever you choose to share. Never for advertising.",
+    ),
+    section(
+      "What we share, and with whom",
+      list([
+        "AI providers (Groq, Cerebras, GitHub Models, Cloudflare, Google, Mistral): what you enter and the details needed to answer it, only with your separate consent",
+        "Cloudflare: runs our server",
+        "Friends: only what you share",
+      ]),
+      "We have no affiliates that receive this data. We do not sell consumer health data. No third party collects your health data through the app over time and across different websites.",
+    ),
+    section(
+      "Your rights",
+      `You can ask whether we have your consumer health data, get a copy and a list of everyone we shared it with, withdraw your consent, and have the data deleted. In the app: Me › General, the backup, and <a href="/delete-account">deleting your account</a>. Or write to <a href="mailto:${email}">${email}</a>. We respond within 45 days. If we refuse, you can appeal by writing to the same address; we decide on appeals within 45 days as well. If the appeal fails, you can contact your state’s attorney general, in Washington at <a href="https://www.atg.wa.gov/file-complaint">atg.wa.gov/file-complaint</a>.`,
+    ),
+    section(
+      "Changes",
+      "We will not collect new categories of data or use data for new purposes without telling you here and asking for your consent first.",
+    ),
+    section("Contact", contact(operator)),
   ];
 }
 
@@ -410,6 +505,7 @@ export function legalPage(pathname: string, language: PageLanguage, env: Env, ap
   const german = language === "de";
   const before = {
     "/privacy": () => privacy(operator, german),
+    "/health-privacy": () => healthPrivacy(operator, german),
     "/terms": () => terms(operator, german),
     "/imprint": () => imprint(operator, german),
     "/support": () => support(operator, german),

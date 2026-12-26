@@ -7,6 +7,7 @@ import '../garmin/garmin_activity.dart';
 import '../gym/gym_session.dart';
 import '../l10n/l10n.dart';
 import '../profile/plan_adjustments.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 
 part 'trophy_catalog.dart';
@@ -347,7 +348,12 @@ final class TrophyCollection {
     // Abrunden: „21 / 21 km“ stünde sonst schon vor dem Ziel da.
     final shown = trophy.target < 10 ? (value * 10).floorToDouble() / 10 : value.floorToDouble();
     final text = '${GermanFormat.compact(shown)} / ${GermanFormat.compact(trophy.target)}';
-    return trophy.metric.unit == null ? text : '$text ${trophy.metric.unit}';
+    final unit = trophy.metric.unit;
+    return unit == null
+        ? text
+        : unit == 'm'
+        ? '$text $unit'
+        : Units.text('$text $unit');
   }
 
   /// Die Trophäe, die am nächsten liegt.

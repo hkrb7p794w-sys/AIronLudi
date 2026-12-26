@@ -50,7 +50,10 @@ class _RecordLiveViewState extends ConsumerState<RecordLiveView> {
       TrackState.autoPaused => (tr('Automatische Pause'), colors.caution),
       _ when record.problem != null => (record.problem!.message, colors.alert),
       _ when record.signal == TrackSignal.none => (tr('Kein GPS-Signal – die Zeit läuft weiter'), colors.alert),
-      _ when offRoute => (tr('Abseits der Route ({0} m)', [following!.offRouteMeters.round()]), colors.alert),
+      _ when offRoute => (
+        tr('Abseits der Route ({0})', [Units.shortDistance(following!.offRouteMeters)]),
+        colors.alert,
+      ),
       _ when following?.arrived ?? false => (tr('Ziel erreicht!'), colors.good),
       _ when record.signal == TrackSignal.weak => (tr('GPS schwach'), colors.caution),
       _ => (record.route?.name ?? record.sport.title, null),
@@ -188,7 +191,7 @@ class _Panel extends ConsumerWidget {
       if (record.step == null && following != null)
         (value: RouteFormat.distance(following.remainingMeters), unit: null, label: tr('noch auf der Route'))
       else
-        (value: TrackFormat.kilometers(lap.meters), unit: 'km', label: tr('in Runde {0}', [lap.number])),
+        (value: TrackFormat.kilometers(lap.meters), unit: Units.distanceUnit, label: tr('in Runde {0}', [lap.number])),
       (value: '${record.recorder?.ascent.round() ?? 0}', unit: 'm', label: tr('bergauf')),
     ];
     final progress = record.progress;
@@ -223,7 +226,7 @@ class _Panel extends ConsumerWidget {
                             Expanded(
                               child: _Value(
                                 value: TrackFormat.kilometers(record.distance),
-                                unit: 'km',
+                                unit: Units.distanceUnit,
                                 label: tr('Strecke'),
                                 large: true,
                               ),
@@ -347,7 +350,7 @@ class _BigValues extends StatelessWidget {
   Widget build(BuildContext context) {
     final sport = record.sport;
     final values = [
-      (value: TrackFormat.kilometers(record.distance), unit: 'km', label: tr('Strecke')),
+      (value: TrackFormat.kilometers(record.distance), unit: Units.distanceUnit, label: tr('Strecke')),
       (
         value: TrackFormat.pace(sport, record.currentSpeed),
         unit: TrackFormat.paceUnit(sport),

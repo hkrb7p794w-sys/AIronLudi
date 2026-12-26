@@ -72,7 +72,8 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
   }
 
   double? get _parsedInput {
-    final value = double.tryParse(_input.text.trim().replaceAll(',', '.'));
+    final entered = parseNumber(_input.text);
+    final value = entered == null ? null : Units.toKilograms(entered);
     return value != null && value >= 30 && value <= 250 ? value : null;
   }
 
@@ -133,7 +134,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
                   controller: _input,
                   focusNode: _focus,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: tr('Gewicht'), suffixText: 'kg'),
+                  decoration: InputDecoration(labelText: tr('Gewicht'), suffixText: Units.weightUnit),
                 ),
               ),
               ListTile(
@@ -244,7 +245,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          '${GermanFormat.number(entry.kilograms)} kg',
+                          Units.text('${GermanFormat.number(entry.kilograms)} kg'),
                           style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
                         ),
                         const SizedBox(width: 8),
@@ -368,13 +369,13 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
         ),
         LabeledRow(
           label: tr('Pro Woche'),
-          value:
-              '${result.weeklyKilograms > 0
-                  ? '+'
-                  : result.weeklyKilograms < 0
-                  ? '−'
-                  : ''}'
-              '${GermanFormat.decimal(result.weeklyKilograms.abs())} kg',
+          value: Units.text(
+            '${result.weeklyKilograms > 0
+                ? '+'
+                : result.weeklyKilograms < 0
+                ? '−'
+                : ''}${GermanFormat.decimal(result.weeklyKilograms.abs())} kg',
+          ),
         ),
         if (result.capped)
           ListTile(
@@ -529,7 +530,10 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
             ),
           ),
         ),
-        LabeledRow(label: tr('Trendgewicht heute'), value: '${GermanFormat.number(result.trendKilograms)} kg'),
+        LabeledRow(
+          label: tr('Trendgewicht heute'),
+          value: Units.text('${GermanFormat.number(result.trendKilograms)} kg'),
+        ),
         LabeledRow(label: tr('Änderung pro Woche'), value: GermanFormat.percent(_signed(result.weeklyPercent))),
         ...advice,
       ],
@@ -561,7 +565,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
         for (final point in forecast.points)
           LabeledRow(
             label: tr('In {0} Wochen ({1})', [point.weeks, _shortDate(point.day)]),
-            value: '${GermanFormat.number(point.kilograms)} kg',
+            value: Units.text('${GermanFormat.number(point.kilograms)} kg'),
           ),
         if ((forecast.target, forecast.weeksToTarget, forecast.targetDay) case (
           final target?,

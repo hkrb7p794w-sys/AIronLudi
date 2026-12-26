@@ -512,7 +512,7 @@ class SharedExercisesSection extends StatelessWidget {
               : tr('Satz {0} · {1}', [index + 1, set.kind.label]),
           value: [
             if (set.weightKg > 0)
-              '${GermanFormat.number(set.weightKg)} kg × ${set.reps}'
+              Units.text('${GermanFormat.number(set.weightKg)} kg × ${set.reps}')
             else
               tr('{0} Wdh.', [set.reps]),
             if (set.rir case final rir?) 'RIR $rir',

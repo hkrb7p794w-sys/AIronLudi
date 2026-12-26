@@ -18,8 +18,8 @@ const fuelEnglish = <String, String>{
   'fehlt: {0}': 'missing: {0}',
   'Andere Idee': 'Another idea',
   '{0} kcal · {1} g KH · {2} ml': '{0} kcal · {1} g carbs · {2} ml',
-  '{0}\nSchon eingetragen: „{1}“ um {2}:{3} – nicht doppelt zählen':
-      '{0}\nAlready logged: “{1}” at {2}:{3} – don’t count it twice',
+  '{0}\nSchon eingetragen: „{1}“ um {2} – nicht doppelt zählen':
+      '{0}\nAlready logged: “{1}” at {2} – don’t count it twice',
   '{0}\nPlatzhalter – wird durch deine echte Mahlzeit ersetzt': '{0}\nPlaceholder – replaced by your actual meal',
   'Ins Tagebuch übernehmen': 'Add to diary',
   'Für heute.': 'For today.',
@@ -444,4 +444,5 @@ const fuelEnglish = <String, String>{
   'Trocken': 'Dry',
   'Schwül': 'Humid',
   'Hoch (weiße Ränder auf der Kleidung)': 'High (white marks on clothing)',
+  'Distanz in Meilen (optional)': 'Distance in miles (optional)',
 };

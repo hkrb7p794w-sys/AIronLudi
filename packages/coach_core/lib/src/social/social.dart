@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../nutrition/meal.dart';
 import '../nutrition/meal_share.dart';
 import '../nutrition/nutrient.dart';
+import '../units/units.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import '../util/text_prefix.dart';
@@ -271,8 +272,8 @@ final class SocialPost {
     switch (kind) {
       case SocialPostKind.workout:
         if (payload.durationMin case final minutes?) parts.add(tr('{0} min', [minutes.round()]));
-        if (payload.distanceKm case final km? when km > 0) parts.add('${GermanFormat.decimal(km)} km');
-        if (payload.elevationM case final up? when up >= 10) parts.add('${up.round()} hm');
+        if (payload.distanceKm case final km? when km > 0) parts.add(Units.text('${GermanFormat.decimal(km)} km'));
+        if (payload.elevationM case final up? when up >= 10) parts.add(Units.text('${up.round()} hm'));
         if (payload.sets case final sets? when sets > 0) parts.add(tr('{0} Sätze', [sets.truncate()]));
         if (payload.volumeKg case final volume? when volume > 0) {
           parts.add(tr('{0} kg bewegt', [GermanFormat.grouped((volume / 100).round() * 100)]));

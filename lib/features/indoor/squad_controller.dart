@@ -255,7 +255,7 @@ class SquadController extends ChangeNotifier {
       final id = '${SquadEvent.reminderPrefix}${squad.code}';
       wanted[id] = LocalNotification(
         id: id,
-        title: tr('„{0}“ startet um {1}:{2}', [squad.title, start.hour, start.minute.toString().padLeft(2, '0')]),
+        title: tr('„{0}“ startet um {1}', [squad.title, GermanFormat.clock(start.hour, start.minute)]),
         body: tr('Trainer verbinden und den Wartebereich öffnen: Bei null fahren alle gemeinsam los.'),
         day: CalendarDay.fromDate(at),
         hour: at.hour,

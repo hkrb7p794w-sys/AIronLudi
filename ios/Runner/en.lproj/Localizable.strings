@@ -1,6 +1,5 @@
 /* Erzeugt mit `dart run tool/native_texts.dart`, nicht von Hand ändern. */
 "${amount} Wasser eintragen" = "Log ${amount} of water";
-"${kilograms} kg eintragen" = "Log ${kilograms} kg";
 "${meal} eintragen" = "Log ${meal}";
 "${section} öffnen" = "Open ${section}";
 "1000 ml" = "1000 ml";
@@ -32,9 +31,10 @@
 "Essen fotografieren" = "Photograph food";
 "Flasche" = "bottle";
 "Gesundheit" = "Health";
+"Gewicht" = "Weight";
+"Gewicht ${kilograms} eintragen" = "Log a weight of ${kilograms}";
 "Gewicht eintragen" = "Log weight";
 "Gewicht erhöhen" = "Increase weight";
-"Gewicht in kg" = "Weight in kg";
 "Gewicht verringern" = "Decrease weight";
 "Glas" = "Glass";
 "Guten Morgen – Zeit aufzustehen" = "Good morning – time to get up";

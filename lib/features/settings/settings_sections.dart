@@ -30,9 +30,10 @@ Future<TimeOfDay?> pickTime(BuildContext context, int hour, int minute) => showT
   initialTime: TimeOfDay(hour: hour, minute: minute),
 );
 
-String timeText(BuildContext context, int hour, int minute) =>
-    MaterialLocalizations.of(context)
-        .formatTimeOfDay(TimeOfDay(hour: hour, minute: minute), alwaysUse24HourFormat: true);
+String timeText(BuildContext context, int hour, int minute) => MaterialLocalizations.of(context).formatTimeOfDay(
+  TimeOfDay(hour: hour, minute: minute),
+  alwaysUse24HourFormat: !L10n.isAmerican,
+);
 
 /// Darstellung: Design (Schlicht, Athletisch, Ausdauer) und Wie System, Hell, Dunkel.
 class AppearanceSettingsSection extends ConsumerWidget {
@@ -45,6 +46,7 @@ class AppearanceSettingsSection extends ConsumerWidget {
     return Column(
       children: [
         if (ref.watch(offersEnglishProvider)) const _LanguageSection(),
+        const _UnitsSection(),
         FormSection(
           header: tr('Design'),
           footer: tr(
@@ -107,6 +109,32 @@ class _LanguageSection extends ConsumerWidget {
         for (final option in [null, ...AppLanguage.values])
           ListTile(
             title: Text(option?.title ?? tr('Wie das Gerät')),
+            trailing: option == choice
+                ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary, semanticLabel: tr('ausgewählt'))
+                : null,
+            selected: option == choice,
+            onTap: () => controller.select(option),
+          ),
+      ],
+    );
+  }
+}
+
+/// Maßeinheiten: wie das Gerät, metrisch oder amerikanisch.
+class _UnitsSection extends ConsumerWidget {
+  const _UnitsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(unitsProvider);
+    final controller = ref.read(unitsProvider.notifier);
+    final choice = controller.choice;
+    return FormSection(
+      header: tr('Maßeinheiten'),
+      children: [
+        for (final option in [null, ...UnitSystem.values])
+          ListTile(
+            title: Text(tr(option?.title ?? 'Wie das Gerät')),
             trailing: option == choice
                 ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary, semanticLabel: tr('ausgewählt'))
                 : null,
@@ -498,14 +526,15 @@ class _AndroidShareRowState extends ConsumerState<AndroidShareRow> {
     setState(() => _working = true);
     try {
       final token = await ai.createGuestToken();
+      if (!mounted) return;
       setState(() {
         _link = AndroidLink.url(base: base, guestToken: token);
         _error = null;
       });
     } on Object catch (error) {
-      setState(() => _error = tr('Link nicht erstellt: {0}', [error]));
+      if (mounted) setState(() => _error = tr('Link nicht erstellt: {0}', [error]));
     } finally {
-      setState(() => _working = false);
+      if (mounted) setState(() => _working = false);
     }
   }
 

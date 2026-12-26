@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 import 'geo.dart';
 import 'route_planning.dart';
@@ -250,6 +251,7 @@ abstract final class NavigationMath {
 
   /// Entfernung zum Sprechen: unter 1 km auf 50 m (unter 100 m auf 10 m) gerundet, sonst Kilometer mit Komma.
   static String spokenDistance(double meters) {
+    if (Units.isImperial) return Units.spokenDistance(meters, dative: true);
     if (meters >= 950) {
       final km = (meters / 100).round() / 10;
       final text = km == km.roundToDouble() ? '${km.round()}' : GermanFormat.mark(km.toStringAsFixed(1));
@@ -261,6 +263,7 @@ abstract final class NavigationMath {
 
   /// Entfernung zur Anzeige im Hinweis („350 m“, „1,2 km“).
   static String shownDistance(double meters) {
+    if (Units.isImperial) return Units.distance(meters);
     if (meters >= 1000) return '${GermanFormat.mark((meters / 1000).toStringAsFixed(1))} km';
     final rounded = meters >= 100 ? (meters / 10).round() * 10 : math.max(0, meters.round());
     return '$rounded m';

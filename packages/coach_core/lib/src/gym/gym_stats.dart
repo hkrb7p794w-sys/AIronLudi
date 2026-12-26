@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../calendar/calendar_day.dart';
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 import '../util/german_format.dart';
 import 'exercise_library.dart';
 import 'gym_session.dart';
@@ -73,7 +74,7 @@ final class GymPerformance {
         ? (weightKg > 0
               ? tr('+{0} kg', [GermanFormat.number(weightKg)])
               : tr('{0} kg Hilfe', [GermanFormat.number(-weightKg)]))
-        : '${GermanFormat.number(weightKg)} kg';
+        : Units.text('${GermanFormat.number(weightKg)} kg');
     return '$weight $amount';
   }
 

@@ -36,7 +36,7 @@ String _macros(NutrientValues values) => tr(
 );
 
 String _amount(double grams) =>
-    grams >= 1000 ? '${GermanFormat.number((grams / 100).round() / 10)} kg' : '${grams.toInt()} g';
+    grams >= 1000 ? Units.text('${GermanFormat.number((grams / 100).round() / 10)} kg') : '${grams.toInt()} g';
 
 /// Kurzfassung einer Freigabe: genau das, was die andere Person sieht.
 String cookShareSummary(CookShare share) => [
@@ -310,7 +310,7 @@ class _CookPlanScreenState extends ConsumerState<CookPlanScreen> {
                         tr(
                           '{0} · {1} · '
                           '{2} min',
-                          [plan.amount.label, plan.people.map((person) => person.name).join(' und '), plan.minutes],
+                          [plan.amount.label, plan.people.map((person) => person.name).join(tr(' und ')), plan.minutes],
                         ),
                       ),
                       trailing: const DisclosureChevron(),

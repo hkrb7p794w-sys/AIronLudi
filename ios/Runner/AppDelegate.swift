@@ -359,10 +359,10 @@ struct LogWeightIntent: AppIntent {
   static let description = IntentDescription("Trägt dein Gewicht von heute ein und vergleicht es mit der letzten Wägung.")
   static let openAppWhenRun = false
 
-  @Parameter(title: "Gewicht in kg", requestValueDialog: IntentDialog("Wie viel wiegst du?"))
+  @Parameter(title: "Gewicht", requestValueDialog: IntentDialog("Wie viel wiegst du?"))
   var kilograms: Double
 
-  static var parameterSummary: some ParameterSummary { Summary("\(\.$kilograms) kg eintragen") }
+  static var parameterSummary: some ParameterSummary { Summary("Gewicht \(\.$kilograms) eintragen") }
 
   init() {}
 

@@ -1,4 +1,5 @@
 import '../l10n/l10n.dart';
+import '../units/units.dart';
 import '../util/enum_codec.dart';
 import 'track_sport.dart';
 import 'track_workout.dart';
@@ -66,10 +67,13 @@ final class TrackSettings {
   /// Zuletzt eingestellte Intervalle.
   final TrackIntervals intervals;
 
-  /// Rundenlänge; `null` = nur von Hand.
-  int? lapMeters(TrackSport sport) => switch (laps[sport] ?? sport.defaultLap) {
+  /// Gewählte Rundenlänge: 1000 steht für einen Kilometer bzw. eine Meile, 0 für „nur von Hand“.
+  int lapChoice(TrackSport sport) => laps[sport] ?? sport.defaultLap;
+
+  /// Rundenlänge in Metern; `null` = nur von Hand.
+  int? lapMeters(TrackSport sport) => switch (lapChoice(sport)) {
     0 => null,
-    final meters => meters,
+    final meters => (meters / 1000 * Units.splitMeters).round(),
   };
 
   TrackSettings copyWith({
