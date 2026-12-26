@@ -274,7 +274,7 @@ class _OptionalNumberFieldState extends State<_OptionalNumberField> {
   }
 
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context) => StackingTile(
     title: Text(widget.title),
     trailing: SizedBox(
       width: 180,
@@ -283,7 +283,7 @@ class _OptionalNumberFieldState extends State<_OptionalNumberField> {
           Expanded(
             child: TextField(
               controller: _text,
-              textAlign: TextAlign.end,
+              textAlign: hasLargeText(context) ? TextAlign.start : TextAlign.end,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 hintText: widget.placeholder == null
