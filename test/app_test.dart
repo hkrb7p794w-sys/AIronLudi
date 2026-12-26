@@ -17,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
-Future<Widget> app({required bool onboarded, List<Override> overrides = const []}) async {
+Future<Widget> app({required bool onboarded, bool noticesRead = true, List<Override> overrides = const []}) async {
   // Deep Links: im Test ohne Plattform-Plugin, sonst meldet der Kanal eine MissingPluginException.
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockStreamHandler(
     const EventChannel('com.llfbandit.app_links/events'),
@@ -34,10 +34,16 @@ Future<Widget> app({required bool onboarded, List<Override> overrides = const []
       ...overrides,
     ],
   );
+  // Hinweise und Bedingungen prüft `consent_test.dart`.
+  if (noticesRead) container.read(coachSettingsProvider).grant(ConsentKind.notices);
   if (onboarded) {
-    container.read(coachSettingsProvider).grant(ConsentKind.health);
+    container.read(coachSettingsProvider)
+      ..grant(ConsentKind.health)
+      ..grant(ConsentKind.terms);
     container.read(coachSettingsProvider).profile = UserProfile(mode: ProfileMode.personal, onboardingDone: true);
   }
+  // Angestoßene Schreibvorgänge zu Ende bringen: Später, in der Testzeit, blieben sie stehen und hielten die Datenbank auf.
+  await container.read(settingsStoreProvider).remove('test.flush');
   return UncontrolledProviderScope(container: container, child: const AIronLudiApp());
 }
 

@@ -13,6 +13,8 @@ import { escapeHtml, type PageLanguage, page } from "./pages";
 import type { Env } from "./types";
 
 /** Stand des Textes; bei jeder inhaltlichen Änderung anpassen. */
+// Wesentliche Änderung der Nutzungsbedingungen: auch `ConsentKind.terms` in `coach_core/src/app/consents.dart` erhöhen,
+// dann fragt die App alle erneut.
 export const LEGAL_VERSION = "2026-12-26";
 
 interface Operator {
@@ -20,6 +22,8 @@ interface Operator {
   name: string;
   address: string;
   email: string;
+  /** Weitere Pflichtangaben, soweit vorhanden: Telefon, USt-IdNr., Register, Vertretung. */
+  extra: string;
 }
 
 const PATHS = ["/privacy", "/terms", "/imprint", "/support", "/delete-account"] as const;
@@ -33,12 +37,20 @@ const TITLES: Record<LegalPath, [string, string]> = {
   "/delete-account": ["Konto löschen", "Delete your account"],
 };
 
+const lines = (text: string) => text.replace(/\r?\n|\\n/g, "<br>");
+
 export function operatorOf(env: Env, app: string = store.APP_NAME): Operator | null {
   const [name, address, email] = [env.OPERATOR_NAME, env.OPERATOR_ADDRESS, env.OPERATOR_EMAIL].map((value) =>
     escapeHtml(value?.trim() ?? ""),
   ) as [string, string, string];
   if (!app.trim() || !name || !address || !email) return null;
-  return { app: escapeHtml(app.trim()), name, address: address.replace(/\r?\n|\\n/g, "<br>"), email };
+  return {
+    app: escapeHtml(app.trim()),
+    name,
+    address: lines(address),
+    email,
+    extra: lines(escapeHtml(env.OPERATOR_EXTRA?.trim() ?? "")),
+  };
 }
 
 const list = (items: string[]) => `<ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>`;
@@ -109,7 +121,7 @@ function privacy(operator: Operator, german: boolean): string[] {
           "Polar und intervals.icu: nur wenn du sie verbindest.",
           "Freunde und andere Nutzer: nur, was du teilst.",
         ]),
-        "Einige Anbieter sitzen außerhalb der EU, vor allem in den USA.",
+        "Einige Anbieter sitzen außerhalb der EU, vor allem in den USA. Die Übermittlung stützt sich auf einen Angemessenheitsbeschluss der EU (Data Privacy Framework) oder auf Standardvertragsklauseln. Was für welchen Anbieter gilt, nennen wir dir auf Anfrage.",
       ),
       section(
         "Rechtsgrundlagen",
@@ -117,12 +129,18 @@ function privacy(operator: Operator, german: boolean): string[] {
           "Gesundheitsdaten, KI und Statistik: deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a DSGVO). Widerruf unter Ich › Allgemein; er wirkt für die Zukunft.",
           "Konto, Teilen und Abo: Vertrag (Art. 6 Abs. 1 lit. b DSGVO).",
           "Schutz vor Missbrauch: berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).",
+          "Was die App auf deinem Gerät speichert und liest, ist für ihre Funktionen nötig (§ 25 Abs. 2 TDDDG). Die Statistik braucht deine Einwilligung (§ 25 Abs. 1 TDDDG).",
         ]),
+        "Du musst keine Angaben machen. Ohne die Einwilligung in die Verarbeitung von Gesundheitsdaten kann die App aber nicht arbeiten, ohne Konto fehlen Teilen und KI. Entscheidungen mit rechtlicher Wirkung trifft die App nie automatisch.",
         "Daten aus Apple Health und Health Connect nutzen wir nur für die Funktionen der App, nie für Werbung.",
       ),
       section(
         "Deine Rechte",
-        `Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Mitnahme deiner Daten. Die Datensicherung in der App enthält alle deine Daten, das <a href="/delete-account">Konto löschst</a> du selbst. Für alles andere schreib uns. Außerdem kannst du dich bei einer Datenschutzbehörde beschweren.`,
+        `Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Mitnahme deiner Daten. Die Datensicherung in der App enthält alle deine Daten, das <a href="/delete-account">Konto löschst</a> du selbst. Für alles andere schreib uns. Außerdem kannst du dich bei einer Datenschutzbehörde beschweren, zum Beispiel bei der deines Bundeslandes.`,
+      ),
+      section(
+        "Alter",
+        "Die App ist für Erwachsene ab 18 Jahren. Daten von Kindern verarbeiten wir nicht wissentlich.",
       ),
     ];
   }
@@ -183,7 +201,7 @@ function privacy(operator: Operator, german: boolean): string[] {
         "Polar and intervals.icu: only if you connect them.",
         "Friends and other users: only what you share.",
       ]),
-      "Some providers are based outside the EU, mainly in the United States.",
+      "Some providers are based outside the EU, mainly in the United States. Transfers rely on an EU adequacy decision (Data Privacy Framework) or on standard contractual clauses. Ask us and we’ll tell you which applies to which provider.",
     ),
     section(
       "Legal bases",
@@ -191,13 +209,16 @@ function privacy(operator: Operator, german: boolean): string[] {
         "Health data, AI and statistics: your explicit consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR). Withdraw it under Me › General; this applies to the future.",
         "Account, sharing and subscription: contract (Art. 6(1)(b) GDPR).",
         "Protection against abuse: legitimate interest (Art. 6(1)(f) GDPR).",
+        "What the app stores and reads on your device is necessary for its features (section 25(2) TDDDG). The statistics need your consent (section 25(1) TDDDG).",
       ]),
+      "You don’t have to provide any data. But without consent to processing health data the app can’t work, and without an account there is no sharing or AI. The app never makes automated decisions with legal effect.",
       "We use data from Apple Health and Health Connect only for the app’s features, never for advertising.",
     ),
     section(
       "Your rights",
-      `Access, rectification, erasure, restriction, objection and portability. The backup in the app contains all your data, and you can <a href="/delete-account">delete your account</a> yourself. For anything else, write to us. You can also lodge a complaint with a data protection authority.`,
+      `Access, rectification, erasure, restriction, objection and portability. The backup in the app contains all your data, and you can <a href="/delete-account">delete your account</a> yourself. For anything else, write to us. You can also lodge a complaint with a data protection authority, for example the one where you live.`,
     ),
+    section("Age", "The app is for adults aged 18 or over. We don’t knowingly process children’s data."),
   ];
 }
 
@@ -212,8 +233,26 @@ function terms(operator: Operator, german: boolean): string[] {
         `${app} ist ein Tagebuch für Training und Ernährung mit Empfehlungen für gesunde Erwachsene ab 18 Jahren. Die App ist kein Medizinprodukt, stellt keine Diagnosen und ersetzt keinen ärztlichen Rat. Frag bei Beschwerden, Vorerkrankungen, Schwangerschaft oder einer Essstörung zuerst ärztlich nach und brich ein Training ab, wenn es dir nicht gut geht.`,
       ),
       section(
+        "Beim Training und unterwegs",
+        "Pläne, Gewichte und Watt sind Vorschläge. Hör bei Schmerzen, Schwindel, Atemnot oder Druck in der Brust sofort auf und wähle im Notfall 112. Karten, Strecken und Ansagen können Fehler haben. Es gelten die Verkehrsregeln und die Lage vor Ort.",
+      ),
+      section(
+        "Lebensmittel und Allergien",
+        "Nährwerte, Zutaten und Rezepte stammen auch von anderen Nutzern, aus offenen Datenbanken oder von der KI und können falsch oder unvollständig sein. Verlass dich bei Allergien und Unverträglichkeiten nur auf die Angaben auf der Packung.",
+      ),
+      section(
         "Kostenlos und mit Abo",
-        "Was ohne Abo geht und was das Abo zusätzlich enthält, steht vor dem Kauf in der App. Verkauf, Zahlung, Verlängerung, Kündigung und Erstattung laufen über den App Store oder Google Play. Das Abo verlängert sich, bis du es dort kündigst; bezahlte Zeit bleibt dir erhalten. Deine gesetzlichen Rechte bleiben unberührt.",
+        "Was ohne Abo geht und was das Abo zusätzlich enthält, steht vor dem Kauf in der App. Verkauf, Zahlung, Verlängerung, Kündigung und Erstattung laufen über den App Store oder Google Play. Das Abo verlängert sich, bis du es dort kündigst; bezahlte Zeit bleibt dir erhalten. Für Mängel der App gelten die gesetzlichen Rechte.",
+      ),
+      section(
+        "Widerrufsrecht",
+        "Als Verbraucher in der EU kannst du einen Kauf binnen 14 Tagen ab Vertragsschluss ohne Angabe von Gründen widerrufen. Es genügt eine eindeutige Erklärung vor Ablauf der Frist. Weil Apple oder Google den Kauf abwickelt, geht es dort am schnellsten:",
+        list([
+          `App Store: <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>`,
+          `Google Play: <a href="https://support.google.com/googleplay/answer/2479637">Hilfe zu Erstattungen</a>`,
+          `Oder schreib uns an <a href="mailto:${email}">${email}</a>, etwa so: „Hiermit widerrufe ich den am … geschlossenen Vertrag über das Abo der App ${app}. Name, Anschrift, Datum.“`,
+        ]),
+        "Nach einem wirksamen Widerruf bekommst du das Geld spätestens nach 14 Tagen zurück, über denselben Zahlungsweg und ohne Kosten.",
       ),
       section(
         "KI",
@@ -223,8 +262,9 @@ function terms(operator: Operator, german: boolean): string[] {
         "Konto und Inhalte",
         list([
           "Halte deine Zugangsdaten geheim und gib nichts unter fremdem Namen aus.",
+          "Was du teilst, gehört weiter dir. Du erlaubst uns nur, es zu speichern und den Personen zu zeigen, für die du es freigibst, bis du es löschst.",
           "Teile nur, was du teilen darfst. Verboten sind Beleidigungen, Hass, Belästigung, sexuelle Inhalte, Werbung und alles Rechtswidrige.",
-          "Beiträge lassen sich in der App melden, Personen blockieren. Wir prüfen Meldungen, entfernen verbotene Inhalte und können Konten bei schweren oder wiederholten Verstößen sperren.",
+          "Beiträge lassen sich in der App melden, Personen blockieren. Ein Mensch prüft Meldungen. Wir entfernen verbotene Inhalte und können Konten bei schweren oder wiederholten Verstößen sperren.",
           `Bist du mit einer Entscheidung nicht einverstanden, schreib an <a href="mailto:${email}">${email}</a>. Ein Mensch prüft sie erneut.`,
         ]),
       ),
@@ -238,7 +278,7 @@ function terms(operator: Operator, german: boolean): string[] {
       ),
       section(
         "Ende und Änderungen",
-        `Du kannst dein Konto jederzeit <a href="/delete-account">löschen</a>. Ändern wir diese Bedingungen wesentlich, sagen wir es dir vorher in der App. Es gilt deutsches Recht; zwingender Verbraucherschutz deines Wohnsitzlandes bleibt bestehen.`,
+        `Du kannst dein Konto jederzeit <a href="/delete-account">löschen</a>. Ändern wir diese Bedingungen wesentlich, sagen wir es dir in der App und fragen dich erneut nach deiner Zustimmung. Es gilt deutsches Recht; zwingender Verbraucherschutz deines Wohnsitzlandes bleibt bestehen.`,
       ),
     ];
   }
@@ -250,8 +290,26 @@ function terms(operator: Operator, german: boolean): string[] {
       `${app} is a training and food diary with recommendations for healthy adults aged 18 or over. It is not a medical device, makes no diagnoses and does not replace medical advice. If you have symptoms, a pre-existing condition, an eating disorder or are pregnant, ask a doctor first, and stop a workout if you feel unwell.`,
     ),
     section(
+      "Training and being on the road",
+      "Plans, weights and power targets are suggestions. Stop immediately if you feel pain, dizziness, shortness of breath or pressure in your chest, and call 112 or your local emergency number in an emergency. Maps, routes and announcements can contain errors. Traffic rules and the situation on the spot always come first.",
+    ),
+    section(
+      "Food and allergies",
+      "Nutrition values, ingredients and recipes also come from other users, open databases or AI and can be wrong or incomplete. With allergies and intolerances, only trust the information on the packaging.",
+    ),
+    section(
       "Free and with a subscription",
-      "The app shows what is free and what the subscription adds before you buy. Sale, payment, renewal, cancellation and refunds are handled by the App Store or Google Play. The subscription renews until you cancel it there; you keep the time you have paid for. Your statutory rights are not affected.",
+      "The app shows what is free and what the subscription adds before you buy. Sale, payment, renewal, cancellation and refunds are handled by the App Store or Google Play. The subscription renews until you cancel it there; you keep the time you have paid for. Your statutory rights apply if the app is defective.",
+    ),
+    section(
+      "Right of withdrawal",
+      "As a consumer in the EU you can withdraw from a purchase within 14 days of the contract without giving a reason. A clear statement before the period ends is enough. Because Apple or Google handles the purchase, the quickest way is there:",
+      list([
+        `App Store: <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>`,
+        `Google Play: <a href="https://support.google.com/googleplay/answer/2479637">refund help</a>`,
+        `Or write to us at <a href="mailto:${email}">${email}</a>, for example: “I hereby withdraw from the contract for the ${app} subscription concluded on … . Name, address, date.”`,
+      ]),
+      "After a valid withdrawal you get your money back within 14 days at the latest, by the same means of payment and free of charge.",
     ),
     section(
       "AI",
@@ -261,8 +319,9 @@ function terms(operator: Operator, german: boolean): string[] {
       "Account and content",
       list([
         "Keep your sign-in details secret and don’t impersonate anyone.",
+        "What you share remains yours. You only allow us to store it and show it to the people you share it with, until you delete it.",
         "Only share what you’re allowed to share. Insults, hate, harassment, sexual content, advertising and anything unlawful are forbidden.",
-        "You can report posts and block people in the app. We review reports, remove forbidden content and may suspend accounts for serious or repeated violations.",
+        "You can report posts and block people in the app. A person reviews reports. We remove forbidden content and may suspend accounts for serious or repeated violations.",
         `If you disagree with a decision, write to <a href="mailto:${email}">${email}</a>. A person will review it again.`,
       ]),
     ),
@@ -276,7 +335,7 @@ function terms(operator: Operator, german: boolean): string[] {
     ),
     section(
       "Ending and changes",
-      `You can <a href="/delete-account">delete your account</a> at any time. If we change these terms significantly, we’ll tell you in the app beforehand. German law applies; mandatory consumer protection in your country of residence remains in force.`,
+      `You can <a href="/delete-account">delete your account</a> at any time. If we change these terms significantly, we’ll tell you in the app and ask for your agreement again. German law applies; mandatory consumer protection in your country of residence remains in force.`,
     ),
   ];
 }
@@ -313,6 +372,36 @@ function support({ app, email }: Operator, german: boolean): string[] {
       ];
 }
 
+/** § 5 DDG, Kontaktstelle nach Art. 11 und 12 der EU-Verordnung 2022/2065 (DSA) und § 36 VSBG. */
+function imprint(operator: Operator, german: boolean): string[] {
+  const { email, extra } = operator;
+  const parts = [contact(operator), ...(extra ? [extra] : [])];
+  const mail = `<a href="mailto:${email}">${email}</a>`;
+  return german
+    ? [
+        section("Angaben nach § 5 DDG", ...parts),
+        section(
+          "Kontaktstelle nach dem Gesetz über digitale Dienste",
+          `Für Behörden und Nutzer: ${mail}, auf Deutsch oder Englisch. Beiträge anderer meldest du am schnellsten in der App.`,
+        ),
+        section(
+          "Streitbeilegung",
+          "Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.",
+        ),
+      ]
+    : [
+        section("Information under section 5 DDG (Germany)", ...parts),
+        section(
+          "Point of contact under the Digital Services Act",
+          `For authorities and users: ${mail}, in German or English. The quickest way to report other people’s posts is in the app.`,
+        ),
+        section(
+          "Dispute resolution",
+          "We are neither willing nor obliged to take part in dispute resolution proceedings before a consumer arbitration board.",
+        ),
+      ];
+}
+
 /** Seite zu [pathname]; `null`, wenn es keine ist oder die Angaben noch fehlen. */
 export function legalPage(pathname: string, language: PageLanguage, env: Env, app?: string): Response | null {
   const path = PATHS.find((candidate) => candidate === pathname);
@@ -322,7 +411,7 @@ export function legalPage(pathname: string, language: PageLanguage, env: Env, ap
   const before = {
     "/privacy": () => privacy(operator, german),
     "/terms": () => terms(operator, german),
-    "/imprint": () => [contact(operator)],
+    "/imprint": () => imprint(operator, german),
     "/support": () => support(operator, german),
     "/delete-account": () => deletion(operator, german),
   }[path]();

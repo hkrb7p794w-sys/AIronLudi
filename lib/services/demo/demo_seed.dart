@@ -264,6 +264,8 @@ Future<void> seedDemo(ProviderContainer container) async {
   final settings = container.read(coachSettingsProvider);
   settings
     ..grant(ConsentKind.health)
+    ..grant(ConsentKind.terms)
+    ..grant(ConsentKind.notices)
     ..profile = demoProfile(today)
     ..nutrition = demoNutrition()
     ..weights = demoWeights(today);

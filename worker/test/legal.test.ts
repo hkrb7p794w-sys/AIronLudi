@@ -55,5 +55,35 @@ describe("öffentliche Seiten für die Stores", () => {
       expect(german).toContain(part);
     }
     expect(await legalPage("/terms", "en", operator, "Probe")?.text()).toContain("not a medical device");
+    for (const [language, words] of [
+      ["de", ["Widerrufsrecht", "14 Tagen", "Allergien", "Verkehrsregeln", "112"]],
+      ["en", ["Right of withdrawal", "14 days", "allergies", "Traffic rules", "112"]],
+    ] as const) {
+      const html = (await legalPage("/terms", language, operator, "Probe")?.text()) ?? "";
+      for (const word of words) expect(html).toContain(word);
+    }
+  });
+
+  it("Impressum: Kontaktstelle, Streitbeilegung und weitere Angaben nur, wenn hinterlegt", async () => {
+    const plain = (await legalPage("/imprint", "de", operator, "Probe")?.text()) ?? "";
+    for (const part of ["§ 5 DDG", "Kontaktstelle", "Verbraucherschlichtungsstelle"])
+      expect(plain).toContain(part);
+    expect(plain).not.toContain("USt-IdNr.");
+    const full = { ...operator, OPERATOR_EXTRA: "Telefon 0123\\nUSt-IdNr. <DE1>" };
+    expect(await legalPage("/imprint", "de", full, "Probe")?.text()).toContain(
+      "Telefon 0123<br>USt-IdNr. &#60;DE1&#62;",
+    );
+  });
+
+  it("Datenschutz: Drittländer, freiwillige Angaben, keine automatische Entscheidung, Statistik", async () => {
+    const html = (await legalPage("/privacy", "de", operator, "Probe")?.text()) ?? "";
+    for (const part of [
+      "Standardvertragsklauseln",
+      "Du musst keine Angaben machen",
+      "nie automatisch",
+      "Anonyme Statistik",
+    ]) {
+      expect(html).toContain(part);
+    }
   });
 });

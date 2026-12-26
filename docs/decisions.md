@@ -5516,3 +5516,16 @@ Auftrag: Daten vor allem zum Verbessern der App erheben und für einen mögliche
   nutzen.
 - **Ansehen:** Ich › Konto › Nutzungsstatistik, nur mit dem Konto des Betreibers, auch als Tabelle.
 - Nur in der Store-Ausgabe. In der privaten App sind es zu wenige Personen, um anonym zu sein.
+
+## 2026-12-26 – Pflichthinweise, an denen niemand vorbeikommt
+
+Auftrag: alles Rechtliche durchgehen, Fehlendes erstellen und jeden Nutzer ohne Ausnahme darauf hinweisen.
+
+- **Sperre im Router:** Ohne Zustimmung zu den Nutzungsbedingungen (Store) und ohne „Wichtige Hinweise“ (beide Ausgaben) zeigt
+  der Router keinen anderen Bildschirm, auch nicht über Links. Gilt je Benutzer, auch für alle, die die App schon nutzen.
+- **Bis zum Ende:** Der Knopf blättert, bis der ganze Text zu sehen war, und heißt erst dann „Gelesen und verstanden“.
+- **Neuer Text, neue Frage:** `ConsentKind.terms` bzw. `.notices` erhöhen. Zeitpunkt und Textstand bleiben als Nachweis auf dem Gerät.
+- **Datenschutzerklärung nur verlinkt, ohne Häkchen:** Sie informiert. Ein Häkchen würde wie eine Einwilligung wirken.
+- **Demo:** Man erreicht sie nur nach beiden Bildschirmen, dort stehen sie deshalb als erledigt.
+- **Private App ohne Bedingungen:** Dort gibt es keinen Verkauf und keinen Anbieter mit AGB; die Hinweise gelten trotzdem.
+- Ergänzt: Widerruf, Kontaktstelle nach DSA, § 36 VSBG, Drittländer, Allergien, Verkehr, Rechte an geteilten Inhalten.

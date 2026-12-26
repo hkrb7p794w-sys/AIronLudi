@@ -1,5 +1,26 @@
 /// Einrichtung und Einwilligungen.
 const onboardingEnglish = <String, String>{
+  'Die Nutzungsbedingungen haben sich geändert.': 'The terms of use have changed.',
+  'Ich stimme den Nutzungsbedingungen zu.': 'I agree to the terms of use.',
+  'Dazu gehört: Beleidigungen, Hass, Belästigung und sexuelle Inhalte sind verboten. Solche Beiträge entfernen wir, Konten können wir sperren.': 'This includes: insults, hate, harassment and sexual content are forbidden. We remove such posts and may suspend accounts.',
+  'Nutzungsbedingungen': 'Terms of use',
+  'Wichtige Hinweise': 'Important information',
+  'Gesundheit, Training, Allergien, Verkehr und KI': 'Health, training, allergies, traffic and AI',
+  'Gelesen und verstanden': 'Read and understood',
+  'Weiterlesen': 'Read on',
+  'Kein ärztlicher Rat': 'Not medical advice',
+  'Die App ist ein Tagebuch mit Empfehlungen für gesunde Erwachsene. Sie ist kein Medizinprodukt und stellt keine Diagnosen. Puls, Schlaf und andere Messwerte können ungenau sein. Frag bei Beschwerden, Vorerkrankungen, Medikamenten, Schwangerschaft oder einer Essstörung zuerst ärztlich nach.': 'The app is a diary with recommendations for healthy adults. It is not a medical device and makes no diagnoses. Heart rate, sleep and other readings can be inaccurate. If you have symptoms, a pre-existing condition or an eating disorder, take medication or are pregnant, ask a doctor first.',
+  'Training abbrechen, wenn etwas nicht stimmt': 'Stop training if something feels wrong',
+  'Hör bei Schmerzen, Schwindel, Atemnot oder Druck in der Brust sofort auf. Im Notfall wähle 112. Pläne und Gewichte sind Vorschläge: Du entscheidest, was du dir zutraust.': 'Stop immediately if you feel pain, dizziness, shortness of breath or pressure in your chest. In an emergency, call 112 or your local emergency number. Plans and weights are suggestions: you decide what you can handle.',
+  'Bei Allergien die Packung lesen': 'With allergies, read the packaging',
+  'Nährwerte, Zutaten und Rezepte können falsch oder unvollständig sein, auch nach dem Scannen eines Barcodes. Verlass dich bei Allergien und Unverträglichkeiten nur auf die Packung.': 'Nutrition values, ingredients and recipes can be wrong or incomplete, even after scanning a barcode. With allergies and intolerances, only trust the packaging.',
+  'Auf den Verkehr achten': 'Watch the traffic',
+  'Karten, Strecken und Ansagen können Fehler haben. Es gelten die Verkehrsregeln und was du vor Ort siehst. Bedien das Telefon nur im Stehen.': 'Maps, routes and announcements can contain errors. Traffic rules and what you see on the spot always come first. Only use your phone when you’ve stopped.',
+  'Die KI kann sich irren': 'The AI can be wrong',
+  'Antworten, Pläne und Schätzungen der KI entstehen automatisch. Prüfe sie, bevor du dich darauf verlässt.':
+      'AI answers, plans and estimates are generated automatically. Check them before relying on them.',
+  'Kauf widerrufen oder Geld zurück': 'Withdraw from a purchase or get a refund',
+  'Das geht direkt beim Store.': 'You do this directly with the store.',
   'Freiwillig': 'Optional',
   'Ich helfe mit anonymen Angaben, die App zu verbessern.':
       'I’d like to help improve the app with anonymous information.',

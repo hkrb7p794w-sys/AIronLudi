@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/edition.dart';
 import '../../data/settings/coach_settings.dart';
+import '../../data/settings/legal_state.dart';
 import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
 import '../../services/store/usage_statistics_service.dart';
@@ -14,8 +15,8 @@ import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 
-/// Erster Bildschirm der Store-Ausgabe: Begrüßung, dann Einwilligung in die Gesundheitsdaten und Alter. Nichts ist vorausgewählt; ohne
-/// beides geht es nicht weiter. Die KI fragt für sich, bevor sie zum ersten Mal etwas verschickt ([askAIConsent]).
+/// Erster Bildschirm der Store-Ausgabe: Begrüßung, dann Einwilligung in die Gesundheitsdaten, Alter und Nutzungsbedingungen. Nichts ist
+/// vorausgewählt; ohne alle drei geht es nicht weiter. Haben sich nur die Bedingungen geändert, fragt er nur nach ihnen. Die KI fragt für sich, bevor sie zum ersten Mal etwas verschickt ([askAIConsent]).
 class ConsentScreen extends ConsumerStatefulWidget {
   const ConsentScreen({super.key});
 
@@ -26,6 +27,7 @@ class ConsentScreen extends ConsumerStatefulWidget {
 class _ConsentScreenState extends ConsumerState<ConsentScreen> {
   bool _health = false;
   bool _adult = false;
+  bool _terms = false;
   bool _statistics = false;
 
   /// Wer schon eingerichtet ist (Einwilligung widerrufen), braucht keine Begrüßung mehr.
@@ -34,77 +36,89 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
   @override
   Widget build(BuildContext context) {
     if (_welcome) return _WelcomeView(onContinue: () => setState(() => _welcome = false));
+    final settings = ref.watch(coachSettingsProvider);
+    final asksHealth = !settings.allowsHealthData;
+    final asksTerms = !settings.acceptedTerms;
     // Kräftiger als sonst unter einer Zeile: Worin man einwilligt, muss gut lesbar sein.
     final detail = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
       appBar: AppBar(title: Text(tr('Bevor es losgeht')), automaticallyImplyLeading: false),
       body: ListView(
         children: [
-          FormSection(
-            header: tr('Deine Daten'),
-            footer: tr('Du kannst das jederzeit unter Ich › Allgemein widerrufen.'),
-            children: [
-              CheckboxListTile(
-                value: _health,
-                onChanged: (value) => setState(() => _health = value ?? false),
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(tr('Ich willige ein, dass die App meine Gesundheitsdaten verarbeitet.')),
-                subtitle: Text(
-                  tr(
-                    'Das sind Körperdaten, Training, Ernährung, Schlaf und Puls. Sie liegen auf deinem Gerät. Nur wenn du '
-                    'Konto, Teilen oder KI nutzt, gehen die nötigen Angaben an unseren Server.',
+          if (asksHealth)
+            FormSection(
+              header: tr('Deine Daten'),
+              footer: tr('Du kannst das jederzeit unter Ich › Allgemein widerrufen.'),
+              children: [
+                CheckboxListTile(
+                  value: _health,
+                  onChanged: (value) => setState(() => _health = value ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(tr('Ich willige ein, dass die App meine Gesundheitsdaten verarbeitet.')),
+                  subtitle: Text(
+                    tr(
+                      'Das sind Körperdaten, Training, Ernährung, Schlaf und Puls. Sie liegen auf deinem Gerät. Nur wenn du '
+                      'Konto, Teilen oder KI nutzt, gehen die nötigen Angaben an unseren Server.',
+                    ),
+                    style: detail,
                   ),
-                  style: detail,
                 ),
-              ),
-              CheckboxListTile(
-                value: _adult,
-                onChanged: (value) => setState(() => _adult = value ?? false),
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(tr('Ich bin mindestens 18 Jahre alt.')),
-              ),
-              const PrivacyPolicyTile(),
-            ],
-          ),
-          FormSection(
-            header: tr('Freiwillig'),
-            children: [
-              CheckboxListTile(
-                key: const ValueKey('einwilligung:statistik'),
-                value: _statistics,
-                onChanged: (value) => setState(() => _statistics = value ?? false),
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(tr('Ich helfe mit anonymen Angaben, die App zu verbessern.')),
-                subtitle: Text(statisticsExplanation, style: detail),
-              ),
-            ],
-          ),
-          FormSection(
-            header: tr('Gut zu wissen'),
-            children: [
-              ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: Text(tr('Die App ersetzt keinen ärztlichen Rat.')),
-                subtitle: Text(
-                  tr(
-                    'Frag bei Beschwerden, Vorerkrankungen, Schwangerschaft oder einer Essstörung zuerst ärztlich nach.',
+                CheckboxListTile(
+                  value: _adult,
+                  onChanged: (value) => setState(() => _adult = value ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(tr('Ich bin mindestens 18 Jahre alt.')),
+                ),
+              ],
+            ),
+          if (asksTerms)
+            FormSection(
+              header: tr('Bedingungen'),
+              footer: asksHealth ? null : tr('Die Nutzungsbedingungen haben sich geändert.'),
+              children: [
+                CheckboxListTile(
+                  key: const ValueKey('einwilligung:bedingungen'),
+                  value: _terms,
+                  onChanged: (value) => setState(() => _terms = value ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(tr('Ich stimme den Nutzungsbedingungen zu.')),
+                  subtitle: Text(
+                    tr(
+                      'Dazu gehört: Beleidigungen, Hass, Belästigung und sexuelle Inhalte sind verboten. Solche Beiträge '
+                      'entfernen wir, Konten können wir sperren.',
+                    ),
+                    style: detail,
                   ),
-                  style: detail,
                 ),
-              ),
-            ],
-          ),
+                const TermsTile(),
+                const PrivacyPolicyTile(),
+              ],
+            ),
+          if (asksHealth)
+            FormSection(
+              header: tr('Freiwillig'),
+              children: [
+                CheckboxListTile(
+                  key: const ValueKey('einwilligung:statistik'),
+                  value: _statistics,
+                  onChanged: (value) => setState(() => _statistics = value ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(tr('Ich helfe mit anonymen Angaben, die App zu verbessern.')),
+                  subtitle: Text(statisticsExplanation, style: detail),
+                ),
+              ],
+            ),
         ],
       ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         child: FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-          onPressed: _health && _adult
+          onPressed: (!asksHealth || _health && _adult) && (!asksTerms || _terms)
               ? () {
-                  final settings = ref.read(coachSettingsProvider);
                   if (_statistics) settings.grant(ConsentKind.statistics);
-                  settings.grant(ConsentKind.health);
+                  if (asksTerms) settings.grant(ConsentKind.terms);
+                  if (asksHealth) settings.grant(ConsentKind.health);
                 }
               : null,
           child: Text(tr('Weiter')),
@@ -214,20 +228,38 @@ class _Benefit extends StatelessWidget {
   );
 }
 
-/// Datenschutzerklärung im Browser; ohne hinterlegte Adresse nicht zu sehen.
+/// Datenschutzerklärung im Browser; ohne hinterlegte Adresse nicht zu sehen (`store/ready.sh` verlangt sie vor dem Hochladen).
 class PrivacyPolicyTile extends ConsumerWidget {
   const PrivacyPolicyTile({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final url = ref.watch(legalLinksProvider).privacy;
-    if (url.isEmpty) return const SizedBox.shrink();
-    return ListTile(
-      title: Text(tr('Datenschutzerklärung')),
-      trailing: const DisclosureChevron(),
-      onTap: () => unawaited(launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)),
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) =>
+      _LegalLink(title: tr('Datenschutzerklärung'), url: ref.watch(legalLinksProvider).privacy);
+}
+
+/// Nutzungsbedingungen im Browser, sonst wie [PrivacyPolicyTile].
+class TermsTile extends ConsumerWidget {
+  const TermsTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      _LegalLink(title: tr('Nutzungsbedingungen'), url: ref.watch(legalLinksProvider).terms);
+}
+
+class _LegalLink extends StatelessWidget {
+  const _LegalLink({required this.title, required this.url});
+
+  final String title;
+  final String url;
+
+  @override
+  Widget build(BuildContext context) => url.isEmpty
+      ? const SizedBox.shrink()
+      : ListTile(
+          title: Text(title),
+          trailing: const DisclosureChevron(),
+          onTap: () => unawaited(launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)),
+        );
 }
 
 /// Fragt vor der ersten KI-Anfrage und merkt sich ein Ja. Nennt die Empfänger beim Namen; Liste wie

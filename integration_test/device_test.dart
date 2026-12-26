@@ -34,6 +34,13 @@ void main() {
       if (details.library == 'Flutter test framework') testHandler?.call(details);
     };
     if (Platform.isAndroid) await binding.convertFlutterSurfaceToImage();
+    await waitFor(tester, find.text('Wichtige Hinweise'), timeout: const Duration(seconds: 60));
+    await shot(binding, tester, '00-hinweise');
+    for (var page = 0; page < 10 && find.text('Weiterlesen').evaluate().isNotEmpty; page++) {
+      await tester.tap(find.text('Weiterlesen'));
+      await idle(tester);
+    }
+    await tester.tap(find.text('Gelesen und verstanden'));
     await waitFor(tester, find.text('Weiter'), timeout: const Duration(seconds: 60));
     await shot(binding, tester, '00-einrichtung');
 
