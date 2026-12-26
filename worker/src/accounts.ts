@@ -34,6 +34,7 @@
 import type { Principal } from "./auth";
 import { ensureSchema, type SqlDatabase } from "./db";
 import { GAME_CLEANUP } from "./game";
+import { escapeHtml, type PageLanguage, page } from "./pages";
 import { type LinkResult, PURCHASE_CLEANUP } from "./purchases";
 import { takePurchaseCheck } from "./quota";
 import { REPORT_CLEANUP } from "./reports";
@@ -42,7 +43,7 @@ import { SHARED_WORKOUT_CLEANUP } from "./shared-workouts";
 import { SOCIAL_CLEANUP } from "./social";
 import { SQUAD_CLEANUP } from "./squads";
 import type { AppleRevoker, SsoFailure, SsoVerifier } from "./sso";
-import { readLimited } from "./tasks-util";
+import { readLimited, singleLine } from "./tasks-util";
 
 export const PBKDF2_ITERATIONS = 100_000;
 export const SESSION_PREFIX = "s1.";
@@ -62,16 +63,28 @@ const MAX_BODY = 8_192;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 const USERNAME = /^[a-z0-9][a-z0-9_.]{2,19}$/;
+/** Namen, mit denen sich jemand als Betreiber ausgeben könnte; dazu alles, was mit dem App-Namen anfängt. */
 const RESERVED = new Set([
   "admin",
   "administrator",
   "coach",
-  "ironludi",
   "support",
   "system",
   "root",
   "owner",
+  "help",
+  "hilfe",
+  "info",
+  "moderator",
+  "mod",
+  "official",
+  "offiziell",
+  "security",
+  "service",
+  "staff",
+  "team",
 ]);
+const RESERVED_PREFIX = /^(admin|moderator|support|official|offiziell|a?ironludi)[0-9_.]*$/;
 
 export interface Account {
   id: string;
@@ -118,7 +131,7 @@ export function usernameProblem(username: string): string | null {
   if (!USERNAME.test(username)) {
     return "Benutzername: 3–20 Zeichen, nur a–z, 0–9, Punkt und Unterstrich, am Anfang ein Buchstabe oder eine Ziffer.";
   }
-  if (RESERVED.has(username)) return "Dieser Benutzername ist reserviert.";
+  if (RESERVED.has(username) || RESERVED_PREFIX.test(username)) return "Dieser Benutzername ist reserviert.";
   return null;
 }
 
@@ -135,12 +148,12 @@ export function passwordProblem(password: unknown, username: string): string | n
 function displayNameOf(value: unknown, fallback: string): string | null {
   if (value === undefined || value === null || value === "") return fallback;
   if (typeof value !== "string") return null;
-  const trimmed = value.trim().replace(/\s+/g, " ");
-  return trimmed.length >= 1 && trimmed.length <= 40 ? trimmed : null;
+  const name = singleLine(value, 41);
+  return name.length >= 1 && name.length <= 40 ? name : null;
 }
 
 function deviceOf(value: unknown): string {
-  return typeof value === "string" && value.trim() ? value.trim().slice(0, 60) : "Gerät";
+  return singleLine(value, 60) || "Gerät";
 }
 
 // MARK: - Krypto
@@ -832,29 +845,27 @@ export async function handleAccount(request: Request, ctx: AccountContext): Prom
  * Einladungsseite `/i/<code>`: öffnet die App auf iPhone (`coach://account?…`) bzw. Android (`ironludi://account?…`)
  * mit Server und Code. Der Code allein öffnet nichts außer der Registrierung.
  */
-export function invitePage(pathname: string, origin: string): Response | null {
+export function invitePage(pathname: string, origin: string, language: PageLanguage = "de"): Response | null {
   const match = /^\/i\/([A-Z2-9]{10})$/.exec(pathname);
   if (!match) return null;
   const code = match[1] as string;
   const query = `worker=${encodeURIComponent(origin)}&invite=${code}`;
-  const ios = `coach://account?${query}`;
-  const android = `ironludi://account?${query}`;
-  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Einladung zu IronLudi</title></head>
-<body style="font-family:-apple-system,system-ui,sans-serif;padding:24px;line-height:1.5;max-width:560px">
-<h1 style="font-size:22px">Du bist zu IronLudi eingeladen</h1>
-<p>Lege mit dieser Einladung dein eigenes Konto an. Nur du kennst dein Passwort.</p>
-<p><a href="${ios}" style="font-size:18px">Auf dem iPhone öffnen</a></p>
-<p><a href="${android}" style="font-size:18px">Auf Android öffnen</a></p>
-<p>Falls nichts passiert: App öffnen › Einstellungen › Konto › „Konto erstellen“, als Server
-<strong>${origin}</strong> und als Einladungscode <strong>${code}</strong> eingeben. Die Einladung gilt 14 Tage und
-einmal.</p></body></html>`;
-  return new Response(html, {
-    status: 200,
-    headers: {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "no-store",
-      "x-robots-tag": "noindex",
-    },
+  const german = language === "de";
+  return page(language, {
+    title: german ? "Du bist eingeladen" : "You’re invited",
+    before: [
+      german
+        ? "Lege mit dieser Einladung dein eigenes Konto an. Nur du kennst dein Passwort."
+        : "Use this invitation to create your own account. Only you know your password.",
+    ],
+    links: [
+      { label: german ? "Auf dem iPhone öffnen" : "Open on iPhone", target: `coach://account?${query}` },
+      { label: german ? "Auf Android öffnen" : "Open on Android", target: `ironludi://account?${query}` },
+    ],
+    after: [
+      german
+        ? `Falls nichts passiert: App öffnen › Einstellungen › Konto › „Konto erstellen“, als Server <strong>${escapeHtml(origin)}</strong> und als Einladungscode <strong>${code}</strong> eingeben. Die Einladung gilt 14 Tage und einmal.`
+        : `If nothing happens, open the app › Settings › Account › “Create account”, then enter <strong>${escapeHtml(origin)}</strong> as the server and <strong>${code}</strong> as the invitation code. The invitation works once, for 14 days.`,
+    ],
   });
 }

@@ -1,3 +1,8 @@
+/** Rate-Limit-Binding von Cloudflare, so weit der Worker es nutzt. */
+export interface RateLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 export interface Env {
   /** Secrets (per Deploy-Workflow aus GitHub-Secrets gesetzt). */
   GEMINI_API_KEY?: string;
@@ -15,6 +20,10 @@ export interface Env {
   RELEASES?: KVNamespace;
   /** Workers KV „coach-league“: Ranglisten (nur Namen und Punkte). */
   LEAGUE?: KVNamespace;
+  /** Mengengrenzen je Minute (Rate-Limit-Bindings, siehe guard.ts); ohne Binding keine Grenze. */
+  LIMIT_ALL?: RateLimiter;
+  LIMIT_LOGIN?: RateLimiter;
+  LIMIT_WRITE?: RateLimiter;
   /** D1 „coach-social“: Konten, Sitzungen, Einladungen (siehe db.ts, accounts.ts). */
   DB?: D1Database;
   /**

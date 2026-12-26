@@ -10,6 +10,7 @@
  *                             refresh_token } → Antwort von WHOOP (access_token, expires_in, refresh_token, scope)
  */
 
+import { type PageLanguage, page } from "./pages";
 import { readLimited } from "./tasks-util";
 import type { Deps, Env } from "./types";
 
@@ -49,10 +50,12 @@ export function redirectUri(origin: string): string {
   return `${origin}${WHOOP_CALLBACK_PATH}`;
 }
 
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-
 /** Rückkehr von WHOOP: Code und `state` unverändert an die App weiterreichen (die App tauscht den Code). */
-export function whoopCallbackPage(pathname: string, search: URLSearchParams): Response | null {
+export function whoopCallbackPage(
+  pathname: string,
+  search: URLSearchParams,
+  language: PageLanguage = "de",
+): Response | null {
   if (pathname !== WHOOP_CALLBACK_PATH) return null;
   const params = new URLSearchParams();
   for (const key of ["code", "state", "error", "error_description"]) {
@@ -61,26 +64,29 @@ export function whoopCallbackPage(pathname: string, search: URLSearchParams): Re
   }
   const target = `coach://whoop?${params.toString()}`;
   const failed = params.has("error");
-  const title = failed ? "WHOOP nicht verbunden" : "WHOOP verbunden";
-  const hint = !failed
-    ? "Öffnet IronLudi und schließt die Verbindung ab."
-    : params.get("error") === "invalid_scope"
-      ? `In der WHOOP-Developer-App fehlt eine Berechtigung. Nötig sind: ${WHOOP_SCOPES.join(", ")}. Bitte gib das an die Person weiter, die den Worker betreibt.`
-      : "WHOOP hat die Anmeldung abgebrochen. Du kannst es in der App unter Einstellungen › WHOOP erneut versuchen.";
-  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>
-<meta http-equiv="refresh" content="0;url=${escapeHtml(target)}"></head>
-<body style="font-family:-apple-system,system-ui,sans-serif;padding:24px;line-height:1.5">
-<h1 style="font-size:22px">${title}</h1><p>${hint}</p>
-<p><a href="${escapeHtml(target)}" style="font-size:18px">In IronLudi öffnen</a></p></body></html>`;
-  return new Response(html, {
-    status: 200,
-    headers: {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "no-store",
-      "x-robots-tag": "noindex",
-      "referrer-policy": "no-referrer",
-    },
+  const german = language === "de";
+  const title = german
+    ? `WHOOP ${failed ? "nicht verbunden" : "verbunden"}`
+    : `WHOOP ${failed ? "not connected" : "connected"}`;
+  const scopes = WHOOP_SCOPES.join(", ");
+  let hint: string;
+  if (!failed)
+    hint = german
+      ? "Öffnet die App und schließt die Verbindung ab."
+      : "Opens the app and completes the connection.";
+  else if (params.get("error") === "invalid_scope")
+    hint = german
+      ? `In der WHOOP-Developer-App fehlt eine Berechtigung. Nötig sind: ${scopes}. Bitte gib das an die Person weiter, die den Worker betreibt.`
+      : `The WHOOP developer app is missing a permission. Required: ${scopes}. Please pass this on to whoever runs the server.`;
+  else
+    hint = german
+      ? "WHOOP hat die Anmeldung abgebrochen. Du kannst es in der App unter Einstellungen › WHOOP erneut versuchen."
+      : "WHOOP cancelled the sign-in. You can try again in the app under Settings › WHOOP.";
+  return page(language, {
+    title,
+    open: target,
+    before: [hint],
+    links: [{ label: german ? "In der App öffnen" : "Open in the app", target }],
   });
 }
 

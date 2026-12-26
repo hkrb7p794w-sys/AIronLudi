@@ -11,7 +11,7 @@
  * gesetzt hat: Andere dürfen ihn weder überschreiben noch löschen. Einträge von vor dieser Regel (ohne Besitzer)
  * übernimmt der nächste Schreibzugriff.
  */
-import { readLimited } from "./tasks-util";
+import { readLimited, singleLine } from "./tasks-util";
 
 export interface LeagueEntry {
   id: string;
@@ -67,7 +67,7 @@ function count(value: unknown, max: number): number | null {
 /** Prüft und begrenzt einen Eintrag aus der App. */
 export function parseEntry(id: string, body: unknown, now: Date): LeagueEntry | string {
   const value = (body ?? {}) as Record<string, unknown>;
-  const name = typeof value.name === "string" ? value.name.trim().slice(0, 30) : "";
+  const name = singleLine(value.name, 30);
   if (!name) return "name fehlt";
   const avatar =
     typeof value.avatar === "string" && /^[a-z.]{1,40}$/.test(value.avatar) ? value.avatar : "person";

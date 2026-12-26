@@ -400,7 +400,7 @@ describe("Squads", () => {
     const page = await call("/q/ABC234");
     expect(page.status).toBe(200);
     expect(page.body).toContain(
-      "coach://squad?worker=https%3A%2F%2Fcoach-ai.example.workers.dev&code=ABC234",
+      "coach://squad?worker=https%3A%2F%2Fcoach-ai.example.workers.dev&#38;code=ABC234",
     );
     expect(page.body).toContain("ironludi://squad?");
     expect((await call("/q/ABC10I")).status).not.toBe(200);

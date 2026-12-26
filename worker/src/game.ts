@@ -16,7 +16,7 @@
  */
 import { ensureSchema, type SqlDatabase, type SqlStatement } from "./db";
 import { friendIdsSql, type Me } from "./social";
-import { readLimited } from "./tasks-util";
+import { readLimited, singleLine } from "./tasks-util";
 import { handleTrophies } from "./trophies";
 
 const WEEK = /^\d{4}-\d{2}-\d{2}$/;
@@ -249,10 +249,7 @@ export async function handleGame(
     const current = mondayOf(now);
     const next = mondayOf(now + 7 * DAY_MS);
     const week = body.week === next ? next : current;
-    const title =
-      typeof body.title === "string" && body.title.trim()
-        ? body.title.trim().replace(/\s+/g, " ").slice(0, 60)
-        : (METRICS[metric]?.title ?? "Challenge");
+    const title = singleLine(body.title, 60) || (METRICS[metric]?.title ?? "Challenge");
     const usernames = (Array.isArray(body.invite) ? body.invite : [])
       .filter((item): item is string => typeof item === "string")
       .map((item) => item.trim().toLowerCase())

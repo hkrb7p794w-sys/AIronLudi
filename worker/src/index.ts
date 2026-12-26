@@ -51,9 +51,13 @@ import {
 import type { SqlDatabase } from "./db";
 import { handleGame } from "./game";
 import { GroundingError } from "./grounding";
+import { limitRequest, withSecurityHeaders } from "./guard";
 import { inLanguage, type Language, parseLanguage } from "./language";
 import { handleLeague, type LeagueStore, removeLeagueEntries } from "./league";
+import { cleanUp } from "./maintenance";
 import { type CounterStore, handleMaps, type MapsCache, mapsInfo } from "./maps";
+import { type OwnedStore, removeOwned } from "./owned";
+import { pageLanguage } from "./pages";
 import { listPriceUsd, parsePreference, providerInfo } from "./providers";
 import { hasPlans, linkPurchase, type Plan, planOf } from "./purchases";
 import { openIdentity, openLimits, openUsed, reserveOpen } from "./quota";
@@ -81,7 +85,7 @@ import { handleWatch, isWatchDeviceRoute, removeWatchData, type WatchStore } fro
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.20.0";
+export const VERSION = "0.21.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -130,14 +134,17 @@ export async function handleSafely(
   deps: Deps = defaultDeps,
   cache?: MapsCache,
 ): Promise<Response> {
+  const { pathname } = new URL(request.url);
   try {
-    return await handle(request, env, deps, cache);
+    const response = (await limitRequest(request, env)) ?? (await handle(request, env, deps, cache));
+    return withSecurityHeaders(response, pathname);
   } catch (error) {
-    deps.log(`[worker] ${new URL(request.url).pathname.split("/").slice(0, 3).join("/")}: ${String(error)}`);
-    return json(503, {
+    deps.log(`[worker] ${pathname.split("/").slice(0, 3).join("/")}: ${String(error)}`);
+    const response = json(503, {
       error: "Der Speicher des Servers ist gerade nicht verfügbar. Bitte später erneut versuchen.",
       code: "storage_unavailable",
     });
+    return withSecurityHeaders(response, pathname);
   }
 }
 
@@ -179,11 +186,12 @@ export async function handle(
 
   if (request.method === "GET") {
     const url = new URL(request.url);
+    const language = pageLanguage(request);
     const page =
-      sharePage(pathname) ??
-      invitePage(pathname, url.origin) ??
-      squadPage(pathname, url.origin) ??
-      whoopCallbackPage(pathname, url.searchParams);
+      sharePage(pathname, language) ??
+      invitePage(pathname, url.origin, language) ??
+      squadPage(pathname, url.origin, language) ??
+      whoopCallbackPage(pathname, url.searchParams, language);
     if (page) return page;
   }
 
@@ -282,6 +290,7 @@ export async function handle(
           // Einträge unter dem Haupt-Token bleiben: Es kann auf weiteren Geräten in Gebrauch sein.
           const keys = [principalKey(accountPrincipal), ...earlierKeys(accountPrincipal)];
           for (const key of keys.filter((item) => item !== "owner")) {
+            await removeOwned(env.DB as unknown as SqlDatabase, env.LEAGUE as unknown as OwnedStore, key);
             await removeWatchData(env.LEAGUE as unknown as WatchStore, key);
             await removeLeagueEntries(env.LEAGUE as unknown as LeagueStore, key);
           }
@@ -360,8 +369,14 @@ export async function handle(
   if (isShare) {
     const store = env.LEAGUE as unknown as ShareStore | undefined;
     return (
-      (await handleShare(request, store, new Date(deps.now()), callers)) ??
-      json(404, { error: "Nicht gefunden" })
+      (await handleShare(
+        request,
+        store,
+        new Date(deps.now()),
+        callers,
+        undefined,
+        env.DB as unknown as SqlDatabase | undefined,
+      )) ?? json(404, { error: "Nicht gefunden" })
     );
   }
 
@@ -601,4 +616,7 @@ async function generateOwnKey(
 
 export default {
   fetch: (request, env) => handleSafely(request, env),
+  scheduled: async (_event, env) => {
+    if (env.DB) await cleanUp(env.DB as unknown as SqlDatabase, Date.now());
+  },
 } satisfies ExportedHandler<Env>;

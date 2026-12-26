@@ -28,7 +28,7 @@
  */
 import { ensureSchema, type SqlDatabase, type SqlStatement } from "./db";
 import { sanitizeMeal } from "./share";
-import { readLimited } from "./tasks-util";
+import { readLimited, singleLine } from "./tasks-util";
 
 export const POST_TTL_MS = 90 * 24 * 3600 * 1000;
 export const MAX_POSTS_PER_DAY = 30;
@@ -72,7 +72,7 @@ function randomId(): string {
 }
 
 function text(value: unknown, max: number): string {
-  return typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, max) : "";
+  return singleLine(value, max);
 }
 
 function number(value: unknown, max: number): number | undefined {

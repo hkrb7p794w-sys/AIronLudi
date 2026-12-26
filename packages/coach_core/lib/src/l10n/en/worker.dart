@@ -239,4 +239,7 @@ const workerEnglish = <String, String>{
   'Nur mit dem Haupt-Token': 'Only with the main token',
   'Nur mit dem Haupt-Token.': 'Only with the main token.',
   'Erst beitreten.': 'Join first.',
+  'Zu viele Anfragen. Bitte warte eine Minute.': 'Too many requests. Please wait a minute.',
+  'Du hast schon sehr viel geteilt. Zieh etwas zurück oder warte ein paar Tage.':
+      'You’ve already shared a lot. Withdraw something or wait a few days.',
 };

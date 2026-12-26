@@ -26,9 +26,10 @@ Android sichert App-Daten außerdem in das Google-Konto der Person, ohne die Zug
 | Freunde, Beiträge, Kommentare, Reaktionen, Punkte, Challenges | Freunde & Liga | bis zum Löschen des Kontos; der Feed zeigt 90 Tage |
 | erreichte Trophäen mit Datum (Training, Ernährungstagebuch) | Vergleich unter Freunden | bis zum Abschalten in der App oder Löschen des Kontos |
 | geteilte Strecken und Workouts, Squads | Teilen | bis zum Löschen des Kontos |
-| geteilte Mahlzeiten; Kochpläne | Teilen per Link | 7 Tage; 90 Tage |
+| geteilte Mahlzeiten; Kochpläne | Teilen per Link | 7 Tage; 90 Tage; beim Löschen des Kontos sofort |
 | Meldungen: Art, Grund, kurzer Auszug, wer gemeldet hat und wen | Schutz vor Missbrauch | offen bis zur Entscheidung, danach 90 Tage; beim Löschen eines der beiden Konten sofort |
-| Uhr-Pakete | Karte auf der Uhr | bis zum Löschen des Kontos |
+| Uhr-Pakete, gekoppelte Uhr | Karte auf der Uhr | 60 Tage; 1 Jahr; beim Löschen des Kontos sofort |
+| Netzadresse als Zähler (nur im Arbeitsspeicher) | Schutz vor Missbrauch | 1 Minute |
 
 KI-Anfragen und Fotos speichert der Server nicht. Protokolle enthalten Fehler und Pfade, keine Inhalte.
 Es gibt keine Werbung, kein Tracking und keinen Dienst für Nutzungsstatistik oder Absturzberichte.
@@ -72,7 +73,7 @@ Es gibt keine Werbung, kein Tracking und keinen Dienst für Nutzungsstatistik od
 | 6 | Support | Anfragende | E-Mail, Inhalt | `[E-Mail-Anbieter]` |
 
 Technische Maßnahmen: verschlüsselte Übertragung, Passwörter als PBKDF2-Hash, Sitzungen nur als Hash, Sperre nach falschen
-Anmeldungen, Geheimnisse nur als Worker-Secrets, keine Inhalte in Protokollen.
+Anmeldungen, Grenzen je Anschluss und Sitzung, tägliches Löschen abgelaufener und verwaister Einträge, Geheimnisse nur als Worker-Secrets, keine Inhalte in Protokollen.
 
 ## 5. Folgenabschätzung (Art. 35), Gliederung
 
