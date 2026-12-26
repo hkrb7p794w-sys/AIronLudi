@@ -76,6 +76,20 @@ void main() {
     expect(read('Über Fit', 'de.firma.app').id, 'de.firma.app');
   });
 
+  test('Hochladen ist gesperrt, solange Name, Server oder Pflicht-Adressen fehlen', () {
+    expect(missingForUpload({}), ['APP_NAME', 'TERMS_URL', 'PRIVACY_URL', 'SSO_SERVER']);
+    const complete = {
+      'APP_NAME': 'Probe',
+      'TERMS_URL': 'https://example.com/terms',
+      'PRIVACY_URL': 'https://example.com/privacy',
+      'SSO_SERVER': 'https://example.com',
+    };
+    expect(missingForUpload(complete), isEmpty);
+    expect(missingForUpload({...complete, 'PRIVACY_URL': 'http://example.com'}), ['PRIVACY_URL']);
+    final workflow = File('.github/workflows/store.yml').readAsStringSync();
+    expect('--upload-check'.allMatches(workflow), hasLength(2), reason: 'Android und iOS');
+  });
+
   test('store.json nennt genau die Angaben, die der Code liest', () {
     final keys = (jsonDecode(File(storeFile).readAsStringSync()) as Map).keys.toSet();
     final read = <String>{};

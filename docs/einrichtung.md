@@ -215,7 +215,7 @@ sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Ka
    - `APP_ID`: Kennung im Store, leer = `app.<name>.coach`. **Nach der ersten Veröffentlichung nie mehr ändern.**
    - `APP_STORE_ID`: Nummer der App bei Apple (App Store Connect › App-Informationen › Apple-ID), sobald der Eintrag angelegt
      ist. Damit erscheint „App bewerten“ auch auf dem iPhone.
-   - `TERMS_URL`, `PRIVACY_URL`: AGB und Datenschutz. **Beide Stores verlangen sie**, also nicht ohne einreichen.
+   - `TERMS_URL`, `PRIVACY_URL`: AGB und Datenschutz. **Beide Stores verlangen sie**; ohne sie, den Namen und `SSO_SERVER` bricht das Hochladen ab.
    - `SSO_…`: Anmeldung mit Apple und Google (Punkt 4). `SSO_APPLE` auf `true` setzt auch die nötige Berechtigung.
 
    Danach unter *Actions › Store › Run workflow* bauen: Das Artefakt enthält das Bundle für die Play Console. Ohne Namen baut der
