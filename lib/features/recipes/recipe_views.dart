@@ -335,9 +335,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     favorites: [for (final food in _foods.take(15)) food.name],
                   ),
                 FormSection(
-                  footer: tr('Quelle: {0}. Nährwerte der Zutaten sind KI-Schätzungen wie bei der Mahlzeiten-Analyse.', [
-                    plan.source,
-                  ]),
+                  footer: tr(
+                    'Quelle: {0}. Nährwerte der Zutaten sind KI-Schätzungen. Bei Allergien zählt nur die Packung.',
+                    [plan.source],
+                  ),
                   children: [
                     ListTile(
                       leading: const Icon(Icons.shopping_cart_outlined),

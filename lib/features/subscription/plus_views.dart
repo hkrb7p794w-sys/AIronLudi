@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/edition.dart';
 import '../../services/store/purchase_link.dart';
@@ -68,6 +71,10 @@ Future<ExerciseInfo?> offerFreeAlternative(BuildContext context, AppAccess acces
   );
 }
 
+/// Widerruf und Erstattung laufen beim Verkäufer, also bei Apple oder Google.
+String get refundURL =>
+    Platform.isIOS ? 'https://reportaproblem.apple.com' : 'https://support.google.com/googleplay/answer/2479637';
+
 /// „Abo“ unter „Ich“: ansehen, verwalten bzw. kündigen, wiederherstellen. Nur in der Store-Ausgabe.
 class SubscriptionSection extends ConsumerStatefulWidget {
   const SubscriptionSection({super.key});
@@ -129,6 +136,13 @@ class _SubscriptionSectionState extends ConsumerState<SubscriptionSection> {
             trailing: const DisclosureChevron(),
             onTap: () => unawaited(PaywallScreen.show(context)),
           ),
+        ListTile(
+          leading: const Icon(Icons.undo),
+          title: Text(tr('Kauf widerrufen oder Geld zurück')),
+          subtitle: Text(tr('Das geht direkt beim Store.')),
+          trailing: const DisclosureChevron(),
+          onTap: () => unawaited(launchUrl(Uri.parse(refundURL), mode: LaunchMode.externalApplication)),
+        ),
         ListTile(
           leading: const Icon(Icons.restore),
           title: Text(tr('Käufe wiederherstellen')),

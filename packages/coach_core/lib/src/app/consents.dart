@@ -1,4 +1,4 @@
-/// Wozu die Store-Ausgabe eine Einwilligung braucht (Art. 9 DSGVO). Jede steht für sich und lässt sich einzeln
+/// Wozu die App eine Einwilligung (Art. 9 DSGVO) oder Bestätigung braucht. Jede steht für sich und lässt sich einzeln
 /// widerrufen.
 enum ConsentKind {
   /// Körper, Training, Ernährung und Schlaf in der App verarbeiten; ohne sie geht nichts.
@@ -8,7 +8,13 @@ enum ConsentKind {
   ai(version: 1),
 
   /// Freiwillige, anonyme Statistik (`UsageStatistics`); ohne sie ändert sich an der App nichts.
-  statistics(version: 1);
+  statistics(version: 1),
+
+  /// Nutzungsbedingungen (`worker/src/legal.ts`), nur in der Store-Ausgabe. Bei wesentlichen Änderungen erhöhen.
+  terms(version: 1),
+
+  /// „Wichtige Hinweise“ zu Gesundheit, Training, Allergien, Verkehr und KI, in beiden Ausgaben.
+  notices(version: 1);
 
   const ConsentKind({required this.version});
 

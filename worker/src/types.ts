@@ -101,6 +101,7 @@ export interface Env {
   OPERATOR_NAME?: string;
   OPERATOR_ADDRESS?: string;
   OPERATOR_EMAIL?: string;
+  OPERATOR_EXTRA?: string;
   /** Älteste Build-Nummer der Store-Ausgabe, die noch zu diesem Server passt; ältere bitten um ein Update. */
   STORE_MIN_BUILD?: string;
   /** Seiten der App in den Stores, dorthin führt die Bitte um ein Update. */

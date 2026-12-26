@@ -2,6 +2,7 @@ import 'package:aironludi/app/app.dart';
 import 'package:aironludi/app/day_change.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/preferences.dart';
+import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/me/me_screen.dart';
 import 'package:aironludi/services/providers.dart';
@@ -17,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
-Future<Widget> app({required bool onboarded, List<Override> overrides = const []}) async {
+Future<Widget> app({required bool onboarded, bool noticesRead = true, List<Override> overrides = const []}) async {
   // Deep Links: im Test ohne Plattform-Plugin, sonst meldet der Kanal eine MissingPluginException.
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockStreamHandler(
     const EventChannel('com.llfbandit.app_links/events'),
@@ -34,8 +35,14 @@ Future<Widget> app({required bool onboarded, List<Override> overrides = const []
       ...overrides,
     ],
   );
+  // Hinweise und Bedingungen prüft `consent_test.dart`. Vor dem ersten Lesen gespeichert, damit nichts in der Testzeit
+  // stehen bleibt und die Datenbank aufhält.
+  final now = DateTime.now();
+  var consents = const Consents();
+  if (noticesRead) consents = consents.granting(ConsentKind.notices, now);
+  if (onboarded) consents = consents.granting(ConsentKind.health, now).granting(ConsentKind.terms, now);
+  await container.read(settingsStoreProvider).setJson(SettingsKeys.consents, consents.toJson());
   if (onboarded) {
-    container.read(coachSettingsProvider).grant(ConsentKind.health);
     container.read(coachSettingsProvider).profile = UserProfile(mode: ProfileMode.personal, onboardingDone: true);
   }
   return UncontrolledProviderScope(container: container, child: const AIronLudiApp());

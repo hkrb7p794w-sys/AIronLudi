@@ -63,7 +63,7 @@ schließt beide aus.
 | `COACH_APP_TOKEN` | App-Token |
 | `GEMINI_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`, `GH_MODELS_TOKEN` | KI-Keys (Abschnitt 2) |
 | `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET` | optional, Abschnitt 6 |
-| `OPERATOR_EMAIL`, `OPERATOR_NAME`, `OPERATOR_ADDRESS` | nur für den Verkauf: Kontakt für den Wetterdienst und die öffentlichen Seiten (Abschnitt 10) |
+| `OPERATOR_EMAIL`, `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EXTRA` | nur für den Verkauf: Kontakt für den Wetterdienst und die öffentlichen Seiten (Abschnitt 10) |
 | `ORS_API_KEY`, `MAPTILER_API_KEY` | optional, Kartendienste für den Routenplaner (Abschnitt 8) |
 | `RELEASES_TOKEN`, `RELEASES_READ_TOKEN` | Android-Download über das private Repo (Abschnitt unten) |
 | `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD` | Signaturschlüssel der Android-App (Keystore vom 16.11.2026, Alias `aironludi`). **Nicht mehr wechseln:** Jede spätere Version muss mit genau diesem Schlüssel signiert sein, sonst lässt sie sich nicht als Update installieren. Datei und Passwort sicher aufbewahren |
@@ -238,7 +238,7 @@ sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Ka
    die Store-Ausgabe keine Vorhersage. Open-Meteo ist kostenlos nur für nicht kommerzielle Nutzung erlaubt.
 6. **Öffentliche Seiten:** Mit `OPERATOR_NAME`, `OPERATOR_ADDRESS` (Zeilen mit `\n` trennen) und `OPERATOR_EMAIL` als Secrets und dem
    Namen in `store/store.json` zeigt der Worker `/privacy`, `/terms`, `/imprint`, `/support` und `/delete-account` auf Deutsch und
-   Englisch. Diese Adressen in beiden Stores und bei `PRIVACY_URL` eintragen; eine eigene Domain ist nicht nötig. **Den Text
+   Englisch. In `OPERATOR_EXTRA` gehört, was du davon hast oder brauchst: Telefon, USt-IdNr., Register, Vertretung. Diese Adressen in beiden Stores und bei `PRIVACY_URL` eintragen; eine eigene Domain ist nicht nötig. **Den Text
    vorher rechtlich prüfen lassen.** `TERMS_URL` ist die Adresse mit `/terms`.
 7. **Texte, Bilder und Antworten auf die Fragebögen** der Stores liegen auf Deutsch und Englisch in `store/listing/`; die Bilder
    erzeugt `store/listing/render.sh`. Hinweise für die Prüfer und die Prüfliste: `store/listing/angaben.md`.

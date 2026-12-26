@@ -55,4 +55,4 @@ Deine Daten liegen auf deinem Gerät, ein Konto ist freiwillig. Keine Werbung, k
 Das Abo verlängert sich automatisch, wenn du es nicht mindestens 24 Stunden vor Ablauf kündigst. Verwalten und kündigen
 kannst du es in den Einstellungen deines Store-Kontos. Die Testphase gibt es nur beim Jahresabo.
 
-{Name} ersetzt keine ärztliche Beratung. Schätzungen der KI können falsch sein.
+{Name} ist kein Medizinprodukt, stellt keine Diagnosen und ersetzt keine ärztliche Beratung. Schätzungen der KI können falsch sein.

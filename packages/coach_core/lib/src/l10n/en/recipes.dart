@@ -85,8 +85,8 @@ const recipesEnglish = <String, String>{
   'Nach deiner Änderung reicht die Haltbarkeit nicht für alle Tage.': 'After your change, it won’t keep for all days.',
   'Aufwärmen: {0}': 'Reheating: {0}',
   'Meine Portion eintragen …': 'Log my portion …',
-  'Quelle: {0}. Nährwerte sind KI-Schätzungen wie bei der Mahlzeiten-Analyse.':
-      'Source: {0}. Nutrition values are AI estimates, as in meal analysis.',
+  'Quelle: {0}. Nährwerte sind KI-Schätzungen. Bei Allergien zählt nur die Packung.':
+      'Source: {0}. Nutrition values are AI estimates. With allergies, only trust the packaging.',
   'Für {0} wurden gerade keine Angebote gefunden.': 'No offers found for {0} right now.',
   'Für {0} wurden gerade keine aktuellen Angebote gefunden.': 'No current offers found for {0} right now.',
   'Der KI-Worker kennt die automatische Suche noch nicht. Bitte den Worker aktualisieren (ab Version 0.8.0).':
@@ -213,8 +213,8 @@ const recipesEnglish = <String, String>{
   'Wird gezielt ausgeglichen': 'Being balanced specifically',
   'Aus deinen erfassten Mahlzeiten der letzten 14 Tage (unter 80 % des Ziels).':
       'From your logged meals of the last 14 days (below 80% of the target).',
-  'Quelle: {0}. Nährwerte der Zutaten sind KI-Schätzungen wie bei der Mahlzeiten-Analyse.':
-      'Source: {0}. Nutrition values of the ingredients are AI estimates, as in meal analysis.',
+  'Quelle: {0}. Nährwerte der Zutaten sind KI-Schätzungen. Bei Allergien zählt nur die Packung.':
+      'Source: {0}. Nutrition values of the ingredients are AI estimates. With allergies, only trust the packaging.',
   'Einkaufsliste für den Zeitraum': 'Shopping list for this period',
   'Noch keine Rezeptideen für diesen Zeitraum.': 'No recipe ideas for this period yet.',
   'Für diesen Tag gibt es noch keine Rezepte – oben „Fehlende Tage erstellen“.':

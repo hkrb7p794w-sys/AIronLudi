@@ -28,6 +28,7 @@ eigene Worker übernimmt Konten und Abo.
 | ✅ | Deutsch und Englisch, auch Widgets, Siri und Servermeldungen | `l10n_test.dart` |
 | ✅ | Einwilligung Gesundheitsdaten, 18+, eigene Einwilligung für KI, Widerruf | `consent_views.dart` |
 | ✅ | KI gekennzeichnet: Chat, Tagesnotiz, Empfehlungen, Pläne, geschätzte Nährwerte | `chat_screen.dart` u. a. |
+| ✅ | **Niemand kommt daran vorbei:** Nutzungsbedingungen (Store) und „Wichtige Hinweise“ (beide Ausgaben) vor jeder Nutzung, für jeden Benutzer, bei neuem Text erneut | `router.dart`, `notices_screen.dart`, `ConsentKind` |
 | ✅ | Hinweis „kein ärztlicher Rat“, Zweck der App, Schutzgrenzen für Gewichtsziele | `consent_views.dart`, `legal_screen.dart`, `GoalRules` |
 | ✅ | Rechtliches: Impressum, Datenschutz, AGB, Hilfe, Datenherkunft, Lizenzen | `legal_screen.dart` |
 | ✅ | Konto in der App löschen, alle Daten sichern und mitnehmen | `account_views.dart`, `backup_screen.dart` |
@@ -68,6 +69,10 @@ eigene Worker übernimmt Konten und Abo.
 | ✅ | Entwürfe: Datenschutzerklärung, AGB, Impressum, Hilfe, Kontolöschung, deutsch und englisch | `worker/src/legal.ts` |
 | ✅ | Entwürfe: Verzeichnis der Verarbeitungen, technische Maßnahmen, Folgenabschätzung, Store-Angaben | `docs/commercialization/06…` |
 | ✅ | Zweckbestimmung: kein Medizinprodukt | `docs/decisions.md`, Rechtliches in der App |
+| ✅ | Widerrufsrecht mit Muster und Weg zum Store, auch unter Ich › Abo; Kontaktstelle (DSA), Streitbeilegung (VSBG), Allergien, Verkehr | `legal.ts`, `plus_views.dart` |
+| 👤 | `OPERATOR_EXTRA`: Telefon, USt-IdNr. oder Register, soweit vorhanden | `docs/einrichtung.md` |
+| ⚖️ | Klären: Widerrufsbutton (§ 356a BGB) bei Käufen über die Stores, Grundlage der Übermittlung je Anbieter in den USA, Ausnahme für Kleinstunternehmen beim Barrierefreiheitsstärkungsgesetz, Teilnahme an der Streitbeilegung | – |
+| 👤 | Apple verlangt bei Gesundheitsempfehlungen oft Quellen in der App (Richtlinie 1.4.1). Die App zeigt auf Wunsch keine; entscheiden, ob die Store-Ausgabe eine Quellenseite unter „Rechtliches“ bekommt | – |
 | ⚖️ | **Alle Texte prüfen lassen**, Frage nach Datenschutzbeauftragtem klären | – |
 | 👤 | Verträge zur Auftragsverarbeitung mit Cloudflare und KI-Anbieter | – |
 

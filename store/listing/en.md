@@ -54,4 +54,4 @@ Your data stays on your device, and an account is optional. No ads, no tracking.
 The subscription renews automatically unless you cancel at least 24 hours before it ends. You can manage and cancel it in your
 store account settings. The free trial is only available with the yearly plan.
 
-{Name} does not replace medical advice. AI estimates can be wrong.
+{Name} is not a medical device, makes no diagnoses and does not replace medical advice. AI estimates can be wrong.

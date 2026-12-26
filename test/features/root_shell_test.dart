@@ -95,6 +95,7 @@ void main() {
       sports: const [TrainingSport.run, TrainingSport.strength],
     );
     quick.initialize((route) => openRoute(container.read(_refProbe), route));
+    container.read(coachSettingsProvider).grant(ConsentKind.notices);
     return (UncontrolledProviderScope(container: container, child: const AIronLudiApp()), container, quick, awake);
   }
 

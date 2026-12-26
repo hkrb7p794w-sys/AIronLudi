@@ -1,7 +1,11 @@
 // Einwilligungen der Store-Ausgabe: erster Bildschirm, Frage vor der ersten KI-Anfrage, Widerruf. Die private App fragt
 // nie.
+import 'package:aironludi/app/app.dart';
 import 'package:aironludi/app/edition.dart';
+import 'package:aironludi/app/router.dart';
+import 'package:aironludi/data/settings/legal_state.dart';
 import 'package:aironludi/features/onboarding/consent_views.dart';
+import 'package:aironludi/features/onboarding/notices_screen.dart';
 import 'package:aironludi/platform/notifications.dart';
 import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/providers.dart';
@@ -28,6 +32,7 @@ void main() {
     WidgetTester tester, {
     AppEdition edition = AppEdition.store,
     bool onboarded = false,
+    bool noticesRead = true,
   }) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
@@ -35,6 +40,7 @@ void main() {
     final scope = await tester.runAsync(
       () => app(
         onboarded: onboarded,
+        noticesRead: noticesRead,
         overrides: [
           editionProvider.overrideWithValue(edition),
           appStoreProvider.overrideWith((ref) => FakeStore()),
@@ -50,7 +56,7 @@ void main() {
   bool canGoOn(WidgetTester tester) =>
       tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Weiter')).onPressed != null;
 
-  testWidgets('Store: erst Einwilligung und Alter, beides leer, dann die Einrichtung', (tester) async {
+  testWidgets('Store: erst Einwilligung, Alter und Bedingungen, alles leer, dann die Einrichtung', (tester) async {
     final container = await start(tester);
     expect(find.byType(ConsentScreen), findsOneWidget);
     expect(find.byType(CheckboxListTile), findsNothing);
@@ -62,6 +68,9 @@ void main() {
     await tester.pump();
     expect(canGoOn(tester), isFalse);
     await tester.tap(boxes.at(1));
+    await tester.pump();
+    expect(canGoOn(tester), isFalse, reason: 'ohne Nutzungsbedingungen');
+    await tester.tap(find.byKey(const ValueKey('einwilligung:bedingungen')));
     await tester.pump();
     await tester.tap(find.text('Weiter'));
     await tester.pumpAndSettle();
@@ -77,6 +86,10 @@ void main() {
     final boxes = find.byType(CheckboxListTile);
     await tester.tap(boxes.at(0));
     await tester.tap(boxes.at(1));
+    final terms = find.byKey(const ValueKey('einwilligung:bedingungen'));
+    await tester.ensureVisible(terms);
+    await tester.pumpAndSettle();
+    await tester.tap(terms);
     final optional = find.byKey(const ValueKey('einwilligung:statistik'));
     await tester.ensureVisible(optional);
     await tester.pumpAndSettle();
@@ -174,4 +187,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('KI nutzen?'), findsNothing);
   });
+
+  testWidgets('neue Nutzungsbedingungen: fragt nur nach ihnen, vorher ist kein anderer Bildschirm erreichbar', (
+    tester,
+  ) async {
+    final container = await start(tester, onboarded: true);
+    final settings = container.read(coachSettingsProvider)..revoke(ConsentKind.terms);
+    await tester.pumpAndSettle();
+    expect(find.byType(ConsentScreen), findsOneWidget);
+    expect(find.byType(CheckboxListTile), findsOneWidget);
+    expect(canGoOn(tester), isFalse);
+    for (final path in ['/heute', '/ich', '/einrichtung', '/hinweise']) {
+      container.read(routerProvider).go(path);
+      await tester.pumpAndSettle();
+      expect(find.byType(ConsentScreen), findsOneWidget, reason: path);
+    }
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pump();
+    await tester.tap(find.text('Weiter'));
+    await tester.pumpAndSettle();
+    expect(settings.acceptedTerms, isTrue);
+    expect(find.byType(ConsentScreen), findsNothing);
+  });
+
+  for (final edition in AppEdition.values) {
+    for (final onboarded in [true, false]) {
+      testWidgets('Wichtige Hinweise ohne Ausnahme: ${edition.name}, eingerichtet: $onboarded', (tester) async {
+        final container = await start(tester, edition: edition, onboarded: onboarded, noticesRead: false);
+        container.read(coachSettingsProvider)
+          ..grant(ConsentKind.health)
+          ..grant(ConsentKind.terms);
+        await tester.pumpAndSettle();
+        for (final path in ['/heute', '/plan', '/ernaehrung', '/einrichtung', '/aktivitaeten']) {
+          container.read(routerProvider).go(path);
+          await tester.pumpAndSettle();
+          expect(find.byType(NoticesScreen), findsOneWidget, reason: path);
+        }
+        // Zu klein für alles auf einmal: Erst am Ende lässt sich bestätigen.
+        tester.view.physicalSize = const Size(960, 1500);
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const AIronLudiApp()));
+        await tester.pumpAndSettle();
+        expect(find.text('Gelesen und verstanden'), findsNothing);
+        for (var i = 0; i < 9 && find.text('Weiterlesen').evaluate().isNotEmpty; i++) {
+          await tester.tap(find.text('Weiterlesen'));
+          await tester.pumpAndSettle();
+          expect(container.read(coachSettingsProvider).knowsNotices, isFalse);
+        }
+        expect(find.text('Die KI kann sich irren').hitTestable(), findsOneWidget);
+        await tester.tap(find.text('Gelesen und verstanden'));
+        await tester.pumpAndSettle();
+        expect(find.byType(NoticesScreen), findsNothing);
+        expect(container.read(coachSettingsProvider).knowsNotices, isTrue);
+      });
+    }
+  }
 }

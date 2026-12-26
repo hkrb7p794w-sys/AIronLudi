@@ -35,7 +35,8 @@ der nativen iPhone-App aus `hkrb7p794w-sys/Coach-App` (Swift, Stand `793d408`). 
 
 Fünf Reiter (`lib/app/router.dart`, `AppTab`; Pfade `/heute`, `/plan`, `/verlauf`, `/ernaehrung`, `/ich`), jeder
 mit eigenem Navigationsstapel; alte Pfade `/aktivitaeten` und `/training` leiten weiter. Beim ersten Start der
-Einrichtungsassistent (`/einrichtung`, `features/onboarding`). Hintergrund: `docs/decisions.md`, „Fünf Reiter“.
+Einrichtungsassistent (`/einrichtung`, `features/onboarding`), davor ohne Ausnahme die Zustimmung (`/einwilligung`, Store) und
+„Wichtige Hinweise“ (`/hinweise`, beide Ausgaben; bei neuem Text `ConsentKind`-Version erhöhen). Hintergrund: `docs/decisions.md`, „Fünf Reiter“.
 
 | Reiter | Einstieg / Ordner unter `lib/features/` | Inhalt |
 |---|---|---|

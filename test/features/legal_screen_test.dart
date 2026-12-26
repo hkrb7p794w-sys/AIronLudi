@@ -17,7 +17,7 @@ void main() {
 
   testWidgets('Rechtliches zeigt alle Seiten des Anbieters, sobald die Adressen hinterlegt sind', (tester) async {
     await open(tester, const LegalLinks(privacy: 'https://x.example/privacy', terms: 'https://x.example/terms'));
-    for (final title in ['Hilfe und Kontakt', 'Impressum', 'Datenschutzerklärung', 'AGB', 'Lizenzen']) {
+    for (final title in ['Hilfe und Kontakt', 'Impressum', 'Datenschutzerklärung', 'Nutzungsbedingungen', 'Lizenzen']) {
       expect(find.text(title), findsOneWidget);
     }
     expect(find.textContaining('Kein Medizinprodukt'), findsOneWidget);
@@ -27,7 +27,7 @@ void main() {
   testWidgets('Ohne Adressen bleiben Zweck, Daten und Lizenzen', (tester) async {
     await open(tester, const LegalLinks());
     expect(find.text('Impressum'), findsNothing);
-    expect(find.text('AGB'), findsNothing);
+    expect(find.text('Nutzungsbedingungen'), findsNothing);
     expect(find.text('Lizenzen'), findsOneWidget);
   });
 

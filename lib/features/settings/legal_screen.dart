@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
+import '../onboarding/notices_screen.dart';
 
 /// Lizenztexte außerhalb der Flutter-Pakete: übernommener Code, Karten und Lebensmitteldaten. Einmal beim Start.
 void registerThirdPartyLicenses([AssetBundle? bundle]) {
@@ -40,7 +41,7 @@ class LegalScreen extends ConsumerWidget {
       (tr('Hilfe und Kontakt'), links.support),
       (tr('Impressum'), links.imprint),
       (tr('Datenschutzerklärung'), links.privacy),
-      (tr('AGB'), links.terms),
+      (tr('Nutzungsbedingungen'), links.terms),
     ].where((page) => page.$2.isNotEmpty).toList();
     return Scaffold(
       appBar: AppBar(title: Text(tr('Rechtliches'))),
@@ -57,6 +58,23 @@ class LegalScreen extends ConsumerWidget {
                   ),
               ],
             ),
+          FormSection(
+            children: [
+              ListTile(
+                title: Text(tr('Wichtige Hinweise')),
+                subtitle: Text(tr('Gesundheit, Training, Allergien, Verkehr und KI')),
+                trailing: const DisclosureChevron(),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => Scaffold(
+                      appBar: AppBar(title: Text(tr('Wichtige Hinweise'))),
+                      body: ListView(children: const [NoticesList()]),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
           FormSection(
             header: tr('Zweck der App'),
             children: [

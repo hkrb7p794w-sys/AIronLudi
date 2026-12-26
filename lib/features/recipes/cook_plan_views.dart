@@ -586,7 +586,7 @@ class _CookPlanDetailScreenState extends ConsumerState<CookPlanDetailScreen> {
             ],
           ),
         FormSection(
-          footer: tr('Quelle: {0}. Nährwerte sind KI-Schätzungen wie bei der Mahlzeiten-Analyse.', [plan.source]),
+          footer: tr('Quelle: {0}. Nährwerte sind KI-Schätzungen. Bei Allergien zählt nur die Packung.', [plan.source]),
           children: const [],
         ),
       ],

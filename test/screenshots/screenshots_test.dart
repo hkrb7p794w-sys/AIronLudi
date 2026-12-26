@@ -44,6 +44,7 @@ import 'package:aironludi/features/indoor/workout_library_screen.dart';
 import 'package:aironludi/features/me/me_screen.dart';
 import 'package:aironludi/features/nutrition/nutrition_goal_screen.dart';
 import 'package:aironludi/features/nutrition/nutrition_screen.dart';
+import 'package:aironludi/features/onboarding/notices_screen.dart';
 import 'package:aironludi/features/onboarding/onboarding_screen.dart';
 import 'package:aironludi/features/record/record_screen.dart';
 import 'package:aironludi/features/routes/route_planner_screen.dart';
@@ -769,12 +770,27 @@ Future<void> _setupSteps(WidgetTester tester, Device device, Look look) async {
   if (find.text(tr('Los geht’s')).evaluate().isNotEmpty) {
     await tester.tap(find.text(tr('Los geht’s')));
     await shot('00-einrichtung-einwilligung');
-    for (var index = 0; index < find.byType(CheckboxListTile).evaluate().length; index++) {
-      await tester.ensureVisible(find.byType(CheckboxListTile).at(index));
-      await tester.tap(find.byType(CheckboxListTile).at(index));
+    for (final title in [
+      tr('Ich willige ein, dass die App meine Gesundheitsdaten verarbeitet.'),
+      tr('Ich bin mindestens 18 Jahre alt.'),
+      tr('Ich stimme den Nutzungsbedingungen zu.'),
+    ]) {
+      await tester.scrollUntilVisible(find.text(title), 200, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.text(title));
+      await tester.pump();
+      await tester.tap(find.text(title));
       await tester.pump();
     }
     await tester.tap(next);
+  }
+  await settle(tester, frames: 12);
+  if (find.byType(NoticesScreen).evaluate().isNotEmpty) {
+    await shot('00-einrichtung-hinweise');
+    while (find.text(tr('Weiterlesen')).evaluate().isNotEmpty) {
+      await tester.tap(find.text(tr('Weiterlesen')));
+      await settle(tester, frames: 12);
+    }
+    await tester.tap(find.text(tr('Gelesen und verstanden')));
   }
   for (final step in OnboardingStep.values) {
     await settle(tester, frames: 12);
