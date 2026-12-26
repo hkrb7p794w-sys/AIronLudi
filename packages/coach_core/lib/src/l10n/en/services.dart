@@ -312,4 +312,8 @@ const servicesEnglish = <String, String>{
   'Überbeansprucht': 'Strained',
   'Kein Status': 'No status',
   'Pausiert': 'Paused',
+  'Sauerstoff': 'Oxygen',
+  'Strecke Gehen/Laufen': 'Walking/running distance',
+  'Strecke Rad': 'Cycling distance',
+  'Strecke Schwimmen': 'Swimming distance',
 };

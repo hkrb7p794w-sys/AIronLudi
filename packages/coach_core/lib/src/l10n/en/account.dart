@@ -554,4 +554,8 @@ const accountEnglish = <String, String>{
   'Noch keine Trainings in den letzten {0} Wochen.': 'No workouts in the last {0} weeks yet.',
   'Trainingszeit der letzten {0} Wochen, diese Woche {1}': 'Training time over the last {0} weeks, this week {1}',
   'Mit zwei Fingern zoomen, seitlich wischen zum Verschieben.': 'Pinch to zoom, swipe sideways to move.',
+  'Jährlich': 'Yearly',
+  'pro Jahr': 'per year',
+  'Monatlich': 'Monthly',
+  'pro Monat': 'per month',
 };
