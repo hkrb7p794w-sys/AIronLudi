@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/edition.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../services/routing/watch_export.dart';
 import '../../ui/liquid.dart';
@@ -128,6 +129,7 @@ class _WatchMapTileState extends ConsumerState<WatchMapTile> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(editionProvider).hasWatchMap) return const SizedBox.shrink();
     final available = ref.watch(watchExportProvider).isAvailable;
     final colors = AppColors.of(context);
     return Column(

@@ -12,6 +12,7 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
 import '../../ui/share_origin.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../social/report_views.dart';
 import 'change_password_screen.dart';
@@ -377,6 +378,8 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
   // In initState anlegen, nicht lazy: sonst legt erst dispose den Controller an (ref nach dem Abbau).
   late final TextEditingController _displayName;
   String? _error;
+  String? _logoutEverywhereError;
+  bool _loggingOutEverywhere = false;
   AccountInvite? _newInvite;
   bool _working = false;
 
@@ -428,10 +431,20 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
         ],
       ),
     );
-    if (ok ?? false) {
-      await _run(() => ref.read(accountServiceProvider).logout(everywhere: true));
-      if (mounted) Navigator.of(context).pop();
+    if (ok ?? false) await _logoutEverywhere();
+  }
+
+  Future<void> _logoutEverywhere() async {
+    final account = ref.read(accountServiceProvider);
+    setState(() => _loggingOutEverywhere = true);
+    try {
+      await account.logout(everywhere: true);
+    } on Object catch (error) {
+      if (mounted) setState(() => _logoutEverywhereError = _errorText(error));
     }
+    if (!mounted) return;
+    setState(() => _loggingOutEverywhere = false);
+    if (!account.isSignedIn) Navigator.of(context).pop();
   }
 
   /// Anbieter, mit dem ein Konto ohne Passwort das Löschen bestätigt; `null`, wenn er auf diesem Gerät fehlt.
@@ -663,8 +676,15 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                 ),
               ListTile(
                 title: Text(tr('Auf allen Geräten abmelden'), style: TextStyle(color: AppColors.of(context).alert)),
-                onTap: _confirmLogoutEverywhere,
+                onTap: _loggingOutEverywhere ? null : _confirmLogoutEverywhere,
               ),
+              if (_logoutEverywhereError case final error?)
+                ErrorNotice(
+                  title: tr('Nicht überall abgemeldet'),
+                  message: error,
+                  busy: _loggingOutEverywhere,
+                  onRetry: _logoutEverywhere,
+                ),
             ],
           ),
           FormSection(

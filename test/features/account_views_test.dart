@@ -1,21 +1,27 @@
 // Konto: Abschnitt in den Einstellungen, Anmeldefenster mit Prüfungen, Wiederherstellungscode, Einladungslink.
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:aironludi/app/deep_links.dart';
 import 'package:aironludi/features/account/account_views.dart';
 import 'package:aironludi/features/account/recovery_code_screen.dart';
 import 'package:aironludi/features/settings/settings_screen.dart';
+import 'package:aironludi/services/http/http_transport.dart';
+import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_test.dart' show app;
 
-Future<ProviderContainer> _start(WidgetTester tester) async {
+Future<ProviderContainer> _start(WidgetTester tester, {List<Override> overrides = const []}) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+  await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true, overrides: overrides)) as Widget);
   await tester.pumpAndSettle();
   return ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
 }
@@ -76,5 +82,50 @@ void main() {
     expect(find.textContaining('Du wurdest eingeladen'), findsOneWidget);
     expect(find.text('ABCDE12345'), findsOneWidget);
     expect(container.read(incomingLinkProvider), isNull);
+  });
+
+  testWidgets('Überall abmelden ohne Netz: Meldung, Konto bleibt, erneut versuchen meldet ab', (tester) async {
+    var offline = false;
+    final transport = FakeHttpTransport((request) {
+      if (offline) throw const HttpTransportException('Keine Verbindung zum Server.');
+      return HttpResponse(
+        200,
+        utf8.encode(
+          '{"token": "s1.x", "account": {"id": "a1", "username": "lena", "displayName": "Lena", "isAdmin": false}, '
+          '"sessions": [], "invites": []}',
+        ),
+      );
+    });
+    final container = await _start(tester, overrides: [workerTransportProvider.overrideWithValue(transport)]);
+    final account = container.read(accountServiceProvider);
+    tester.view.physicalSize = const Size(1170, 9000);
+    unawaited(
+      account
+          .useServer('https://coach.example.workers.dev')
+          .then((_) => account.login(username: 'lena', password: 'x')),
+    );
+    for (var step = 0; step < 20 && !account.isSignedIn; step++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    expect(account.isSignedIn, isTrue);
+    unawaited(
+      Navigator.of(tester.element(find.byType(LiquidTabBar)))
+          .push(MaterialPageRoute<void>(builder: (_) => const AccountDetailScreen())),
+    );
+    await tester.pumpAndSettle();
+    offline = true;
+    await tester.tap(find.text('Auf allen Geräten abmelden'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Überall abmelden'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountDetailScreen), findsOneWidget);
+    expect(account.isSignedIn, isTrue);
+    expect(find.text('Nicht überall abgemeldet'), findsOneWidget);
+    offline = false;
+    await tester.tap(find.text('Erneut versuchen'));
+    await tester.pumpAndSettle();
+    expect(account.isSignedIn, isFalse);
+    expect(find.byType(AccountDetailScreen), findsNothing);
   });
 }
