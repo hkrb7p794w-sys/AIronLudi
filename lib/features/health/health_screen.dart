@@ -124,6 +124,20 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
 
   void _push(Widget screen) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)));
 
+  static const _spacing = 12.0;
+
+  int _columns(BuildContext context, double width, List<HealthDashboardEntry> entries) {
+    var columns = (width >= 600 ? 3 : 2) - (hasLargeText(context) ? 1 : 0);
+    while (columns > 1 &&
+        !entries.every(
+          (entry) =>
+              HealthWidgetCard.titleFits(context, entry.kind.title, (width - _spacing * (columns - 1)) / columns),
+        )) {
+      columns--;
+    }
+    return columns;
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(appModelProvider.select((model) => model.lastSync), (_, _) => unawaited(_reload()));
@@ -217,15 +231,15 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
             else
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final columns = (constraints.maxWidth >= 600 ? 3 : 2) - (hasLargeText(context) ? 1 : 0);
+                  final columns = _columns(context, constraints.maxWidth, visible);
                   return Column(
-                    spacing: 12,
+                    spacing: _spacing,
                     children: [
                       for (final row in visible.slices(columns))
                         IntrinsicHeight(
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: 12,
+                            spacing: _spacing,
                             children: [
                               for (final entry in row)
                                 Expanded(
@@ -278,7 +292,7 @@ class _Card extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
-      child: Padding(padding: const EdgeInsets.all(12), child: child),
+      child: Padding(padding: const EdgeInsets.all(HealthWidgetCard._cardPadding), child: child),
     ),
   );
 }
@@ -299,6 +313,25 @@ class HealthWidgetCard extends StatelessWidget {
 
   final HealthDashboardEntry entry;
   final HealthData data;
+
+  static const double _cardPadding = 12;
+  static const double _iconSize = 16;
+  static const double _iconGap = 6;
+
+  static TextStyle titleStyle(BuildContext context) => AppText.caption(context).copyWith(fontWeight: FontWeight.w600);
+
+  static bool titleFits(BuildContext context, String title, double cardWidth) =>
+      widestWordWidth(context, title, titleStyle(context)) <= cardWidth - 2 * _cardPadding - _iconSize - _iconGap;
+
+  Widget _title(BuildContext context, String title, Color color) {
+    final text = Text(
+      title,
+      maxLines: title.contains(' ') ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+      style: titleStyle(context).copyWith(color: color),
+    );
+    return title.contains(' ') ? text : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: text);
+  }
 
   String _valueText(DayValue? latest) {
     if (latest == null) return '–';
@@ -359,17 +392,10 @@ class HealthWidgetCard extends StatelessWidget {
           spacing: 6,
           children: [
             Row(
-              spacing: 6,
+              spacing: _iconGap,
               children: [
-                Icon(kind.icon, size: 16, color: kind.color),
-                Expanded(
-                  child: Text(
-                    kind.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.caption(context).copyWith(fontWeight: FontWeight.w600, color: secondary),
-                  ),
-                ),
+                Icon(kind.icon, size: _iconSize, color: kind.color),
+                Expanded(child: _title(context, kind.title, secondary)),
               ],
             ),
             FittedBox(
@@ -380,7 +406,6 @@ class HealthWidgetCard extends StatelessWidget {
             if (latest != null)
               Text(
                 _caption(latest, norm),
-                maxLines: hasLargeText(context) ? null : 2,
                 style: AppText.caption(context).copyWith(color: _color(context, latest, norm)),
               )
             else

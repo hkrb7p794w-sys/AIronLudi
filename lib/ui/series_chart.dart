@@ -167,7 +167,7 @@ class SeriesChart extends StatelessWidget {
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 22,
+                      reservedSize: AxisLabel.reservedSize(context),
                       interval: xInterval,
                       getTitlesWidget: (value, meta) {
                         // Ende der Fahrt („32,5“) nicht neben „30“ schreiben – nur Rasterwerte.

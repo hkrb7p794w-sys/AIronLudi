@@ -36,9 +36,10 @@ double dayStep(double days) => math.max(1, days / 4);
 
 /// Zeitachse mit Tagen seit 1970 als x-Wert, etwa vier Beschriftungen über [days] Tage. Ohne die Randwerte, die sonst auf der
 /// nächsten Beschriftung liegen, und immer innerhalb des Diagramms.
-AxisTitles dayAxis({required double days}) => AxisTitles(
+AxisTitles dayAxis({required double days, double reservedSize = AxisLabel.minReservedSize}) => AxisTitles(
   sideTitles: SideTitles(
     showTitles: true,
+    reservedSize: reservedSize,
     interval: dayStep(days),
     minIncluded: false,
     maxIncluded: false,
@@ -113,6 +114,18 @@ class AxisLabel extends StatelessWidget {
     return math.max(1, (needed / spacing - 0.5).ceil());
   }
 
-  static double reservedSize(BuildContext context) =>
-      MediaQuery.textScalerOf(context).clamp(maxScaleFactor: maxTextScale).scale(22);
+  static const minReservedSize = 24.0;
+
+  static const _gap = 8.0;
+
+  static double reservedSize(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(text: '0', style: AppText.caption(context)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: maxTextScale),
+    )..layout();
+    final height = painter.height;
+    painter.dispose();
+    return math.max(minReservedSize, (height + _gap).ceilToDouble());
+  }
 }

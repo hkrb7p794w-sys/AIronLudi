@@ -302,7 +302,7 @@ class FitnessFormScreen extends StatelessWidget {
                               dotData: const FlDotData(show: false),
                             ),
                           ],
-                          titlesData: _titles(interval: 30),
+                          titlesData: _titles(context, interval: 30),
                           borderData: FlBorderData(show: false),
                         ),
                       ),

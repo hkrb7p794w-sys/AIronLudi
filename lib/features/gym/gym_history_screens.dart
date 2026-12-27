@@ -471,6 +471,7 @@ class _CalendarSection extends StatelessWidget {
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
+                        reservedSize: AxisLabel.reservedSize(context),
                         getTitlesWidget: (value, meta) => SideTitleWidget(
                           meta: meta,
                           // Große Schrift: nur jede zweite Woche, sonst liegen die Daten übereinander.

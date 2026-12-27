@@ -4,6 +4,7 @@ import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -100,25 +101,55 @@ void main() {
     expect(find.text('Trophäenpunkte'), findsOneWidget);
     expect(service.news, isNull);
   });
-  test('Höhenmeter: Fortschritt und Ziel in derselben Einheit, auch in Fuß', () {
-    final trophy = TrophyCatalog.all.firstWhere((trophy) => trophy.metric == TrophyMetric.runClimb);
-    final progress = TrophyProgress.compute(
-      TrophyInputs(
-        today: _day('2026-12-27'),
-        activities: [
-          GarminActivity(1)
-            ..typeKey = 'running'
-            ..startLocal = '2026-12-01 08:00:00'
-            ..durationSeconds = 3600
-            ..elevationGain = 231,
-        ],
+  for (final (language, system, detail, progressText) in const [
+    (AppLanguage.german, UnitSystem.metric, '8.849 Höhenmeter gelaufen', '231 / 8.849 m'),
+    (AppLanguage.german, UnitSystem.imperial, '29.032 ft Anstieg gelaufen', '757 / 29.032 ft'),
+    (AppLanguage.english, UnitSystem.metric, '8,849 m climbed running', '231 / 8,849 m'),
+    (AppLanguage.english, UnitSystem.imperial, '29,032 ft climbed running', '757 / 29,032 ft'),
+  ]) {
+    test('Höhenmeter: Ziel und Fortschritt in derselben Einheit (${language.name}, ${system.name})', () {
+      final progress = TrophyProgress.compute(
+        TrophyInputs(
+          today: _day('2026-12-27'),
+          activities: [
+            GarminActivity(1)
+              ..typeKey = 'running'
+              ..startLocal = '2026-12-01 08:00:00'
+              ..durationSeconds = 3600
+              ..elevationGain = 231,
+          ],
+        ),
+      );
+      L10n.language = language;
+      Units.system = system;
+      addTearDown(() {
+        L10n.language = AppLanguage.german;
+        Units.system = UnitSystem.metric;
+      });
+      final trophy = TrophyCatalog.all.firstWhere((trophy) => trophy.metric == TrophyMetric.runClimb);
+      expect(trophy.detail, detail);
+      expect(TrophyCollection.empty.progressText(trophy, progress), progressText);
+    });
+  }
+
+  testWidgets('Trophäentitel bricht bei 320 pt und großer Schrift nicht im Wort', (tester) async {
+    tester.view.physicalSize = const Size(960, 2100);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final trophy = TrophyCatalog.all.firstWhere((trophy) => trophy.title == 'Eingelaufen');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [TrophyRow(trophy: trophy, collection: TrophyCollection.empty)],
+          ),
+        ),
       ),
     );
-    String text() => TrophyCollection.empty.progressText(trophy, progress);
-    final metric = text();
-    expect(metric, endsWith(' m'));
-    Units.system = UnitSystem.imperial;
-    addTearDown(() => Units.system = UnitSystem.metric);
-    expect(text(), matches(RegExp(r'^757 / [\d.,]+ ft$')));
+    final paragraph = tester.renderObject<RenderParagraph>(find.text('Eingelaufen'));
+    final boxes = paragraph.getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: 11));
+    expect({for (final box in boxes) box.top.round()}, hasLength(1));
   });
 }

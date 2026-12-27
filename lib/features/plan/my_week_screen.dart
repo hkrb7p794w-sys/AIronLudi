@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -59,6 +60,21 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
   Future<void> _present(Widget screen) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => screen));
     await _reload();
+  }
+
+  bool _editLabelFits(BuildContext context) {
+    final theme = Theme.of(context);
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    final title = textWidth(
+      context,
+      tr('Woche'),
+      theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge,
+      scaler: scaler,
+    );
+    final label = textWidth(context, tr('Bearbeiten'), theme.textTheme.labelLarge, scaler: scaler);
+    final button = math.max(64.0, label + 24);
+    final others = kToolbarHeight + 2 * NavigationToolbar.kMiddleSpacing + 2 * kMinInteractiveDimension;
+    return others + title + button <= MediaQuery.sizeOf(context).width;
   }
 
   @override
@@ -128,7 +144,7 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
             icon: const Icon(Icons.add),
             onPressed: () => _present(const ManualActivityScreen()),
           ),
-          if (MediaQuery.sizeOf(context).width < MediaQuery.textScalerOf(context).scale(360))
+          if (!_editLabelFits(context))
             IconButton(
               tooltip: tr('Bearbeiten'),
               icon: const Icon(Icons.edit_outlined),

@@ -110,7 +110,7 @@ class _HeartRateChart extends StatelessWidget {
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 24,
+                  reservedSize: AxisLabel.reservedSize(context),
                   interval: _interval(length),
                   getTitlesWidget: (value, meta) {
                     if (isOffGridEdge(value, min: meta.min, max: meta.max, interval: meta.appliedInterval)) {

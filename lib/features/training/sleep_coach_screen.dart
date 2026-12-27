@@ -200,10 +200,9 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
                             bottomTitles: AxisTitles(
                               sideTitles: SideTitles(
                                 showTitles: true,
-                                getTitlesWidget: (value, meta) => SideTitleWidget(
-                                  meta: meta,
-                                  child: Text('${recent[value.toInt()].day.day}', style: AppText.caption(context)),
-                                ),
+                                reservedSize: AxisLabel.reservedSize(context),
+                                getTitlesWidget: (value, meta) =>
+                                    SideTitleWidget(meta: meta, child: AxisLabel('${recent[value.toInt()].day.day}')),
                               ),
                             ),
                           ),

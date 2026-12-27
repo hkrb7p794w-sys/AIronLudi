@@ -43,13 +43,14 @@ double _x(CalendarDay day) => day.referenceDate.millisecondsSinceEpoch / Duratio
 String _dayLabel(double value) =>
     dateFormat('d.M.').format(DateTime.fromMillisecondsSinceEpoch((value * Duration.millisecondsPerDay).round()));
 
-FlTitlesData _titles({double? interval}) => FlTitlesData(
+FlTitlesData _titles(BuildContext context, {double? interval}) => FlTitlesData(
   topTitles: const AxisTitles(),
   rightTitles: const AxisTitles(),
   leftTitles: valueAxis(reservedSize: 40),
   bottomTitles: AxisTitles(
     sideTitles: SideTitles(
       showTitles: true,
+      reservedSize: AxisLabel.reservedSize(context),
       interval: interval,
       getTitlesWidget: (value, meta) =>
           isCrowdedEdge(value, min: meta.min, max: meta.max, interval: meta.appliedInterval)
@@ -239,7 +240,7 @@ class TrendCardView extends StatelessWidget {
                         ),
                     ],
                   ),
-                  titlesData: _titles(interval: 7),
+                  titlesData: _titles(context, interval: 7),
                   gridData: const FlGridData(show: false),
                   borderData: FlBorderData(show: false),
                 ),

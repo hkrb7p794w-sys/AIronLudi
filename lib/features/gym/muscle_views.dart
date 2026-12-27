@@ -238,10 +238,17 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
     );
   }
 
-  String _lastLoadedText(MuscleStatus status, DateTime now) => switch (status.lastLoaded) {
-    final last? => tr('zuletzt {0}', [relative(last, now)]),
-    null => status.hasSets ? tr('nur mitbelastet') : tr('noch nie'),
-  };
+  String _statusText(MuscleStatus status, DateTime now) {
+    final neglected = status.recovery == MuscleRecovery.neglected;
+    return switch (status.lastLoaded) {
+      null when status.hasSets => tr('nur mitbelastet'),
+      null => '${status.recovery.label} · ${tr('noch nie')}',
+      final last when neglected && status.weeklySets > 0 => tr('zuletzt {0}, seither nur mitbelastet', [
+        relative(last, now),
+      ]),
+      final last => '${status.recovery.label} · ${tr('zuletzt {0}', [relative(last, now)])}',
+    };
+  }
 
   List<Widget> _strengthRows(BuildContext context, List<MuscleStatus> statuses, DateTime now) {
     (int, double) order(MuscleStatus status) => (
@@ -267,10 +274,7 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
           ),
           minLeadingWidth: 8,
           title: Text(status.muscle.label),
-          subtitle: Text(
-            '${status.recovery.label} · '
-            '${_lastLoadedText(status, now)}',
-          ),
+          subtitle: Text(_statusText(status, now)),
           trailing: Text(
             tr('{0} Sätze', [GermanFormat.decimal(_value(status))]),
             style: TextStyle(

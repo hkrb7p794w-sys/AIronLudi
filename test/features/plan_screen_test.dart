@@ -14,6 +14,7 @@ import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -331,4 +332,23 @@ void main() {
     MissedSessionSection.handle(settings, ['${today.iso}-0-run-easy']);
     expect(settings.handledMissed, ['${today.iso}-0-run-easy']);
   });
+  for (final scale in [1.0, 1.4, 2.0]) {
+    testWidgets('Saisonplan: Titel „Woche“ in einer anderen Woche bei 320 pt und Schrift $scale', (tester) async {
+      await _openPlan(tester, UserProfile.seasonPlan);
+      final next = find.widgetWithIcon(IconButton, Icons.chevron_right);
+      final step = tester.widget<IconButton>(next).onPressed != null
+          ? next
+          : find.widgetWithIcon(IconButton, Icons.chevron_left);
+      await tester.tap(step);
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(960, 2100);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('Heute')), findsOneWidget);
+      final title = find.descendant(of: find.byType(AppBar), matching: find.text('Woche'));
+      expect(tester.renderObject<RenderParagraph>(title).didExceedMaxLines, isFalse);
+      expect(tester.getRect(title).height, greaterThanOrEqualTo(12));
+    });
+  }
 }

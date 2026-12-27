@@ -17,7 +17,9 @@ import 'package:aironludi/features/record/record_providers.dart';
 import 'package:aironludi/features/record/record_screen.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/features/routes/routes_screen.dart';
+import 'package:aironludi/features/training/discipline_pages.dart';
 import 'package:aironludi/features/training/sleep_coach_screen.dart';
+import 'package:aironludi/features/training/training_controller.dart';
 import 'package:aironludi/features/training/training_pages.dart';
 import 'package:aironludi/features/training/training_start_views.dart';
 import 'package:aironludi/services/providers.dart';
@@ -26,6 +28,7 @@ import 'package:aironludi/services/trainer/ride_voice.dart';
 import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/large_title.dart';
 import 'package:aironludi/ui/liquid.dart';
+import 'package:aironludi/ui/week_minutes_chart.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -35,6 +38,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
 import '../support/fake_track_location.dart';
+import '../support/inter_font.dart';
 
 Future<ProviderContainer> _openTraining(
   WidgetTester tester, {
@@ -117,6 +121,12 @@ void _narrow(WidgetTester tester, double scale) {
   tester.platformDispatcher.textScaleFactorTestValue = scale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+}
+
+void _expectAtLeast12(WidgetTester tester, Finder label, double scale) {
+  final paragraph = tester.renderObject<RenderParagraph>(label);
+  final shown = tester.getRect(label).height / paragraph.size.height;
+  expect(12 * scale.clamp(1, 1.3) * shown, greaterThanOrEqualTo(11.99));
 }
 
 void main() {
@@ -413,6 +423,7 @@ void main() {
     });
 
     testWidgets('Aktivität: Beschriftungen bei 320 pt und Schrift $scale ohne Umbruch im Wort', (tester) async {
+      await tester.runAsync(loadInter);
       _narrow(tester, scale);
       final activity = GarminActivity(1)
         ..typeKey = 'cycling'
@@ -464,6 +475,100 @@ void main() {
       expect(paragraph.size.height, greaterThanOrEqualTo(paragraph.getMinIntrinsicHeight(double.infinity) - 0.5));
       expect(tester.getRect(find.byWidget(element.widget)).bottom, lessThanOrEqualTo(chart.bottom + 0.5));
     }
+  });
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('Daten unter Diagrammen bei Schrift $scale mindestens 12 pt', (tester) async {
+      _narrow(tester, scale);
+      final today = CalendarDay.today();
+      final minutes = [
+        for (var week = 0; week < 8; week++)
+          SportMinutes(monday: PlanAdjustments.monday(today).adding(-7 * week), sport: TrainingSport.run, minutes: 60),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [WeekMinutesChart(minutes: minutes, today: today)],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _expectAtLeast12(tester, find.text('jetzt'), scale);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TrendsScreen(
+            activities: [
+              GarminActivity(1)
+                ..typeKey = 'running'
+                ..startLocal = '${today.iso} 08:00:00'
+                ..durationSeconds = 3600,
+            ],
+            gym: const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _expectAtLeast12(tester, find.textContaining(RegExp(r'^\d+\.\d+\.$')).last, scale);
+    });
+  }
+
+  testWidgets('Disziplin: zwölf Wochendaten liegen bei 320 pt nicht übereinander', (tester) async {
+    _narrow(tester, 1.4);
+    final controller = TrainingController()
+      ..weeks = WeekVolume.history(const [], today: const CalendarDay(2026, 12, 27), weeks: 12);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [KilometersSection(controller: controller, sport: ActivitySport.run, color: Colors.green)],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final rects = [
+      for (final element in find.textContaining(RegExp(r'^\d+\.\d+\.$')).evaluate())
+        tester.getRect(find.byWidget(element.widget)),
+    ]..sort((a, b) => a.left.compareTo(b.left));
+    expect(rects.length, greaterThanOrEqualTo(2));
+    for (var index = 1; index < rects.length; index++) {
+      expect(rects[index].left, greaterThanOrEqualTo(rects[index - 1].right));
+    }
+  });
+
+  for (final (width, scale, icon) in const [(390.0, 1.0, false), (360.0, 1.0, false), (320.0, 2.0, true)]) {
+    testWidgets('Woche: „Bearbeiten“ bei $width pt und Schrift $scale', (tester) async {
+      await tester.runAsync(loadInter);
+      tester.view.physicalSize = Size(width * 3, 2100);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+      await tester.pumpAndSettle();
+      unawaited(
+        Navigator.of(tester.element(find.byType(LiquidTabBar)))
+            .push(MaterialPageRoute<void>(builder: (_) => const MyWeekScreen())),
+      );
+      await _settle(tester);
+      expect(find.byTooltip('Bearbeiten'), icon ? findsOneWidget : findsNothing);
+      expect(find.text('Bearbeiten'), icon ? findsNothing : findsOneWidget);
+    });
+  }
+
+  testWidgets('Beschriftungen werden nie unter 12 pt verkleinert', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: SizedBox(width: 30, child: WholeWordsText('Trainingsbereitschaft', style: TextStyle(fontSize: 20))),
+        ),
+      ),
+    );
+    final text = tester.widget<Text>(find.text('Trainingsbereitschaft'));
+    expect(text.textScaler!.scale(20), moreOrLessEquals(12));
   });
 }
 

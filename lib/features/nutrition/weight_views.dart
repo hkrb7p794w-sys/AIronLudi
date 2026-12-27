@@ -505,6 +505,7 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
+                        reservedSize: AxisLabel.reservedSize(context),
                         interval: 7,
                         getTitlesWidget: (value, meta) =>
                             isCrowdedEdge(

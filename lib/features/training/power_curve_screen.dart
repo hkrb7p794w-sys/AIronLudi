@@ -235,7 +235,7 @@ class _CurveChart extends StatelessWidget {
                 sideTitles: SideTitles(
                   showTitles: true,
                   interval: 1,
-                  reservedSize: 28,
+                  reservedSize: AxisLabel.reservedSize(context),
                   getTitlesWidget: (value, meta) {
                     final index = value.round();
                     // Jede zweite Dauer, damit die Beschriftung auch auf schmalen Telefonen passt.

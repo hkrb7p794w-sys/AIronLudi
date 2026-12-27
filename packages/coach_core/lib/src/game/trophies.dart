@@ -105,9 +105,15 @@ enum TrophyMetric {
     _ => target,
   };
 
-  String detail(double target) => target == 1 && _single[this] != null
-      ? tr(_single[this]!)
-      : tr(_detail, [GermanFormat.compact(shownTarget(target))]);
+  String detail(double target) => switch (this) {
+    _ when target == 1 && _single[this] != null => tr(_single[this]!),
+    runClimb when Units.isImperial => tr('{0} ft Anstieg gelaufen', [_feet(target)]),
+    bikeClimbDay when Units.isImperial => tr('{0} ft Anstieg in einer Fahrt', [_feet(target)]),
+    bikeClimb when Units.isImperial => tr('{0} ft Anstieg auf dem Rad', [_feet(target)]),
+    _ => tr(_detail, [GermanFormat.compact(shownTarget(target))]),
+  };
+
+  static String _feet(double meters) => GermanFormat.compact(Units.number(meters, 'm').roundToDouble());
 }
 
 final class Trophy {

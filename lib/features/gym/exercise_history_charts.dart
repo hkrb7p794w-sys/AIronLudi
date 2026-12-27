@@ -59,7 +59,7 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
       topTitles: const AxisTitles(),
       rightTitles: const AxisTitles(),
       leftTitles: valueAxis(interval: step),
-      bottomTitles: dayAxis(days: _days),
+      bottomTitles: dayAxis(days: _days, reservedSize: AxisLabel.reservedSize(context)),
     );
     return LineChart(
       LineChartData(

@@ -279,7 +279,7 @@ class _Bars extends StatelessWidget {
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 28,
+                  reservedSize: AxisLabel.reservedSize(context),
                   getTitlesWidget: (value, meta) =>
                       SideTitleWidget(meta: meta, child: AxisLabel(_label(bars[value.round()].start))),
                 ),

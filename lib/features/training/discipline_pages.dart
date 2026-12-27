@@ -244,39 +244,52 @@ class KilometersSection extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(8, 0, 16, 8),
           child: SizedBox(
             height: 120,
-            child: BarChart(
-              BarChartData(
-                barGroups: [
-                  for (final (index, week) in weeks.indexed)
-                    BarChartGroupData(
-                      x: index,
-                      barRods: [
-                        BarChartRodData(
-                          toY: Units.fromKilometers(week.volume.kilometers[sport] ?? 0),
-                          width: 14,
-                          color: index == weeks.length - 1 ? color : color.withValues(alpha: 0.45),
-                          borderRadius: BorderRadius.circular(3),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final stride = AxisLabel.stride(
+                  context,
+                  labels: weeks.length,
+                  width: constraints.maxWidth - 32,
+                  sample: '28.12.',
+                );
+                return BarChart(
+                  BarChartData(
+                    barGroups: [
+                      for (final (index, week) in weeks.indexed)
+                        BarChartGroupData(
+                          x: index,
+                          barRods: [
+                            BarChartRodData(
+                              toY: Units.fromKilometers(week.volume.kilometers[sport] ?? 0),
+                              width: 14,
+                              color: index == weeks.length - 1 ? color : color.withValues(alpha: 0.45),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                ],
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(),
-                  rightTitles: const AxisTitles(),
-                  leftTitles: valueAxis(reservedSize: 32),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: 3,
-                      getTitlesWidget: (value, meta) => SideTitleWidget(
-                        meta: meta,
-                        child: Text(_short(weeks[value.toInt()].monday), style: AppText.caption(context)),
+                    ],
+                    titlesData: FlTitlesData(
+                      topTitles: const AxisTitles(),
+                      rightTitles: const AxisTitles(),
+                      leftTitles: valueAxis(reservedSize: 32),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: AxisLabel.reservedSize(context),
+                          getTitlesWidget: (value, meta) => (weeks.length - 1 - value.toInt()) % stride != 0
+                              ? const SizedBox.shrink()
+                              : SideTitleWidget(
+                                  meta: meta,
+                                  fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+                                  child: AxisLabel(_short(weeks[value.toInt()].monday)),
+                                ),
+                        ),
                       ),
                     ),
+                    borderData: FlBorderData(show: false),
                   ),
-                ),
-                borderData: FlBorderData(show: false),
-              ),
+                );
+              },
             ),
           ),
         ),

@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_test.dart' show app;
+import '../support/inter_font.dart';
 
 void _expectWholeWords(WidgetTester tester, String text) {
   final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
@@ -55,9 +56,10 @@ Future<void> _pumpRow(WidgetTester tester, String title, {double width = 320, do
 Future<ProviderContainer> _openWithDays(
   WidgetTester tester,
   Widget screen,
-  DailyMetrics Function(CalendarDay day, int offset) build,
-) async {
-  tester.view.physicalSize = const Size(1170, 4000);
+  DailyMetrics Function(CalendarDay day, int offset) build, {
+  double width = 390,
+}) async {
+  tester.view.physicalSize = Size(width * 3, 12000);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
@@ -214,4 +216,34 @@ void main() {
     expect(color, AppColors.of(tester.element(caption)).cautionText);
     expect((1.05) / (color.computeLuminance() + 0.05), greaterThanOrEqualTo(4.5));
   });
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('Gesundheit bei 320 pt und Schrift $scale: Einordnung vollständig, Titel ohne Umbruch im Wort', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.runAsync(loadInter);
+      final container = await _openWithDays(
+        tester,
+        const HealthScreen(),
+        (day, offset) => DailyMetrics(day)
+          ..sleepSeconds = (offset == 0 ? 5 : 8 - offset % 2 * 0.2) * 3600
+          ..trainingReadiness = 60
+          ..acuteLoad = 300,
+        width: 320,
+      );
+      container.read(coachSettingsProvider).healthDashboard = HealthDashboard(
+        entries: [
+          for (final kind in [HealthWidget.sleep, HealthWidget.trainingLoad, HealthWidget.readiness])
+            HealthDashboardEntry(kind: kind),
+        ],
+      );
+      await tester.pumpAndSettle();
+      final caption = find.textContaining('unter deinem Bereich');
+      expect(tester.widget<Text>(caption).maxLines, isNull);
+      for (final title in [HealthWidget.trainingLoad.title, HealthWidget.readiness.title]) {
+        _expectWholeWords(tester, title);
+      }
+    });
+  }
 }

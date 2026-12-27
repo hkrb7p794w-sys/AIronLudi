@@ -181,7 +181,7 @@ void main() {
     final scrollable = find.byType(Scrollable).last;
     await tester.scrollUntilVisible(find.text('Trizeps'), 300, scrollable: scrollable);
     final row = find.ancestor(of: find.text('Trizeps'), matching: find.byType(ListTile));
-    expect(find.descendant(of: row, matching: find.textContaining('nur mitbelastet')), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text('nur mitbelastet')), findsOneWidget);
     expect(find.descendant(of: row, matching: find.textContaining('noch nie')), findsNothing);
   });
 
@@ -286,5 +286,42 @@ void main() {
     await show(tester, SessionDetailScreen(record: record));
     expect(find.text('60 s', skipOffstage: false), findsNWidgets(2));
     expect(find.text('-20 kg × 8', skipOffstage: false), findsNWidgets(2));
+  });
+  testWidgets('Muskel länger ohne Belastung, aber mit Sätzen diese Woche, widerspricht sich nicht', (tester) async {
+    GymSession bench(int daysAgo, int sets) {
+      final start = DateTime.now().subtract(Duration(days: daysAgo));
+      return GymSession(
+        workoutKey: null,
+        title: 'Push',
+        start: start,
+        exercises: [
+          LoggedExercise(
+            exerciseID: 'bankdruecken',
+            name: 'Bankdrücken',
+            group: MuscleGroup.chest,
+            sets: [for (var set = 0; set < sets; set++) LoggedSet(reps: 8, weightKg: 80)..done = true],
+          ),
+        ],
+      )..end = start.add(const Duration(minutes: 40));
+    }
+
+    final container = await openGym(tester, stored: bench(20, 6));
+    unawaited(container.read(gymRepositoryProvider).save(bench(1, 3)));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump();
+    Navigator.of(tester.element(find.byType(GymScreen))).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gym'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    unawaited(
+      Navigator.of(tester.element(find.byType(Scaffold).last))
+          .push(MaterialPageRoute<void>(builder: (_) => const GymAnalysisScreen())),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Trizeps'), 300, scrollable: find.byType(Scrollable).last);
+    final row = find.ancestor(of: find.text('Trizeps'), matching: find.byType(ListTile));
+    expect(find.descendant(of: row, matching: find.textContaining('seither nur mitbelastet')), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.textContaining('länger nicht trainiert')), findsNothing);
   });
 }

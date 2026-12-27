@@ -463,8 +463,28 @@ class CompactText extends StatelessWidget {
   );
 }
 
+double textWidth(BuildContext context, String text, TextStyle? style, {TextScaler? scaler}) {
+  final resolved = DefaultTextStyle.of(context).style.merge(style);
+  final painter = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: MediaQuery.boldTextOf(context) ? resolved.merge(const TextStyle(fontWeight: FontWeight.bold)) : resolved,
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: scaler ?? MediaQuery.textScalerOf(context),
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
+}
+
+double widestWordWidth(BuildContext context, String text, TextStyle? style, {TextScaler? scaler}) =>
+    text.split(' ').map((word) => textWidth(context, word, style, scaler: scaler)).reduce(math.max);
+
 class WholeWordsText extends StatelessWidget {
   const WholeWordsText(this.text, {super.key, this.style});
+
+  static const minFontSize = 12.0;
 
   final String text;
   final TextStyle? style;
@@ -476,27 +496,16 @@ class WholeWordsText extends StatelessWidget {
   );
 
   TextScaler _fittingScaler(BuildContext context, double maxWidth) {
-    final resolved = DefaultTextStyle.of(context).style.merge(style);
-    final fontSize = resolved.fontSize ?? 14;
-    var scaler = MediaQuery.textScalerOf(context);
-    var factor = scaler.scale(fontSize) / fontSize;
-    while (factor > 0.5 && _widestWord(resolved, scaler, Directionality.of(context)) > maxWidth) {
-      factor *= 0.95;
-      scaler = TextScaler.linear(factor);
+    final fontSize = DefaultTextStyle.of(context).style.merge(style).fontSize ?? 14;
+    final preferred = MediaQuery.textScalerOf(context);
+    final full = preferred.scale(fontSize);
+    final floor = math.min(full, minFontSize);
+    var size = full;
+    while (size > floor &&
+        widestWordWidth(context, text, style, scaler: TextScaler.linear(size / fontSize)) > maxWidth) {
+      size = math.max(floor, size * 0.95);
     }
-    return scaler;
-  }
-
-  double _widestWord(TextStyle style, TextScaler scaler, TextDirection direction) {
-    final painter = TextPainter(textDirection: direction, textScaler: scaler);
-    var widest = 0.0;
-    for (final word in text.split(' ')) {
-      painter.text = TextSpan(text: word, style: style);
-      painter.layout();
-      widest = math.max(widest, painter.width);
-    }
-    painter.dispose();
-    return widest;
+    return size == full ? preferred : TextScaler.linear(size / fontSize);
   }
 }
 

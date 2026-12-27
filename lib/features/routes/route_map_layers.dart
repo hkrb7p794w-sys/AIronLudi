@@ -346,7 +346,7 @@ class ElevationProfileChart extends StatelessWidget {
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 22,
+                  reservedSize: AxisLabel.reservedSize(context),
                   interval: xInterval,
                   getTitlesWidget: (value, meta) {
                     if (isOffGridEdge(value, min: meta.min, max: meta.max, interval: xInterval)) {

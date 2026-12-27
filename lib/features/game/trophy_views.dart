@@ -174,7 +174,7 @@ class TrophyRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 3,
                 children: [
-                  Text(trophy.title, style: AppText.headline(context)),
+                  WholeWordsText(trophy.title, style: AppText.headline(context)),
                   Text(trophy.detail, style: caption),
                   if (day != null)
                     Text(tr('Erreicht am {0}', [GermanFormat.date(day)]), style: caption)
