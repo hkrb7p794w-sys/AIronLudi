@@ -215,7 +215,8 @@ export async function linkPurchase(
   const { meta } = await db
     .prepare(
       `INSERT INTO purchases (store, id, account_id, expires_at, checked_at) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(store, id) DO UPDATE SET expires_at = excluded.expires_at, checked_at = excluded.checked_at
+       ON CONFLICT(store, id) DO UPDATE SET expires_at = excluded.expires_at, checked_at = excluded.checked_at,
+         retry_at = 0
        WHERE account_id = excluded.account_id`,
     )
     .bind(store, found.id, accountId, found.expiresAt, now)
@@ -240,13 +241,14 @@ interface Row {
   id: string;
   expires_at: number;
   checked_at: number;
+  retry_at: number;
 }
 
 /** Tarif eines Kontos. Fragt den Store nur, wenn der Stand alt genug ist. */
 export async function planOf(env: Env, db: SqlDatabase, accountId: string, deps: Deps): Promise<Plan> {
   const now = deps.now();
   const { results } = await db
-    .prepare("SELECT store, id, expires_at, checked_at FROM purchases WHERE account_id = ?")
+    .prepare("SELECT store, id, expires_at, checked_at, retry_at FROM purchases WHERE account_id = ?")
     .bind(accountId)
     .all<Row>();
   let plan: Plan = "free";
@@ -260,29 +262,22 @@ export async function planOf(env: Env, db: SqlDatabase, accountId: string, deps:
   return plan;
 }
 
-const unseenSinceExpiry = (row: Row, now: number): boolean =>
-  row.expires_at <= now && row.checked_at < row.expires_at;
-
 function recheckDue(row: Row, now: number): boolean {
+  if (now < row.retry_at) return false;
   if (row.expires_at > now) return now - row.checked_at >= RECHECK_ACTIVE_MS;
   const givenUp = now - row.expires_at >= GIVE_UP_MS;
-  if (!unseenSinceExpiry(row, now)) return !givenUp && now - row.checked_at >= RECHECK_EXPIRED_MS;
-  const failedAt = -row.checked_at;
-  return failedAt <= 0 || (!givenUp && now - failedAt >= RETRY_MS);
-}
-
-function claimMark(row: Row, now: number): number {
-  if (unseenSinceExpiry(row, now)) return -now;
-  const wait = row.expires_at > now ? RECHECK_ACTIVE_MS : RECHECK_EXPIRED_MS;
-  return now - wait + RETRY_MS;
+  if (row.checked_at < row.expires_at) return !givenUp || row.retry_at === 0;
+  return !givenUp && now - row.checked_at >= RECHECK_EXPIRED_MS;
 }
 
 async function recheck(env: Env, db: SqlDatabase, row: Row, deps: Deps): Promise<number> {
   const now = deps.now();
   // Zuerst vormerken: Von mehreren gleichzeitigen Anfragen fragt nur eine nach.
   const claimed = await db
-    .prepare("UPDATE purchases SET checked_at = ? WHERE store = ? AND id = ? AND checked_at = ?")
-    .bind(claimMark(row, now), row.store, row.id, row.checked_at)
+    .prepare(
+      "UPDATE purchases SET retry_at = ? WHERE store = ? AND id = ? AND checked_at = ? AND retry_at = ?",
+    )
+    .bind(now + RETRY_MS, row.store, row.id, row.checked_at, row.retry_at)
     .run();
   if (!claimed.meta?.changes) return row.expires_at;
   try {
@@ -290,7 +285,7 @@ async function recheck(env: Env, db: SqlDatabase, row: Row, deps: Deps): Promise
     // Beendet ohne neues Datum (erstattet, gesperrt): Das alte Ende bleibt höchstens als Vergangenheit stehen.
     const expiresAt = found?.expiresAt || Math.min(row.expires_at, now);
     await db
-      .prepare("UPDATE purchases SET expires_at = ?, checked_at = ? WHERE store = ? AND id = ?")
+      .prepare("UPDATE purchases SET expires_at = ?, checked_at = ?, retry_at = 0 WHERE store = ? AND id = ?")
       .bind(expiresAt, now, row.store, row.id)
       .run();
     return expiresAt;
