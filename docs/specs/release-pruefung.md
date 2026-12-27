@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-27 (4fafcf9cc2)
+Geprüft: 2026-12-27 (54e6ce6457)
 
 ## Ziel
 
@@ -130,7 +130,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T5: Freunde: jede Person lässt sich sperren und melden, Fehler sind sichtbar
 
 - **Status:** erledigt
-- **Verbrauch:** 749192
+- **Verbrauch:** 778703
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -326,7 +326,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - **UI:** ja
 - **Modell:** sonnet
 - **Umfang:** normal
-- **Dateien:** `lib/ui/components.dart`, `lib/app/theme.dart`, `lib/features/ai/chat_screen.dart`, `lib/features/ai/prompt_library_screen.dart`, `lib/features/ai/coach_import_screen.dart`, `lib/features/social/social_comments_friends.dart`, `lib/features/gym/exercise_browser.dart`, `lib/features/indoor`, `lib/features/record`, `lib/features/nutrition/capture_views.dart`, `lib/features/nutrition/product_search_parts.dart`, `lib/features/settings`, `test/ui`, `lib/features/nutrition/own_foods_screen.dart`, `lib/features/routes`
+- **Dateien:** `test/features/social_views_test.dart`, `lib/ui/components.dart`, `lib/app/theme.dart`, `lib/features/ai/chat_screen.dart`, `lib/features/ai/prompt_library_screen.dart`, `lib/features/ai/coach_import_screen.dart`, `lib/features/social/social_comments_friends.dart`, `lib/features/gym/exercise_browser.dart`, `lib/features/indoor`, `lib/features/record`, `lib/features/nutrition/capture_views.dart`, `lib/features/nutrition/product_search_parts.dart`, `lib/features/settings`, `test/ui`, `lib/features/nutrition/own_foods_screen.dart`, `lib/features/routes`
 
 **Ziel:** Suchfelder, Textfelder und Zeilen mit Auswahlwert folgen einer Linie, statt teils eckig und teils rund zu sein.
 
@@ -339,6 +339,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Die Auswahlzeilen „Ziel“ (`record_ready_view.dart`), „Verfügbare Zeit“ (`workout_library_screen.dart`) und die in `nutrition_settings_screen.dart` zeigen den Wert rechtsbündig mit demselben Abstand, bei großer Schrift darunter
 - [ ] Platzhaltertext hat Kontrast ≥ 4,5 : 1 in hell und dunkel
 - [ ] Große Schrift: In den Einstellungen „Laufen“ (`discipline_settings.dart`, Bild `93-einst-laufen`) bricht kein Wort in der Mitte um
+- [ ] Personensuche: Scheitert Hinzufügen, Annehmen oder Entsperren, steht der Fehler direkt über dem betroffenen Treffer (`_failureFor` in `social_comments_friends.dart:232`), auch beim zehnten Treffer sichtbar
 
 **Tests:** `test/ui`: kein `OutlineInputBorder` mehr in `lib/features`; Kontrast des Platzhalters; Lage des Werts. Bilder: `05-ich`, `45-aironquads`, `55-erfassen`, `63-gym-uebungen`, `66-gym-auswahl`, `70-chat`, `81-aufzeichnen`.
 
