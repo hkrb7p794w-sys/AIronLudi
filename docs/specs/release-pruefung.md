@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-27 (5516f4355c)
+Geprüft: 2026-12-27 (a40d5dce73)
 
 ## Ziel
 
@@ -297,12 +297,12 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T12: Feinschliff der Seiten: nichts doppelt, nichts verrutscht
 
 - **Status:** in Arbeit
-- **Verbrauch:** 478884
+- **Verbrauch:** 711209
 - **Abhängig von:** T11
 - **UI:** ja
 - **Modell:** sonnet
 - **Umfang:** normal
-- **Dateien:** `lib/features/health`, `lib/features/training`, `lib/features/gym/gym_history_screens.dart`, `lib/features/gym/muscle_views.dart`, `lib/features/game/trophy_views.dart`, `lib/features/activities/activity_detail_screen.dart`, `lib/features/plan/plan_screen.dart`, `lib/features/plan/my_week_screen.dart`, `lib/features/today/today_screen.dart`, `lib/features/today/week_overview.dart`, `lib/ui/large_title.dart`, `lib/ui/components.dart`, `lib/ui/chart_axes.dart`, `packages/coach_core/lib/src/analysis`, `packages/coach_core/lib/src/game`, `packages/coach_core/lib/src/l10n/en/activities.dart`, `test/features/health_screen_test.dart`, `test/features/training_screen_test.dart`, `test/features/trophy_views_test.dart`, `test/features/today_screen_test.dart`, `test/features/gym_library_test.dart`, `packages/coach_core/test/period_review_test.dart`, `packages/coach_core/lib/src/coach/period_review.dart`, `packages/coach_core/lib/src/l10n/en/coach.dart`, `lib/features/today/now_views.dart`
+- **Dateien:** `lib/features/health`, `lib/features/training`, `lib/features/gym/gym_history_screens.dart`, `lib/features/gym/muscle_views.dart`, `lib/features/game/trophy_views.dart`, `lib/features/activities/activity_detail_screen.dart`, `lib/features/plan/plan_screen.dart`, `lib/features/plan/my_week_screen.dart`, `lib/features/today/today_screen.dart`, `lib/features/today/week_overview.dart`, `lib/ui/large_title.dart`, `lib/ui/components.dart`, `lib/ui/chart_axes.dart`, `lib/ui/week_minutes_chart.dart`, `packages/coach_core/lib/src/analysis`, `packages/coach_core/lib/src/game`, `packages/coach_core/lib/src/l10n/en/activities.dart`, `test/features/health_screen_test.dart`, `test/features/training_screen_test.dart`, `test/features/trophy_views_test.dart`, `test/features/today_screen_test.dart`, `test/features/gym_library_test.dart`, `packages/coach_core/test/period_review_test.dart`, `packages/coach_core/lib/src/coach/period_review.dart`, `packages/coach_core/lib/src/l10n/en/coach.dart`, `lib/features/today/now_views.dart`
 
 **Ziel:** Die auf den Bildern sichtbaren Unstimmigkeiten sind weg.
 
@@ -577,7 +577,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T23: Store-Fassung als Testversion in SideStore
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T2, T4
 - **UI:** nein
 - **Modell:** opus
