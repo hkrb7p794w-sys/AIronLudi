@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app/app_model.dart';
+import '../app/day_change.dart';
 import '../app/edition.dart';
 import '../app/user_providers.dart';
 import '../data/repositories/gym_repository.dart';
@@ -49,6 +50,7 @@ import 'nutrition/pending_meal_service.dart';
 import 'reminders/reminder_service.dart';
 import 'share/external_chat_launcher.dart';
 import 'social/game_service.dart';
+import 'social/game_stand_source.dart';
 import 'social/league_service.dart';
 import 'social/report_service.dart';
 import 'social/social_auto_share.dart';
@@ -189,9 +191,26 @@ final socialAutoShareProvider = Provider<SocialAutoShare>(
   ),
 );
 
-final gameServiceProvider = ChangeNotifierProvider<GameService>(
-  (ref) => GameService(ai: ref.watch(aiClientProvider), account: ref.watch(accountServiceProvider)),
+final gameStandSourceProvider = Provider<GameStandSource>(
+  (ref) => GameStandSource(
+    settings: ref.read(coachSettingsProvider),
+    activities: ref.watch(activityRepositoryProvider),
+    gym: ref.watch(gymRepositoryProvider),
+    meals: ref.watch(mealRepositoryProvider),
+    motivation: (days, today) => ref.read(appModelProvider).motivation(days, today: today),
+    today: () => ref.read(currentDayProvider),
+  ),
 );
+
+final gameServiceProvider = ChangeNotifierProvider<GameService>((ref) {
+  final (account, _) = ref.watch(accountServiceProvider.select((service) => (service, service.account?.id)));
+  return GameService(
+    ai: ref.watch(aiClientProvider),
+    account: account,
+    readStand: ref.watch(gameStandSourceProvider).read,
+    isDemo: () => ref.read(settingsStoreProvider).boolValue(SettingsKeys.demo),
+  );
+});
 
 /// Trophäen je Disziplin (Worker `trophies.ts`).
 final trophyServiceProvider = ChangeNotifierProvider<TrophyService>(

@@ -552,7 +552,7 @@ class _JoinLeagueScreenState extends ConsumerState<JoinLeagueScreen> {
       await ref.read(leagueServiceProvider).accept(widget.invite);
       if (mounted) Navigator.of(context).pop();
     } on Object catch (error) {
-      setState(() => _error = error is AIClientError ? error.message : '$error');
+      if (mounted) setState(() => _error = error is AIClientError ? error.message : '$error');
     }
   }
 
