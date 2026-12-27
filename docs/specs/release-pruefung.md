@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-27 (8a52de5dcc)
+Geprüft: 2026-12-27 (6f7844fe0c)
 
 ## Ziel
 
@@ -34,7 +34,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T1: Health Connect auf Android liest und schreibt alles, was die App anzeigt
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
@@ -122,7 +122,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Verbindungsaufbau bricht nach höchstens 15 Sekunden ab, bei kürzerem Zeitlimit der Anfrage entsprechend früher
 - [ ] Die Kachel „Karte auf die Uhr“ fehlt in der Store-Ausgabe (Schalter in `AppEdition`), die private App behält sie
 - [ ] „Eigene Quellen“ spricht im Store neutral von der KI, auch auf Englisch
-- [ ] HTTP 502, 503 und 504 bei Aufrufen, die nichts mit der KI zu tun haben (Freunde, Konto, Strecken), melden „Der Server ist gerade nicht erreichbar …“ statt „Die KI ist gerade nicht erreichbar …“ (`cook_plan.dart:948`, `AIErrorText`); KI-Aufrufe behalten ihren Text
+- [ ] HTTP 502, 503 und 504 bei Aufrufen, die nichts mit der KI zu tun haben (Freunde, Konto, Strecken), melden „Der Server ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal. (Fehlercode {0})“ statt „Die KI ist gerade nicht erreichbar …“ (`cook_plan.dart:948`, `AIErrorText`); nur `v1/ai/generate` behält den KI-Text, Meldungen mit `sso_` und `claude_` bleiben
 
 **Tests:** Je Kriterium ein Test; Ausgaben in `test/app/edition_test.dart`. Bilder: `94-konto`, `40-routen`.
 
@@ -265,7 +265,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T11: Grundbausteine: Auswahl, Chips, Balken und Abzeichen sind gut zu erkennen
 
 - **Status:** in Arbeit
-- **Verbrauch:** 344747
+- **Verbrauch:** 576261
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** opus
@@ -463,7 +463,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - **UI:** ja
 - **Modell:** sonnet
 - **Umfang:** normal
-- **Dateien:** `packages/coach_core/lib/src/app/app_edition.dart`, `lib/ui/balance_card.dart`, `lib/features/today/today_screen.dart`, `test/ui/balance_card_test.dart`, `test/app/edition_test.dart`, `test/features/today_screen_test.dart`, `packages/coach_core/lib/src/l10n/en/coach.dart`
+- **Dateien:** `packages/coach_core/lib/src/app/app_edition.dart`, `lib/ui/balance_card.dart`, `lib/features/today/today_screen.dart`, `lib/features/today/today_dashboard_editor.dart`, `packages/coach_core/lib/src/l10n/store_texts.dart`, `test/ui/balance_card_test.dart`, `test/app/edition_test.dart`, `test/features/today_screen_test.dart`, `packages/coach_core/lib/src/l10n/en/coach.dart`
 
 **Ziel:** Die Store-Ausgabe zeigt Schlaf, Erholung und Belastung in einer eigenen Form, die nicht an die drei Ringe anderer Anbieter erinnert.
 
@@ -473,7 +473,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 - [ ] `AppEdition.usesRings` (nur privat); im Store steht statt der Ringe `BalanceCard`
 - [ ] `BalanceCard`: ein waagerechter Doppelbalken mit fester Mitte. Links füllt „Erholung“ von der Mitte nach außen, rechts „Belastung“ von der Mitte nach außen, Geplantes dahinter heller. Darüber je Seite Titel und Wert, darunter die Zeile aus `Kpi.caption`. Darunter eine eigene Zeile „Schlaf“ mit Symbol, Wert und schmalem Balken
-- [ ] Farben wie bisher aus `kpiColor` samt den Textrollen aus T11, keine Ringe und keine Kreise in der Karte
+- [ ] Balken in `kpiColor`, Werte in den Textrollen aus T11 (`goodText` …), `valueStatus` bleibt neutral wie beim Ring; keine Ringe und keine Kreise in der Karte, auch nicht im Platzhalter beim Laden (`_LoadingPlaceholder`)
+- [ ] „Heute anpassen“ beschreibt den Bereich im Store ohne „Drei Ringe“ (`today_dashboard_editor.dart:13`)
 - [ ] Antippen öffnet je Bereich dasselbe wie der bisherige Ring; jede Fläche mindestens 44 hoch und beschriftet wie `KpiRing` („Titel: Wert, Zusatz“)
 - [ ] Ohne Daten bleiben die Balken leer, der Wert ist „–“; bei doppelter Schrift wird nichts abgeschnitten
 - [ ] Privat unverändert
@@ -496,9 +497,13 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 **Akzeptanzkriterien:**
 
 - [ ] Ein Schalter je Plattform (Swift und Kotlin), privat aus, vom Store-Lauf eingeschaltet; der Test prüft beide Richtungen
-- [ ] Store: „Übersicht“ und „Drei Ringe“ zeigen den Doppelbalken bzw. drei waagerechte Balken, „Schlaf“, „Erholung“ und „Belastung“ je einen großen Wert mit Balken; kein Kreis, kein Ring, auch nicht auf dem Sperrbildschirm für diese Werte, soweit die Größe des Systems einen Balken zulässt
-- [ ] Store: das Widget „Fitnessalter“ fehlt in Galerie und Manifest; „Drei Ringe“ heißt dort „Drei Werte“
-- [ ] Store: Energiereserve und Stress sind nirgends Voreinstellung (stattdessen Schritte bzw. Ruhepuls) und stehen, wo die Auswahl es technisch erlaubt, nicht zur Wahl
+- [ ] Store, „Übersicht“: Doppelbalken, links und rechts die beiden wählbaren Werte (Voreinstellung Erholung und Belastung), darunter eine Zeile Schlaf mit schmalem Balken; mittelgroß dazu die zwei Zusatzwerte wie bisher. Kein geplanter Anteil, dafür hat `WidgetVitals` kein Feld
+- [ ] Store, „Drei Ringe“ heißt „Drei Werte“ und zeigt drei waagerechte Balken untereinander, die drei Werte bleiben wählbar; „Schlaf“, „Erholung“ und „Belastung“ zeigen je einen großen Wert mit waagerechtem Balken
+- [ ] Store: in den Widgets Heute, Ernährung, Gym und Gesundheit (`RingTile`, `WidgetRings.show`) werden Schlaf, Erholung und Belastung als Wert mit waagerechtem Balken gezeichnet; andere Werte (Kalorien, Eiweiß, Wasser, Sätze) behalten ihre Darstellung
+- [ ] Store: runde Sperrbildschirm-Widgets für Schlaf, Erholung und Belastung zeigen Symbol und Wert ohne Bogen, rechteckige einen waagerechten Balken
+- [ ] Store: „Fitnessalter“ (Home- und Sperrbildschirm, soweit vorhanden) und das Sperrbildschirm-Widget „Stress“ fehlen in Galerie und Manifest; `tool/store_build.dart` entfernt ihre Einträge
+- [ ] Store: Energiereserve und Stress sind nirgends Voreinstellung (stattdessen Schritte, im Gesundheits-Widget Ruhepuls). Android bietet sie im Store auch nicht zur Wahl an; auf iOS bleiben sie wählbar
+- [ ] Store: Beschreibungen in `widget_strings.xml` (beide Sprachen) und in Swift nennen weder Ringe noch Energiereserve
 - [ ] Die privaten Widgets bleiben Zeile für Zeile gleich im Verhalten; Schlüssel der Kacheln und Widget-Kennungen ändern sich nicht
 - [ ] Neue Texte in beiden Sprachen, `leftovers` meldet nichts
 
@@ -511,7 +516,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - **UI:** ja
 - **Modell:** opus
 - **Umfang:** normal
-- **Dateien:** `packages/coach_core/lib/src/coach/fitness_form.dart`, `packages/coach_core/lib/src/profile/week_load.dart`, `packages/coach_core/lib/src/coach/weekly_report.dart`, `packages/coach_core/lib/src/analysis/activity_feed.dart`, `packages/coach_core/lib/src/health/morning_report.dart`, `packages/coach_core/lib/src/health/health_dashboard.dart`, `lib/features/training`, `lib/features/health`, `packages/coach_core/test`, `test/features/training_screen_test.dart`, `test/features/health_screen_test.dart`, `packages/coach_core/lib/src/l10n/en/activities.dart`, `packages/coach_core/lib/src/l10n/en/coach.dart`, `packages/coach_core/lib/src/l10n/store_texts.dart`
+- **Dateien:** `packages/coach_core/lib/src/coach/fitness_form.dart`, `packages/coach_core/lib/src/profile/week_load.dart`, `packages/coach_core/lib/src/coach/weekly_report.dart`, `packages/coach_core/lib/src/analysis/activity_feed.dart`, `packages/coach_core/lib/src/health/morning_report.dart`, `packages/coach_core/lib/src/health/health_dashboard.dart`, `lib/features/training`, `lib/features/health`, `packages/coach_core/test`, `test/features/training_screen_test.dart`, `test/features/health_screen_test.dart`, `packages/coach_core/lib/src/l10n/en/activities.dart`, `packages/coach_core/lib/src/l10n/en/coach.dart`, `packages/coach_core/lib/src/l10n/store_texts.dart`, `packages/coach_core/lib/src/coach/recommendation.dart`, `lib/features/gym/gym_controller.dart`, `lib/features/ai/coach_facts.dart`, `lib/features/indoor/workout_library_screen.dart`, `lib/features/nutrition/nutrition_screen.dart`, `lib/features/today`
 
 **Ziel:** Wer nur Apple Health oder Health Connect hat, bekommt Fitness, Ermüdung, Form und Wochenbelastung aus den eigenen Trainings und sieht keine Kacheln, die nie einen Wert bekommen.
 
@@ -519,11 +524,13 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 **Akzeptanzkriterien:**
 
-- [ ] `FitnessForm` und Wochenbericht nehmen je Aktivität den Wert der Uhr, sonst die Schätzung aus `WeekLoad.load`; eine Stunde lockerer Lauf aus Health zählt 60
+- [ ] `FitnessForm` und Wochenbericht nehmen je Aktivität den Wert der Uhr; fehlt er und stammt die Aktivität nicht von Garmin, die Schätzung aus `WeekLoad.load`. Eine Stunde lockerer Lauf aus Health zählt 60. Garmin-Aktivitäten ohne Belastung zählen weiter nicht
+- [ ] Gym-Einheiten der App zählen wie in `WeekLoad` (Minuten × `strengthPerMinute`), aber nur, wenn im Zeitraum der Kurve keine Belastung von Garmin vorliegt und am selben Tag keine Kraft-Aktivität einer anderen Quelle zählt; alle Aufrufer von `FitnessForm` geben die Einheiten mit
+- [ ] Stammt mehr als die Hälfte der Belastung der letzten 42 Tage aus Schätzungen, setzt die Form die Tagesampel nicht herab (`Recommendation.limitedByForm`)
 - [ ] Doppelt gemeldete Trainings zählen weiter einmal
-- [ ] Beruht mehr als die Hälfte der Belastung der letzten 42 Tage auf Schätzungen, steht bei „Fitness & Form“ „Aus Dauer und Intensität deiner Trainings geschätzt.“; der Hinweis, dass Health-Trainings nicht zählen, entfällt
+- [ ] Beruht mehr als die Hälfte der Belastung der letzten 42 Tage auf Schätzungen, steht bei „Fitness & Form“ „Aus Dauer und Intensität deiner Trainings geschätzt.“; die Hinweise „zählt nicht für Fitness & Form“ stehen nur noch bei Aktivitäten, die wirklich nicht zählen, und Texte, die Belastung nur der Uhr zuschreiben (`training_screen.dart:433`, `training_trend_pages.dart:168,250`), nennen beide Wege
 - [ ] Energiereserve, Trainingsbereitschaft und Stress erscheinen im Reiter Training, im Morgenbericht und in Untertiteln nur, wenn in den letzten 30 Tagen ein Wert vorlag; sonst rückt der Rest ohne Lücke nach, statt „Keine …“ zu melden
-- [ ] Leere Zustände sagen, woher Werte kommen können: im Store Apple Health bzw. Health Connect mit Uhr, dazu Aufzeichnen, Pulsgurt und Nachtragen ohne Uhr
+- [ ] Die leeren Zustände von Fitness & Form, Gesundheit, Erholung, Schlaf-Coach und Morgenbericht sagen, woher Werte kommen können: im Store Apple Health bzw. Health Connect mit Uhr, dazu Aufzeichnen, Pulsgurt und Nachtragen ohne Uhr
 - [ ] Mit Garmin-Werten ändern sich Zahlen und Anzeige nicht
 
 **Tests:** `coach_core`: Kurve nur aus Health-Trainings, gemischt, nur Garmin (unverändert), Doppelte. Widget-Tests: Training und Gesundheit ohne Garmin-Werte. Bilder: `38-fitness-form`, `33-gesundheit`, `03-plan`.
@@ -535,7 +542,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - **UI:** ja
 - **Modell:** opus
 - **Umfang:** normal
-- **Dateien:** `packages/coach_core/lib/src/coach/morning_check.dart`, `packages/coach_core/lib/coach_core.dart`, `packages/coach_core/lib/src/coach/recommendation.dart`, `packages/coach_core/test/morning_check_test.dart`, `lib/data/settings/coach_settings.dart`, `lib/features/today`, `lib/services/widgets/widget_publisher.dart`, `lib/features/ai/coach_facts.dart`, `packages/coach_core/lib/src/l10n/en/coach.dart`, `test/features/morning_check_test.dart`, `test/screenshots/screenshots_test.dart`
+- **Dateien:** `packages/coach_core/lib/src/coach/morning_check.dart`, `packages/coach_core/lib/coach_core.dart`, `packages/coach_core/lib/src/coach/recommendation.dart`, `packages/coach_core/test/morning_check_test.dart`, `packages/coach_core/lib/src/health/morning_report.dart`, `lib/data/settings`, `lib/app/app_model.dart`, `lib/features/gym/gym_controller.dart`, `lib/features/indoor/workout_library_screen.dart`, `lib/features/nutrition/nutrition_screen.dart`, `lib/features/training/training_screen.dart`, `lib/features/health/morning_report_views.dart`, `lib/features/endurance/endurance_controller.dart`, `lib/features/today`, `lib/services/widgets/widget_publisher.dart`, `lib/features/ai/coach_facts.dart`, `packages/coach_core/lib/src/l10n/en/coach.dart`, `test/features/morning_check_test.dart`, `test/screenshots/screenshots_test.dart`
 
 **Ziel:** Auch ohne Uhr und ohne Health zeigt die App Schlaf, Erholung und Tagesampel.
 
@@ -543,11 +550,11 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 **Akzeptanzkriterien:**
 
-- [ ] Fehlen für heute Schlafdauer und Erholungswert, bietet „Heute“ bis zur Eingabe die Karte „Wie geht es dir heute?“ an: Schlafdauer in Schritten von 15 Minuten (Start: letzter Wert oder das Schlafziel) und fünf Stufen von „Erschöpft“ bis „Topfit“; „Speichern“ genügt, die Karte lässt sich für heute ausblenden
+- [ ] Fehlt für heute die gemessene Schlafdauer und gibt es heute weder Trainingsbereitschaft noch Energiereserve beim Aufwachen, bietet „Heute“ bis zur Eingabe die Karte „Wie geht es dir heute?“ an: Schlafdauer in Schritten von 15 Minuten (Start: letzter Wert oder das Schlafziel) und fünf Stufen „Erschöpft“, „Müde“, „Okay“, „Gut“, „Topfit“; „Speichern“ genügt, die Karte lässt sich für heute ausblenden
 - [ ] Gespeichert je Benutzer unter `coach.morningChecks`, höchstens 60 Tage, in der Sicherung enthalten; alte Sicherungen ohne den Schlüssel bleiben lesbar
-- [ ] Gemessene Werte haben immer Vorrang; kommen sie später an, ersetzen sie die Eingabe in der Anzeige
+- [ ] Es zählen nur Messwerte von heute: Gemessener Schlaf ersetzt den eingegebenen, auch wenn er später ankommt. Die Eingabe von heute schlägt Messwerte von gestern. Das Gefühl kann die Ampel nur herabstufen, nie anheben
 - [ ] Stufe 1 ergibt „Pause“, Stufe 2 „locker“, 3 bis 5 stufen nicht herab; die Schlafdauer gilt mit den bestehenden Grenzen (unter 5 h Pause, unter 6 h locker). Die Begründung nennt „Deine Angabe: …“
-- [ ] Schlaf, Erholung, Tagesampel, Widgets und Angaben an die KI nutzen denselben Wert; in Gesundheitsverläufe und Apple Health wird nichts geschrieben
+- [ ] Eine gemeinsame Funktion in `coach_core` ergänzt die Tageswerte um die Eingabe; Heute, Training, Gym, AIronQuads, Ernährung, Morgenbericht samt Mitteilung, Ausdauerplan, Widgets und Angaben an die KI nutzen sie; in Gesundheitsverläufe und Apple Health wird nichts geschrieben
 - [ ] Eingabe lässt sich am selben Tag ändern
 
 **Tests:** Logik in `morning_check_test.dart` mit allen Stufen, Vorrang gemessener Werte und Aufbewahrung; Screen mit Speichern, Ausblenden, Ändern; Sicherung hin und zurück. Neuer `Shot` `01-heute-ohne-uhr`.
@@ -559,7 +566,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - **UI:** nein
 - **Modell:** opus
 - **Umfang:** normal
-- **Dateien:** `.github/workflows/ios-build.yml`, `store/prepare.sh`, `store/README.md`, `tool/store_build.dart`, `test/store_build_test.dart`, `lib/services/store`, `lib/app/bootstrap.dart`, `lib/services/providers.dart`, `packages/coach_core/lib/src/app/app_edition.dart`, `packages/coach_core/lib/src/l10n/en/settings.dart`, `lib/features/settings`, `test/services/subscription_service_test.dart`, `test/app/edition_test.dart`, `worker/src/sidestore.ts`, `worker/test`, `docs/einrichtung.md`
+- **Dateien:** `.github/workflows/ios-build.yml`, `.github/workflows/store.yml`, `lib/features/account`, `store/prepare.sh`, `store/README.md`, `tool/store_build.dart`, `test/store_build_test.dart`, `lib/services/store`, `lib/app/bootstrap.dart`, `lib/services/providers.dart`, `packages/coach_core/lib/src/app/app_edition.dart`, `packages/coach_core/lib/src/l10n/en/settings.dart`, `lib/features/settings`, `test/services/subscription_service_test.dart`, `test/app/edition_test.dart`, `worker/src/sidestore.ts`, `worker/test`, `docs/einrichtung.md`
 
 **Ziel:** Die Store-Fassung lässt sich vor der Veröffentlichung neben AIronLudi über dieselbe SideStore-Quelle installieren und mit und ohne Abo ausprobieren.
 
@@ -567,11 +574,12 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 **Akzeptanzkriterien:**
 
-- [ ] `ios-build.yml` hat bei „Run workflow“ die Auswahl `edition` (`private` als Voreinstellung, `store`). Mit `store` läuft `store/prepare.sh`, gebaut wird mit `--dart-define-from-file=store/store.json` und `--dart-define=STORE_TEST=true`; Signatur mit den Entitlements der angepassten Arbeitskopie; KV-Schlüssel `Store.ipa`, `store-icon.png`, `store-release.json`; das GitHub-Release heißt nach der Store-App, ist ein Pre-Release und nie „latest“. Der private Lauf bleibt gleich
+- [ ] `ios-build.yml` hat bei „Run workflow“ die Auswahl `edition` (`private` als Voreinstellung, `store`). Mit `store` läuft `store/prepare.sh`, gebaut wird mit `--dart-define-from-file=store/store.json` und `--dart-define=STORE_TEST=true`; Signatur mit den Entitlements der angepassten Arbeitskopie; KV-Schlüssel `Store.ipa`, `store-icon.png`, `store-release.json`; das GitHub-Release heißt nach der Store-App, ist ein Pre-Release und nie „latest“. Der private Lauf bleibt gleich; `inputs.edition` gehört zur `concurrency`-Gruppe, damit sich die Läufe nicht abbrechen
+- [ ] Vor `prepare.sh` leert der Testlauf `SSO_APPLE` und `SSO_GOOGLE_*` in seiner Arbeitskopie, damit die Berechtigung für Apple fehlt und die Anmeldung mit Benutzername erscheint
 - [ ] Ist die IPA größer als 25 MiB, bricht die Bereitstellung mit klarer Meldung ab
 - [ ] Der Worker nennt in `source.json` eine zweite App, sobald `store-release.json` da ist, mit Name und Kennung aus dieser Datei, und liefert `Store.ipa` und `store-icon.png` nur unter dem geheimen Pfad. Ohne die Datei ist die Antwort wie bisher
 - [ ] `STORE_TEST=true` nur mit `EDITION=store` erlaubt, sonst bricht der Start ab. Dann ersetzt ein Test-Store die echten Käufe: Angebote 7,99 € im Monat und 49,99 € im Jahr, Kaufen und Wiederherstellen ohne Zahlung, in Ich › Allgemein ein Schalter „Testversion: Abo aktiv“. Server und Anmeldung mit Benutzername wie in der privaten App, damit KI und Freunde testbar sind
-- [ ] Ohne `STORE_TEST` gibt es weder Schalter noch Test-Store; `store.yml` und `--upload-check` lehnen `STORE_TEST` in `store/store.json` ab
-- [ ] `store/README.md` und `docs/einrichtung.md` beschreiben Installation und Grenzen (Health, Kauf und Anmeldung erst mit TestFlight, höchstens drei Apps mit kostenloser Apple-ID)
+- [ ] Ohne `STORE_TEST` gibt es weder Schalter noch Test-Store; `tool/store_build.dart` lehnt `STORE_TEST` in `store/store.json` immer ab. Mit `STORE_TEST` liefert der Test-Store keinen Kaufnachweis (`proof()` ist `null`), Update-Hinweis und Bewertungsbitte sind aus
+- [ ] `store/README.md` und `docs/einrichtung.md` beschreiben Installation und Grenzen (Health, Kauf und Anmeldung erst mit TestFlight, höchstens drei Apps mit kostenloser Apple-ID, beide Apps melden dieselben Link-Schemata an)
 
-**Tests:** Dart: Test-Store, Schalter, Sperre bei falscher Kombination. Worker: Quelle mit und ohne zweite App, falscher Schlüssel liefert 404. `store_build_test.dart`: `--upload-check` mit `STORE_TEST`.
+**Tests:** Dart: Test-Store, Schalter, Sperre bei falscher Kombination. Worker: Quelle mit und ohne zweite App, falscher Schlüssel liefert 404. `store_build_test.dart`: `STORE_TEST` in `store.json` wird abgelehnt; die Liste erlaubter Zusatzangaben ist `ENGLISH` und `STORE_TEST`.
