@@ -34,8 +34,8 @@ Future<ProviderContainer> _open(WidgetTester tester, Widget screen) async {
   return container;
 }
 
-SocialPost _post({bool mine = false, String kind = 'workout'}) => SocialPost.fromJson({
-  'id': 'p1',
+SocialPost _post({bool mine = false, String kind = 'workout', String id = 'p1'}) => SocialPost.fromJson({
+  'id': id,
   'kind': kind,
   'createdAt': DateTime.now().toUtc().subtract(const Duration(hours: 2)).toIso8601String(),
   'author': {'username': 'anna', 'displayName': 'Anna'},
@@ -72,6 +72,8 @@ final class _Worker {
   final gates = <String, Completer<void>>{};
   List<Map<String, Object?>> incoming = [_tom];
   List<Map<String, Object?>> friends = [_mia];
+  List<Map<String, Object?>> outgoing = [];
+  List<SocialPost> feed = [_post(mine: true)];
   List<Map<String, Object?>> comments = [
     _comment('c1', 'tom', 'Tom Lange', 'Na, schon müde?'),
     _comment('c2', 'lena', 'Lena', 'Nein!'),
@@ -86,8 +88,17 @@ final class _Worker {
     final path = request.url.path;
     final call = '${request.method} $path';
     final query = request.url.queryParameters['q'];
-    requests.add(query == null ? call : '$call?q=$query');
-    await gates[query == null ? call : '$call?q=$query']?.future;
+    final key = query == null ? call : '$call?q=$query';
+    requests.add(key);
+    final response = _respond(request);
+    await gates[key]?.future;
+    return response;
+  }
+
+  HttpResponse _respond(HttpRequest request) {
+    final path = request.url.path;
+    final call = '${request.method} $path';
+    final query = request.url.queryParameters['q'];
     if (failing.contains(call)) return _json({'error': 'Server nicht erreichbar.'}, status: 503);
     if (path.startsWith('/v1/social/blocks/')) {
       final username = path.split('/').last;
@@ -110,9 +121,9 @@ final class _Worker {
       return _json({'username': username, 'displayName': username, 'relation': relation, 'posts': <Object?>[]});
     }
     return switch (call) {
-      'GET /v1/social/friends' => _json({'friends': friends, 'incoming': incoming, 'outgoing': <Object?>[]}),
+      'GET /v1/social/friends' => _json({'friends': friends, 'incoming': incoming, 'outgoing': outgoing}),
       'GET /v1/social/feed' => _json({
-        'posts': [_post(mine: true).toJson()],
+        'posts': [for (final post in feed) post.toJson()],
       }),
       'GET /v1/social/search' => _json({
         'people': [
@@ -218,7 +229,10 @@ Future<void> _search(WidgetTester tester, String text) async {
 void main() {
   testWidgets('Anfrage: Person öffnen, sperren und melden; danach ist die Anfrage weg', (tester) async {
     final worker = _Worker();
-    await _signedIn(tester, worker, const FriendsScreen(initialPage: FriendsPage.friends));
+    final container = await _signedIn(tester, worker, const FriendsScreen(initialPage: FriendsPage.friends));
+    container.read(trophyServiceProvider).people = [
+      TrophyPerson(username: 'tom', displayName: 'Tom Lange', me: false, collection: TrophyCollection({})),
+    ];
     expect(find.text('Tippe auf eine Person, um sie zu sperren oder zu melden.'), findsOneWidget);
     await _tap(tester, find.text('Tom Lange'));
     expect(find.text('Person melden'), findsOneWidget);
@@ -230,6 +244,96 @@ void main() {
     expect(find.byType(PersonScreen), findsNothing);
     expect(find.text('ANFRAGEN AN DICH'), findsNothing);
     expect(find.text('Tom Lange'), findsNothing);
+  });
+
+  testWidgets('Gesendete Anfrage: Person öffnen, Sperren und Melden sind erreichbar', (tester) async {
+    final worker = _Worker()
+      ..incoming = []
+      ..outgoing = [_tom];
+    await _signedIn(tester, worker, const FriendsScreen(initialPage: FriendsPage.friends));
+    await _tap(tester, find.text('Tom Lange'));
+    expect(find.byType(PersonScreen), findsOneWidget);
+    expect(find.text('Sperren'), findsOneWidget);
+    expect(find.text('Person melden'), findsOneWidget);
+  });
+
+  testWidgets('Sperren während des Ladens: die ältere Antwort bringt die Person nicht zurück', (tester) async {
+    final worker = _Worker()..outgoing = [_tom];
+    final container = await _signedIn(tester, worker, const SizedBox());
+    final social = container.read(socialServiceProvider);
+    Future<void> blockWhile(Future<void> Function() load, String call) async {
+      await tester.runAsync(() async {
+        final gate = worker.gates[call] = Completer<void>();
+        final loading = load();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await social.block('tom');
+        await social.block('anna');
+        gate.complete();
+        await loading;
+        worker.gates.remove(call);
+      });
+      expect(social.friends.incoming, isEmpty, reason: call);
+      expect(social.friends.outgoing, isEmpty, reason: call);
+      expect(social.feed, isEmpty, reason: call);
+      await tester.runAsync(() async {
+        await social.unblock('tom');
+        await social.unblock('anna');
+        worker
+          ..incoming = [_tom]
+          ..outgoing = [_tom];
+        await social.refresh();
+      });
+    }
+
+    await tester.runAsync(social.refresh);
+    await blockWhile(social.refresh, 'GET /v1/social/friends');
+    await blockWhile(social.refresh, 'GET /v1/social/feed');
+    social.hasMore = true;
+    await blockWhile(social.loadMore, 'GET /v1/social/feed');
+  });
+
+  testWidgets('Sperren fertig, während der Melde-Bogen offen ist: Bogen und Seite bleiben', (tester) async {
+    final gate = Completer<void>();
+    final worker = _Worker()..gates['POST /v1/social/blocks/mia'] = gate;
+    await _signedIn(tester, worker, const PersonScreen(username: 'mia', displayName: 'Mia'));
+    await _tap(tester, find.widgetWithText(ListTile, 'Sperren'));
+    await tester.tap(find.widgetWithText(TextButton, 'Sperren'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Person melden'));
+    gate.complete();
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('melden:spam')), findsOneWidget);
+    expect(find.byType(PersonScreen, skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('Entsperren in der Suche scheitert: „Erneut versuchen“ holt es nach', (tester) async {
+    final worker = _Worker()
+      ..blocked.add('nex')
+      ..failing.add('DELETE /v1/social/blocks/nex');
+    await _signedIn(tester, worker, const FriendsScreen(initialPage: FriendsPage.friends));
+    await _search(tester, 'ne');
+    await _tap(tester, find.widgetWithText(TextButton, 'Entsperren'));
+    expect(find.text('Nicht entsperrt'), findsOneWidget);
+    worker.failing.clear();
+    await _tap(tester, find.text('Erneut versuchen'));
+    expect(find.text('Nicht entsperrt'), findsNothing);
+    expect(find.text('Hinzufügen'), findsOneWidget);
+  });
+
+  testWidgets('Fehler beim Löschen bleibt am Beitrag, auch wenn darüber ein neuer erscheint', (tester) async {
+    final worker = _Worker()..failing.add('DELETE /v1/social/posts/p1');
+    final container = await _signedIn(tester, worker, const FriendsScreen());
+    await _tap(tester, find.byTooltip('Optionen'));
+    await _tap(tester, find.text('Beitrag löschen'));
+    await _tap(tester, find.widgetWithText(TextButton, 'Löschen'));
+    worker.feed = [_post(mine: true, id: 'p2'), _post(mine: true)];
+    await tester.runAsync(container.read(socialServiceProvider).refresh);
+    await tester.pumpAndSettle();
+    final owner = find.ancestor(
+      of: find.text('Beitrag nicht gelöscht', skipOffstage: false),
+      matching: find.byType(PostCard, skipOffstage: false),
+    );
+    expect(tester.widget<PostCard>(owner).post.id, 'p1');
   });
 
   testWidgets('Suche: Treffer sperren, er bleibt und zeigt „Entsperren“', (tester) async {

@@ -71,6 +71,7 @@ class _FriendListState extends ConsumerState<FriendList> {
   final _query = TextEditingController();
   List<SocialPerson> _results = const [];
   String? _error;
+  _FailedAction? _failed;
   Timer? _debounce;
   int _searchRun = 0;
 
@@ -106,14 +107,27 @@ class _FriendListState extends ConsumerState<FriendList> {
     }
   }
 
-  Future<void> _act(Future<void> Function() action, {bool researchAfter = false}) async {
+  Future<void> _act(Future<void> Function() action, {bool researchAfter = false, String? retryTitle}) async {
+    setState(() => _failed = null);
     try {
       await action();
       if (!mounted) return;
       setState(() => _error = null);
       if (researchAfter) await _search();
     } on Object catch (error) {
-      if (mounted) setState(() => _error = _errorText(error));
+      if (!mounted) return;
+      final message = _errorText(error);
+      setState(() {
+        if (retryTitle == null) {
+          _error = message;
+        } else {
+          _failed = (
+            title: retryTitle,
+            message: message,
+            retry: () => _act(action, researchAfter: researchAfter, retryTitle: retryTitle),
+          );
+        }
+      });
     }
   }
 
@@ -136,7 +150,8 @@ class _FriendListState extends ConsumerState<FriendList> {
         child: Text(tr('Annehmen')),
       ),
       SocialRelation.blocked => TextButton(
-        onPressed: () => _act(() => social.unblock(person.username), researchAfter: true),
+        onPressed: () =>
+            _act(() => social.unblock(person.username), researchAfter: true, retryTitle: tr('Nicht entsperrt')),
         child: Text(tr('Entsperren')),
       ),
       SocialRelation.none || SocialRelation.me => FilledButton.icon(
@@ -189,6 +204,10 @@ class _FriendListState extends ConsumerState<FriendList> {
                     actions: [Flexible(child: _searchAction(person))],
                   ),
               ],
+            ),
+          if (_failed case final failed?)
+            FormSection(
+              children: [ErrorNotice(title: failed.title, message: failed.message, onRetry: failed.retry)],
             ),
           if (friends.incoming.isNotEmpty)
             FormSection(

@@ -143,9 +143,10 @@ base class SocialService extends ChangeNotifier {
     await Future<void>.value();
     notifyListeners();
     try {
-      friends = await _get('friends', SocialFriends.fromJson);
+      final loaded = await _get('friends', SocialFriends.fromJson);
+      friends = _without(loaded, _blocked);
       final page = await _get('feed', (json) => _posts(json, 'posts'));
-      feed = page;
+      feed = _unblocked(page);
       hasMore = page.length >= pageSize;
       lastError = null;
     } on Object catch (error) {
@@ -165,7 +166,7 @@ base class SocialService extends ChangeNotifier {
       final before = '${last.millisecondsSinceEpoch}';
       final page = await _get('feed', (json) => _posts(json, 'posts'), query: {'before': before});
       final known = {for (final post in feed) post.id};
-      feed = [...feed, ...page.where((post) => !known.contains(post.id))];
+      feed = [...feed, ..._unblocked(page).where((post) => !known.contains(post.id))];
       hasMore = page.length >= pageSize;
     } on Object catch (error) {
       lastError = _message(error);
@@ -206,7 +207,7 @@ base class SocialService extends ChangeNotifier {
     await _send('blocks/${escape(username)}', method: 'POST');
     _blocked.add(username);
     _forget(username);
-    feed = feed.where((post) => post.author.username != username).toList();
+    feed = _unblocked(feed);
     notifyListeners();
     await refresh();
   }
@@ -218,15 +219,18 @@ base class SocialService extends ChangeNotifier {
   }
 
   void _forget(String username) {
-    List<SocialPerson> others(List<SocialPerson> people) =>
-        people.where((person) => person.username != username).toList();
-    friends = SocialFriends(
-      friends: others(friends.friends),
-      incoming: others(friends.incoming),
-      outgoing: others(friends.outgoing),
-    );
+    friends = _without(friends, {username});
     notifyListeners();
   }
+
+  static SocialFriends _without(SocialFriends all, Set<String> usernames) {
+    List<SocialPerson> others(List<SocialPerson> people) =>
+        people.where((person) => !usernames.contains(person.username)).toList();
+    return SocialFriends(friends: others(all.friends), incoming: others(all.incoming), outgoing: others(all.outgoing));
+  }
+
+  List<SocialPost> _unblocked(List<SocialPost> posts) =>
+      posts.where((post) => !_blocked.contains(post.author.username)).toList();
 
   // Beiträge
 

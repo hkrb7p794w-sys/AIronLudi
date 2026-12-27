@@ -87,7 +87,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
     await _run(tr('Nicht gesperrt'), () => social.block(widget.username), () {
       unawaited(trophies.loadFriends());
       unawaited(game.refresh());
-      Navigator.of(context).pop();
+      _closeIfOnTop();
     });
   }
 
@@ -101,11 +101,16 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
 
   Future<void> _endFriendship() {
     final social = ref.read(socialServiceProvider);
-    return _run(
-      tr('Freundschaft nicht beendet'),
-      () => social.removeFriend(widget.username),
-      () => Navigator.of(context).pop(),
-    );
+    return _run(tr('Freundschaft nicht beendet'), () => social.removeFriend(widget.username), _closeIfOnTop);
+  }
+
+  void _closeIfOnTop() {
+    if (ModalRoute.of(context)?.isCurrent ?? false) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _profile = null);
+      unawaited(_loadProfile());
+    }
   }
 
   @override
