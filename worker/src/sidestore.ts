@@ -19,6 +19,11 @@ export interface ReleaseInfo {
   size: number;
 }
 
+export interface StoreReleaseInfo extends ReleaseInfo {
+  name: string;
+  bundleIdentifier: string;
+}
+
 export interface ReleaseStore {
   get(key: string, type: "json"): Promise<unknown>;
   get(key: string, type: "stream"): Promise<ReadableStream | null>;
@@ -44,7 +49,46 @@ function isReleaseInfo(value: unknown): value is ReleaseInfo {
   );
 }
 
-export function sourceJSON(base: string, info: ReleaseInfo): unknown {
+function isStoreReleaseInfo(value: unknown): value is StoreReleaseInfo {
+  const info = value as Partial<StoreReleaseInfo> | null;
+  return (
+    isReleaseInfo(value) &&
+    typeof info?.name === "string" &&
+    info.name !== "" &&
+    typeof info.bundleIdentifier === "string" &&
+    info.bundleIdentifier !== "" &&
+    (info.notes === undefined || typeof info.notes === "string")
+  );
+}
+
+function appVersion(info: ReleaseInfo, downloadURL: string): unknown {
+  return {
+    version: info.version,
+    buildVersion: info.buildVersion,
+    date: info.date,
+    localizedDescription: (info.notes ?? "").slice(0, 2000),
+    downloadURL,
+    size: info.size,
+    minOSVersion: "18.0",
+  };
+}
+
+function storeApp(base: string, info: StoreReleaseInfo): unknown {
+  return {
+    name: info.name,
+    bundleIdentifier: info.bundleIdentifier,
+    developerName: info.name,
+    subtitle: "Testversion der Store-Ausgabe",
+    localizedDescription:
+      "Store-Ausgabe zum Ausprobieren: Das Abo lässt sich ohne Zahlung ein- und ausschalten.",
+    iconURL: `${base}/store-icon.png`,
+    tintColor: "1E4FA3",
+    category: "utilities",
+    versions: [appVersion(info, `${base}/Store.ipa`)],
+  };
+}
+
+export function sourceJSON(base: string, info: ReleaseInfo, storeInfo?: StoreReleaseInfo): unknown {
   const icon = `${base}/icon.png`;
   return {
     name: "AIronLudi (privat)",
@@ -62,18 +106,9 @@ export function sourceJSON(base: string, info: ReleaseInfo): unknown {
         iconURL: icon,
         tintColor: "1E4FA3",
         category: "utilities",
-        versions: [
-          {
-            version: info.version,
-            buildVersion: info.buildVersion,
-            date: info.date,
-            localizedDescription: (info.notes ?? "").slice(0, 2000),
-            downloadURL: `${base}/Coach.ipa`,
-            size: info.size,
-            minOSVersion: "18.0",
-          },
-        ],
+        versions: [appVersion(info, `${base}/Coach.ipa`)],
       },
+      ...(storeInfo ? [storeApp(base, storeInfo)] : []),
     ],
     news: [],
   };
@@ -86,7 +121,10 @@ export async function handleSideStore(
   store: ReleaseStore | undefined,
 ): Promise<Response | null> {
   const url = new URL(request.url);
-  const match = /^\/sidestore\/([0-9a-f]{32})\/(source\.json|Coach\.ipa|icon\.png)$/.exec(url.pathname);
+  const match =
+    /^\/sidestore\/([0-9a-f]{32})\/(source\.json|(?:Coach|Store)\.ipa|(?:store-)?icon\.png)$/.exec(
+      url.pathname,
+    );
   if (!url.pathname.startsWith("/sidestore/")) return null;
   const notFound = new Response("Nicht gefunden", { status: 404 });
   if (request.method !== "GET" || !match || !token || !store) return notFound;
@@ -101,15 +139,17 @@ export async function handleSideStore(
     const info = await store.get("release.json", "json");
     if (!isReleaseInfo(info)) return new Response("Noch keine Version hochgeladen", { status: 503 });
     const base = `${url.origin}/sidestore/${key}`;
-    return new Response(JSON.stringify(sourceJSON(base, info), null, 2), {
+    const storeInfo = await store.get("store-release.json", "json").catch(() => null);
+    const source = sourceJSON(base, info, isStoreReleaseInfo(storeInfo) ? storeInfo : undefined);
+    return new Response(JSON.stringify(source, null, 2), {
       headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
     });
   }
-  const stream = await store.get(file === "Coach.ipa" ? "Coach.ipa" : "icon.png", "stream");
+  const stream = await store.get(file ?? "", "stream");
   if (!stream) return notFound;
   return new Response(stream, {
     headers: {
-      "content-type": file === "Coach.ipa" ? "application/octet-stream" : "image/png",
+      "content-type": file?.endsWith(".ipa") ? "application/octet-stream" : "image/png",
       "cache-control": "no-store",
     },
   });

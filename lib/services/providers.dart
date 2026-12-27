@@ -506,7 +506,7 @@ final storeVersionServiceProvider = ChangeNotifierProvider<StoreVersionService>(
     ai: ref.watch(aiClientProvider),
     settings: ref.watch(settingsStoreProvider),
     installedBuild: ref.watch(installedBuildProvider),
-    enabled: ref.watch(editionProvider).isFromStore,
+    enabled: ref.watch(editionProvider).isFromStore && !ref.watch(storeTestProvider),
     server: SsoConfig.fromBuild.server,
   ),
 );
@@ -515,7 +515,7 @@ final storeVersionServiceProvider = ChangeNotifierProvider<StoreVersionService>(
 final reviewServiceProvider = Provider<ReviewService>(
   (ref) => ReviewService(
     settings: ref.watch(settingsStoreProvider),
-    enabled: ref.watch(editionProvider).isFromStore,
+    enabled: ref.watch(editionProvider).isFromStore && !ref.watch(storeTestProvider),
     lastError: () => ref.read(errorLogProvider).entries.lastOrNull?.time,
   ),
 );

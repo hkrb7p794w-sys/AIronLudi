@@ -622,7 +622,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
               ],
             ),
           // Ohne Einladungspflicht genügt es, die App zu laden.
-          if (!ref.watch(editionProvider).hasOpenSignIn)
+          if (!ref.watch(editionProvider).hasOpenSignIn || ref.watch(storeTestProvider))
             FormSection(
               header: tr('Freunde und Familie einladen'),
               footer: tr('Jede Einladung gilt einmal und 14 Tage. Höchstens 5 offene Einladungen.'),

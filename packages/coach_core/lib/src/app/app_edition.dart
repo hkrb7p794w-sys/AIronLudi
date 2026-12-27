@@ -17,6 +17,18 @@ enum AppEdition {
   /// Ausgabe dieses Builds.
   static final AppEdition build = parse(const String.fromEnvironment('EDITION'));
 
+  static const storeTestValue = String.fromEnvironment('STORE_TEST');
+
+  static bool parseStoreTest(String value, AppEdition edition) => switch (value) {
+    '' || 'false' => false,
+    'true' when edition == store => true,
+    _ => throw ArgumentError.value(value, 'STORE_TEST', 'erlaubt ist nur „true“ zusammen mit EDITION=store'),
+  };
+
+  static final bool isStoreTest = parseStoreTest(storeTestValue, build);
+
+  static void checkBuild({String storeTest = storeTestValue}) => parseStoreTest(storeTest, build);
+
   bool get _isPrivate => this == private;
 
   /// Garmin-Konto und Personal API: beide gelten nur für die eigenen Daten einer Person.

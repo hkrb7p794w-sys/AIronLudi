@@ -106,7 +106,7 @@ enum SettingsPage {
 /// Ein Eintrag der Suche: [title] steht so (Groß-/Kleinschreibung egal) auf der Seite [page]; [keywords] sind
 /// weitere Suchbegriffe, die nicht im Titel stehen.
 final class SettingsEntry {
-  const SettingsEntry(this._title, this.page, [this._keywords = '', this.inEdition]);
+  const SettingsEntry(this._title, this.page, [this._keywords = '', this.inEdition, this.inStoreTest = false]);
 
   final String _title;
   String get title => tr(_title);
@@ -116,6 +116,8 @@ final class SettingsEntry {
 
   /// Nur in Ausgaben mit dieser Eigenschaft; `null` = in jeder.
   final bool Function(AppEdition edition)? inEdition;
+
+  final bool inStoreTest;
 
   /// Weg zur Zeile, z. B. „Training und Fitness › Gym“.
   String get trail => page.path.join(' › ');
@@ -252,7 +254,7 @@ final _rows = <SettingsEntry>[
   const SettingsEntry('Eigener Claude-Key', SettingsPage.ai, 'Anthropic Schlüssel API', _allowsOwnKey),
   const SettingsEntry('KI-Anbieter und Nutzung', SettingsPage.aiUsage, 'Kosten Anfragen Limit'),
   // Technik
-  const SettingsEntry('KI-Worker', SettingsPage.technik, 'Worker Adresse Token Cloudflare', _hasServer),
+  const SettingsEntry('KI-Worker', SettingsPage.technik, 'Worker Adresse Token Cloudflare', _hasServer, true),
   const SettingsEntry('Garmin Personal API (Rückfall)', SettingsPage.technik, 'Garmin Key Schlüssel', _hasGarmin),
   // „Demo ansehen“ steht nur mit angemeldetem Benutzer da; die Seite findet sich über die Stichwörter.
   const SettingsEntry('Technik', SettingsPage.technik, 'Demo ansehen Beispieldaten ausprobieren'),
@@ -275,6 +277,7 @@ abstract final class SettingsSearch {
     String query, {
     required UserProfile profile,
     AppEdition edition = AppEdition.private,
+    bool storeTest = false,
     List<SettingsEntry>? entries,
   }) {
     final words = fold(query).split(RegExp(r'\s+')).where((word) => word.isNotEmpty).toList();
@@ -282,7 +285,7 @@ abstract final class SettingsSearch {
     final hits = <(int, int, SettingsEntry)>[];
     for (final (index, entry) in (entries ?? settingsEntries()).indexed) {
       if (!entry.page.availableFor(profile, edition: edition)) continue;
-      if (!(entry.inEdition?.call(edition) ?? true)) continue;
+      if (!(entry.inEdition?.call(edition) ?? true) && !(storeTest && entry.inStoreTest)) continue;
       final title = fold(entry.title);
       final text = '$title ${fold(entry.trail)} ${fold(entry.keywords)}';
       if (!words.every(text.contains)) continue;
