@@ -217,7 +217,6 @@ const nutritionEnglish = <String, String>{
   'Zielgewicht und Tempo': 'Target weight and rate',
   'Aktuell {0} kg. Mit Zielgewicht hält die App dein Gewicht, sobald du es erreicht hast; ohne plant sie nur mit dem Tempo.': 'Currently {0} kg. With a target weight, the app maintains your weight once you reach it; without one, it only plans with the rate.',
   'Zielgewicht': 'Target weight',
-  '30–250 kg': '30–250 kg',
   'Zieldatum': 'Target date',
   'Dein Zielgewicht ({0} kg) liegt nicht {1} deinem Gewicht. Ändere es oder lass es leer – sonst hält die App nur dein Gewicht.': 'Your target weight ({0} kg) is not {1} your current weight. Change it or leave it empty – otherwise the app just maintains your weight.',
   'Trag ein Zielgewicht ein, dann rechnet die App das Tempo bis zum Datum aus.':

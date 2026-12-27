@@ -521,6 +521,43 @@ void main() {
     expect(find.text('Kraft'), findsWidgets);
   });
 
+  for (final system in UnitSystem.values) {
+    testWidgets('Szenario: unveränderte Strecke bleibt auf den Meter gleich (${system.code})', (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      addTearDown(() => Units.system = UnitSystem.metric);
+      await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+      await tester.pumpAndSettle();
+      Units.system = system;
+      const workout = EnduranceWorkout(
+        sport: EnduranceSport.swim,
+        type: EnduranceWorkoutType.endurance,
+        title: 'Schwimmen',
+        minutes: 45,
+        meters: 1850,
+        steps: [],
+        load: 1,
+      );
+      final navigator = Navigator.of(tester.element(find.byType(LiquidTabBar)));
+      final result = navigator.push<(FuelScenario, List<String>)>(
+        MaterialPageRoute(
+          builder: (_) => FuelScenarioScreen(
+            scenario: FuelScenario.fromWorkout(workout, weightKilograms: 70, day: raceDay),
+            productIDs: const [],
+            isNew: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Fertig'));
+      await tester.pumpAndSettle();
+      final scenario = (await result)!.$1;
+      expect(scenario.distanceMeters, 1850);
+      expect(scenario.matchesWorkout(workout, day: raceDay), isTrue);
+    });
+  }
+
   testWidgets('Szenario: Wetter aus der Vorhersage übernehmen', (tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;

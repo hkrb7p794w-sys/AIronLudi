@@ -100,14 +100,19 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
     _bike.clear();
   }
 
-  void _done() {
+  int? get _distanceMeters {
+    if (_distance.text == _km(_s.distanceMeters)) return _s.distanceMeters;
     final km = parseNumber(_distance.text);
+    return km == null || km <= 0 ? null : (km * Units.splitMeters).round();
+  }
+
+  void _done() {
     final swim = parseNumber(_swim.text)?.round();
     final bike = parseNumber(_bike.text)?.round();
     final triathlon = _s.sport == FuelSport.triathlon;
     final result = _s.copyWith(
       title: _title.text.trim(),
-      distanceMeters: () => km == null || km <= 0 ? null : (km * Units.splitMeters).round(),
+      distanceMeters: () => _distanceMeters,
       swimMinutes: () => triathlon && swim != null && swim > 0 ? swim : null,
       bikeMinutes: () => triathlon && bike != null && bike > 0 ? bike : null,
     );

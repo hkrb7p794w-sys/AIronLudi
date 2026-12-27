@@ -76,6 +76,12 @@ const onboardingEnglish = <String, String>{
   'Art': 'Type',
   'Datum': 'Date',
   'Zielzeit (optional, z. B. 1:45:00)': 'Target time (optional, e.g. 1:45:00)',
+  'Zielzeit bitte als mm:ss angeben (z. B. 22:30).': 'Please enter the target time as mm:ss (e.g. 22:30).',
+  'Bitte die Strecke als Zahl angeben.': 'Please enter the distance as a number.',
+  'Bitte die Pace als Minuten:Sekunden angeben.': 'Please enter the pace as minutes:seconds.',
+  'Bitte {0}–{1} kg eingeben.': 'Please enter {0}–{1} kg.',
+  'Bitte eine ganze Zahl ab 1 angeben.': 'Please enter a whole number of 1 or more.',
+  'Bitte prüfe die markierte Eingabe.': 'Please check the highlighted field.',
   'Ziele (alles optional)': 'Goals (all optional)',
   'Das Tempo beim Gewicht begrenzt die App auf einen gesunden Bereich, auch wenn der Wunsch schneller wäre.':
       'The app keeps the rate of weight change within a healthy range, even if you’d like to go faster.',

@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../nutrition/goal_plan.dart';
 import '../nutrition/nutrition_settings.dart';
 import '../nutrition/weight_trend.dart';
+import '../units/units.dart';
 import 'personalization.dart';
 import 'user_profile.dart';
 
@@ -324,6 +325,40 @@ abstract final class GoalRules {
           blocksWeightChange: false,
         );
     }
+  }
+
+  static const minimumTargetKilograms = 30;
+  static const maximumTargetKilograms = 250;
+
+  static bool isTargetWeight(double kilograms) {
+    double shown(num value) {
+      final converted = Units.fromKilograms(value.toDouble());
+      return Units.isImperial ? (converted * 10).roundToDouble() / 10 : converted;
+    }
+
+    final entered = shown(kilograms);
+    return entered >= shown(minimumTargetKilograms) && entered <= shown(maximumTargetKilograms);
+  }
+
+  static String get targetWeightHint =>
+      tr('Bitte {0}–{1} kg eingeben.', [minimumTargetKilograms, maximumTargetKilograms]);
+
+  static const maximumTargetHours = 30;
+
+  static final _timePart = RegExp(r'^\d{1,3}$');
+
+  static int? eventTargetSeconds(String text, EventKind kind) {
+    final parts = text.trim().split(':');
+    if (parts.length < 2 || parts.length > 3 || !parts.every(_timePart.hasMatch)) return null;
+    final [first, second, ...rest] = parts.map(int.parse).toList();
+    if (second >= 60 || rest.any((value) => value >= 60)) return null;
+    final isShortRun = kind == EventKind.run5k || kind == EventKind.run10k;
+    final seconds = switch (rest) {
+      [final last] => first * 3600 + second * 60 + last,
+      _ when isShortRun && first >= 10 => first * 60 + second,
+      _ => first * 3600 + second * 60,
+    };
+    return seconds > 0 && seconds ~/ 3600 <= maximumTargetHours ? seconds : null;
   }
 
   /// Einschätzung eines Ruhepuls-Ziels. Nach einem Jahr Laufen sank der Ruhepuls bei Inaktiven im Schnitt um etwa 7
