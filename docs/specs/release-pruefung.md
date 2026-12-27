@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-27 (c59f274c4f)
+Geprüft: 2026-12-27 (355b3ea210)
 
 ## Ziel
 
@@ -332,7 +332,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - **UI:** ja
 - **Modell:** sonnet
 - **Umfang:** normal
-- **Dateien:** `lib/ui/chart_axes.dart`, `lib/features/account/account_views.dart`, `lib/features/gym/workout_parts.dart`, `lib/features/fuel`, `test/features/account_views_test.dart`, `test/features/social_views_test.dart`, `lib/ui/components.dart`, `lib/app/theme.dart`, `lib/features/ai/chat_screen.dart`, `lib/features/ai/prompt_library_screen.dart`, `lib/features/ai/coach_import_screen.dart`, `lib/features/social/social_comments_friends.dart`, `lib/features/gym/exercise_browser.dart`, `lib/features/indoor`, `lib/features/record`, `lib/features/nutrition/capture_views.dart`, `lib/features/nutrition/product_search_parts.dart`, `lib/features/settings`, `test/ui`, `lib/features/nutrition/own_foods_screen.dart`, `lib/features/routes`
+- **Dateien:** `lib/ui/chart_axes.dart`, `lib/features/account/account_views.dart`, `lib/features/gym/workout_parts.dart`, `lib/features/fuel`, `test/features/account_views_test.dart`, `test/features/social_views_test.dart`, `lib/ui/components.dart`, `lib/app/theme.dart`, `lib/features/ai/chat_screen.dart`, `lib/features/ai/prompt_library_screen.dart`, `lib/features/ai/coach_import_screen.dart`, `lib/features/social/social_comments_friends.dart`, `lib/features/gym/exercise_browser.dart`, `lib/features/indoor`, `lib/features/record`, `lib/features/nutrition/capture_views.dart`, `lib/features/nutrition/product_search_parts.dart`, `lib/features/settings`, `test/ui/app_fields_test.dart`, `test/ui/ui_tokens_test.dart`, `test/ui/chart_axes_test.dart`, `lib/features/nutrition/own_foods_screen.dart`, `lib/features/routes`
 
 **Ziel:** Suchfelder, Textfelder und Zeilen mit Auswahlwert folgen einer Linie, statt teils eckig und teils rund zu sein.
 
