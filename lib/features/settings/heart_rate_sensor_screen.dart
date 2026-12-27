@@ -48,6 +48,32 @@ extension HeartRateProblemText on HeartRateProblem {
       : advice;
 }
 
+String heartRateStatus(HeartRateMonitor monitor) => switch (monitor.state) {
+  HeartRateLinkState.connected when monitor.beatsPerMinute != null => tr('Verbunden'),
+  HeartRateLinkState.connected when !monitor.measuresWithoutPulse => tr('Verbunden – wartet auf Puls'),
+  HeartRateLinkState.connected when monitor.isGarminWatch => tr('Verbunden – die Uhr misst noch keinen Puls'),
+  HeartRateLinkState.connected => tr('Verbunden – wartet auf Puls (Gurt anlegen)'),
+  HeartRateLinkState.connecting => tr('Verbindet …'),
+  HeartRateLinkState.reconnecting when monitor.problem == HeartRateProblem.notBroadcasting => tr('Verbindet neu …'),
+  HeartRateLinkState.reconnecting => tr('Verbindung unterbrochen, verbindet erneut …'),
+  HeartRateLinkState.disconnected => tr('Nicht verbunden'),
+};
+
+ErrorNotice heartRateProblemNotice(
+  HeartRateMonitor monitor,
+  HeartRateProblem problem, {
+  required VoidCallback onRetry,
+  bool busy = false,
+}) {
+  final silent = problem == HeartRateProblem.notBroadcasting && monitor.paired != null;
+  return ErrorNotice(
+    title: problem.title,
+    message: problem.adviceFor(monitor),
+    onRetry: silent ? monitor.reconnectPaired : onRetry,
+    busy: silent ? monitor.isConnecting : busy || monitor.state != HeartRateLinkState.disconnected,
+  );
+}
+
 /// „Ich“ › Training und Fitness › Pulssender: Brustgurt oder Uhr per Bluetooth koppeln (Verbesserung 15). Solange die
 /// Seite offen ist, verbindet sie den gekoppelten Sender und zeigt den Puls – zum Prüfen vor der Einheit.
 class HeartRateSensorScreen extends ConsumerStatefulWidget {
@@ -82,7 +108,6 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
     final monitor = ref.watch(heartRateMonitorProvider);
     final paired = monitor.paired;
     final problem = monitor.problem;
-    final silent = problem == HeartRateProblem.notBroadcasting && paired != null;
     final others = monitor.found.where((sensor) => sensor.id != paired?.id).toList();
     return Scaffold(
       appBar: AppBar(title: Text(tr('Pulssender'))),
@@ -99,16 +124,7 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
           ),
           if (problem != null)
             FormSection(
-              children: [
-                ErrorNotice(
-                  title: problem.title,
-                  message: problem.adviceFor(monitor),
-                  onRetry: silent ? monitor.reconnectPaired : _retry,
-                  busy: silent
-                      ? monitor.isConnecting
-                      : monitor.isScanning || monitor.state != HeartRateLinkState.disconnected,
-                ),
-              ],
+              children: [heartRateProblemNotice(monitor, problem, onRetry: _retry, busy: monitor.isScanning)],
             ),
           if (paired != null) _PairedSection(monitor: monitor, paired: paired),
           FormSection(
@@ -201,16 +217,7 @@ class _PairedSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bpm = monitor.beatsPerMinute;
-    final status = switch (monitor.state) {
-      HeartRateLinkState.connected when bpm != null => tr('Verbunden'),
-      HeartRateLinkState.connected when !monitor.measuresWithoutPulse => tr('Verbunden – wartet auf Puls'),
-      HeartRateLinkState.connected when monitor.isGarminWatch => tr('Verbunden – die Uhr misst noch keinen Puls'),
-      HeartRateLinkState.connected => tr('Verbunden – wartet auf Puls (Gurt anlegen)'),
-      HeartRateLinkState.connecting => tr('Verbindet …'),
-      HeartRateLinkState.reconnecting when monitor.problem == HeartRateProblem.notBroadcasting => tr('Verbindet neu …'),
-      HeartRateLinkState.reconnecting => tr('Verbindung unterbrochen, verbindet erneut …'),
-      HeartRateLinkState.disconnected => tr('Nicht verbunden'),
-    };
+    final status = heartRateStatus(monitor);
     final connected = monitor.state == HeartRateLinkState.connected;
     final primary = Theme.of(context).colorScheme.primary;
     return FormSection(

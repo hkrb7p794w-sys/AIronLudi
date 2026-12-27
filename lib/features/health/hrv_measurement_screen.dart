@@ -140,13 +140,7 @@ class _StartSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final bpm = monitor.beatsPerMinute;
     final problem = monitor.problem;
-    final status = switch (monitor.state) {
-      HeartRateLinkState.connected when bpm == null => tr('Verbunden – Gurt anlegen'),
-      HeartRateLinkState.connected => tr('Puls {0} bpm', [bpm]),
-      HeartRateLinkState.connecting => tr('Verbindet …'),
-      HeartRateLinkState.reconnecting => tr('Verbindung unterbrochen, verbindet erneut …'),
-      HeartRateLinkState.disconnected => tr('Nicht verbunden'),
-    };
+    final status = bpm == null ? heartRateStatus(monitor) : tr('Puls {0} bpm', [bpm]);
     return FormSection(
       header: tr('So geht’s'),
       footer: tr(
@@ -156,12 +150,7 @@ class _StartSection extends StatelessWidget {
       ),
       children: [
         if (problem != null) ...[
-          ErrorNotice(
-            title: problem.title,
-            message: problem.adviceFor(monitor),
-            onRetry: monitor.connectPaired,
-            busy: monitor.state != HeartRateLinkState.disconnected,
-          ),
+          heartRateProblemNotice(monitor, problem, onRetry: monitor.connectPaired),
           FormSection.rowDivider(),
         ],
         Semantics(
