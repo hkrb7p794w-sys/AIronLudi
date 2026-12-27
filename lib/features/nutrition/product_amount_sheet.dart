@@ -82,8 +82,8 @@ class _ProductAmountSheetState extends State<ProductAmountSheet> {
       null => '–',
     };
     // „Scheibe (30 g)“; Packungsangaben nennen die Menge meist schon selbst.
-    final servingText = product.servingText ?? tr('Portion');
-    final servingLabel = RegExp(r'\d').hasMatch(servingText) ? servingText : '$servingText (${amount(serving ?? 0)})';
+    final servingText = product.servingLabel ?? tr('Portion');
+    final servingChip = RegExp(r'\d').hasMatch(servingText) ? servingText : '$servingText (${amount(serving ?? 0)})';
     final usual = product.defaultGrams;
     final valid = _grams > 0 && _grams <= _maximum;
     return SafeArea(
@@ -107,7 +107,7 @@ class _ProductAmountSheetState extends State<ProductAmountSheet> {
                     ),
                   if (serving != null)
                     ChoiceChip(
-                      label: Text(servingLabel),
+                      label: Text(servingChip),
                       selected: _base == serving,
                       onSelected: (_) => _set(serving, base: serving),
                     ),

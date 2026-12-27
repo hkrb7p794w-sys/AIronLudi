@@ -445,4 +445,5 @@ const fuelEnglish = <String, String>{
   'Schwül': 'Humid',
   'Hoch (weiße Ränder auf der Kleidung)': 'High (white marks on clothing)',
   'Distanz in Meilen (optional)': 'Distance in miles (optional)',
+  '(gemessen)': '(measured)',
 };

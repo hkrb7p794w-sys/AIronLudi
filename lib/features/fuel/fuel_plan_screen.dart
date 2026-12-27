@@ -412,7 +412,11 @@ class _FuelPlanScreenState extends ConsumerState<FuelPlanScreen> {
         tr(
           'Schweiß ≈ {0} l/h {1} – '
           'nie mehr als {2} ml/h trinken',
-          [GermanFormat.decimal(t.sweatRate), t.sweatEstimated ? tr('(geschätzt)') : '(gemessen)', t.maxFluidPerHour],
+          [
+            GermanFormat.decimal(t.sweatRate),
+            t.sweatEstimated ? tr('(geschätzt)') : tr('(gemessen)'),
+            t.maxFluidPerHour,
+          ],
         ),
       if (sodiumPerLiter != null && t.sodiumPerHour > 0) _sodiumLine(sodiumPerLiter),
       if (plan.caffeine case final caffeine?)

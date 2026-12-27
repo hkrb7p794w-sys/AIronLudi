@@ -101,6 +101,25 @@ void main() {
     expect(RecipePlanner.gapText('unbekannt'), 'unbekannt');
   });
 
+  test('Laufplan: die Qualitätseinheit jeder Woche, Stufe und Phase ist englisch', () {
+    Iterable<String> all() => [
+      for (final level in ExperienceLevel.values)
+        for (final phase in RunPhase.values)
+          for (var week = 0; week < 4; week++) RunPlanner.quality(level, week: week, phase: phase),
+    ];
+    final german = all().toList();
+    L10n.language = AppLanguage.english;
+    expect(all(), [for (final text in german) englishCatalog[text]]);
+  });
+
+  test('Begleiter und Dateiendungen: Englisch ohne deutsche Reste', () {
+    expect(CompanionKind.daisy.label, endsWith(' (animiert)'));
+    expect(WorkoutFile.endings, '.zwo, .erg, .mrc oder .fit');
+    L10n.language = AppLanguage.english;
+    expect(CompanionKind.daisy.label, endsWith(' (animated)'));
+    expect(WorkoutFile.endings, '.zwo, .erg, .mrc or .fit');
+  });
+
   test('Kein deutscher Text steht in zwei Dateien der Übersetzung', () {
     expect(englishParts.fold(0, (sum, part) => sum + part.length), englishCatalog.length);
   });

@@ -304,6 +304,19 @@ void main() {
     return container;
   }
 
+  testWidgets('Squad beitreten auf Englisch: Beispielcode ohne „z. B.“', (tester) async {
+    await open(tester);
+    L10n.language = AppLanguage.english;
+    addTearDown(() => L10n.language = AppLanguage.german);
+    final join = find.byKey(const ValueKey('quads:squad-beitreten'));
+    await tester.scrollUntilVisible(join, 200);
+    await tester.ensureVisible(join);
+    await tester.pumpAndSettle();
+    await tester.tap(join);
+    await tester.pumpAndSettle();
+    expect(find.text('e.g. ABC 234'), findsOneWidget);
+  });
+
   testWidgets('Squad erstellen, Mia einladen, gemeinsam starten, Mia live auf Karte, Profil und in der Liste', (
     tester,
   ) async {

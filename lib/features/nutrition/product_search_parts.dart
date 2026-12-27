@@ -111,7 +111,7 @@ class _FoodRow extends StatelessWidget {
     final isDrink = product.item(grams: 1).isDrink;
     final (icon, color) = foodIcon(product.per100g, isDrink: isDrink);
     final grams = product.defaultGrams;
-    final serving = product.servingText;
+    final serving = product.servingLabel;
     return InkWell(
       onTap: onTap,
       child: Padding(

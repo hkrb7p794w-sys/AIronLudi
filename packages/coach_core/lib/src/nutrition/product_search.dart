@@ -102,7 +102,15 @@ final class FoodProduct {
   /// Haushaltsmaße zum Lebensmittel (EL, Scheibe, Stück …).
   List<Portion> get measures => HouseholdMeasures.ofItem(item(grams: 1));
 
-  String get title => brand == null ? name : '$name ($brand)';
+  String get title {
+    final shown = source == ProductSource.own ? tr(name) : name;
+    return brand == null ? shown : '$shown ($brand)';
+  }
+
+  String? get servingLabel => switch (servingText) {
+    final text? when source != ProductSource.openFoodFacts => Portion(text, servingGrams ?? 0).label,
+    final text => text,
+  };
 
   /// Nährwert für [grams] Gramm.
   double? amount(Nutrient nutrient, double grams) => switch (per100g[nutrient]) {
@@ -316,11 +324,17 @@ abstract final class ProductSearch {
         // Wortanfang zuerst („Ei“ vor „Reis“), sonst bleibt die Reihenfolge (häufig genutzte vorn).
         for (final atStart in const [true, false])
           for (final food in own)
-            if (FoodSearch.normalized(food.name) case final name
-                when words.every(name.contains) && words.every((word) => ' $name'.contains(' $word')) == atStart)
-              FoodProduct.own(food),
+            if (_nameMatch(food.name, words) == atStart) FoodProduct.own(food),
       if (filter.includes(ProductSource.bls))
         for (final food in BLS.search(query, limit: 30)) FoodProduct.bls(food),
     ].where(filter.matches).toList();
+  }
+
+  static bool? _nameMatch(String stored, List<String> words) {
+    final matches = [
+      for (final name in {stored, tr(stored)}.map(FoodSearch.normalized))
+        if (words.every(name.contains)) words.every((word) => ' $name'.contains(' $word')),
+    ];
+    return matches.isEmpty ? null : matches.contains(true);
   }
 }

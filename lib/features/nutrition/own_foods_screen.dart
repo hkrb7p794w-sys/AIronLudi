@@ -111,7 +111,7 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
     final query = _search.text.trim().toLowerCase();
     final shown = [
       for (final food in foods ?? const <StoredFood>[])
-        if (query.isEmpty || food.name.toLowerCase().contains(query)) food,
+        if ([food.name, tr(food.name)].any((name) => name.toLowerCase().contains(query))) food,
     ];
     return Scaffold(
       appBar: AppBar(title: Text(tr('Eigene Lebensmittel'))),
