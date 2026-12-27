@@ -418,6 +418,17 @@ class NumberField extends StatelessWidget {
   );
 }
 
+class MarkedInputNote extends StatelessWidget {
+  const MarkedInputNote({super.key});
+
+  @override
+  Widget build(BuildContext context) => Text(
+    tr('Bitte prüfe die markierte Eingabe.'),
+    textAlign: TextAlign.center,
+    style: TextStyle(color: Theme.of(context).colorScheme.error),
+  );
+}
+
 /// Liest eine Zahl mit Komma oder Punkt.
 double? parseNumber(String text) => GermanFormat.parse(text);
 

@@ -326,6 +326,17 @@ abstract final class GoalRules {
     }
   }
 
+  static const minimumTargetKilograms = 30;
+  static const maximumTargetKilograms = 250;
+
+  static bool isTargetWeight(double kilograms) =>
+      kilograms >= minimumTargetKilograms && kilograms <= maximumTargetKilograms;
+
+  static String get targetWeightHint =>
+      tr('Bitte {0}–{1} kg eingeben.', [minimumTargetKilograms, maximumTargetKilograms]);
+
+  static const maximumTargetHours = 30;
+
   static final _timePart = RegExp(r'^\d{1,3}$');
 
   static int? eventTargetSeconds(String text, EventKind kind) {
@@ -339,7 +350,7 @@ abstract final class GoalRules {
       _ when isShortRun && first >= 10 => first * 60 + second,
       _ => first * 3600 + second * 60,
     };
-    return seconds > 0 ? seconds : null;
+    return seconds > 0 && seconds ~/ 3600 <= maximumTargetHours ? seconds : null;
   }
 
   /// Einschätzung eines Ruhepuls-Ziels. Nach einem Jahr Laufen sank der Ruhepuls bei Inaktiven im Schnitt um etwa 7

@@ -16,6 +16,10 @@ void main() {
     expect(read('10:00', EventKind.run5k), 600);
     expect(read('9:59', EventKind.run10k), 35940);
     expect(read('1:45:30', EventKind.run5k), 6330);
+    expect(read('30:59', EventKind.marathon), 111540);
+    expect(read('31:00', EventKind.marathon), isNull);
+    expect(read('210:00', EventKind.marathon), isNull);
+    expect(read('31:00:00', EventKind.run5k), isNull);
     for (final text in ['', '45', '1:60', '1:00:60', '1:', ':45', '-1:30', '0:00', 'a:b', '1:2:3:4']) {
       expect(read(text, EventKind.marathon), isNull, reason: text);
     }

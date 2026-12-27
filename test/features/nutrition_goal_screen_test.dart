@@ -138,12 +138,52 @@ void main() {
     await _reopen(tester);
     await tester.enterText(find.widgetWithText(TextField, '75'), '7');
     await tester.pumpAndSettle();
-    expect(find.text('30–250 kg'), findsOneWidget);
+    expect(find.text('Bitte 30–250 kg eingeben.'), findsOneWidget);
     expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Sichern')).onPressed, isNull);
     final bottom = find.widgetWithText(FilledButton, 'Sichern');
     await tester.scrollUntilVisible(bottom, 150, scrollable: _list);
     expect(tester.widget<FilledButton>(bottom).onPressed, isNull);
     expect(container.read(coachSettingsProvider).profile.targets.targetWeightKilograms, 75);
+  });
+
+  testWidgets('gespeichertes Zielgewicht von 20 kg wird gemeldet und sperrt „Sichern“', (tester) async {
+    final container = await _openGoal(tester);
+    _storeTarget(container, 20);
+    await _reopen(tester);
+    expect(find.text('Bitte 30–250 kg eingeben.'), findsOneWidget);
+    expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Sichern')).onPressed, isNull);
+    final note = find.text('Bitte prüfe die markierte Eingabe.');
+    await tester.scrollUntilVisible(note, 150, scrollable: _list);
+    expect(note, findsOneWidget);
+    expect(container.read(coachSettingsProvider).profile.targets.targetWeightKilograms, 20);
+  });
+
+  testWidgets('auf der Unterseite gesichertes Ziel bleibt beim äußeren Sichern', (tester) async {
+    final container = await _openGoal(tester);
+    _storeTarget(container, 75);
+    await _reopen(tester);
+    await _tap(tester, find.text('Makroziele, Protein und Körperwerte'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NutritionSettingsScreen),
+        matching: find.widgetWithText(ListTile, 'Ernährungsziel'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Zunehmen'));
+    await tester.enterText(find.widgetWithText(TextField, '75'), '95');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Sichern'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Sichern'));
+    await tester.pumpAndSettle();
+    final settings = container.read(coachSettingsProvider);
+    expect(settings.nutrition.goal, NutritionGoal.gain);
+    expect(settings.profile.targets.targetWeightKilograms, 95);
   });
 
   testWidgets('unverändertes Zielgewicht bleibt in Pfund auf das Gramm gleich', (tester) async {

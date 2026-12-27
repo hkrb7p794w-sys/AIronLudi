@@ -5,7 +5,13 @@ import 'components.dart';
 class PrefilledFields {
   final _filled = <TextEditingController, ({String text, double value})>{};
 
-  void fill(TextEditingController field, double? value, String Function(double value) shown) {
+  void fill(
+    TextEditingController field,
+    double? stored,
+    String Function(double value) shown, {
+    bool allowsZero = false,
+  }) {
+    final value = stored == 0 && !allowsZero ? null : stored;
     field.text = value == null ? '' : shown(value);
     if (value == null) {
       _filled.remove(field);

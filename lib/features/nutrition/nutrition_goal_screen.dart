@@ -126,9 +126,8 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
   }
 
   double? get _targetKilograms {
-    if (_prefilled.untouched(_target) case final kept?) return kept;
     final value = _prefilled.metric(_target, Units.toKilograms);
-    return value != null && value >= 30 && value <= 250 ? value : null;
+    return value != null && GoalRules.isTargetWeight(value) ? value : null;
   }
 
   bool get _targetInvalid => _target.text.trim().isNotEmpty && _targetKilograms == null;
@@ -225,6 +224,7 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
                     ),
                   ],
                 ),
+                if (save == null) const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 0), child: MarkedInputNote()),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: FilledButton(onPressed: save, child: Text(tr('Sichern'))),
@@ -289,16 +289,16 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
         [GermanFormat.decimal(weight)],
       ),
       children: [
-        ListTile(
+        StackingTile(
           title: Text(tr('Zielgewicht')),
           subtitle: _targetInvalid
-              ? Text(tr('30–250 kg'), style: TextStyle(color: Theme.of(context).colorScheme.error))
+              ? Text(GoalRules.targetWeightHint, style: TextStyle(color: Theme.of(context).colorScheme.error))
               : null,
           trailing: SizedBox(
             width: 130,
             child: TextField(
               controller: _target,
-              textAlign: TextAlign.end,
+              textAlign: hasLargeText(context) ? TextAlign.start : TextAlign.end,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 hintText: tr('optional'),

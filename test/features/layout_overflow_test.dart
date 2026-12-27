@@ -1,5 +1,7 @@
 // Kleines Android-Gerät (360 × 640 dp) mit großer Schrift (1,3): Ernährung und Einrichtung laufen nicht über
 // (Roast B-28, gefunden mit dem Screenshot-Prüfstand).
+import 'package:aironludi/features/nutrition/nutrition_goal_screen.dart';
+import 'package:aironludi/features/onboarding/onboarding_screen.dart';
 import 'package:aironludi/features/social/social_views.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
@@ -64,6 +66,54 @@ void main() {
         tester.getRect(find.descendant(of: bar, matching: find.text(label))).height.round(),
     };
     expect(heights.reduce((a, b) => a > b ? a : b), lessThan(20));
+  });
+
+  testWidgets('Wettkampf in der Einrichtung passt bei doppelt großer Schrift', (tester) async {
+    _smallDeviceLargeText(tester, scale: 2);
+    final root = await tester.runAsync(() => app(onboarded: true)) as UncontrolledProviderScope;
+    await tester.pumpWidget(root);
+    await tester.pumpAndSettle();
+    final profile = UserProfile()
+      ..sports = [TrainingSport.run]
+      ..event = EventGoal(name: 'Lauf', date: const CalendarDay(2099, 1, 1), kind: EventKind.other);
+    Navigator.of(
+      tester.element(find.byType(LiquidTabBar)),
+      rootNavigator: true,
+    ).push(MaterialPageRoute<void>(builder: (_) => OnboardingScreen(isEditing: true, initial: profile)));
+    await tester.pumpAndSettle();
+    for (var step = 0; step < 3; step++) {
+      await tester.tap(find.widgetWithText(FilledButton, 'Weiter'));
+      await tester.pumpAndSettle();
+    }
+    await tester.scrollUntilVisible(find.text('Datum'), 100, scrollable: find.byType(Scrollable).last);
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(find.textContaining('2099')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.text('Datum')).dy),
+    );
+  });
+
+  testWidgets('Zielgewicht bricht bei doppelt großer Schrift nicht im Wort um', (tester) async {
+    _smallDeviceLargeText(tester, scale: 2);
+    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpAndSettle();
+    Navigator.of(
+      tester.element(find.byType(LiquidTabBar)),
+      rootNavigator: true,
+    ).push(MaterialPageRoute<void>(builder: (_) => const NutritionGoalScreen()));
+    await tester.pumpAndSettle();
+    final list = find.descendant(of: find.byType(NutritionGoalScreen), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.text('Abnehmen'), 100, scrollable: list);
+    await tester.ensureVisible(find.text('Abnehmen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abnehmen'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Zielgewicht'), 100, scrollable: list);
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(find.byType(TextField)).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.text('Zielgewicht')).dy),
+    );
   });
 
   testWidgets('Leerer Zustand lässt sich bei doppelt großer Schrift bis zum Knopf rollen', (tester) async {

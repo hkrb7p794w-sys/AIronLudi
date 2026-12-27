@@ -22,6 +22,21 @@ class OnboardingField extends StatelessWidget {
   );
 }
 
+abstract final class GoalInput {
+  static bool isUnreadableAmount(String text, {bool allowsZero = false}) {
+    if (text.trim().isEmpty) return false;
+    final value = parseNumber(text);
+    return value == null || !value.isFinite || value < 0 || (value == 0 && !allowsZero);
+  }
+
+  static bool isUnreadableCount(String text) => text.trim().isNotEmpty && (int.tryParse(text.trim()) ?? 0) <= 0;
+
+  static bool isUnreadablePace(String text) => text.trim().isNotEmpty && (TimeText.seconds(text) ?? 0) <= 0;
+
+  static bool isUnreadableTargetWeight(String text, double? kilograms) =>
+      text.trim().isNotEmpty && (kilograms == null || !GoalRules.isTargetWeight(kilograms));
+}
+
 class ImprovementGoalsSection extends StatelessWidget {
   const ImprovementGoalsSection({
     super.key,
@@ -31,7 +46,10 @@ class ImprovementGoalsSection extends StatelessWidget {
     required this.runPace,
     required this.restingHeartRate,
     required this.targetWeight,
+    required this.targetKilograms,
     required this.weeks,
+    required this.runKilometers,
+    required this.paceSeconds,
   });
 
   final bool showsRun;
@@ -40,21 +58,59 @@ class ImprovementGoalsSection extends StatelessWidget {
   final TextEditingController runPace;
   final TextEditingController restingHeartRate;
   final TextEditingController targetWeight;
+  final double? targetKilograms;
   final TextEditingController weeks;
+  final double? runKilometers;
+  final int? paceSeconds;
 
   static const _decimal = TextInputType.numberWithOptions(decimal: true);
 
-  static bool _isUnreadableNumber(String text) {
-    if (text.trim().isEmpty) return false;
-    final value = parseNumber(text);
-    return value == null || !value.isFinite || value <= 0;
+  String? get _distanceError =>
+      GoalInput.isUnreadableAmount(runDistance.text) ? tr('Bitte die Strecke als Zahl angeben.') : null;
+
+  String? get _paceError =>
+      GoalInput.isUnreadablePace(runPace.text) ? tr('Bitte die Pace als Minuten:Sekunden angeben.') : null;
+
+  String? get _heartRateError => _countError(restingHeartRate);
+
+  String? get _weightError =>
+      GoalInput.isUnreadableTargetWeight(targetWeight.text, targetKilograms) ? GoalRules.targetWeightHint : null;
+
+  String? get _weeksError => _countError(weeks);
+
+  static String? _countError(TextEditingController field) =>
+      GoalInput.isUnreadableCount(field.text) ? tr('Bitte eine ganze Zahl angeben.') : null;
+
+  bool get isReadable => [
+    if (showsRun) ...[_distanceError, _paceError],
+    _heartRateError,
+    if (showsWeight) ...[_weightError, _weeksError],
+  ].every((error) => error == null);
+
+  ImprovementTargets targets(ImprovementTargets previous, {required bool forEvent}) {
+    final enteredWeeks = _weeksError == null ? int.tryParse(weeks.text.trim()) : previous.weeksToTargetWeight;
+    return ImprovementTargets(
+      runDistanceKilometers: forEvent
+          ? null
+          : _distanceError == null
+          ? runKilometers
+          : previous.runDistanceKilometers,
+      runPaceSecondsPerKilometer: forEvent
+          ? null
+          : _paceError == null
+          ? paceSeconds
+          : previous.runPaceSecondsPerKilometer,
+      restingHeartRate: _heartRateError == null
+          ? int.tryParse(restingHeartRate.text.trim())
+          : previous.restingHeartRate,
+      targetWeightKilograms: _weightError == null ? targetKilograms : previous.targetWeightKilograms,
+      weeksToTargetWeight: enteredWeeks,
+      targetWeightDate: enteredWeeks == null || enteredWeeks == previous.weeksToTargetWeight
+          ? previous.targetWeightDate
+          : null,
+      weightPace: previous.weightPace,
+    );
   }
-
-  static bool _isUnreadablePace(String text) => text.trim().isNotEmpty && (TimeText.seconds(text) ?? 0) <= 0;
-
-  bool get isReadable =>
-      !(showsRun && (_isUnreadableNumber(runDistance.text) || _isUnreadablePace(runPace.text))) &&
-      !(showsWeight && _isUnreadableNumber(targetWeight.text));
 
   @override
   Widget build(BuildContext context) => FormSection(
@@ -68,7 +124,7 @@ class ImprovementGoalsSection extends StatelessWidget {
           runDistance,
           Units.isImperial ? tr('Strecke am Stück in Meilen (z. B. 6)') : tr('Strecke am Stück in km (z. B. 10)'),
           keyboard: _decimal,
-          error: _isUnreadableNumber(runDistance.text) ? tr('Bitte die Strecke als Zahl angeben.') : null,
+          error: _distanceError,
         ),
         OnboardingField(
           runPace,
@@ -76,18 +132,28 @@ class ImprovementGoalsSection extends StatelessWidget {
               ? tr('Wunschtempo in Minuten je Meile (z. B. 9:15)')
               : tr('Wunschtempo in min/km (z. B. 5:45)'),
           keyboard: TextInputType.datetime,
-          error: _isUnreadablePace(runPace.text) ? tr('Bitte die Pace als Minuten:Sekunden angeben.') : null,
+          error: _paceError,
         ),
       ],
-      OnboardingField(restingHeartRate, tr('Ruhepuls senken auf … bpm'), keyboard: TextInputType.number),
+      OnboardingField(
+        restingHeartRate,
+        tr('Ruhepuls senken auf … bpm'),
+        keyboard: TextInputType.number,
+        error: _heartRateError,
+      ),
       if (showsWeight) ...[
         OnboardingField(
           targetWeight,
           Units.isImperial ? tr('Zielgewicht in Pfund') : tr('Zielgewicht in kg'),
           keyboard: _decimal,
-          error: _isUnreadableNumber(targetWeight.text) ? tr('Bitte das Gewicht als Zahl angeben.') : null,
+          error: _weightError,
         ),
-        OnboardingField(weeks, tr('In wie vielen Wochen? (optional)'), keyboard: TextInputType.number),
+        OnboardingField(
+          weeks,
+          tr('In wie vielen Wochen? (optional)'),
+          keyboard: TextInputType.number,
+          error: _weeksError,
+        ),
       ],
     ],
   );

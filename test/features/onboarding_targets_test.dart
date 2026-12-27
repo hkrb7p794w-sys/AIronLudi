@@ -74,6 +74,7 @@ void main() {
     (EventKind.marathon, '45', 'Zielzeit bitte als h:mm angeben (z. B. 1:45).'),
     (EventKind.marathon, '1:75', 'Zielzeit bitte als h:mm angeben (z. B. 1:45).'),
     (EventKind.run5k, 'schnell', 'Zielzeit bitte als mm:ss angeben (z. B. 22:30).'),
+    (EventKind.marathon, '210:00', 'Zielzeit bitte als h:mm angeben (z. B. 1:45).'),
   ]) {
     testWidgets('unlesbare Zielzeit „$text“ meldet das Feld und sperrt „Weiter“', (tester) async {
       await _edit(tester, _profile(kind));
@@ -93,7 +94,10 @@ void main() {
   for (final (label, text, hint) in [
     ('Strecke am Stück in km (z. B. 10)', 'zehn', 'Bitte die Strecke als Zahl angeben.'),
     ('Wunschtempo in min/km (z. B. 5:45)', '545', 'Bitte die Pace als Minuten:Sekunden angeben.'),
-    ('Zielgewicht in kg', '7o', 'Bitte das Gewicht als Zahl angeben.'),
+    ('Zielgewicht in kg', '7o', 'Bitte 30–250 kg eingeben.'),
+    ('Zielgewicht in kg', '20', 'Bitte 30–250 kg eingeben.'),
+    ('Ruhepuls senken auf … bpm', '5o', 'Bitte eine ganze Zahl angeben.'),
+    ('In wie vielen Wochen? (optional)', '8,5', 'Bitte eine ganze Zahl angeben.'),
   ]) {
     testWidgets('unlesbare Eingabe in „$label“ meldet das Feld und sperrt „Weiter“', (tester) async {
       final profile = _profile(EventKind.other)
@@ -105,13 +109,63 @@ void main() {
       await tester.enterText(field, text);
       await tester.pumpAndSettle();
       expect(find.text(hint), findsOneWidget);
+      expect(find.text('Bitte prüfe die markierte Eingabe.'), findsOneWidget);
       expect(tester.widget<FilledButton>(_next).onPressed, isNull);
       await tester.enterText(field, '');
       await tester.pumpAndSettle();
       expect(find.text(hint), findsNothing);
+      expect(find.text('Bitte prüfe die markierte Eingabe.'), findsNothing);
       expect(tester.widget<FilledButton>(_next).onPressed, isNotNull);
     });
   }
+
+  testWidgets('unlesbare Wochenkilometer melden das Feld und sperren „Weiter“', (tester) async {
+    await _edit(tester, _profile(EventKind.other));
+    await _continue(tester, 4);
+    await tester.enterText(find.widgetWithText(TextField, 'Kilometer pro Woche'), '2o');
+    await tester.pumpAndSettle();
+    expect(find.text('Bitte die Strecke als Zahl angeben.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(_next).onPressed, isNull);
+    await tester.enterText(find.widgetWithText(TextField, 'Kilometer pro Woche'), '0');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(_next).onPressed, isNotNull);
+  });
+
+  testWidgets('gespeichertes Zielgewicht von 20 kg wird gemeldet und sperrt „Weiter“', (tester) async {
+    final profile = _profile(EventKind.other)
+      ..event = null
+      ..goal = FitnessGoal.loseWeight
+      ..targets = const ImprovementTargets(targetWeightKilograms: 20);
+    await _edit(tester, profile);
+    await _continue(tester, 3);
+    expect(find.text('Bitte 30–250 kg eingeben.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(_next).onPressed, isNull);
+  });
+
+  testWidgets('gespeichertes Zielgewicht 0 gilt als leer', (tester) async {
+    final profile = _profile(EventKind.other)
+      ..event = null
+      ..goal = FitnessGoal.loseWeight
+      ..targets = const ImprovementTargets(targetWeightKilograms: 0, restingHeartRate: 0);
+    await _edit(tester, profile);
+    await _continue(tester, 3);
+    expect(tester.widget<FilledButton>(_next).onPressed, isNotNull);
+  });
+
+  testWidgets('unlesbares Zielgewicht geht beim Wechsel auf Wettkampf nicht verloren', (tester) async {
+    final profile = _profile(EventKind.other)
+      ..event = null
+      ..goal = FitnessGoal.loseWeight
+      ..targets = const ImprovementTargets(targetWeightKilograms: 68.4);
+    final container = await _edit(tester, profile);
+    await _continue(tester, 3);
+    await tester.enterText(find.widgetWithText(TextField, 'Zielgewicht in kg'), '68,4,');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wettkampf oder Lauf'));
+    await tester.pumpAndSettle();
+    await _finish(tester);
+    expect(container.read(coachSettingsProvider).profile.targets.targetWeightKilograms, 68.4);
+  });
 
   for (final system in UnitSystem.values) {
     testWidgets('Profil bearbeiten ohne Änderung rundet nichts (${system.code})', (tester) async {
