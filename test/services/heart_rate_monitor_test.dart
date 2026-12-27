@@ -130,7 +130,6 @@ void main() {
     await hr.connect(strap);
     hr.acquire();
     transport.link!.drop();
-    await settle(1);
     expect(hr.state, HeartRateLinkState.reconnecting);
     await settle();
     expect(hr.state, HeartRateLinkState.connected);
