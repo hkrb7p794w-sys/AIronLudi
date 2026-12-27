@@ -223,15 +223,20 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
 
   Future<void> _search(String key) async {
     setState(() => _loading = key);
+    String? problem;
     try {
       final products = await ref.read(openFoodFactsProvider).search(_query.text);
       _online[key] = [for (final product in products) FoodProduct.openFoodFacts(product)];
     } on FoodLookupError catch (error) {
-      _error = error.message;
+      problem = error.message;
     } on Object catch (error) {
-      _error = tr('Open Food Facts nicht erreichbar: {0}', [error]);
+      problem = tr('Open Food Facts nicht erreichbar: {0}', [error]);
     }
-    if (mounted) setState(() => _loading = null);
+    if (!mounted) return;
+    setState(() {
+      if (_loading == key) _loading = null;
+      if (_key == key) _error = problem;
+    });
   }
 
   int _indexOf(FoodProduct product) => _basket.indexWhere((entry) => entry.product.id == product.id);

@@ -57,6 +57,26 @@ abstract final class OpenFoodFacts {
     return (10 - sum % 10) % 10 == check;
   }
 
+  static String? typedBarcode(String text) => isValidBarcode(text) ? text : expandUpcE(text);
+
+  static String? scannedBarcode(String text, {required bool isUpcE}) {
+    if (!isUpcE) return isValidBarcode(text) ? text : null;
+    return expandUpcE(text) ?? (text.length == 12 && isValidBarcode(text) ? text : null);
+  }
+
+  static String? expandUpcE(String text) {
+    if (!RegExp(r'^[01][0-9]{7}$').hasMatch(text)) return null;
+    final code = '${text[0]}${_upcABody(text.substring(1, 7))}${text[7]}';
+    return isValidBarcode(code) ? code : null;
+  }
+
+  static String _upcABody(String digits) => switch (digits[5]) {
+    '0' || '1' || '2' => '${digits.substring(0, 2)}${digits[5]}0000${digits.substring(2, 5)}',
+    '3' => '${digits.substring(0, 3)}00000${digits.substring(3, 5)}',
+    '4' => '${digits.substring(0, 4)}00000${digits[4]}',
+    _ => '${digits.substring(0, 5)}0000${digits[5]}',
+  };
+
   static Uri productUri(String barcode) =>
       Uri.https('world.openfoodfacts.org', '/api/v2/product/$barcode', {'fields': fields});
 

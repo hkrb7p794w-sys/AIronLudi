@@ -1,5 +1,6 @@
 // Ernährung: Erfassen mit Suche zuerst – Vorschläge zur Mahlzeit, „+“ in den Korb, Markenprodukte (Open Food Facts,
 // hier ohne Netz), Filter, Menge wählen, alles auf einmal eintragen.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -306,5 +307,37 @@ void main() {
     await tester.pumpAndSettle();
     final items = (result() as FoodLogItems).items;
     expect(items.map((item) => item.amountLabel), ['1 × EL (10 g)', '2 × Stück (240 g)']);
+  });
+
+  testWidgets('Überholte Suche ändert weder Ladeanzeige noch Fehler des neuen Begriffs', (tester) async {
+    final pending = <Completer<HttpResponse>>[];
+    await _open(
+      tester,
+      FakeHttpTransport((request) => (pending..add(Completer())).last.future),
+      const ProductSearchScreen(category: MealCategory.lunch),
+    );
+    Future<void> type(String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    HttpResponse empty() => HttpResponse(200, utf8.encode(jsonEncode({'products': <Object>[]})));
+    Future<void> answer(int index, HttpResponse response) async {
+      pending[index].complete(response);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    await type('quark');
+    await type('skyr');
+    expect(pending, hasLength(2));
+    await answer(0, HttpResponse(500, const []));
+    await answer(2, HttpResponse(500, const []));
+    expect(find.text('Suche bei Open Food Facts …'), findsOneWidget);
+    await answer(1, empty());
+    await answer(3, empty());
+    await tester.pumpAndSettle();
+    expect(find.text('Markenprodukte nicht geladen'), findsNothing);
+    expect(find.text('Keine Markenprodukte gefunden.'), findsOneWidget);
   });
 }

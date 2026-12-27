@@ -1,15 +1,26 @@
 // Erfassen: Foto und Text, Schnellzugriffe, Barcode und unbekanntes Produkt.
 import 'package:aironludi/features/nutrition/capture_views.dart';
+import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/speech/dictation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:mobile_scanner/mobile_scanner.dart';
+
+import '../services/dictation_test.dart' show FakeSpeech;
 
 /// Öffnet [page] per Knopf und merkt sich das Ergebnis.
-Future<List<Object?>> host(WidgetTester tester, Widget Function() page, {bool sheet = false}) async {
+Future<List<Object?>> host(
+  WidgetTester tester,
+  Widget Function() page, {
+  bool sheet = false,
+  SpeechEngine? speech,
+}) async {
   final results = <Object?>[];
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [if (speech != null) dictationProvider.overrideWith((ref) => Dictation(engine: speech))],
       child: MaterialApp(
         home: Builder(
           builder: (context) => TextButton(
@@ -113,5 +124,61 @@ void main() {
     await tester.tap(find.text('Erneut versuchen'));
     await tester.pumpAndSettle();
     expect(again.single, AnalysisFailureChoice.retry);
+  });
+
+  Future<void> detect(WidgetTester tester, String code, BarcodeFormat format) async {
+    tester.widget<MobileScanner>(find.byType(MobileScanner)).onDetect!(
+      BarcodeCapture(
+        barcodes: [Barcode(rawValue: code, format: format)],
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Scan: UPC-E wird zu UPC-A, UPC-A steht in den Formaten, Ungültiges zeigt einen Hinweis', (tester) async {
+    final results = await host(tester, () => const BarcodeEntryScreen());
+    final formats = tester.widget<MobileScanner>(find.byType(MobileScanner)).controller!.formats;
+    expect(formats, contains(BarcodeFormat.upcA));
+    await detect(tester, '4006381333932', BarcodeFormat.ean13);
+    expect(find.textContaining('Code nicht lesbar'), findsOneWidget);
+    expect(results, isEmpty);
+    await detect(tester, '04963406', BarcodeFormat.upcE);
+    expect(results, ['049000006346']);
+  });
+
+  testWidgets('getippt: acht Ziffern als UPC-E, Ungültiges zeigt einen Hinweis', (tester) async {
+    final results = await host(tester, () => const BarcodeEntryScreen(showsScanner: false));
+    await tester.enterText(find.byType(TextField), '04963407');
+    await tester.pump();
+    expect(find.textContaining('Kein gültiger Barcode'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '04963406');
+    await tester.pump();
+    expect(find.textContaining('Kein gültiger Barcode'), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Suchen'));
+    await tester.pumpAndSettle();
+    expect(results, ['049000006346']);
+  });
+
+  testWidgets('Scanner-Controller bleibt über Neuaufbau gleich und wird mit der Seite entsorgt', (tester) async {
+    await host(tester, () => const BarcodeEntryScreen());
+    MobileScannerController current() => tester.widget<MobileScanner>(find.byType(MobileScanner)).controller!;
+    final first = current();
+    await tester.enterText(find.byType(TextField), '123');
+    await tester.pump();
+    expect(current(), same(first));
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pumpAndSettle();
+    expect(() => first.addListener(() {}), throwsFlutterError);
+  });
+
+  testWidgets('Seite schließen beendet das Mikrofon', (tester) async {
+    final speech = FakeSpeech();
+    await host(tester, () => const CaptureScreen(), speech: speech);
+    await tester.tap(find.text('Sprechen'));
+    await tester.pumpAndSettle();
+    expect(speech.stopped, 0);
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pumpAndSettle();
+    expect(speech.stopped, 1);
   });
 }
