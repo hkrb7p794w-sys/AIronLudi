@@ -264,7 +264,6 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
         final (left, right) = (order(a), order(b));
         return left.$1 != right.$1 ? left.$1.compareTo(right.$1) : left.$2.compareTo(right.$2);
       });
-    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return [
       for (final status in sorted)
         ListTile(
@@ -274,15 +273,24 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
           ),
           minLeadingWidth: 8,
           title: Text(status.muscle.label),
-          subtitle: Text(_statusText(status, now)),
-          trailing: Text(
-            tr('{0} Sätze', [GermanFormat.decimal(_value(status))]),
-            style: TextStyle(
-              color: status.isLow && _mode != _OverviewMode.recovery ? AppColors.of(context).caution : secondary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
+          subtitle: hasLargeText(context)
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Text(_statusText(status, now)), _setCount(context, status)],
+                )
+              : Text(_statusText(status, now)),
+          trailing: hasLargeText(context) ? null : _setCount(context, status),
         ),
     ];
   }
+
+  Widget _setCount(BuildContext context, MuscleStatus status) => Text(
+    tr('{0} Sätze', [GermanFormat.decimal(_value(status))]),
+    style: TextStyle(
+      color: status.isLow && _mode != _OverviewMode.recovery
+          ? AppColors.of(context).caution
+          : Theme.of(context).colorScheme.onSurfaceVariant,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    ),
+  );
 }

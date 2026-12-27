@@ -472,15 +472,11 @@ class _CalendarSection extends StatelessWidget {
                       sideTitles: SideTitles(
                         showTitles: true,
                         reservedSize: AxisLabel.reservedSize(context),
-                        getTitlesWidget: (value, meta) => SideTitleWidget(
+                        getTitlesWidget: (value, meta) => AxisBarTick(
                           meta: meta,
-                          // Große Schrift: nur jede zweite Woche, sonst liegen die Daten übereinander.
-                          child: hasLargeText(context) && value.toInt().isEven
-                              ? const SizedBox.shrink()
-                              : CompactText(
-                                  dateFormat('d.M.').format(weeks[value.toInt()].monday.referenceDate),
-                                  style: AppText.caption(context),
-                                ),
+                          index: value.toInt(),
+                          count: weeks.length,
+                          label: (index) => dateFormat('d.M.').format(weeks[index].monday.referenceDate),
                         ),
                       ),
                     ),

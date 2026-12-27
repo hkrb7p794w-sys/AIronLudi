@@ -507,20 +507,11 @@ class _WeightTrendScreenState extends ConsumerState<WeightTrendScreen> {
                         showTitles: true,
                         reservedSize: AxisLabel.reservedSize(context),
                         interval: 7,
-                        getTitlesWidget: (value, meta) =>
-                            isCrowdedEdge(
-                              value,
-                              min: meta.min,
-                              max: meta.max,
-                              interval: meta.appliedInterval,
-                              minGap: 1.1,
-                            )
-                            ? const SizedBox.shrink()
-                            : SideTitleWidget(
-                                meta: meta,
-                                fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
-                                child: AxisLabel(_shortDate(start.adding(value.round()))),
-                              ),
+                        getTitlesWidget: (value, meta) => AxisTick(
+                          meta: meta,
+                          value: value,
+                          label: (value) => _shortDate(start.adding(value.round())),
+                        ),
                       ),
                     ),
                     leftTitles: valueAxis(reservedSize: 36),

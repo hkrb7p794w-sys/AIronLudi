@@ -615,9 +615,11 @@ class NutritionWeekScreen extends StatelessWidget {
                             sideTitles: SideTitles(
                               showTitles: true,
                               reservedSize: AxisLabel.reservedSize(context),
-                              getTitlesWidget: (value, meta) => SideTitleWidget(
+                              getTitlesWidget: (value, meta) => AxisBarTick(
                                 meta: meta,
-                                child: AxisLabel(Weekday.of(summary.days[value.toInt()].day).short),
+                                index: value.toInt(),
+                                count: summary.days.length,
+                                label: (index) => Weekday.of(summary.days[index].day).short,
                               ),
                             ),
                           ),

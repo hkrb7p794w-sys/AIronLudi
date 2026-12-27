@@ -492,10 +492,10 @@ class WholeWordsText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) =>
-        Text(text, style: style, textScaler: _fittingScaler(context, constraints.maxWidth)),
+        Text(text, style: style, textScaler: scalerFor(context, text, style, constraints.maxWidth)),
   );
 
-  TextScaler _fittingScaler(BuildContext context, double maxWidth) {
+  static TextScaler scalerFor(BuildContext context, String text, TextStyle? style, double maxWidth) {
     final fontSize = DefaultTextStyle.of(context).style.merge(style).fontSize ?? 14;
     final preferred = MediaQuery.textScalerOf(context);
     final full = preferred.scale(fontSize);

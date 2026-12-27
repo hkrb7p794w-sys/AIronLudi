@@ -246,4 +246,48 @@ void main() {
       }
     });
   }
+
+  for (final (width, scale) in [(360.0, 1.0), (360.0, 1.3), (375.0, 1.0), (375.0, 1.3)]) {
+    testWidgets('Gesundheit bei $width pt und Schrift $scale: zwei Spalten, Titel verkleinert statt umbrochen', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.runAsync(loadInter);
+      final container = await _openWithDays(
+        tester,
+        const HealthScreen(),
+        (day, offset) => DailyMetrics(day)
+          ..sleepSeconds = (offset == 0 ? 5 : 8 - offset % 2 * 0.2) * 3600
+          ..trainingReadiness = 60,
+        width: width,
+      );
+      container.read(coachSettingsProvider).healthDashboard = HealthDashboard(
+        entries: [
+          for (final kind in [HealthWidget.sleep, HealthWidget.readiness]) HealthDashboardEntry(kind: kind),
+        ],
+      );
+      await tester.pumpAndSettle();
+      final cards = find.byType(HealthWidgetCard);
+      expect(tester.getTopLeft(cards.at(0)).dy, tester.getTopLeft(cards.at(1)).dy);
+      final title = find.text(HealthWidget.readiness.title);
+      _expectWholeWords(tester, HealthWidget.readiness.title);
+      final paragraph = tester.renderObject<RenderParagraph>(title);
+      expect(paragraph.textScaler.scale(paragraph.text.style!.fontSize!), greaterThanOrEqualTo(12));
+      expect(paragraph.didExceedMaxLines, isFalse);
+    });
+  }
+
+  testWidgets('Gesundheit: Das graue Band liegt innerhalb der Verlaufslinie', (tester) async {
+    await _openWithDays(
+      tester,
+      const HealthScreen(),
+      (day, offset) => DailyMetrics(day)..sleepSeconds = (offset == 0 ? 8 : 6 + offset % 2) * 3600,
+    );
+    final chart = find.descendant(of: find.byType(HealthWidgetCard), matching: find.byType(LineChart)).first;
+    final data = tester.widget<LineChart>(chart).data;
+    final band = data.rangeAnnotations.horizontalRangeAnnotations.single;
+    expect(data.minY, lessThanOrEqualTo(band.y1));
+    expect(data.maxY, greaterThanOrEqualTo(band.y2));
+  });
 }

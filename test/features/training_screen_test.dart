@@ -570,6 +570,67 @@ void main() {
     final text = tester.widget<Text>(find.text('Trainingsbereitschaft'));
     expect(text.textScaler!.scale(20), moreOrLessEquals(12));
   });
+
+  testWidgets('Erholungskarte bei 320 pt und großer Schrift: Schnitt und Veränderung ohne Umbruch im Wort', (
+    tester,
+  ) async {
+    _narrow(tester, 2);
+    await tester.runAsync(loadInter);
+    final today = CalendarDay(2026, 6, 30);
+    final days = [
+      for (var offset = 59; offset >= 0; offset--)
+        DailyMetrics(today.adding(-offset))..restingHeartRate = offset < 28 ? 55 : 51,
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [
+              TrendCardView(
+                card: TrendCard(
+                  title: 'Ruhepuls',
+                  unit: 'bpm',
+                  digits: 0,
+                  higherIsBetter: false,
+                  trend: MetricTrend(
+                    MetricTrend.values(days, (metrics) => metrics.restingHeartRate),
+                    days: 28,
+                    today: today,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    _expectWholeWords(tester, 'Ø 28 Tage 55 bpm');
+    _expectWholeWords(tester, '+4 bpm zum Vormonat');
+  });
+
+  testWidgets('Herzfrequenz bei 360 pt und doppelter Schrift: Herkunft der Schwelle ohne Umbruch im Wort', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 6000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.runAsync(loadInter);
+    final report = HeartRateZoneCalculator.report(
+      activities: const [],
+      watchZonesJSON: null,
+      profile: null,
+      overrides: const HeartRateOverrides(maxHeartRate: 182),
+      today: CalendarDay(2026, 6, 30),
+    );
+    await tester.pumpWidget(MaterialApp(home: HeartRateScreen(report: report)));
+    await tester.pumpAndSettle();
+    _expectWholeWords(tester, report.run.source);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<void> _scrollTo(WidgetTester tester, String text) async {

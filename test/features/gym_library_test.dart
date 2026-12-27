@@ -176,6 +176,20 @@ void main() {
     expect(find.ancestor(of: find.byType(SessionRow), matching: find.byType(FormSection)), findsOneWidget);
   });
 
+  testWidgets('Muskelliste bei 320 pt und großer Schrift: Sätze stehen unter dem Stand', (tester) async {
+    await openWithSession(tester, const GymAnalysisScreen());
+    tester.view.physicalSize = const Size(960, 2400);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Trizeps'), 300, scrollable: find.byType(Scrollable).last);
+    final row = find.ancestor(of: find.text('Trizeps'), matching: find.byType(ListTile));
+    final status = find.descendant(of: row, matching: find.text('nur mitbelastet'));
+    final sets = find.descendant(of: row, matching: find.textContaining('Sätze'));
+    expect(tester.getTopLeft(sets).dy, greaterThanOrEqualTo(tester.getBottomLeft(status).dy));
+  });
+
   testWidgets('Muskel nur mitbelastet heißt nicht „noch nie“', (tester) async {
     await openWithSession(tester, const GymAnalysisScreen());
     final scrollable = find.byType(Scrollable).last;

@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
+import '../support/inter_font.dart';
 
 final _schedule = SeasonSchedule.load(File('packages/coach_core/assets/season-plan.json').readAsStringSync())!;
 
@@ -351,4 +352,24 @@ void main() {
       expect(tester.getRect(title).height, greaterThanOrEqualTo(12));
     });
   }
+
+  testWidgets('Meine Woche bei 360 pt und doppelter Schrift: keine Zeile läuft über', (tester) async {
+    await tester.runAsync(loadInter);
+    await _openPlan(
+      tester,
+      UserProfile(
+        mode: ProfileMode.personal,
+        onboardingDone: true,
+        schedule: WeekSchedule([
+          for (var day = 0; day < 7; day++) const [SessionSlot(TrainingSport.run)],
+        ]),
+      ),
+    );
+    tester.view.physicalSize = const Size(1080, 6000);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    expect(find.text('Ausführlich'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
 }

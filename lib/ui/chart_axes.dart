@@ -4,6 +4,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import 'components.dart';
 import 'dates.dart';
 import 'liquid.dart';
 import 'tokens.dart';
@@ -43,12 +44,11 @@ AxisTitles dayAxis({required double days, double reservedSize = AxisLabel.minRes
     interval: dayStep(days),
     minIncluded: false,
     maxIncluded: false,
-    getTitlesWidget: (value, meta) => SideTitleWidget(
+    getTitlesWidget: (value, meta) => AxisTick(
       meta: meta,
-      fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
-      child: AxisLabel(
-        dateFormat('d.M.').format(DateTime.fromMillisecondsSinceEpoch((value * Duration.millisecondsPerDay).round())),
-      ),
+      value: value,
+      label: (value) =>
+          dateFormat('d.M.').format(DateTime.fromMillisecondsSinceEpoch((value * Duration.millisecondsPerDay).round())),
     ),
   ),
 );
@@ -102,14 +102,15 @@ class AxisLabel extends StatelessWidget {
 
   static const maxTextScale = 1.3;
 
+  static double width(BuildContext context, String text) => textWidth(
+    context,
+    text,
+    AppText.caption(context),
+    scaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: maxTextScale),
+  );
+
   static int stride(BuildContext context, {required int labels, required double width, required String sample}) {
-    final painter = TextPainter(
-      text: TextSpan(text: sample, style: AppText.caption(context)),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: maxTextScale),
-    )..layout();
-    final needed = painter.width * 1.5 + LiquidSpacing.page / 2;
-    painter.dispose();
+    final needed = AxisLabel.width(context, sample) * 1.5 + LiquidSpacing.page / 2;
     final spacing = math.max(1, width) / math.max(1, labels);
     return math.max(1, (needed / spacing - 0.5).ceil());
   }
@@ -127,5 +128,90 @@ class AxisLabel extends StatelessWidget {
     final height = painter.height;
     painter.dispose();
     return math.max(minReservedSize, (height + _gap).ceilToDouble());
+  }
+}
+
+class AxisBarTick extends StatelessWidget {
+  const AxisBarTick({super.key, required this.meta, required this.index, required this.count, required this.label});
+
+  final TitleMeta meta;
+  final int index;
+  final int count;
+  final String Function(int index) label;
+
+  @override
+  Widget build(BuildContext context) {
+    if (index < 0 || index >= count) return const SizedBox.shrink();
+    final widest = [for (var i = 0; i < count; i++) label(i)]
+        .reduce((a, b) => AxisLabel.width(context, b) > AxisLabel.width(context, a) ? b : a);
+    final stride = AxisLabel.stride(context, labels: count, width: meta.parentAxisSize, sample: widest);
+    if ((count - 1 - index) % stride != 0) return const SizedBox.shrink();
+    return SideTitleWidget(
+      meta: meta,
+      fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+      child: AxisLabel(label(index)),
+    );
+  }
+}
+
+class AxisTick extends StatelessWidget {
+  const AxisTick({super.key, required this.meta, required this.value, required this.label, this.edges = false});
+
+  final TitleMeta meta;
+  final double value;
+  final String Function(double value) label;
+  final bool edges;
+
+  static const _gap = 6.0;
+
+  static const _edgeDistance = 6.0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_fitting(context).any((tick) => (tick - value).abs() < 1e-6)) return const SizedBox.shrink();
+    return SideTitleWidget(
+      meta: meta,
+      fitInside: SideTitleFitInsideData.fromTitleMeta(meta, distanceFromEdge: _edgeDistance),
+      child: AxisLabel(label(value)),
+    );
+  }
+
+  List<double> _ticks() {
+    final interval = meta.appliedInterval;
+    final ticks = [
+      for (var step = (meta.min / interval - 1e-9).ceil(); step * interval <= meta.max + 1e-9; step++) step * interval,
+    ];
+    if (edges) {
+      for (final edge in [meta.min, meta.max]) {
+        if (ticks.every((tick) => (tick - edge).abs() > 1e-6) &&
+            !isCrowdedEdge(edge, min: meta.min, max: meta.max, interval: interval)) {
+          ticks.add(edge);
+        }
+      }
+    }
+    ticks.removeWhere(
+      (tick) =>
+          !meta.sideTitles.minIncluded && (tick - meta.min).abs() < 1e-6 ||
+          !meta.sideTitles.maxIncluded && (tick - meta.max).abs() < 1e-6,
+    );
+    return ticks..sort();
+  }
+
+  List<double> _fitting(BuildContext context) {
+    final range = meta.max - meta.min;
+    final axis = meta.parentAxisSize;
+    final shown = <double>[];
+    var right = double.infinity;
+    for (final tick in _ticks().reversed) {
+      final width = AxisLabel.width(context, label(tick));
+      final center = range > 0 ? (tick - meta.min) / range * axis : 0.0;
+      var left = center - width / 2;
+      if (left < 0 && center < axis / 2) left = _edgeDistance;
+      if (left + width > axis && center >= axis / 2) left = axis - _edgeDistance - width;
+      if (left + width + _gap > right) continue;
+      right = left;
+      shown.add(tick);
+    }
+    return shown;
   }
 }

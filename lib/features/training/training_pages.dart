@@ -52,14 +52,7 @@ FlTitlesData _titles(BuildContext context, {double? interval}) => FlTitlesData(
       showTitles: true,
       reservedSize: AxisLabel.reservedSize(context),
       interval: interval,
-      getTitlesWidget: (value, meta) =>
-          isCrowdedEdge(value, min: meta.min, max: meta.max, interval: meta.appliedInterval)
-          ? const SizedBox.shrink()
-          : SideTitleWidget(
-              meta: meta,
-              fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
-              child: AxisLabel(_dayLabel(value)),
-            ),
+      getTitlesWidget: (value, meta) => AxisTick(meta: meta, value: value, label: _dayLabel, edges: true),
     ),
   ),
 );
@@ -247,13 +240,13 @@ class TrendCardView extends StatelessWidget {
               ),
             ),
           ),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
             children: [
-              Expanded(
-                child: Text(
-                  tr('Ø 28 Tage {0}', [formatNumber(trend.average, unit: card.unit, digits: card.digits)]),
-                  style: secondary,
-                ),
+              Text(
+                tr('Ø 28 Tage {0}', [formatNumber(trend.average, unit: card.unit, digits: card.digits)]),
+                style: secondary,
               ),
               if (change != null)
                 Text(
@@ -416,7 +409,7 @@ class _CoachZoneSection extends StatelessWidget {
             ),
           )
         else ...[
-          ListTile(
+          StackingTile(
             title: Text(
               zones.source,
               style: AppText.caption(context)

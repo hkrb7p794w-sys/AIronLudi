@@ -112,12 +112,8 @@ class _HeartRateChart extends StatelessWidget {
                   showTitles: true,
                   reservedSize: AxisLabel.reservedSize(context),
                   interval: _interval(length),
-                  getTitlesWidget: (value, meta) {
-                    if (isOffGridEdge(value, min: meta.min, max: meta.max, interval: meta.appliedInterval)) {
-                      return const SizedBox.shrink();
-                    }
-                    return SideTitleWidget(meta: meta, child: AxisLabel(tr('{0} min', [value.round()])));
-                  },
+                  getTitlesWidget: (value, meta) =>
+                      AxisTick(meta: meta, value: value, label: (value) => tr('{0} min', [value.round()])),
                 ),
               ),
             ),

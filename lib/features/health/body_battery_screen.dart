@@ -291,7 +291,7 @@ class _CurveChart extends StatelessWidget {
                   interval: 6,
                   reservedSize: AxisLabel.reservedSize(context),
                   getTitlesWidget: (value, meta) =>
-                      SideTitleWidget(meta: meta, child: AxisLabel(GermanFormat.hour(value.toInt()))),
+                      AxisTick(meta: meta, value: value, label: (value) => GermanFormat.hour(value.toInt())),
                 ),
               ),
             ),

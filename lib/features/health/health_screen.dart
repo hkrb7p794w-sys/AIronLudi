@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:coach_core/coach_core.dart';
 import 'package:collection/collection.dart';
@@ -232,6 +233,10 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
               LayoutBuilder(
                 builder: (context, constraints) {
                   final columns = _columns(context, constraints.maxWidth, visible);
+                  final cardWidth = (constraints.maxWidth - _spacing * (columns - 1)) / columns;
+                  final showsIcons = visible.every(
+                    (entry) => HealthWidgetCard.titleFits(context, entry.kind.title, cardWidth, besideIcon: true),
+                  );
                   return Column(
                     spacing: _spacing,
                     children: [
@@ -249,7 +254,12 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
                                       HealthWidget.sleep => const SleepCoachScreen(),
                                       final kind => HealthMetricDetail(kind: kind, data: data),
                                     }),
-                                    child: HealthWidgetCard(entry: entry, data: data),
+                                    child: HealthWidgetCard(
+                                      entry: entry,
+                                      data: data,
+                                      width: cardWidth,
+                                      showsIcon: showsIcons,
+                                    ),
                                   ),
                                 ),
                               for (var index = row.length; index < columns; index++) const Spacer(),
@@ -309,10 +319,18 @@ HorizontalRangeAnnotation _band(PersonalNorm norm, {double alpha = 0.12, String 
 
 /// Ein Widget: aktueller Wert, Einordnung gegen den eigenen Bereich und je nach Darstellung ein kleiner Verlauf.
 class HealthWidgetCard extends StatelessWidget {
-  const HealthWidgetCard({super.key, required this.entry, required this.data});
+  const HealthWidgetCard({
+    super.key,
+    required this.entry,
+    required this.data,
+    required this.width,
+    required this.showsIcon,
+  });
 
   final HealthDashboardEntry entry;
   final HealthData data;
+  final double width;
+  final bool showsIcon;
 
   static const double _cardPadding = 12;
   static const double _iconSize = 16;
@@ -320,17 +338,27 @@ class HealthWidgetCard extends StatelessWidget {
 
   static TextStyle titleStyle(BuildContext context) => AppText.caption(context).copyWith(fontWeight: FontWeight.w600);
 
-  static bool titleFits(BuildContext context, String title, double cardWidth) =>
-      widestWordWidth(context, title, titleStyle(context)) <= cardWidth - 2 * _cardPadding - _iconSize - _iconGap;
+  static double _titleWidth(double cardWidth, {required bool besideIcon}) =>
+      cardWidth - 2 * _cardPadding - (besideIcon ? _iconSize + _iconGap : 0);
+
+  static bool titleFits(BuildContext context, String title, double cardWidth, {bool besideIcon = false}) =>
+      widestWordWidth(
+        context,
+        title,
+        titleStyle(context).copyWith(fontSize: WholeWordsText.minFontSize),
+        scaler: TextScaler.noScaling,
+      ) <=
+      _titleWidth(cardWidth, besideIcon: besideIcon);
 
   Widget _title(BuildContext context, String title, Color color) {
-    final text = Text(
+    final style = titleStyle(context).copyWith(color: color);
+    return Text(
       title,
       maxLines: title.contains(' ') ? 2 : 1,
       overflow: TextOverflow.ellipsis,
-      style: titleStyle(context).copyWith(color: color),
+      textScaler: WholeWordsText.scalerFor(context, title, style, _titleWidth(width, besideIcon: showsIcon)),
+      style: style,
     );
-    return title.contains(' ') ? text : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: text);
   }
 
   String _valueText(DayValue? latest) {
@@ -394,7 +422,7 @@ class HealthWidgetCard extends StatelessWidget {
             Row(
               spacing: _iconGap,
               children: [
-                Icon(kind.icon, size: _iconSize, color: kind.color),
+                if (showsIcon) Icon(kind.icon, size: _iconSize, color: kind.color),
                 Expanded(child: _title(context, kind.title, secondary)),
               ],
             ),
@@ -437,9 +465,15 @@ class _MiniChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final norm = this.norm;
+    final values = [
+      for (final point in series) point.value,
+      if (norm != null) ...[norm.low, norm.high],
+    ];
     return ExcludeSemantics(
       child: LineChart(
         LineChartData(
+          minY: values.reduce(math.min),
+          maxY: values.reduce(math.max),
           lineBarsData: [
             LineChartBarData(
               spots: [for (final point in series) FlSpot(_x(point.day), point.value)],

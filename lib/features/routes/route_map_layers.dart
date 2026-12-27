@@ -348,17 +348,12 @@ class ElevationProfileChart extends StatelessWidget {
                   showTitles: true,
                   reservedSize: AxisLabel.reservedSize(context),
                   interval: xInterval,
-                  getTitlesWidget: (value, meta) {
-                    if (isOffGridEdge(value, min: meta.min, max: meta.max, interval: xInterval)) {
-                      return const SizedBox.shrink();
-                    }
-                    return SideTitleWidget(
-                      meta: meta,
-                      child: AxisLabel(
+                  getTitlesWidget: (value, meta) => AxisTick(
+                    meta: meta,
+                    value: value,
+                    label: (value) =>
                         value == 0 ? '0' : '${axisNumber(value, interval: xInterval)} ${Units.distanceUnit}',
-                      ),
-                    );
-                  },
+                  ),
                 ),
               ),
             ),

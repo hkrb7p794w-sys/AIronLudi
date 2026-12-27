@@ -236,12 +236,11 @@ class _CurveChart extends StatelessWidget {
                   showTitles: true,
                   interval: 1,
                   reservedSize: AxisLabel.reservedSize(context),
-                  getTitlesWidget: (value, meta) {
-                    final index = value.round();
-                    // Jede zweite Dauer, damit die Beschriftung auch auf schmalen Telefonen passt.
-                    if (index.isEven || index < 0 || index >= PowerCurve.durations.length) return const SizedBox();
-                    return SideTitleWidget(meta: meta, child: AxisLabel(PowerCurve.label(PowerCurve.durations[index])));
-                  },
+                  getTitlesWidget: (value, meta) => AxisTick(
+                    meta: meta,
+                    value: value,
+                    label: (value) => PowerCurve.label(PowerCurve.durations[value.round()]),
+                  ),
                 ),
               ),
             ),

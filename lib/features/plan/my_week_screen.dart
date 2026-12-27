@@ -416,7 +416,12 @@ class _WeekDayRow extends StatelessWidget {
                                   spacing: 4,
                                   children: [
                                     Icon(Icons.info_outline, size: 14, color: primary),
-                                    Text(tr('Ausführlich'), style: AppText.caption(context).copyWith(color: primary)),
+                                    Flexible(
+                                      child: WholeWordsText(
+                                        tr('Ausführlich'),
+                                        style: AppText.caption(context).copyWith(color: primary),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ],
