@@ -38,6 +38,14 @@ extension HeartRateProblemText on HeartRateProblem {
     ),
     HeartRateProblem.failed => tr('Schalte Bluetooth kurz aus und wieder ein.'),
   };
+
+  String adviceFor(HeartRateMonitor monitor) =>
+      this == HeartRateProblem.notBroadcasting && monitor.paired != null && !monitor.isGarminWatch
+      ? tr(
+          'Brustgurt anfeuchten und anlegen. Starte an der Uhr „Herzfrequenz übertragen“ und lass die Anzeige dort '
+          'offen. Ältere Garmin-Uhren senden nur über ANT+; das kann das Telefon nicht empfangen.',
+        )
+      : advice;
 }
 
 /// „Ich“ › Training und Fitness › Pulssender: Brustgurt oder Uhr per Bluetooth koppeln (Verbesserung 15). Solange die
@@ -74,6 +82,7 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
     final monitor = ref.watch(heartRateMonitorProvider);
     final paired = monitor.paired;
     final problem = monitor.problem;
+    final silent = problem == HeartRateProblem.notBroadcasting && paired != null;
     final others = monitor.found.where((sensor) => sensor.id != paired?.id).toList();
     return Scaffold(
       appBar: AppBar(title: Text(tr('Pulssender'))),
@@ -93,9 +102,11 @@ class _HeartRateSensorScreenState extends ConsumerState<HeartRateSensorScreen> {
               children: [
                 ErrorNotice(
                   title: problem.title,
-                  message: problem.advice,
-                  onRetry: _retry,
-                  busy: monitor.isScanning || monitor.state != HeartRateLinkState.disconnected,
+                  message: problem.adviceFor(monitor),
+                  onRetry: silent ? monitor.reconnectPaired : _retry,
+                  busy: silent
+                      ? monitor.isConnecting
+                      : monitor.isScanning || monitor.state != HeartRateLinkState.disconnected,
                 ),
               ],
             ),
@@ -196,6 +207,7 @@ class _PairedSection extends StatelessWidget {
       HeartRateLinkState.connected when monitor.isGarminWatch => tr('Verbunden – die Uhr misst noch keinen Puls'),
       HeartRateLinkState.connected => tr('Verbunden – wartet auf Puls (Gurt anlegen)'),
       HeartRateLinkState.connecting => tr('Verbindet …'),
+      HeartRateLinkState.reconnecting when monitor.problem == HeartRateProblem.notBroadcasting => tr('Verbindet neu …'),
       HeartRateLinkState.reconnecting => tr('Verbindung unterbrochen, verbindet erneut …'),
       HeartRateLinkState.disconnected => tr('Nicht verbunden'),
     };

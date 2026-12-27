@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/services/heart_rate/heart_rate_monitor.dart';
@@ -16,6 +18,7 @@ void main() {
   late SettingsStore store;
   late FakeHeartRateTransport transport;
   late DateTime now;
+  late Duration closeTimeout;
 
   const strap = FoundHeartRateSensor(id: 'AA:01', name: 'HRM-Pro', rssi: -50);
   const watch = FoundHeartRateSensor(id: 'AA:02', name: 'Forerunner 265', rssi: -80);
@@ -27,6 +30,7 @@ void main() {
     retryDelays: const [Duration(milliseconds: 5), Duration(milliseconds: 5)],
     scanDuration: const Duration(milliseconds: 30),
     silenceDelays: const [Duration(milliseconds: 100), Duration(milliseconds: 400)],
+    closeTimeout: closeTimeout,
   );
 
   Future<HeartRateMonitor> openView(FoundHeartRateSensor sensor) async {
@@ -43,6 +47,7 @@ void main() {
     store = await SettingsStore.open(db);
     transport = FakeHeartRateTransport();
     now = DateTime(2026, 12, 10, 18);
+    closeTimeout = const Duration(seconds: 5);
   });
   tearDown(() => db.close());
 
@@ -331,6 +336,91 @@ void main() {
     expect(hr.state, HeartRateLinkState.disconnected);
     expect(hr.problem, isNull);
     expect(transport.connectedIds, hasLength(1));
+    hr.dispose();
+  });
+
+  test('Erlaubnis fehlt beim Neuaufbau: nicht verbunden, mit passendem Hinweis', () async {
+    final hr = await openView(watch);
+    transport.permissionGranted = false;
+    await settle(150);
+    expect(hr.state, HeartRateLinkState.disconnected);
+    expect(hr.problem, HeartRateProblem.permissionDenied);
+    expect(transport.link!.closed, isTrue);
+    hr.dispose();
+  });
+
+  test('Trennen hängt: der Neuaufbau wartet höchstens bis zur Frist', () async {
+    closeTimeout = const Duration(milliseconds: 30);
+    transport.closeDelay = const Duration(seconds: 2);
+    final hr = await openView(watch);
+    await settle(200);
+    expect(transport.connectedIds, hasLength(2));
+    expect(hr.state, HeartRateLinkState.connected);
+    hr.dispose();
+  });
+
+  test('Zwei Verbindungen werden getrennt: neu verbunden wird erst, wenn beide zu sind', () async {
+    transport
+      ..connectDelay = const Duration(milliseconds: 60)
+      ..closeDelay = const Duration(milliseconds: 300);
+    final hr = monitor();
+    unawaited(hr.connect(watch));
+    await settle();
+    await hr.disconnect();
+    hr.acquire();
+    await settle(120);
+    expect(transport.connectedIds, hasLength(2));
+    expect(hr.state, HeartRateLinkState.connected);
+    transport.link!.closeDelay = Duration.zero;
+    hr
+      ..release()
+      ..acquire();
+    await settle(20);
+    expect(transport.connectedIds, hasLength(2));
+    await settle(500);
+    expect(transport.connectedIds, hasLength(3));
+    expect(transport.connectedWhileClosing, isFalse);
+    hr.dispose();
+  });
+
+  test('Neu verbinden von Hand: sofort, der Hinweis bleibt', () async {
+    final hr = await openView(watch);
+    await settle(150);
+    final silent = transport.link!;
+    await hr.reconnectPaired();
+    expect(silent.closed, isTrue);
+    expect(transport.connectedIds, ['AA:02', 'AA:02', 'AA:02']);
+    expect(hr.state, HeartRateLinkState.connected);
+    expect(hr.problem, HeartRateProblem.notBroadcasting);
+    hr.dispose();
+  });
+
+  test('Verbindet gerade nur während des Versuchs, nicht in der Wartezeit davor', () async {
+    transport.serviceMissing = true;
+    final hr = await openView(watch);
+    await hr.connectPaired();
+    expect(hr.state, HeartRateLinkState.reconnecting);
+    expect(hr.isConnecting, isFalse);
+    transport
+      ..serviceMissing = false
+      ..connectDelay = const Duration(milliseconds: 50);
+    await settle(30);
+    expect(hr.isConnecting, isTrue);
+    await settle(60);
+    expect(hr.state, HeartRateLinkState.connected);
+    expect(hr.isConnecting, isFalse);
+    hr.dispose();
+  });
+
+  test('Bluetooth aus und wieder an setzt die Frist zurück', () async {
+    final hr = await openView(watch);
+    await settle(150);
+    expect(transport.connectedIds, hasLength(2));
+    transport
+      ..switchBluetooth(on: false)
+      ..switchBluetooth(on: true);
+    await settle(150);
+    expect(transport.connectedIds, hasLength(4));
     hr.dispose();
   });
 

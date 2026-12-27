@@ -333,6 +333,8 @@ const settingsEnglish = <String, String>{
       'Garmin device – start “Broadcast Heart Rate” first, then pair',
   'Mit dem Telefon verbunden': 'Connected to the phone',
   'Empfang schwach – näher ans Telefon': 'Weak signal – move closer to the phone',
+  'Brustgurt anfeuchten und anlegen. Starte an der Uhr „Herzfrequenz übertragen“ und lass die Anzeige dort offen. Ältere Garmin-Uhren senden nur über ANT+; das kann das Telefon nicht empfangen.': 'Moisten and put on the chest strap. Start “Broadcast Heart Rate” on your watch and keep that screen open. Older Garmin watches only broadcast via ANT+, which the phone can’t receive.',
+  'Verbindet neu …': 'Reconnecting …',
   'Verbunden – wartet auf Puls': 'Connected – waiting for heart rate',
   'Verbunden – die Uhr misst noch keinen Puls': 'Connected – the watch isn’t measuring heart rate yet',
   'Verbunden – wartet auf Puls (Gurt anlegen)': 'Connected – waiting for heart rate (put on the strap)',

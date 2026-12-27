@@ -83,6 +83,12 @@ class HeartRateMonitor extends ChangeNotifier {
   HeartRateProblem? get problem => _problem;
   bool get isScanning => _scanning;
 
+  bool get isConnecting => switch (_state) {
+    HeartRateLinkState.connecting => true,
+    HeartRateLinkState.reconnecting => !(_retryTimer?.isActive ?? false),
+    HeartRateLinkState.connected || HeartRateLinkState.disconnected => false,
+  };
+
   /// Es wurde mindestens einmal gesucht (für „nichts gefunden“).
   bool get hasScanned => _scanned;
 
@@ -216,6 +222,13 @@ class HeartRateMonitor extends ChangeNotifier {
     await _open(sensor.id);
   }
 
+  Future<void> reconnectPaired() async {
+    final sensor = paired;
+    if (sensor == null || isConnecting) return;
+    _attempt = 0;
+    await _open(sensor.id, retry: true);
+  }
+
   /// Trennt, ohne den Sender zu vergessen.
   Future<void> disconnect() async {
     _generation += 1;
@@ -277,6 +290,7 @@ class HeartRateMonitor extends ChangeNotifier {
       if (availability == BleAvailability.poweredOff) {
         _generation += 1;
         _retryTimer?.cancel();
+        _silentReconnects = 0;
         unawaited(_closeLink());
         _state = HeartRateLinkState.disconnected;
         _problem = HeartRateProblem.bluetoothOff;

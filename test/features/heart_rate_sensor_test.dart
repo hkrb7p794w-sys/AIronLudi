@@ -155,6 +155,43 @@ void main() {
     await pop(tester);
   });
 
+  testWidgets('Pulssender: „Erneut versuchen“ verbindet die schweigende Uhr sofort neu', (tester) async {
+    await open(tester, paired: true, sensor: watch);
+    await push(tester, const HeartRateSensorScreen());
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump();
+    final retry = find.widgetWithText(ListTile, 'Erneut versuchen');
+    expect(tester.widget<ListTile>(retry).enabled, isTrue);
+
+    transport.connectDelay = const Duration(seconds: 1);
+    await tester.tap(retry);
+    await tester.pump();
+    expect(transport.connectedIds, hasLength(3));
+    expect(transport.scanning, isFalse);
+    expect(tester.widget<ListTile>(retry).enabled, isFalse);
+    expect(find.text('Verbindet neu …'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text('Verbunden – wartet auf Puls'), findsOneWidget);
+    expect(tester.widget<ListTile>(retry).enabled, isTrue);
+    await pop(tester);
+  });
+
+  for (final (sensor, start) in const [
+    (PairedHeartRateSensor(id: 'AA:01', name: 'HRM-Pro'), 'Brustgurt anfeuchten und anlegen.'),
+    (watch, 'Starte an der Uhr „Herzfrequenz übertragen“'),
+  ]) {
+    testWidgets('Pulssender: Rat zu ${sensor.name} beginnt mit dem passenden Ausweg', (tester) async {
+      await open(tester, paired: true, sensor: sensor);
+      await push(tester, const HeartRateSensorScreen());
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump();
+      expect(find.textContaining(RegExp('^$start')), findsOneWidget);
+      await pop(tester);
+    });
+  }
+
   for (final (sensor, silent, withoutPulse) in const [
     (watch, 'Uhr sendet noch keinen Puls', 'Puls: Uhr misst noch'),
     (PairedHeartRateSensor(id: 'AA:01', name: 'HRM-Pro'), 'Pulssender sendet keinen Puls', 'Puls: Gurt anlegen'),

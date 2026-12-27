@@ -158,7 +158,7 @@ class _StartSection extends StatelessWidget {
         if (problem != null) ...[
           ErrorNotice(
             title: problem.title,
-            message: problem.advice,
+            message: problem.adviceFor(monitor),
             onRetry: monitor.connectPaired,
             busy: monitor.state != HeartRateLinkState.disconnected,
           ),

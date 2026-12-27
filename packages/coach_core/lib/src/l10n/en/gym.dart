@@ -320,7 +320,7 @@ const gymEnglish = <String, String>{
   ' · {0} kg': ' · {0} kg',
   'Puls: Gurt anlegen': 'Heart rate: put on the strap',
   'Puls: wartet auf Messung': 'Heart rate: waiting for data',
-  'Puls: Uhr misst noch': 'Heart rate: watch is measuring',
+  'Puls: Uhr misst noch': 'Heart rate: watch still measuring',
   'Pulssender sendet keinen Puls': 'Sensor isn’t sending heart rate',
   'Puls verbindet …': 'Heart rate connecting …',
   'Puls nicht erreichbar – sucht weiter …': 'Heart rate sensor out of reach – still searching …',
