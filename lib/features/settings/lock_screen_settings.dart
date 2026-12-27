@@ -53,6 +53,7 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
     final settings = ref.watch(coachSettingsProvider);
     final gym = settings.gym;
     final meals = _store.boolValue(SettingsKeys.mealsLiveActivity);
+    final ios = widget.ios ?? Platform.isIOS;
     void change(void Function(GymSettings gym) edit) {
       edit(gym);
       settings.gym = gym;
@@ -94,22 +95,33 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
             ),
           FormSection(
             header: tr('Erinnerung an Mahlzeiten'),
-            footer: tr(
-              'Statt einer Mitteilung zeigt „Mahlzeiten heute“ die nächste Mahlzeit – zur gewohnten Zeit (Ich › Ernährung '
-              '› Erinnerungen an Mahlzeiten) als „Zeit fürs Mittagessen“, ohne Ton und ohne Banner. Mitteilungen für Mahlzeiten '
-              'entfallen dann. Ohne eingeschaltete Essenszeiten gelten 8:00, 12:30 und 19:00 Uhr. Öffnest du die App '
-              'länger nicht, blendet das System die Karte nach einigen Stunden aus – dann erscheint auch keine '
-              'Erinnerung.',
-            ),
+            footer: ios
+                ? tr(
+                    'Statt einer Mitteilung zeigt „Mahlzeiten heute“ die nächste Mahlzeit – zur gewohnten Zeit (Ich › Ernährung '
+                    '› Erinnerungen an Mahlzeiten) als „Zeit fürs Mittagessen“, ohne Ton und ohne Banner. Mitteilungen für Mahlzeiten '
+                    'entfallen dann. Ohne eingeschaltete Essenszeiten gelten 8:00, 12:30 und 19:00 Uhr. Öffnest du die App '
+                    'länger nicht, blendet das System die Karte nach einigen Stunden aus – dann erscheint auch keine '
+                    'Erinnerung.',
+                  )
+                : tr(
+                    'Die Daueranzeige „Mahlzeiten heute“ nennt auch die nächste Mahlzeit, ohne Ton und ohne Banner. Android erneuert '
+                    'sie nur, während die App läuft. Mitteilungen für Mahlzeiten kommen deshalb weiter zur gewohnten Zeit (Ich › '
+                    'Ernährung › Erinnerungen an Mahlzeiten). Ohne eingeschaltete Essenszeiten gelten in der Anzeige 8:00, 12:30 '
+                    'und 19:00 Uhr.',
+                  ),
             children: [
               SwitchListTile.adaptive(
-                title: Text(tr('Auf dem Sperrbildschirm statt als Mitteilung')),
+                title: Text(
+                  ios
+                      ? tr('Auf dem Sperrbildschirm statt als Mitteilung')
+                      : tr('Nächste Mahlzeit auch auf dem Sperrbildschirm'),
+                ),
                 value: meals && _store.boolValue(SettingsKeys.mealsLiveReminders),
                 onChanged: meals ? (on) => unawaited(_setMealReminders(on)) : null,
               ),
             ],
           ),
-          if (widget.ios ?? Platform.isIOS) const _LockScreenButtons(),
+          if (ios) const _LockScreenButtons(),
           const SizedBox(height: 24),
         ],
       ),

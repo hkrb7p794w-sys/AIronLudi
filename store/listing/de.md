@@ -26,7 +26,7 @@ Trainieren, essen, erholen: {Name} bringt alles zusammen und zeigt dir jeden Mor
 JEDEN TAG KLAR
 • Tagesampel aus Schlaf, Erholung und Belastung
 • Deine Einheit für heute, mit einem Tipp gestartet
-• Widgets für Homescreen und Sperrbildschirm
+• Widgets für den Homescreen
 
 ERNÄHRUNG OHNE AUFWAND
 • Mahlzeiten per Suche, Barcode, Foto oder Text erfassen

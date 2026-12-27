@@ -25,7 +25,7 @@ Train, eat, recover: {Name} brings it all together and shows you every morning w
 CLEAR EVERY DAY
 • Daily traffic light based on sleep, recovery and load
 • Today’s session, started with one tap
-• Widgets for your Home Screen and Lock Screen
+• Widgets for your Home Screen
 
 NUTRITION WITHOUT THE HASSLE
 • Log meals by search, barcode, photo or text

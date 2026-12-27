@@ -86,6 +86,53 @@ void main() {
     expect(service.lastError, contains('bisherige Wecker bleibt'));
   });
 
+  test('Android: fragt vor dem ersten Wecker nach Mitteilungen; abgelehnt bleibt er aus', () async {
+    final bridge = _FakeBridge()..current = WakeAlarmState.denied;
+    var allowed = false;
+    var asked = 0;
+    final service = WakeAlarmService(
+      store: store,
+      bridge: bridge,
+      askForNotifications: () async {
+        asked++;
+        if (allowed) bridge.current = WakeAlarmState.authorized;
+        return allowed;
+      },
+    );
+    await service.refreshState();
+    expect(service.state, WakeAlarmState.notDetermined);
+    expect(asked, 0);
+    final time = WakeTime(hour: 6, minute: 0);
+    expect(await service.schedule(time, repeats: WakeRepeat.once), isFalse);
+    expect(asked, 1);
+    expect(service.state, WakeAlarmState.denied);
+    expect(service.lastError, isNotNull);
+    expect(bridge.active, isEmpty);
+
+    allowed = true;
+    expect(await service.schedule(time, repeats: WakeRepeat.once), isTrue);
+    expect(service.state, WakeAlarmState.authorized);
+    expect(bridge.active, hasLength(1));
+  });
+
+  test(
+    'Android: gestellter Wecker ohne Erlaubnis gilt als nicht erlaubt; in den Einstellungen erlaubt, Hinweis weg',
+    () async {
+      final bridge = _FakeBridge();
+      final service = WakeAlarmService(store: store, bridge: bridge, askForNotifications: () async => true);
+      await service.schedule(WakeTime(hour: 6, minute: 0), repeats: WakeRepeat.daily);
+      final restarted = WakeAlarmService(store: store, bridge: bridge, askForNotifications: () async => false);
+      bridge.current = WakeAlarmState.denied;
+      await restarted.refreshState();
+      expect(restarted.state, WakeAlarmState.denied);
+      await restarted.schedule(WakeTime(hour: 7, minute: 0), repeats: WakeRepeat.daily);
+      expect(restarted.lastError, isNotNull);
+      bridge.current = WakeAlarmState.authorized;
+      await restarted.refreshState();
+      expect(restarted.lastError, isNull);
+    },
+  );
+
   test('ohne native Brücke: nicht unterstützt', () async {
     final service = WakeAlarmService(store: store);
     await service.refreshState();

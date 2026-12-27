@@ -11,7 +11,7 @@ import android.net.Uri
 /**
  * „Mahlzeiten heute“ als dauerhafte, lautlose Mitteilung – Gegenstück zur Live-Aktivität unter iOS (Kanal
  * `aironludi/activities`, Methode `updateMeals`). Den Inhalt rechnet Dart (`MealsLiveState`): Kopfzeile, Kalorien je
- * Mahlzeit und – mit „Erinnerung auf dem Sperrbildschirm“ – die nächste Mahlzeit statt einer Mitteilung mit Ton.
+ * Mahlzeit und – mit „Erinnerung auf dem Sperrbildschirm“ – die nächste Mahlzeit.
  * Während einer Gym-Einheit tritt sie zurück (`WorkoutNotification`).
  */
 object MealsNotification {

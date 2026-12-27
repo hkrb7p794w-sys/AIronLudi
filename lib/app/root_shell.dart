@@ -538,7 +538,11 @@ class _RootShellState extends ConsumerState<RootShell> {
     final shell = widget.shell;
     final incoming = ref.watch(socialServiceProvider).incomingCount;
     ref.listen(reminderServiceProvider, (_, reminders) => _presentReminder(reminders));
-    ref.listen(languageProvider, (_, _) => unawaited(ref.read(widgetPublisherProvider).publish()));
+    ref.listen(languageProvider, (_, _) {
+      unawaited(ref.read(notificationCenterProvider)?.updateLanguage());
+      unawaited(ref.read(appModelProvider).refreshReminders());
+      unawaited(ref.read(widgetPublisherProvider).publish());
+    });
     ref.listen(incomingLinkProvider, (_, uri) => _presentLink(uri));
     ref.listen(gymControllerProvider, (_, gym) {
       _updateWorkoutActivity(gym);

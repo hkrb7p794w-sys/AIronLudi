@@ -112,8 +112,23 @@ object WidgetData {
     fun weekday(day: LocalDate) = weekdays[day.dayOfWeek.value - 1]
 
     /** „Sa, 11.09.2027“ (wie `RaceText.date` unter iOS). */
-    fun date(day: LocalDate): String =
-        String.format(Locale.ROOT, if (NativeText.isEnglish) "%s, %02d/%02d/%d" else "%s, %02d.%02d.%d", weekday(day), day.dayOfMonth, day.monthValue, day.year)
+    fun date(day: LocalDate): String = when {
+        !NativeText.isEnglish ->
+            String.format(Locale.ROOT, "%s, %02d.%02d.%d", weekday(day), day.dayOfMonth, day.monthValue, day.year)
+        isAmerican -> "${weekday(day)}, ${dayAndMonth(day)}, ${day.year}"
+        else -> "${weekday(day)}, ${dayAndMonth(day)} ${day.year}"
+    }
+
+    fun dayAndMonth(day: LocalDate): String {
+        if (!NativeText.isEnglish) return String.format(Locale.ROOT, "%02d.%02d.", day.dayOfMonth, day.monthValue)
+        val month = englishMonths[day.monthValue - 1]
+        return if (isAmerican) "$month ${day.dayOfMonth}" else "${day.dayOfMonth} $month"
+    }
+
+    private val englishMonths =
+        listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+    private val isAmerican get() = Locale.getDefault().country == "US"
 
     fun days(from: LocalDate, to: LocalDate): Int = (to.toEpochDay() - from.toEpochDay()).toInt()
 
@@ -1365,9 +1380,7 @@ class GymWidget : CoachWidget(R.layout.widget_gym, "gym") {
         val last = gym.optJSONObject("last")
         val lastText = last?.let {
             val day = WidgetData.day(it.optJSONObject("day"))
-            val date = day?.let { value ->
-                String.format(Locale.ROOT, if (NativeText.isEnglish) "%02d/%02d" else "%02d.%02d.", value.dayOfMonth, value.monthValue)
-            }
+            val date = day?.let { value -> WidgetData.dayAndMonth(value) }
             tr("{0} · {1} · {2} Sätze", it.optString("title"), date ?: "", it.optInt("sets"))
         }
         val planned = gym.optInt("weekPlanned", 0)

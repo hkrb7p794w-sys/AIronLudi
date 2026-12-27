@@ -2,10 +2,14 @@
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/settings/coach_settings.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
+import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/platform/notifications.dart';
+import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/reminders/reminder_service.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -166,5 +170,25 @@ void main() {
     expect(hasMeal(), isTrue);
     lockScreen = true;
     expect(hasMeal(), isFalse);
+  });
+
+  test('Daueranzeige an: Mitteilungen für Mahlzeiten kommen auf Android trotzdem, auf dem iPhone nicht', () async {
+    final coach = settings();
+    coach.reminders = coach.reminders.copy()..meals.lunch = MealReminderSlot(enabled: true, hour: 12, minute: 30);
+    await store.setBool(SettingsKeys.mealsLiveActivity, true);
+    await store.setBool(SettingsKeys.mealsLiveReminders, true);
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    for (final (platform, notifies) in [(TargetPlatform.android, true), (TargetPlatform.iOS, false)]) {
+      debugDefaultTargetPlatformOverride = platform;
+      final container = ProviderContainer(
+        overrides: [
+          settingsStoreProvider.overrideWithValue(store),
+          coachSettingsProvider.overrideWith((_) => CoachSettings(store)),
+        ],
+      );
+      addTearDown(container.dispose);
+      final notes = container.read(reminderServiceProvider).notes(seasonSchedule: null, now: DateTime(2026, 12, 16, 9));
+      expect(notes.any((note) => note.kind == ScheduledNoteKind.meal), notifies, reason: '$platform');
+    }
   });
 }

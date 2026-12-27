@@ -311,7 +311,10 @@ class MealReminderSection extends ConsumerWidget {
       stream: store.changes,
       builder: (context, _) => FormSection(
         header: tr('Erinnerungen an Mahlzeiten'),
-        footer: store.boolValue(SettingsKeys.mealsLiveActivity) && store.boolValue(SettingsKeys.mealsLiveReminders)
+        footer:
+            ref.watch(mealsReplaceNotificationsProvider) &&
+                store.boolValue(SettingsKeys.mealsLiveActivity) &&
+                store.boolValue(SettingsKeys.mealsLiveReminders)
             ? tr(
                 'Zur gewohnten Zeit steht die Erinnerung auf dem Sperrbildschirm statt als Mitteilung (Ich › '
                 'Sperrbildschirm).',

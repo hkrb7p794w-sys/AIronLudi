@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:coach_core/coach_core.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -263,11 +264,14 @@ final garminStrengthServiceProvider = Provider<GarminStrengthService>((ref) {
 /// Mitteilungszentrale des Geräts; wird in `main` gesetzt (Einrichtung ist asynchron), ohne: keine Mitteilungen.
 final notificationCenterProvider = Provider<NotificationCenterBridge?>((ref) => null);
 
+final mealsReplaceNotificationsProvider = Provider<bool>((ref) => defaultTargetPlatform == TargetPlatform.iOS);
+
 final reminderServiceProvider = ChangeNotifierProvider<ReminderService>(
   (ref) => ReminderService(
     settings: ref.read(coachSettingsProvider),
     center: ref.watch(notificationCenterProvider),
     mealsOnLockScreen: () {
+      if (!ref.read(mealsReplaceNotificationsProvider)) return false;
       final store = ref.read(settingsStoreProvider);
       return store.boolValue(SettingsKeys.mealsLiveActivity) && store.boolValue(SettingsKeys.mealsLiveReminders);
     },
@@ -370,7 +374,15 @@ final dictationProvider = ChangeNotifierProvider.autoDispose<Dictation>((ref) =>
 
 /// Wecker zur Aufstehzeit (Systemwecker über die Plattformbrücke).
 final wakeAlarmServiceProvider = ChangeNotifierProvider<WakeAlarmService>(
-  (ref) => WakeAlarmService(store: ref.watch(settingsStoreProvider)),
+  (ref) => WakeAlarmService(
+    store: ref.watch(settingsStoreProvider),
+    askForNotifications: defaultTargetPlatform == TargetPlatform.android
+        ? () async {
+            final center = ref.read(notificationCenterProvider);
+            return center == null || await center.permission(requestIfNeeded: true) == NotificationPermission.allowed;
+          }
+        : null,
+  ),
 );
 
 /// Saisonplan aus `season-plan.json` ohne Anpassungen; wird in `main` geladen.

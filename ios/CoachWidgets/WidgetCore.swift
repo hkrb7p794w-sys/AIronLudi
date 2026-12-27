@@ -194,15 +194,22 @@ public enum GermanFormat {
     return number < 0 ? "-" + result : result
   }
 
-  /// `dd.MM.yyyy`
   public static func date(_ day: CalendarDay) -> String {
-    String(format: NativeText.isEnglish ? "%02d/%02d/%04d" : "%02d.%02d.%04d", day.day, day.month, day.year)
+    if !NativeText.isEnglish { return String(format: "%02d.%02d.%04d", day.day, day.month, day.year) }
+    return isAmerican ? "\(dayAndMonth(day)), \(day.year)" : "\(dayAndMonth(day)) \(day.year)"
   }
 
-  /// Ohne Jahr: 23.10. bzw. 23/10
   public static func dayAndMonth(_ day: CalendarDay) -> String {
-    String(format: NativeText.isEnglish ? "%02d/%02d" : "%02d.%02d.", day.day, day.month)
+    if !NativeText.isEnglish { return String(format: "%02d.%02d.", day.day, day.month) }
+    let month = englishMonths[day.month - 1]
+    return isAmerican ? "\(month) \(day.day)" : "\(day.day) \(month)"
   }
+
+  private static let englishMonths = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  ]
+
+  private static var isAmerican: Bool { Locale.current.region?.identifier == "US" }
 
   private static var decimalSeparator: String { NativeText.isEnglish ? "." : "," }
 

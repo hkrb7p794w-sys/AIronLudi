@@ -112,7 +112,9 @@ String _german(String text, StoreBrand brand) {
   var result = text;
   _terms.forEach((from, to) => result = result.replaceAll(from, to));
   // Nicht in Bezeichnern wie `AIronLudiShortcuts`.
-  return result.replaceAll(RegExp(r'(?<![\w/])AIronLudi(?!\w)'), brand.name);
+  return result
+      .replaceAll(RegExp(r'(?<![\w/])AIronLudi(?!\w)'), brand.name)
+      .replaceAll(RegExp(r'(?<![\w/])AIRONLUDI(?!\w)'), brand.name.toUpperCase());
 }
 
 String _english(String text, StoreBrand brand) =>
@@ -194,7 +196,7 @@ String _playPermissions(String source) => source
 
 /// Stellen, an denen trotzdem noch ein alter Name in einem Text steht (Kommentare zählen nicht).
 List<String> leftovers(String path, String source) {
-  final old = RegExp(r'(?<![\w/])AIronLudi(?!\w)|AIronQuads|Body Battery|0–21|hkrb7p794w\.(coach|gym)');
+  final old = RegExp(r'(?<![\w/])(?:AIronLudi|AIRONLUDI)(?!\w)|AIronQuads|Body Battery|0–21|hkrb7p794w\.(coach|gym)');
   if (path.endsWith('.dart')) return const [];
   final code = source
       .replaceAll(RegExp(r'<!--.*?-->|/\*.*?\*/', dotAll: true), '')
