@@ -96,13 +96,30 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
   @override
   void initState() {
     super.initState();
-    _squad = ref.read(squadProvider)..watchLobby();
+    _squad = ref.read(squadProvider)
+      ..watchLobby()
+      ..addListener(_startWhenDue);
   }
 
   @override
   void dispose() {
-    _squad.stopLobby();
+    _squad
+      ..removeListener(_startWhenDue)
+      ..stopLobby();
     super.dispose();
+  }
+
+  void _startWhenDue() {
+    final countdown = _squad.countdown;
+    if (_started || countdown == null || countdown > 0 || countdown <= -5) return;
+    if (_squad.squad?.status != SquadStatus.joined) return;
+    if (ref.read(trainerDevicesProvider).trainerState != TrainerLinkState.connected) return;
+    if (ref.read(indoorRideProvider).phase != RidePhase.ready) return;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted) _ride();
+      })
+      ..ensureVisualUpdate();
   }
 
   /// Eigener Schalter „Nach dem Workout weiterfahren“ (fehlt = an).
@@ -114,6 +131,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
   /// Losfahren mit der Strecke bzw. dem Workout des Squads; der eigene Stand geht ab jetzt an alle.
   void _ride() {
     final squad = _squad.squad;
+    final lobby = ModalRoute.of(context);
     final route = _squad.route;
     final shared = _squad.workout;
     final ride = ref.read(indoorRideProvider);
@@ -162,7 +180,9 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
         finished: ride.phase == RidePhase.finished,
       );
     });
-    Navigator.of(context).pop();
+    Navigator.of(context)
+      ..popUntil((shown) => shown == lobby)
+      ..pop();
   }
 
   static bool _busy(RidePhase phase) => phase == RidePhase.riding || phase == RidePhase.paused;
@@ -229,17 +249,7 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
     final joined = current.status == SquadStatus.joined;
     // Gemeinsamer Start: Wer bereit ist, fährt bei null von selbst los (nicht, wer viel später dazukommt, und nicht über
     // eine Fahrt hinweg, die noch läuft oder deren Auswertung offen ist).
-    if (joined &&
-        ready &&
-        phase == RidePhase.ready &&
-        countdown != null &&
-        countdown <= 0 &&
-        countdown > -5 &&
-        !_started) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _ride();
-      });
-    }
+    _startWhenDue();
     final share = squad.shareURL;
     final host = current.host?.displayName ?? tr('der Person, die ihn erstellt hat');
     final workout = squad.workout;
@@ -323,6 +333,10 @@ class _SquadLobbyScreenState extends ConsumerState<SquadLobbyScreen> {
                     SquadStatus.invited => tr('eingeladen'),
                     _ => tr('dabei'),
                   }),
+                  trailing: member.username == squad.me ? null : const DisclosureChevron(),
+                  onTap: member.username == squad.me
+                      ? null
+                      : () => openPerson(context, username: member.username, displayName: member.name),
                 ),
               if (joined)
                 ListTile(
