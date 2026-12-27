@@ -8,7 +8,6 @@ import '../../data/repositories/gym_repository.dart';
 import '../../data/storage.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
-import '../../services/social/game_service.dart';
 import '../../services/social/trophy_service.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
@@ -80,30 +79,17 @@ class MotivationSections extends ConsumerWidget {
               day: today,
             ),
           ),
-        // Serie, Stufe und nächste Trophäe (auf „Heute“); meldet den Stand an die Freundes-Rangliste.
-        if (showsCompanion)
-          GameSection(summary: summary, activities: activities, gym: gym, trainingDays: days, today: today),
+        if (showsCompanion) GameSection(summary: summary, trainingDays: days, today: today),
         if (showsLeague && settings.league.isJoined) LeagueSection(summary: summary),
       ],
     );
   }
 }
 
-/// „Heute“: Tages-Serie, Stufe und nächste Trophäe; meldet den Stand an die Freundes-Rangliste (Port von
-/// `GameSection`).
 class GameSection extends ConsumerStatefulWidget {
-  const GameSection({
-    super.key,
-    required this.summary,
-    required this.activities,
-    required this.gym,
-    required this.trainingDays,
-    required this.today,
-  });
+  const GameSection({super.key, required this.summary, required this.trainingDays, required this.today});
 
   final MotivationSummary summary;
-  final List<GarminActivity> activities;
-  final List<StoredGymSession> gym;
   final Set<CalendarDay> trainingDays;
   final CalendarDay today;
 
@@ -113,7 +99,6 @@ class GameSection extends ConsumerStatefulWidget {
 
 class _GameSectionState extends ConsumerState<GameSection> {
   Set<CalendarDay> _mealDays = const {};
-  String? _reported;
 
   @override
   void initState() {
@@ -127,60 +112,13 @@ class _GameSectionState extends ConsumerState<GameSection> {
     setState(() => _mealDays = {for (final meal in meals) meal.day});
   }
 
-  /// Trainingsminuten je Tag aus Aktivitäten und Krafteinheiten (für Challenges).
-  Map<CalendarDay, int> get _minutesByDay {
-    final result = <CalendarDay, int>{};
-    final since = widget.today.adding(-14);
-    for (final activity in widget.activities) {
-      final day = activity.day;
-      final seconds = activity.activeSeconds;
-      if (day == null || day < since || seconds == null) continue;
-      result[day] = (result[day] ?? 0) + (seconds / 60).round();
-    }
-    // Krafttraining mit Uhr steht schon unter den Aktivitäten.
-    final strengthDays = {
-      for (final activity in widget.activities)
-        if (activity.sport == ActivitySport.strength) ?activity.day,
-    };
-    for (final record in widget.gym) {
-      final session = record.session;
-      final end = session.end;
-      if (session.day < since || end == null || strengthDays.contains(session.day)) continue;
-      result[session.day] = (result[session.day] ?? 0) + (end.difference(session.start).inSeconds / 60).round();
-    }
-    return result;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final game = ref.watch(gameServiceProvider);
-    final meals = _mealDays;
-    final streak = DailyStreak.compute(activeDays: {...widget.trainingDays, ...meals}, today: widget.today);
+    final streak = DailyStreak.compute(activeDays: {...widget.trainingDays, ..._mealDays}, today: widget.today);
     final summary = widget.summary;
     final level = GameLevel.progress(summary.totalPoints);
     final trophies = ref.watch(trophyServiceProvider);
     final next = trophies.isReady ? trophies.collection.next(trophies.progress) : null;
-    final key =
-        '${summary.weekPoints}-${summary.totalPoints}-${streak.current}-${meals.length}-${widget.trainingDays.length}';
-    if (_reported != key) {
-      _reported = key;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        game.snapshot = GameSnapshot(streak: streak, summary: summary);
-        unawaited(
-          game.report(
-            summary: summary,
-            streak: streak,
-            inputs: GameInputs(
-              today: widget.today,
-              minutesByDay: _minutesByDay,
-              mealDays: meals,
-              adherence: summary.week,
-            ),
-          ),
-        );
-      });
-    }
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
       header: tr('Fortschritt'),
@@ -264,6 +202,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   Future<void> _load() async {
     final (game, trophies) = (ref.read(gameServiceProvider), ref.read(trophyServiceProvider));
     await Future.wait([game.refresh(), trophies.loadFriends()]);
+    await game.update();
     await trophies.refresh();
   }
 
@@ -315,7 +254,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 ErrorNotice(
                   title: tr('Wettkampf nicht aktualisiert'),
                   message: error,
-                  onRetry: () => unawaited(game.refresh()),
+                  onRetry: () => unawaited(_load()),
                 ),
               ],
             ),
@@ -607,7 +546,7 @@ class _NewChallengeScreenState extends ConsumerState<NewChallengeScreen> {
           );
       if (mounted) Navigator.of(context).pop();
     } on Object catch (error) {
-      setState(() => _error = error is AIClientError ? error.message : '$error');
+      if (mounted) setState(() => _error = error is AIClientError ? error.message : '$error');
     } finally {
       if (mounted) setState(() => _sending = false);
     }

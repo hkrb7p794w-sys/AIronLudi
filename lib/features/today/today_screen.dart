@@ -98,6 +98,17 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     unawaited(_reload(loadNote: true));
   }
 
+  bool _shown = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TickerMode.valuesOf(context).enabled;
+    final opened = shown && !_shown;
+    _shown = shown;
+    if (opened && ref.read(accountServiceProvider).isSignedIn) unawaited(ref.read(gameServiceProvider).update());
+  }
+
   @override
   void dispose() {
     _controller
@@ -141,6 +152,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     _watchZones = results.$4;
     _loaded = true;
     _update();
+    unawaited(ref.read(gameServiceProvider).update());
     if (loadNote) {
       unawaited(_controller.loadNote(ref.read(aiClientProvider), settings: ref.read(coachSettingsProvider)));
     }

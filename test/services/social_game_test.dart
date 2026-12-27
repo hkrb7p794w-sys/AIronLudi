@@ -1,4 +1,5 @@
 // Social- und Spiel-Dienst gegen einen nachgebildeten Worker.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:aironludi/data/db/database.dart';
@@ -8,6 +9,7 @@ import 'package:aironludi/services/account/account_service.dart';
 import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/social/game_service.dart';
+import 'package:aironludi/services/social/game_stand_source.dart';
 import 'package:aironludi/services/social/social_service.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
@@ -155,5 +157,175 @@ void main() {
     await game.report(summary: summary, streak: streak, inputs: inputs);
     expect(transport.requests, hasLength(count));
     expect(game.lastError, isNull);
+  });
+
+  group('Stand melden', () {
+    const today = CalendarDay(2026, 12, 23);
+    final monday = PlanAdjustments.monday(today);
+    late Map<CalendarDay, int> minutes;
+    late List<Map<String, Object?>> challenges;
+
+    Map<String, Object?> challenge(String id, {String status = 'joined'}) => {
+      'id': id,
+      'title': 'Duell',
+      'metric': 'minutes',
+      'metricTitle': 'Minuten',
+      'max': 630,
+      'week': monday.iso,
+      'finished': false,
+      'status': status,
+      'mineCreated': false,
+      'members': <Object?>[],
+    };
+
+    GameService service({bool Function()? isDemo}) {
+      final week = WeekAdherence(monday: monday, days: const []);
+      return GameService(
+        ai: ai,
+        account: account,
+        isDemo: isDemo,
+        readStand: () async => (
+          snapshot: GameSnapshot(
+            streak: const DailyStreak(current: 3, best: 5, jokerDays: [], activeToday: true),
+            summary: MotivationSummary(week: week, weekPoints: 10, totalPoints: 40, streak: 1, level: 2),
+          ),
+          inputs: GameInputs(today: today, minutesByDay: minutes, mealDays: const {}, adherence: week),
+        ),
+      );
+    }
+
+    List<String> puts() => [
+      for (final request in transport.requests)
+        if (request.method == 'PUT')
+          request.url.path.endsWith('progress')
+              ? '${request.url.path.split('/')[4]} ${utf8.decode(request.body!)}'
+              : request.url.path.split('/').last,
+    ];
+
+    setUp(() {
+      minutes = {today: 45};
+      challenges = [challenge('c1')];
+      handler = (request) => switch ((request.method, request.url.path)) {
+        (_, '/v1/game/leaderboard') => (200, {'entries': <Object?>[]}),
+        ('GET', '/v1/game/challenges') => (200, {'challenges': challenges}),
+        ('POST', '/v1/game/challenges') => (201, {'challenge': challenge('neu')}),
+        _ => (200, <String, Object?>{}),
+      };
+    });
+
+    test('lädt Challenges vor dem ersten Melden; unverändert folgt keine Anfrage', () async {
+      final game = service();
+      await game.update();
+      expect(puts(), ['score', 'c1 {"value":45}']);
+      final count = transport.requests.length;
+      await game.update();
+      expect(transport.requests, hasLength(count));
+    });
+
+    test('neue Trainingsminuten melden nur die Challenge neu', () async {
+      final game = service();
+      await game.update();
+      minutes = {today: 60};
+      await game.update();
+      expect(puts(), ['score', 'c1 {"value":45}', 'c1 {"value":60}']);
+    });
+
+    test('Mitmachen meldet den Stand der Challenge', () async {
+      challenges = [challenge('c1', status: 'invited')];
+      final game = service();
+      await game.update();
+      expect(puts(), ['score']);
+      challenges = [challenge('c1')];
+      await game.join(game.invitations.single);
+      expect(puts(), ['score', 'c1 {"value":45}']);
+    });
+
+    test('neue Challenge wird gemeldet', () async {
+      challenges = [];
+      final game = service();
+      await game.update();
+      await game.create(metric: ChallengeMetric.minutes, week: monday, title: 'Duell', invite: ['mia']);
+      await game.update();
+      expect(puts(), ['score', 'neu {"value":45}']);
+    });
+
+    test('nach einem Fehler meldet der nächste Durchgang mit frischen Challenges', () async {
+      final working = handler;
+      handler = (request) => request.url.path.endsWith('progress') ? (404, {'error': 'weg'}) : working(request);
+      final game = service();
+      await game.update();
+      expect(game.lastError, isNotNull);
+      handler = working;
+      challenges = [challenge('c2')];
+      await game.update();
+      expect(puts(), ['score', 'c1 {"value":45}', 'c2 {"value":45}']);
+      expect(game.lastError, isNull);
+    });
+
+    test('Demo-Daten zeigen den Stand, gehen aber nicht an Freunde', () async {
+      final game = service(isDemo: () => true);
+      await game.update();
+      expect(game.snapshot, isNotNull);
+      expect(transport.requests, isEmpty);
+    });
+
+    test('ohne Konto keine Anfrage', () async {
+      account.account = null;
+      await service().update();
+      expect(transport.requests, isEmpty);
+    });
+
+    for (final (name, leave) in <(String, void Function(GameService))>[
+      ('verworfener Benutzer', (game) => game.dispose()),
+      (
+        'anderes Konto',
+        (_) => account.account = const Account(id: 'b', username: 'neu', displayName: 'Neu', isAdmin: false),
+      ),
+    ]) {
+      test('Wechsel mitten im Melden: nichts mehr für $name', () async {
+        final gate = Completer<void>();
+        final requests = <String>[];
+        final slow = AIClient(
+          secrets: Secrets.memory({SecretKey.accountSession: 's1.x'}),
+          settings: settings,
+          transport: FakeHttpTransport((request) async {
+            requests.add('${request.method} ${request.url.path}');
+            await gate.future;
+            final (status, body) = handler(request);
+            return HttpResponse(status, utf8.encode(jsonEncode(body)));
+          }),
+        );
+        ai = slow;
+        final game = service();
+        final running = game.update();
+        while (requests.isEmpty) {
+          await Future<void>.delayed(Duration.zero);
+        }
+        leave(game);
+        gate.complete();
+        await running;
+        expect(requests, ['GET /v1/game/challenges']);
+      });
+    }
+  });
+
+  test('Trainingsminuten: Kraft mit Uhr zählt nicht doppelt', () {
+    const day = CalendarDay(2026, 12, 23);
+    final start = DateTime(2026, 12, 23, 18);
+    final session = GymSession(
+      workoutKey: null,
+      title: 'Push',
+      start: start,
+      end: start.add(const Duration(minutes: 50)),
+      exercises: [],
+    );
+    GarminActivity activity(String type) => GarminActivity(1)
+      ..typeKey = type
+      ..startLocal = '2026-12-23 07:00:00'
+      ..durationSeconds = 1800;
+    final since = day.adding(-14);
+    expect(GameStandSource.minutesByDay([activity('running')], [session], since: since), {day: 80});
+    expect(GameStandSource.minutesByDay([activity('strength_training')], [session], since: since), {day: 30});
+    expect(GameStandSource.minutesByDay([activity('running')], [session], since: day.adding(1)), isEmpty);
   });
 }
