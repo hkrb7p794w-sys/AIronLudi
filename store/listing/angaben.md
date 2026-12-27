@@ -13,7 +13,7 @@ Zum Abschreiben beim Ausfüllen. Grundlage: der Code und `docs/commercialization
 | Datenschutz, AGB, Hilfe | Adressen des Workers: `/privacy`, `/terms`, `/support` |
 | Gesundheitsdaten (USA) | `/health-privacy` (Washington, Nevada); in der App unter „Rechtliches“ auf Geräten aus den USA |
 | Konto löschen (Google) | `/delete-account` |
-| Bilder | `store/listing/render.sh` → `build/store-bilder` |
+| Bilder | `store/listing/render.sh` → `build/store-bilder` (`de`, `en`, `en-US` mit Meilen und Pfund) |
 
 ## Länder und Preise
 

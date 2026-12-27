@@ -42,7 +42,8 @@ const save = async (path, width, height, html) => {
   await page.screenshot({ path })
 }
 
-for (const [language, folder, index] of [['de', 'build/screenshots-store', 1], ['en', 'build/screenshots-store-en', 2]]) {
+for (const [language, folder, index] of [['de', 'build/screenshots-store', 1], ['en', 'build/screenshots-store-en', 2],
+  ['en-US', 'build/screenshots-store-us', 2]]) {
   for (const { name, width, height } of devices) {
     for (const [number, shot] of shots.entries()) {
       const image = data(`${folder}/${name}/hell/${shot[0]}.png`, 'image/png')
