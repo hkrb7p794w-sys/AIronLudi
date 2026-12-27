@@ -574,6 +574,8 @@ export async function handleSocial(
           `SELECT c.id, c.text, c.created_at, c.author, a.username, a.display_name FROM comments c
            JOIN accounts a ON a.id = c.author WHERE c.post_id = ?1
              AND c.id NOT IN (SELECT item FROM reports WHERE reporter = ?2 AND kind = 'comment')
+             AND c.author NOT IN (SELECT blocked FROM blocks WHERE blocker = ?2
+               UNION SELECT blocker FROM blocks WHERE blocked = ?2)
            ORDER BY c.created_at LIMIT ${MAX_COMMENTS_PER_POST}`,
         )
         .bind(target, me.id)

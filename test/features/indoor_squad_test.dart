@@ -13,6 +13,7 @@ import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/indoor/squad_controller.dart';
 import 'package:aironludi/features/indoor/squad_lobby_screen.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
+import 'package:aironludi/features/social/social_views.dart';
 import 'package:aironludi/platform/notifications.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/providers.dart';
@@ -303,6 +304,50 @@ void main() {
     await tester.runAsync(() => container.read(maxHeartRateProvider.future));
     return container;
   }
+
+  testWidgets('Lobby: Mitglied zum Sperren und Melden öffnen; der gemeinsame Start schließt Profil und Lobby', (
+    tester,
+  ) async {
+    final container = await open(tester);
+    worker
+      ..lenaHost = false
+      ..members.clear()
+      ..members['lena'] = 'joined'
+      ..members['mia'] = 'joined'
+      ..workout = {
+        'title': 'Intervalle',
+        'erg': true,
+        'segments': [
+          {'s': 600, 'a': 700, 'k': 'interval'},
+        ],
+      };
+    container
+        .read(incomingLinkProvider.notifier)
+        .open(Uri.parse('coach://squad?worker=${Uri.encodeComponent(_worker)}&code=abc234'));
+    await tester.pumpAndSettle();
+    final mia = find.byKey(const ValueKey('quads:squad-mitglied:mia'));
+    await tester.scrollUntilVisible(mia, 200, scrollable: find.byType(Scrollable).first);
+    expect(tester.widget<ListTile>(find.byKey(const ValueKey('quads:squad-mitglied:lena'))).onTap, isNull);
+    await tapCentered(tester, mia);
+    expect(find.byType(PersonScreen), findsOneWidget);
+    expect(find.text('Sperren'), findsOneWidget);
+    expect(find.text('Person melden'), findsOneWidget);
+
+    worker.startAt = now.add(const Duration(seconds: 8));
+    for (var i = 0; i < 12; i++) {
+      await second(tester);
+    }
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(container.read(indoorRideProvider).phase, RidePhase.riding);
+    expect(find.byType(PersonScreen), findsNothing);
+    expect(find.byType(SquadLobbyScreen), findsNothing);
+    container.read(indoorRideProvider).finish();
+    await tester.pumpAndSettle();
+    container.read(indoorRideProvider).reset();
+    await second(tester);
+    container.read(squadProvider).close();
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('Squad erstellen, Mia einladen, gemeinsam starten, Mia live auf Karte, Profil und in der Liste', (
     tester,

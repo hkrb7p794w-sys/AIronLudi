@@ -1,10 +1,17 @@
 // Freunde: ohne Konto Hinweis, Beitrag mit Inhalt und Reaktionen, Teilen ohne Konto, automatisches Teilen.
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:aironludi/data/secure/secret_store.dart';
+import 'package:aironludi/data/settings/settings_store.dart';
+import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/game/game_views.dart';
 import 'package:aironludi/features/social/social_views.dart';
+import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/social/social_auto_share.dart';
 import 'package:aironludi/ui/liquid.dart';
+import 'package:aironludi/ui/state_views.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,7 +55,323 @@ SocialPost _post({bool mine = false, String kind = 'workout'}) => SocialPost.fro
   'comments': 2,
 })!;
 
+const _mia = {'username': 'mia', 'displayName': 'Mia'};
+const _tom = {'username': 'tom', 'displayName': 'Tom Lange'};
+
+Map<String, Object?> _comment(String id, String username, String name, String text) => {
+  'id': id,
+  'text': text,
+  'createdAt': '2026-12-01T10:00:00Z',
+  'author': {'username': username, 'displayName': name},
+  'canDelete': username == 'lena',
+};
+
+final class _Worker {
+  final requests = <String>[];
+  final failing = <String>{};
+  final gates = <String, Completer<void>>{};
+  List<Map<String, Object?>> incoming = [_tom];
+  List<Map<String, Object?>> friends = [_mia];
+  List<Map<String, Object?>> comments = [
+    _comment('c1', 'tom', 'Tom Lange', 'Na, schon müde?'),
+    _comment('c2', 'lena', 'Lena', 'Nein!'),
+  ];
+  final blocked = <String>{};
+
+  late final transport = FakeHttpTransport(_handle);
+
+  HttpResponse _json(Object body, {int status = 200}) => HttpResponse(status, utf8.encode(jsonEncode(body)));
+
+  Future<HttpResponse> _handle(HttpRequest request) async {
+    final path = request.url.path;
+    final call = '${request.method} $path';
+    final query = request.url.queryParameters['q'];
+    requests.add(query == null ? call : '$call?q=$query');
+    await gates[query == null ? call : '$call?q=$query']?.future;
+    if (failing.contains(call)) return _json({'error': 'Server nicht erreichbar.'}, status: 503);
+    if (path.startsWith('/v1/social/blocks/')) {
+      final username = path.split('/').last;
+      if (request.method == 'POST') {
+        blocked.add(username);
+        incoming = [...incoming.where((person) => person['username'] != username)];
+        friends = [...friends.where((person) => person['username'] != username)];
+      } else {
+        blocked.remove(username);
+      }
+      return _json({'relation': 'none'});
+    }
+    if (path.startsWith('/v1/social/people/')) {
+      final username = path.split('/').last;
+      final relation = blocked.contains(username)
+          ? 'blocked'
+          : friends.any((person) => person['username'] == username)
+          ? 'friends'
+          : 'none';
+      return _json({'username': username, 'displayName': username, 'relation': relation, 'posts': <Object?>[]});
+    }
+    return switch (call) {
+      'GET /v1/social/friends' => _json({'friends': friends, 'incoming': incoming, 'outgoing': <Object?>[]}),
+      'GET /v1/social/feed' => _json({
+        'posts': [_post(mine: true).toJson()],
+      }),
+      'GET /v1/social/search' => _json({
+        'people': [
+          {
+            'username': '${query}x',
+            'displayName': 'Treffer $query',
+            'relation': blocked.contains('${query}x') ? 'blocked' : 'none',
+          },
+        ],
+      }),
+      'GET /v1/social/posts/p1/comments' => _json({'comments': comments}),
+      'GET /v1/game/leaderboard' => _json({'entries': <Object?>[]}),
+      'GET /v1/game/challenges' => _json({
+        'challenges': [
+          {
+            'id': 'ch1',
+            'title': 'Dezemberduell',
+            'metric': 'minutes',
+            'metricTitle': 'Minuten',
+            'max': 600,
+            'week': '2026-12-21',
+            'finished': false,
+            'status': 'joined',
+            'mineCreated': false,
+            'members': [
+              for (final (username, name) in [('lena', 'Lena'), ('tom', 'Tom Lange')])
+                {
+                  'username': username,
+                  'displayName': name,
+                  'status': 'joined',
+                  'progress': 120,
+                  'me': username == 'lena',
+                  'winner': false,
+                },
+            ],
+          },
+        ],
+      }),
+      _ when request.method == 'DELETE' => _json({'ok': true}),
+      _ => _json({'error': 'Nicht gefunden'}, status: 404),
+    };
+  }
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+  await tester.pumpAndSettle();
+}
+
+Future<ProviderContainer> _signedIn(WidgetTester tester, _Worker worker, Widget screen) async {
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  final root = await tester.runAsync(
+    () => app(
+      onboarded: true,
+      overrides: [
+        secretsProvider.overrideWithValue(Secrets.memory({SecretKey.accountSession: 's1.lena'})),
+        workerTransportProvider.overrideWithValue(worker.transport),
+      ],
+    ),
+  ) as UncontrolledProviderScope;
+  final container = root.container;
+  final settings = container.read(settingsStoreProvider);
+  settings.setString(SettingsKeys.workerURL, 'https://worker.test').ignore();
+  settings.setJson(SettingsKeys.accountProfile, {
+    'id': 'a-lena',
+    'username': 'lena',
+    'displayName': 'Lena',
+    'isAdmin': false,
+  }).ignore();
+  container
+    ..invalidate(accountServiceProvider)
+    ..invalidate(socialServiceProvider)
+    ..invalidate(gameServiceProvider);
+  await tester.pumpWidget(root);
+  await tester.pumpAndSettle();
+  unawaited(
+    Navigator.of(tester.element(find.byType(LiquidTabBar))).push(MaterialPageRoute<void>(builder: (_) => screen)),
+  );
+  await _settle(tester);
+  return container;
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await _settle(tester);
+}
+
+Future<void> _block(WidgetTester tester) async {
+  await _tap(tester, find.widgetWithText(ListTile, 'Sperren'));
+  await _tap(tester, find.widgetWithText(TextButton, 'Sperren'));
+}
+
+Future<void> _search(WidgetTester tester, String text) async {
+  await tester.enterText(find.byType(TextField), text);
+  await tester.pump(const Duration(milliseconds: 350));
+  await _settle(tester);
+}
+
 void main() {
+  testWidgets('Anfrage: Person öffnen, sperren und melden; danach ist die Anfrage weg', (tester) async {
+    final worker = _Worker();
+    await _signedIn(tester, worker, const FriendsScreen(initialPage: FriendsPage.friends));
+    expect(find.text('Tippe auf eine Person, um sie zu sperren oder zu melden.'), findsOneWidget);
+    await _tap(tester, find.text('Tom Lange'));
+    expect(find.text('Person melden'), findsOneWidget);
+    expect(find.text('Freundschaft beenden'), findsNothing);
+    expect(find.text('TROPHÄEN'), findsNothing);
+    expect(find.text('LETZTE BEITRÄGE'), findsNothing);
+    await _block(tester);
+    expect(worker.blocked, {'tom'});
+    expect(find.byType(PersonScreen), findsNothing);
+    expect(find.text('ANFRAGEN AN DICH'), findsNothing);
+    expect(find.text('Tom Lange'), findsNothing);
+  });
+
+  testWidgets('Suche: Treffer sperren, er bleibt und zeigt „Entsperren“', (tester) async {
+    final worker = _Worker();
+    await _signedIn(tester, worker, const FriendsScreen(initialPage: FriendsPage.friends));
+    await _search(tester, 'ne');
+    await _tap(tester, find.text('Treffer ne'));
+    await _block(tester);
+    expect(find.text('Treffer ne'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Entsperren'), findsOneWidget);
+    expect(find.text('Hinzufügen'), findsNothing);
+    await _tap(tester, find.widgetWithText(TextButton, 'Entsperren'));
+    expect(find.text('Hinzufügen'), findsOneWidget);
+  });
+
+  testWidgets('Kommentar: nur andere lassen sich öffnen; nach dem Sperren sind ihre Kommentare weg', (tester) async {
+    final worker = _Worker();
+    await _signedIn(tester, worker, CommentsScreen(post: _post()));
+    await _tap(tester, find.text('Nein!'));
+    expect(find.byType(PersonScreen), findsNothing);
+    await _tap(tester, find.text('Na, schon müde?'));
+    expect(find.byType(PersonScreen), findsOneWidget);
+    await _block(tester);
+    expect(find.text('Na, schon müde?'), findsNothing);
+    expect(find.text('Nein!'), findsOneWidget);
+  });
+
+  testWidgets('Challenge: Teilnehmer öffnen, man selbst nicht', (tester) async {
+    await _signedIn(tester, _Worker(), const Scaffold(body: GameScreen()));
+    await tester.scrollUntilVisible(find.text('Dezemberduell'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.byKey(const ValueKey('challenge:ch1:lena')), findsNothing);
+    await _tap(tester, find.byKey(const ValueKey('challenge:ch1:tom')));
+    expect(find.byType(PersonScreen), findsOneWidget);
+    expect(find.text('Person melden'), findsOneWidget);
+  });
+
+  testWidgets('Sperren und Freundschaft beenden scheitern: Seite bleibt, „Erneut versuchen“ holt es nach', (
+    tester,
+  ) async {
+    final worker = _Worker()..failing.addAll(['POST /v1/social/blocks/mia', 'DELETE /v1/social/friends/mia']);
+    await _signedIn(tester, worker, const PersonScreen(username: 'mia', displayName: 'Mia'));
+    await _block(tester);
+    expect(find.byType(PersonScreen), findsOneWidget);
+    expect(find.text('Nicht gesperrt'), findsOneWidget);
+    expect(tester.widget<ErrorNotice>(find.byType(ErrorNotice)).message, isNotEmpty);
+    await _tap(tester, find.text('Freundschaft beenden'));
+    expect(find.byType(PersonScreen), findsOneWidget);
+    expect(find.text('Freundschaft nicht beendet'), findsOneWidget);
+    worker.failing.clear();
+    await _tap(tester, find.text('Erneut versuchen'));
+    expect(find.byType(PersonScreen), findsNothing);
+    expect(worker.requests, contains('DELETE /v1/social/friends/mia'));
+  });
+
+  testWidgets('Beitrag löschen scheitert: Fehler am Beitrag, erneuter Versuch löscht', (tester) async {
+    final worker = _Worker()..failing.add('DELETE /v1/social/posts/p1');
+    final container = await _signedIn(tester, worker, const FriendsScreen());
+    await _tap(tester, find.byTooltip('Optionen'));
+    await _tap(tester, find.text('Beitrag löschen'));
+    await _tap(tester, find.widgetWithText(TextButton, 'Löschen'));
+    expect(find.text('Beitrag nicht gelöscht'), findsOneWidget);
+    expect(find.text('Push-Tag'), findsWidgets);
+    worker.failing.clear();
+    await _tap(tester, find.text('Erneut versuchen'));
+    expect(container.read(socialServiceProvider).feed, isEmpty);
+  });
+
+  testWidgets('Kommentare: Laden, Fehler, dann leer ohne alten Fehler', (tester) async {
+    final gate = Completer<void>();
+    final worker = _Worker()
+      ..comments = []
+      ..gates['GET /v1/social/posts/p1/comments'] = gate
+      ..failing.add('GET /v1/social/posts/p1/comments');
+    final container = await _signedIn(tester, worker, const SizedBox());
+    unawaited(
+      Navigator.of(tester.element(find.byType(SizedBox).last))
+          .push(MaterialPageRoute<void>(builder: (_) => CommentsScreen(post: _post()))),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(container.read(socialServiceProvider).isAvailable, isTrue);
+    expect(find.text('Kommentare werden geladen …'), findsOneWidget);
+    expect(find.text('Noch keine Kommentare.'), findsNothing);
+    gate.complete();
+    await _settle(tester);
+    expect(find.text('Kommentare nicht geladen'), findsOneWidget);
+    expect(find.text('Noch keine Kommentare.'), findsNothing);
+    worker.failing.clear();
+    await _tap(tester, find.text('Erneut versuchen'));
+    expect(find.text('Kommentare nicht geladen'), findsNothing);
+    expect(find.byType(ErrorNotice), findsNothing);
+    expect(find.text('Noch keine Kommentare.'), findsOneWidget);
+    expect(find.text('Kommentar schreiben'), findsOneWidget);
+  });
+
+  testWidgets('Kommentar löschen scheitert: Fehler bleibt bis zum erfolgreichen Versuch', (tester) async {
+    final worker = _Worker()..failing.add('DELETE /v1/social/comments/c2');
+    await _signedIn(tester, worker, CommentsScreen(post: _post()));
+    await _tap(tester, find.byTooltip('Löschen'));
+    expect(find.text('Kommentar nicht gelöscht'), findsOneWidget);
+    expect(find.text('Nein!'), findsOneWidget);
+    worker.failing.clear();
+    worker.comments = [worker.comments.first];
+    await _tap(tester, find.text('Erneut versuchen'));
+    expect(find.text('Kommentar nicht gelöscht'), findsNothing);
+    expect(find.text('Nein!'), findsNothing);
+  });
+
+  testWidgets('Suche: eine verspätete Antwort überschreibt die neuere nicht', (tester) async {
+    final slow = Completer<void>();
+    final worker = _Worker()..gates['GET /v1/social/search?q=al'] = slow;
+    await _signedIn(tester, worker, const FriendsScreen(initialPage: FriendsPage.friends));
+    await _search(tester, 'al');
+    await _search(tester, 'neu');
+    expect(find.text('Treffer neu'), findsOneWidget);
+    slow.complete();
+    await _settle(tester);
+    expect(find.text('Treffer neu'), findsOneWidget);
+    expect(find.text('Treffer al'), findsNothing);
+  });
+
+  testWidgets('Teilen: Fehler nach dem Schließen der Seite bleibt folgenlos', (tester) async {
+    final gate = Completer<void>();
+    final worker = _Worker()
+      ..gates['POST /v1/social/posts'] = gate
+      ..failing.add('POST /v1/social/posts');
+    await _signedIn(
+      tester,
+      worker,
+      ShareWithFriendsScreen(
+        content: ShareWorkout(WorkoutShare(sport: 'run', title: 'Lauf')),
+      ),
+    );
+    await tester.tap(find.text('Teilen'));
+    await tester.pump();
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pumpAndSettle();
+    gate.complete();
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Freunde ohne Konto: Hinweis mit Anmelden', (tester) async {
     await _open(tester, const FriendsScreen());
     expect(find.text('Freunde brauchen ein Konto'), findsOneWidget);

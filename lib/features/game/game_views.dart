@@ -420,11 +420,18 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           ),
           FormSection(
             header: tr('Challenges'),
-            footer: noFriends
-                ? tr('Challenges gibt es mit Freunden – füge zuerst jemanden hinzu.')
-                : tr(
-                    'Eine Challenge läuft immer eine Kalenderwoche. Der Stand aktualisiert sich beim Öffnen von „Heute“.',
-                  ),
+            footer: [
+              if (noFriends)
+                tr('Challenges gibt es mit Freunden – füge zuerst jemanden hinzu.')
+              else
+                tr(
+                  'Eine Challenge läuft immer eine Kalenderwoche. Der Stand aktualisiert sich beim Öffnen von „Heute“.',
+                ),
+              if (game.challenges.any(
+                (challenge) => challenge.status == 'joined' && challenge.joined.any((member) => !member.me),
+              ))
+                personHint(),
+            ].join(' '),
             children: [
               ListTile(
                 enabled: !noFriends,
@@ -467,6 +474,58 @@ class _ChallengeRow extends ConsumerWidget {
     if (ok ?? false) await ref.read(gameServiceProvider).leave(challenge);
   }
 
+  Widget _memberRow(BuildContext context, ChallengeMember member, double top) {
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    final stacked = hasLargeText(context);
+    final name = Text(
+      '${member.winner ? '🏆 ' : ''}${member.me ? tr('Du') : member.displayName}',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final bar = LiquidProgressBar(
+      value: (member.progress.clamp(0, top)) / top,
+      color: member.me ? Theme.of(context).colorScheme.primary : secondary,
+    );
+    final value = Text(
+      '${member.progress.toInt()} ${challenge.kind?.unit ?? ''}',
+      textAlign: TextAlign.end,
+      style: AppText.caption(context),
+    );
+    final row = stacked
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 4,
+            children: [
+              name,
+              Row(
+                spacing: 8,
+                children: [
+                  Expanded(child: bar),
+                  value,
+                ],
+              ),
+            ],
+          )
+        : Row(
+            spacing: 8,
+            children: [
+              SizedBox(width: 110, child: name),
+              Expanded(child: bar),
+              SizedBox(width: 64, child: value),
+            ],
+          );
+    if (member.me) return Semantics(container: true, child: row);
+    return Semantics(
+      container: true,
+      button: true,
+      child: InkWell(
+        key: ValueKey('challenge:${challenge.id}:${member.username}'),
+        onTap: () => openPerson(context, username: member.username, displayName: member.displayName),
+        child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 44), child: row),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
@@ -500,37 +559,7 @@ class _ChallengeRow extends ConsumerWidget {
             challenge.kind?.rule ?? challenge.metricTitle,
             style: AppText.caption(context).copyWith(color: secondary),
           ),
-          for (final member in challenge.joined)
-            Semantics(
-              container: true,
-              child: Row(
-                spacing: 8,
-                children: [
-                  SizedBox(
-                    width: 110,
-                    child: Text(
-                      '${member.winner ? '🏆 ' : ''}${member.me ? tr('Du') : member.displayName}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Expanded(
-                    child: LiquidProgressBar(
-                      value: (member.progress.clamp(0, top)) / top,
-                      color: member.me ? Theme.of(context).colorScheme.primary : secondary,
-                    ),
-                  ),
-                  SizedBox(
-                    width: 64,
-                    child: Text(
-                      '${member.progress.toInt()} ${challenge.kind?.unit ?? ''}',
-                      textAlign: TextAlign.end,
-                      style: AppText.caption(context),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          for (final member in challenge.joined) _memberRow(context, member, top),
           if (pending > 0)
             Text(
               tr('{0} eingeladen, noch nicht dabei', [pending]),

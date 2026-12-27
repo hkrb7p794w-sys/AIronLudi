@@ -89,6 +89,9 @@ base class SocialService extends ChangeNotifier {
     notifyListeners();
   }
 
+  final Set<String> _blocked = {};
+  bool isBlocked(String username) => _blocked.contains(username);
+
   SocialFriends friends = SocialFriends();
   List<SocialPost> feed = [];
   bool hasMore = true;
@@ -195,15 +198,35 @@ base class SocialService extends ChangeNotifier {
   /// Entfernen, ablehnen oder eigene Anfrage zurückziehen.
   Future<void> removeFriend(String username) async {
     await _send('friends/${escape(username)}', method: 'DELETE');
+    _forget(username);
     await refresh();
   }
 
   Future<void> block(String username) async {
     await _send('blocks/${escape(username)}', method: 'POST');
+    _blocked.add(username);
+    _forget(username);
+    feed = feed.where((post) => post.author.username != username).toList();
+    notifyListeners();
     await refresh();
   }
 
-  Future<void> unblock(String username) => _send('blocks/${escape(username)}', method: 'DELETE');
+  Future<void> unblock(String username) async {
+    await _send('blocks/${escape(username)}', method: 'DELETE');
+    _blocked.remove(username);
+    notifyListeners();
+  }
+
+  void _forget(String username) {
+    List<SocialPerson> others(List<SocialPerson> people) =>
+        people.where((person) => person.username != username).toList();
+    friends = SocialFriends(
+      friends: others(friends.friends),
+      incoming: others(friends.incoming),
+      outgoing: others(friends.outgoing),
+    );
+    notifyListeners();
+  }
 
   // Beiträge
 
