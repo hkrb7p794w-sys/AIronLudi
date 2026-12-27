@@ -9,6 +9,19 @@ WeightEntry weighIn(int offset, double kilograms) =>
     WeightEntry(day: day.adding(offset), kilograms: kilograms, source: WeightSource.manual);
 
 void main() {
+  test('Zielgewicht: die angezeigten Grenzen gelten auch in Pfund', () {
+    addTearDown(() => Units.system = UnitSystem.metric);
+    expect(GoalRules.isTargetWeight(30), isTrue);
+    expect(GoalRules.isTargetWeight(29.98), isFalse);
+    expect(GoalRules.isTargetWeight(250.02), isFalse);
+    Units.system = UnitSystem.imperial;
+    bool pounds(double value) => GoalRules.isTargetWeight(Units.toKilograms(value));
+    expect(pounds(66.1), isTrue);
+    expect(pounds(551.2), isTrue);
+    expect(pounds(66), isFalse);
+    expect(pounds(551.3), isFalse);
+  });
+
   test('Zielzeit: zwei Teile je nach Wettkampf, drei immer h:mm:ss', () {
     int? read(String text, EventKind kind) => GoalRules.eventTargetSeconds(text, kind);
     expect(read('1:45', EventKind.halfMarathon), 6300);

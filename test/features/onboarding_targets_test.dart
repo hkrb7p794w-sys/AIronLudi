@@ -96,10 +96,12 @@ void main() {
     ('Wunschtempo in min/km (z. B. 5:45)', '545', 'Bitte die Pace als Minuten:Sekunden angeben.'),
     ('Zielgewicht in kg', '7o', 'Bitte 30–250 kg eingeben.'),
     ('Zielgewicht in kg', '20', 'Bitte 30–250 kg eingeben.'),
-    ('Ruhepuls senken auf … bpm', '5o', 'Bitte eine ganze Zahl angeben.'),
-    ('In wie vielen Wochen? (optional)', '8,5', 'Bitte eine ganze Zahl angeben.'),
+    ('Ruhepuls senken auf … bpm', '5o', 'Bitte eine ganze Zahl ab 1 angeben.'),
+    ('In wie vielen Wochen? (optional)', '8,5', 'Bitte eine ganze Zahl ab 1 angeben.'),
+    ('Ruhepuls senken auf … bpm', '0', 'Bitte eine ganze Zahl ab 1 angeben.'),
+    ('In wie vielen Wochen? (optional)', '0', 'Bitte eine ganze Zahl ab 1 angeben.'),
   ]) {
-    testWidgets('unlesbare Eingabe in „$label“ meldet das Feld und sperrt „Weiter“', (tester) async {
+    testWidgets('unlesbare Eingabe „$text“ in „$label“ meldet das Feld und sperrt „Weiter“', (tester) async {
       final profile = _profile(EventKind.other)
         ..event = null
         ..goal = FitnessGoal.loseWeight;

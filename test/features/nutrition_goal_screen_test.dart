@@ -186,6 +186,36 @@ void main() {
     expect(settings.profile.targets.targetWeightKilograms, 95);
   });
 
+  testWidgets('auf der Unterseite zurückgesetzte Anpassung bleibt beim äußeren Sichern zurückgesetzt', (tester) async {
+    final container = await _openGoal(tester);
+    _storeTarget(container, 75);
+    final settings = container.read(coachSettingsProvider);
+    settings.nutrition = settings.nutrition.copy()
+      ..goal = NutritionGoal.lose
+      ..weeklyWeightChangePercent = -0.5
+      ..energyAdjustmentKilocalories = -200;
+    await _reopen(tester);
+    await _tap(tester, find.text('Makroziele, Protein und Körperwerte'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NutritionSettingsScreen),
+        matching: find.widgetWithText(ListTile, 'Ernährungsziel'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Zurücksetzen'));
+    await tester.tap(find.widgetWithText(TextButton, 'Sichern'));
+    await tester.pumpAndSettle();
+    expect(container.read(coachSettingsProvider).nutrition.energyAdjustmentKilocalories, 0);
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Sichern'));
+    await tester.pumpAndSettle();
+    expect(container.read(coachSettingsProvider).nutrition.energyAdjustmentKilocalories, 0);
+  });
+
   testWidgets('unverändertes Zielgewicht bleibt in Pfund auf das Gramm gleich', (tester) async {
     Units.system = UnitSystem.imperial;
     addTearDown(() => Units.system = UnitSystem.metric);

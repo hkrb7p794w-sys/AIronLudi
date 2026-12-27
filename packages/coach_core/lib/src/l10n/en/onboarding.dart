@@ -80,7 +80,7 @@ const onboardingEnglish = <String, String>{
   'Bitte die Strecke als Zahl angeben.': 'Please enter the distance as a number.',
   'Bitte die Pace als Minuten:Sekunden angeben.': 'Please enter the pace as minutes:seconds.',
   'Bitte {0}–{1} kg eingeben.': 'Please enter {0}–{1} kg.',
-  'Bitte eine ganze Zahl angeben.': 'Please enter a whole number.',
+  'Bitte eine ganze Zahl ab 1 angeben.': 'Please enter a whole number of 1 or more.',
   'Bitte prüfe die markierte Eingabe.': 'Please check the highlighted field.',
   'Ziele (alles optional)': 'Goals (all optional)',
   'Das Tempo beim Gewicht begrenzt die App auf einen gesunden Bereich, auch wenn der Wunsch schneller wäre.':

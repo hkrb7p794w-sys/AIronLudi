@@ -295,7 +295,7 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
               ? Text(GoalRules.targetWeightHint, style: TextStyle(color: Theme.of(context).colorScheme.error))
               : null,
           trailing: SizedBox(
-            width: 130,
+            width: hasLargeText(context) ? null : 130,
             child: TextField(
               controller: _target,
               textAlign: hasLargeText(context) ? TextAlign.start : TextAlign.end,

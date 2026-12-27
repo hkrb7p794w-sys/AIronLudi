@@ -114,6 +114,7 @@ void main() {
       tester.getTopLeft(find.byType(TextField)).dy,
       greaterThanOrEqualTo(tester.getBottomLeft(find.text('Zielgewicht')).dy),
     );
+    expect(tester.getSize(find.byType(TextField)).width, greaterThan(200));
   });
 
   testWidgets('Leerer Zustand lässt sich bei doppelt großer Schrift bis zum Knopf rollen', (tester) async {

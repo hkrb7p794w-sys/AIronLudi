@@ -79,7 +79,7 @@ class ImprovementGoalsSection extends StatelessWidget {
   String? get _weeksError => _countError(weeks);
 
   static String? _countError(TextEditingController field) =>
-      GoalInput.isUnreadableCount(field.text) ? tr('Bitte eine ganze Zahl angeben.') : null;
+      GoalInput.isUnreadableCount(field.text) ? tr('Bitte eine ganze Zahl ab 1 angeben.') : null;
 
   bool get isReadable => [
     if (showsRun) ...[_distanceError, _paceError],

@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../nutrition/goal_plan.dart';
 import '../nutrition/nutrition_settings.dart';
 import '../nutrition/weight_trend.dart';
+import '../units/units.dart';
 import 'personalization.dart';
 import 'user_profile.dart';
 
@@ -329,8 +330,15 @@ abstract final class GoalRules {
   static const minimumTargetKilograms = 30;
   static const maximumTargetKilograms = 250;
 
-  static bool isTargetWeight(double kilograms) =>
-      kilograms >= minimumTargetKilograms && kilograms <= maximumTargetKilograms;
+  static bool isTargetWeight(double kilograms) {
+    double shown(num value) {
+      final converted = Units.fromKilograms(value.toDouble());
+      return Units.isImperial ? (converted * 10).roundToDouble() / 10 : converted;
+    }
+
+    final entered = shown(kilograms);
+    return entered >= shown(minimumTargetKilograms) && entered <= shown(maximumTargetKilograms);
+  }
 
   static String get targetWeightHint =>
       tr('Bitte {0}–{1} kg eingeben.', [minimumTargetKilograms, maximumTargetKilograms]);
