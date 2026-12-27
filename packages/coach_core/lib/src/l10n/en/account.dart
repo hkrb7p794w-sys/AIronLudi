@@ -405,6 +405,12 @@ const accountEnglish = <String, String>{
   'Keine offenen Meldungen.': 'No open reports.',
   'Kommentar melden': 'Report comment',
   'Noch keine Kommentare.': 'No comments yet.',
+  'Anfrage nicht angenommen': 'Request not accepted',
+  'Anfrage nicht abgelehnt': 'Request not declined',
+  'Anfrage nicht gesendet': 'Request not sent',
+  'Anfrage nicht zurückgezogen': 'Request not withdrawn',
+  'Für eine neue Challenge füge zuerst jemanden als Freund hinzu.':
+      'To start a new challenge, add someone as a friend first.',
   'Tippe auf eine Person, um sie zu sperren oder zu melden.': 'Tap a person to block or report them.',
   'Profil wird geladen …': 'Loading profile …',
   'Profil nicht geladen': 'Profile not loaded',

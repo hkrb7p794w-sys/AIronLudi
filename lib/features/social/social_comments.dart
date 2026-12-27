@@ -114,10 +114,11 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
     final me = ref.watch(accountServiceProvider).account?.username;
     final comments = _comments?.where((comment) => !social.isBlocked(comment.author.username)).toList();
     return [
-      if (_loadError case final error?)
-        ErrorNotice(title: tr('Kommentare nicht geladen'), message: error, onRetry: _load)
-      else if (comments == null)
-        LoadingNotice(text: tr('Kommentare werden geladen …'))
+      if (comments == null)
+        if (_loadError case final error?)
+          ErrorNotice(title: tr('Kommentare nicht geladen'), message: error, onRetry: _load)
+        else
+          LoadingNotice(text: tr('Kommentare werden geladen …'))
       else if (comments.isEmpty)
         EmptyNotice(
           text: tr('Noch keine Kommentare.'),
@@ -128,50 +129,66 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
       for (final comment in comments ?? const <SocialComment>[]) _row(comment, own: comment.author.username == me),
       if (comments?.any((comment) => comment.author.username != me) ?? false)
         Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: const _PersonHint()),
-      if (_failed case final failed?) ErrorNotice(title: failed.title, message: failed.message, onRetry: failed.retry),
     ];
   }
 
+  List<Widget> _failures() => [
+    if (_loadError case final error? when _comments != null)
+      ErrorNotice(title: tr('Kommentare nicht geladen'), message: error, onRetry: _load),
+    if (_failed case final failed?) ErrorNotice(title: failed.title, message: failed.message, onRetry: failed.retry),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final failures = _failures();
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.post.headline),
         automaticallyImplyLeading: false,
         actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
       ),
-      body: Column(
-        children: [
-          Expanded(child: ListView(children: _list())),
-          Material(
-            color: Theme.of(context).colorScheme.surfaceContainer,
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  spacing: 8,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _text,
-                        focusNode: _textFocus,
-                        minLines: 1,
-                        maxLines: 4,
-                        decoration: InputDecoration(hintText: tr('Kommentar …'), border: OutlineInputBorder()),
+      body: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          children: [
+            Expanded(child: ListView(children: _list())),
+            if (failures.isNotEmpty)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.4),
+                child: Material(
+                  color: Theme.of(context).colorScheme.surfaceContainer,
+                  child: SingleChildScrollView(child: Column(children: failures)),
+                ),
+              ),
+            Material(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _text,
+                          focusNode: _textFocus,
+                          minLines: 1,
+                          maxLines: 4,
+                          decoration: InputDecoration(hintText: tr('Kommentar …'), border: OutlineInputBorder()),
+                        ),
                       ),
-                    ),
-                    IconButton.filled(
-                      tooltip: tr('Senden'),
-                      icon: const Icon(Icons.send),
-                      onPressed: _text.text.trim().isEmpty ? null : _send,
-                    ),
-                  ],
+                      IconButton.filled(
+                        tooltip: tr('Senden'),
+                        icon: const Icon(Icons.send),
+                        onPressed: _text.text.trim().isEmpty ? null : _send,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

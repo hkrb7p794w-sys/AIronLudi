@@ -336,6 +336,73 @@ void main() {
     expect(tester.widget<PostCard>(owner).post.id, 'p1');
   });
 
+  testWidgets('Kommentare: Fehler beim Senden und Löschen steht auch bei langer Liste über dem Eingabefeld', (
+    tester,
+  ) async {
+    final worker = _Worker()
+      ..comments = [for (var i = 0; i < 9; i++) _comment('c$i', 'lena', 'Lena', 'Kommentar $i')]
+      ..failing.addAll(['DELETE /v1/social/comments/c0', 'POST /v1/social/posts/p1/comments']);
+    await _signedIn(tester, worker, CommentsScreen(post: _post()));
+    tester.view.physicalSize = const Size(1080, 1920);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Löschen').first);
+    await _settle(tester);
+    final input = tester.getRect(find.byType(TextField));
+    expect(find.text('Kommentar nicht gelöscht').hitTestable(), findsOneWidget);
+    expect(tester.getRect(find.text('Kommentar nicht gelöscht')).bottom, lessThan(input.top));
+    await tester.enterText(find.byType(TextField), 'Hallo');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Senden'));
+    await _settle(tester);
+    expect(find.text('Kommentar nicht gesendet').hitTestable(), findsOneWidget);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    tester.view.resetViewInsets();
+  });
+
+  testWidgets('Annehmen, Ablehnen, Hinzufügen und Zurückziehen scheitern: „Erneut versuchen“', (tester) async {
+    final worker = _Worker()
+      ..outgoing = [_mia]
+      ..friends = []
+      ..failing.addAll([
+        'POST /v1/social/friends/tom',
+        'DELETE /v1/social/friends/tom',
+        'DELETE /v1/social/friends/mia',
+        'POST /v1/social/friends/nex',
+      ]);
+    await _signedIn(tester, worker, const FriendsScreen(initialPage: FriendsPage.friends));
+    await _search(tester, 'ne');
+    Future<void> failsAndRetries(Finder button, String title, String call) async {
+      await _tap(tester, button);
+      expect(find.text(title), findsOneWidget);
+      final before = worker.requests.where((request) => request == call).length;
+      await _tap(tester, find.text('Erneut versuchen'));
+      expect(worker.requests.where((request) => request == call).length, before + 1);
+    }
+
+    await failsAndRetries(find.text('Hinzufügen'), 'Anfrage nicht gesendet', 'POST /v1/social/friends/nex');
+    expect(
+      tester.getTopLeft(find.text('Anfrage nicht gesendet')).dy,
+      lessThan(tester.getTopLeft(find.text('Treffer ne')).dy),
+    );
+    await failsAndRetries(find.text('Annehmen'), 'Anfrage nicht angenommen', 'POST /v1/social/friends/tom');
+    await failsAndRetries(find.byTooltip('Ablehnen'), 'Anfrage nicht abgelehnt', 'DELETE /v1/social/friends/tom');
+    await failsAndRetries(find.text('Zurückziehen'), 'Anfrage nicht zurückgezogen', 'DELETE /v1/social/friends/mia');
+    worker.failing.clear();
+    await _tap(tester, find.text('Erneut versuchen'));
+    expect(find.text('Anfrage nicht zurückgezogen'), findsNothing);
+  });
+
+  testWidgets('Challenge ohne Freunde: Fußtext widerspricht der laufenden Challenge nicht', (tester) async {
+    await _signedIn(tester, _Worker()..friends = [], const Scaffold(body: GameScreen()));
+    await tester.scrollUntilVisible(find.text('Dezemberduell'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.textContaining('Challenges gibt es mit Freunden'), findsNothing);
+    expect(find.textContaining('Für eine neue Challenge'), findsOneWidget);
+  });
+
   testWidgets('Suche: Treffer sperren, er bleibt und zeigt „Entsperren“', (tester) async {
     final worker = _Worker();
     await _signedIn(tester, worker, const FriendsScreen(initialPage: FriendsPage.friends));

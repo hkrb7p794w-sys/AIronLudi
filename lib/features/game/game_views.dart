@@ -285,6 +285,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     ),
   );
 
+  String _challengeHint(List<Challenge> challenges, {required bool noFriends}) {
+    final running = challenges.where((challenge) => challenge.status == 'joined').toList();
+    if (noFriends && running.isEmpty) return tr('Challenges gibt es mit Freunden – füge zuerst jemanden hinzu.');
+    return [
+      tr('Eine Challenge läuft immer eine Kalenderwoche. Der Stand aktualisiert sich beim Öffnen von „Heute“.'),
+      if (noFriends) tr('Für eine neue Challenge füge zuerst jemanden als Freund hinzu.'),
+      if (running.any((challenge) => challenge.joined.any((member) => !member.me))) personHint(),
+    ].join(' ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final game = ref.watch(gameServiceProvider);
@@ -420,18 +430,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           ),
           FormSection(
             header: tr('Challenges'),
-            footer: [
-              if (noFriends)
-                tr('Challenges gibt es mit Freunden – füge zuerst jemanden hinzu.')
-              else
-                tr(
-                  'Eine Challenge läuft immer eine Kalenderwoche. Der Stand aktualisiert sich beim Öffnen von „Heute“.',
-                ),
-              if (game.challenges.any(
-                (challenge) => challenge.status == 'joined' && challenge.joined.any((member) => !member.me),
-              ))
-                personHint(),
-            ].join(' '),
+            footer: _challengeHint(game.challenges, noFriends: noFriends),
             children: [
               ListTile(
                 enabled: !noFriends,
@@ -559,7 +558,8 @@ class _ChallengeRow extends ConsumerWidget {
             challenge.kind?.rule ?? challenge.metricTitle,
             style: AppText.caption(context).copyWith(color: secondary),
           ),
-          for (final member in challenge.joined) _memberRow(context, member, top),
+          for (final member in challenge.joined)
+            Padding(padding: const EdgeInsets.only(right: 12), child: _memberRow(context, member, top)),
           if (pending > 0)
             Text(
               tr('{0} eingeladen, noch nicht dabei', [pending]),

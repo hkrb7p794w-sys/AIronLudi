@@ -36,6 +36,8 @@ class _PersonLabel extends StatelessWidget {
   );
 }
 
+enum _FriendSection { search, incoming, outgoing }
+
 class _PersonActionTile extends StatelessWidget {
   const _PersonActionTile({required this.person, required this.onTap, required this.actions});
 
@@ -50,6 +52,7 @@ class _PersonActionTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: LiquidSpacing.s,
         children: [
           _PersonLabel(person: person),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: actions),
@@ -71,7 +74,8 @@ class _FriendListState extends ConsumerState<FriendList> {
   final _query = TextEditingController();
   List<SocialPerson> _results = const [];
   String? _error;
-  _FailedAction? _failed;
+  ({_FriendSection section, String username, _FailedAction action})? _failed;
+  final _failureKey = GlobalKey();
   Timer? _debounce;
   int _searchRun = 0;
 
@@ -107,7 +111,13 @@ class _FriendListState extends ConsumerState<FriendList> {
     }
   }
 
-  Future<void> _act(Future<void> Function() action, {bool researchAfter = false, String? retryTitle}) async {
+  Future<void> _act(
+    _FriendSection section,
+    String username,
+    String failureTitle,
+    Future<void> Function() action, {
+    bool researchAfter = false,
+  }) async {
     setState(() => _failed = null);
     try {
       await action();
@@ -116,25 +126,54 @@ class _FriendListState extends ConsumerState<FriendList> {
       if (researchAfter) await _search();
     } on Object catch (error) {
       if (!mounted) return;
-      final message = _errorText(error);
-      setState(() {
-        if (retryTitle == null) {
-          _error = message;
-        } else {
-          _failed = (
-            title: retryTitle,
-            message: message,
-            retry: () => _act(action, researchAfter: researchAfter, retryTitle: retryTitle),
-          );
-        }
-      });
+      setState(
+        () => _failed = (
+          section: section,
+          username: username,
+          action: (
+            title: failureTitle,
+            message: _errorText(error),
+            retry: () => _act(section, username, failureTitle, action, researchAfter: researchAfter),
+          ),
+        ),
+      );
+      _revealFailure();
     }
   }
+
+  void _revealFailure() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_failureKey.currentContext case final shown? when shown.mounted) {
+      unawaited(Scrollable.ensureVisible(shown, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart));
+    }
+  });
+
+  List<Widget> _failureFor(_FriendSection section, [String? username]) => [
+    if (_failed case final failed? when failed.section == section && (username == null || failed.username == username))
+      ErrorNotice(
+        key: _failureKey,
+        title: failed.action.title,
+        message: failed.action.message,
+        onRetry: failed.action.retry,
+      ),
+  ];
+
+  Future<void> _add(_FriendSection section, SocialPerson person, String failureTitle) => _act(
+    section,
+    person.username,
+    failureTitle,
+    () => ref.read(socialServiceProvider).addFriend(person.username),
+    researchAfter: section == _FriendSection.search,
+  );
 
   Future<void> _open(SocialPerson person) async {
     await openPerson(context, username: person.username, displayName: person.displayName);
     if (mounted) await _search();
   }
+
+  Widget _status(String text, TextStyle style) => Padding(
+    padding: const EdgeInsets.only(right: LiquidSpacing.s, bottom: LiquidSpacing.xs),
+    child: Text(text, style: style),
+  );
 
   Widget _searchAction(SocialPerson person) {
     final social = ref.read(socialServiceProvider);
@@ -143,19 +182,24 @@ class _FriendListState extends ConsumerState<FriendList> {
         ? SocialRelation.blocked
         : person.relation ?? SocialRelation.none;
     return switch (relation) {
-      SocialRelation.friends => Text(tr('Befreundet'), style: secondary),
-      SocialRelation.outgoing => Text(tr('Angefragt'), style: secondary),
+      SocialRelation.friends => _status(tr('Befreundet'), secondary),
+      SocialRelation.outgoing => _status(tr('Angefragt'), secondary),
       SocialRelation.incoming => TextButton(
-        onPressed: () => _act(() => social.addFriend(person.username), researchAfter: true),
+        onPressed: () => _add(_FriendSection.search, person, tr('Anfrage nicht angenommen')),
         child: Text(tr('Annehmen')),
       ),
       SocialRelation.blocked => TextButton(
-        onPressed: () =>
-            _act(() => social.unblock(person.username), researchAfter: true, retryTitle: tr('Nicht entsperrt')),
+        onPressed: () => _act(
+          _FriendSection.search,
+          person.username,
+          tr('Nicht entsperrt'),
+          () => social.unblock(person.username),
+          researchAfter: true,
+        ),
         child: Text(tr('Entsperren')),
       ),
       SocialRelation.none || SocialRelation.me => FilledButton.icon(
-        onPressed: () => _act(() => social.addFriend(person.username), researchAfter: true),
+        onPressed: () => _add(_FriendSection.search, person, tr('Anfrage nicht gesendet')),
         icon: const Icon(Icons.person_add_alt, size: 18),
         label: CompactText(tr('Hinzufügen')),
       ),
@@ -185,6 +229,7 @@ class _FriendListState extends ConsumerState<FriendList> {
               ),
             ),
           ),
+          if (_failed?.section == _FriendSection.search) FormSection(children: _failureFor(_FriendSection.search)),
           if (_query.text.isNotEmpty)
             FormSection(
               header: tr('Suche'),
@@ -205,33 +250,36 @@ class _FriendListState extends ConsumerState<FriendList> {
                   ),
               ],
             ),
-          if (_failed case final failed?)
-            FormSection(
-              children: [ErrorNotice(title: failed.title, message: failed.message, onRetry: failed.retry)],
-            ),
           if (friends.incoming.isNotEmpty)
             FormSection(
               header: tr('Anfragen an dich'),
               footer: personHint(),
               children: [
-                for (final person in friends.incoming)
+                for (final person in friends.incoming) ...[
+                  ..._failureFor(_FriendSection.incoming, person.username),
                   _PersonActionTile(
                     person: person,
                     onTap: () => _open(person),
                     actions: [
                       Flexible(
                         child: FilledButton(
-                          onPressed: () => _act(() => social.addFriend(person.username)),
+                          onPressed: () => _add(_FriendSection.incoming, person, tr('Anfrage nicht angenommen')),
                           child: CompactText(tr('Annehmen')),
                         ),
                       ),
                       IconButton(
                         tooltip: tr('Ablehnen'),
                         icon: const Icon(Icons.close),
-                        onPressed: () => _act(() => social.removeFriend(person.username)),
+                        onPressed: () => _act(
+                          _FriendSection.incoming,
+                          person.username,
+                          tr('Anfrage nicht abgelehnt'),
+                          () => social.removeFriend(person.username),
+                        ),
                       ),
                     ],
                   ),
+                ],
               ],
             ),
           FormSection(
@@ -256,15 +304,22 @@ class _FriendListState extends ConsumerState<FriendList> {
             FormSection(
               header: tr('Gesendete Anfragen'),
               children: [
-                for (final person in friends.outgoing)
+                for (final person in friends.outgoing) ...[
+                  ..._failureFor(_FriendSection.outgoing, person.username),
                   StackingTile(
                     onTap: () => _open(person),
                     title: _PersonLabel(person: person),
                     trailing: TextButton(
-                      onPressed: () => _act(() => social.removeFriend(person.username)),
+                      onPressed: () => _act(
+                        _FriendSection.outgoing,
+                        person.username,
+                        tr('Anfrage nicht zurückgezogen'),
+                        () => social.removeFriend(person.username),
+                      ),
                       child: Text(tr('Zurückziehen')),
                     ),
                   ),
+                ],
               ],
             ),
           FormSection(
