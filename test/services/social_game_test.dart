@@ -178,19 +178,24 @@ void main() {
       'members': <Object?>[],
     };
 
+    var reads = 0;
+
     GameService service({bool Function()? isDemo}) {
       final week = WeekAdherence(monday: monday, days: const []);
       return GameService(
         ai: ai,
         account: account,
         isDemo: isDemo,
-        readStand: () async => (
-          snapshot: GameSnapshot(
-            streak: const DailyStreak(current: 3, best: 5, jokerDays: [], activeToday: true),
-            summary: MotivationSummary(week: week, weekPoints: 10, totalPoints: 40, streak: 1, level: 2),
-          ),
-          inputs: GameInputs(today: today, minutesByDay: minutes, mealDays: const {}, adherence: week),
-        ),
+        readStand: () async {
+          reads += 1;
+          return (
+            snapshot: GameSnapshot(
+              streak: const DailyStreak(current: 3, best: 5, jokerDays: [], activeToday: true),
+              summary: MotivationSummary(week: week, weekPoints: 10, totalPoints: 40, streak: 1, level: 2),
+            ),
+            inputs: GameInputs(today: today, minutesByDay: minutes, mealDays: const {}, adherence: week),
+          );
+        },
       );
     }
 
@@ -203,6 +208,7 @@ void main() {
     ];
 
     setUp(() {
+      reads = 0;
       minutes = {today: 45};
       challenges = [challenge('c1')];
       handler = (request) => switch ((request.method, request.url.path)) {
@@ -238,6 +244,7 @@ void main() {
       challenges = [challenge('c1')];
       await game.join(game.invitations.single);
       expect(puts(), ['score', 'c1 {"value":45}']);
+      expect(transport.requests.last.method, 'GET');
     });
 
     test('neue Challenge wird gemeldet', () async {
@@ -269,9 +276,10 @@ void main() {
       expect(transport.requests, isEmpty);
     });
 
-    test('ohne Konto keine Anfrage', () async {
+    test('ohne Konto weder Anfrage noch Blick in die Datenbank', () async {
       account.account = null;
       await service().update();
+      expect(reads, 0);
       expect(transport.requests, isEmpty);
     });
 

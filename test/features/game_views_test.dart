@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:aironludi/app/day_change.dart';
+import 'package:aironludi/app/training_data_reload.dart';
 import 'package:aironludi/data/repositories/meal_repository.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
@@ -85,6 +86,12 @@ final class _Worker {
     return HttpResponse(status, utf8.encode(jsonEncode(body)));
   });
 
+  List<String> get gameCalls => [
+    for (final request in transport.requests)
+      if (request.url.path.startsWith('/v1/game/') && !request.url.path.endsWith('trophies'))
+        '${request.method} ${request.url.path}',
+  ];
+
   List<String> get reports => [
     for (final request in transport.requests)
       if (request.method == 'PUT' && (request.url.path.endsWith('score') || request.url.path.endsWith('progress')))
@@ -120,6 +127,7 @@ Future<ProviderContainer> _startWithWorker(
   WidgetTester tester,
   _Worker worker, {
   bool signedIn = true,
+  bool demo = false,
   Secrets? secrets,
 }) async {
   tester.view.physicalSize = const Size(1170, 3600);
@@ -138,6 +146,7 @@ Future<ProviderContainer> _startWithWorker(
     ) as UncontrolledProviderScope;
     final settings = root.container.read(settingsStoreProvider);
     await settings.setString(SettingsKeys.workerURL, 'https://worker.test');
+    if (demo) await settings.setBool(SettingsKeys.demo, true);
     if (signedIn) {
       await settings.setJson(SettingsKeys.accountProfile, {
         'id': 'a-lena',
@@ -154,13 +163,13 @@ Future<ProviderContainer> _startWithWorker(
   return root.container;
 }
 
-Future<void> _logMeal(WidgetTester tester, ProviderContainer container) async {
+Future<void> _logMeal(WidgetTester tester, ProviderContainer container, {CalendarDay day = _today}) async {
   await tester.runAsync(
     () => container
         .read(mealRepositoryProvider)
         .save(
           StoredMeal(
-            day: _today,
+            day: day,
             createdAt: DateTime(2026, 12, 23, 12),
             category: MealCategory.lunch,
             title: 'Suppe',
@@ -199,11 +208,18 @@ void main() {
   testWidgets('Wettkampf meldet beim Öffnen', (tester) async {
     final worker = _Worker();
     final container = await _startWithWorker(tester, worker);
+    await _openTab(tester, 'Ernährung');
     await _logMeal(tester, container);
     expect(worker.reports, hasLength(2));
     _push(tester, const Scaffold(body: GameScreen()));
     await _settle(tester);
     expect(worker.reports.skip(2), ['score 1', 'progress 1']);
+    expect(worker.gameCalls.skip(3), [
+      'PUT /v1/game/score',
+      'PUT /v1/game/challenges/c1/progress',
+      'GET /v1/game/leaderboard',
+      'GET /v1/game/challenges',
+    ]);
   });
 
   testWidgets('Änderungen am selben Konto lösen keine zweite Meldung aus', (tester) async {
@@ -218,10 +234,10 @@ void main() {
     expect(worker.reports, hasLength(2));
   });
 
-  testWidgets('ohne Konto geht nichts an die Rangliste, der eigene Stand ist trotzdem da', (tester) async {
+  testWidgets('ohne Konto wird kein Stand berechnet und nichts gemeldet', (tester) async {
     final worker = _Worker();
     final container = await _startWithWorker(tester, worker, signedIn: false);
-    expect(container.read(gameServiceProvider).snapshot, isNotNull);
+    expect(container.read(gameServiceProvider).snapshot, isNull);
     expect(worker.transport.requests.where((request) => request.url.path.startsWith('/v1/game/')), isEmpty);
   });
 
@@ -265,7 +281,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Heute: Fortschritt mit Serie und Stufe, merkt den Stand fürs Spiel', (tester) async {
+  testWidgets('Kaltstart auf Heute: genau drei Anfragen ans Spiel', (tester) async {
+    final worker = _Worker();
+    await _startWithWorker(tester, worker);
+    expect(worker.gameCalls, ['GET /v1/game/challenges', 'PUT /v1/game/score', 'PUT /v1/game/challenges/c1/progress']);
+  });
+
+  testWidgets('Demo-Daten gehen nicht an die Rangliste', (tester) async {
+    final worker = _Worker();
+    final container = await _startWithWorker(tester, worker, demo: true);
+    expect(container.read(gameServiceProvider).snapshot, isNotNull);
+    expect(worker.reports, isEmpty);
+  });
+
+  testWidgets('Mahlzeiten auf Heute melden den Stand gebündelt neu', (tester) async {
+    final worker = _Worker();
+    final container = await _startWithWorker(tester, worker);
+    await _logMeal(tester, container, day: _today.adding(-1));
+    await _logMeal(tester, container);
+    expect(worker.reports, hasLength(2));
+    await tester.pump(TrainingDataReload.settle);
+    await _settle(tester);
+    expect(worker.reports.skip(2), ['score 2', 'progress 2']);
+  });
+
+  testWidgets('Heute: Fortschritt mit Serie und Stufe', (tester) async {
     final container = await _start(tester);
     container.read(coachSettingsProvider).todayDashboard = TodayDashboard()..set(TodayModule.motivation, visible: true);
     await tester.pumpAndSettle();
@@ -273,8 +313,6 @@ void main() {
     await tester.scrollUntilVisible(section, 300, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Tage in Folge'), findsOneWidget);
     expect(find.textContaining('Stufe'), findsWidgets);
-    await tester.pump();
-    expect(container.read(gameServiceProvider).snapshot, isNotNull);
   });
 
   testWidgets('Wettkampf: Stand, Rangliste, Trophäen, Challenge erst mit Freunden', (tester) async {

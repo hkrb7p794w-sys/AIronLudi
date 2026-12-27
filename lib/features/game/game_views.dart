@@ -201,8 +201,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   Future<void> _load() async {
     final (game, trophies) = (ref.read(gameServiceProvider), ref.read(trophyServiceProvider));
-    await Future.wait([game.refresh(), trophies.loadFriends()]);
     await game.update();
+    await Future.wait([game.refresh(), trophies.loadFriends()]);
     await trophies.refresh();
   }
 

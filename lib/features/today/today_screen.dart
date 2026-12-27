@@ -95,10 +95,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   void initState() {
     super.initState();
     _controller.addListener(_changed);
+    _mealChanges = ref.read(mealDataChangesProvider).listen((_) => _reportMeals());
     unawaited(_reload(loadNote: true));
   }
 
   bool _shown = true;
+  StreamSubscription<void>? _mealChanges;
+  Timer? _mealReport;
+
+  void _reportMeals() {
+    _mealReport?.cancel();
+    _mealReport = Timer(TrainingDataReload.settle, () {
+      if (mounted && _shown) unawaited(ref.read(gameServiceProvider).update());
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -106,11 +116,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     final shown = TickerMode.valuesOf(context).enabled;
     final opened = shown && !_shown;
     _shown = shown;
-    if (opened && ref.read(accountServiceProvider).isSignedIn) unawaited(ref.read(gameServiceProvider).update());
+    if (opened) unawaited(ref.read(gameServiceProvider).update());
   }
 
   @override
   void dispose() {
+    _mealReport?.cancel();
+    unawaited(_mealChanges?.cancel());
     _controller
       ..removeListener(_changed)
       ..dispose();

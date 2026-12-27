@@ -125,7 +125,7 @@ final class GameService extends ChangeNotifier {
 
   Future<void> _updateOnce() async {
     final readStand = _readStand;
-    if (_disposed || readStand == null) return;
+    if (_disposed || !isAvailable || readStand == null) return;
     final user = _user;
     try {
       final (snapshot: current, :inputs) = await readStand();
@@ -138,7 +138,6 @@ final class GameService extends ChangeNotifier {
     }
   }
 
-  /// Eigenen Stand melden (nur bei Änderung) und laufende Challenges aktualisieren.
   Future<void> report({
     required MotivationSummary summary,
     required DailyStreak streak,
@@ -151,20 +150,19 @@ final class GameService extends ChangeNotifier {
       if (!_isCurrent(user)) return;
       final score = _score(summary, streak, inputs.today);
       final progress = _progress(inputs);
-      var changed = false;
       if (score != _reportedScore) {
         await _put('v1/game/score', score);
         _reportedScore = score;
-        changed = true;
       }
       for (final MapEntry(key: id, :value) in progress.entries) {
         if (_reportedProgress[id] == value) continue;
         if (!_isCurrent(user)) return;
         await _put('v1/game/challenges/$id/progress', jsonEncode({'value': value}));
         _reportedProgress[id] = value;
-        changed = true;
       }
-      if (changed) await refresh();
+      if (lastError == null || !_isCurrent(user)) return;
+      lastError = null;
+      notifyListeners();
     } on Object catch (error) {
       _knowsChallenges = false;
       _fail(user, error);
@@ -221,7 +219,7 @@ final class GameService extends ChangeNotifier {
     if (!_isCurrent(user)) return;
     challenges = [created, ...challenges];
     notifyListeners();
-    unawaited(update());
+    unawaited(update().then((_) => refresh()));
   }
 
   static Object? _decode(List<int> data) {
@@ -242,8 +240,9 @@ final class GameService extends ChangeNotifier {
         auth: AIAuth.session,
       );
       _reportedProgress.remove(challenge.id);
-      await refresh();
+      await _loadChallenges(user);
       await update();
+      await refresh();
     } on Object catch (error) {
       _fail(user, error);
     }
