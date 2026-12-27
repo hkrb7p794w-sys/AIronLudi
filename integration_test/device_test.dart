@@ -3,6 +3,7 @@
 // Ersetzt nicht das eigene Gerät (Garmin, WHOOP, SideStore), aber alles, was das Betriebssystem allein prüfen kann.
 import 'dart:io';
 
+import 'package:aironludi/app/language.dart';
 import 'package:aironludi/features/gym/active_workout_screen.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/features/today/today_screen.dart';
@@ -23,6 +24,7 @@ void main() {
     step('Start');
     final testHandler = FlutterError.onError;
     AppLanguage.offersEnglish = false; // Emulator und Simulator sprechen Englisch, der Test liest deutsche Texte.
+    readsDeviceCountry = false; // Sie stehen auch auf USA; der Test trägt Kilogramm und Zentimeter ein.
     await app.main();
     // `main` setzt eine eigene Fehlerbehandlung (Fehlerprotokoll) und ersetzt damit die des Testgerüsts. Ein
     // Fehlschlag des Tests selbst (z. B. „Nicht erschienen: …“) blieb dann ohne Meldung und der Lauf hing bis zum
