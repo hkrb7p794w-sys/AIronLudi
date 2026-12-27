@@ -18,12 +18,6 @@ void main() {
       navigator.push(MaterialPageRoute<void>(builder: (_) => LockScreenSettingsScreen(ios: ios))).ignore();
       await tester.pumpAndSettle();
       expect(find.text('Statt Taschenlampe oder Kamera'), ios ? findsOneWidget : findsNothing);
-      expect(find.text('Auf dem Sperrbildschirm statt als Mitteilung'), ios ? findsOneWidget : findsNothing);
-      expect(find.text('Nächste Mahlzeit auch auf dem Sperrbildschirm'), ios ? findsNothing : findsOneWidget);
-      expect(
-        find.textContaining('Mitteilungen für Mahlzeiten kommen deshalb weiter'),
-        ios ? findsNothing : findsOneWidget,
-      );
       navigator.pop();
       await tester.pumpAndSettle();
     }

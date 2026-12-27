@@ -156,17 +156,24 @@ void main() {
     expect(hint, findsNothing);
   });
 
-  testWidgets('Sprache gewechselt: Knöpfe der Mitteilungen neu angemeldet', (tester) async {
+  testWidgets('Sprache gewechselt: Knöpfe und geplante Mitteilungen in der neuen Sprache', (tester) async {
     final center = FakeNotificationCenter();
     final container = await open(tester, center, offersEnglish: true);
     addTearDown(() => L10n.language = AppLanguage.german);
+    List<(String, String)> planning() => [
+      for (final note in center.pending.values)
+        if (note.info['kind'] == ScheduledNoteKind.weekPlanning.rawValue) (note.title, note.body),
+    ];
     expect(center.languages, isEmpty);
     unawaited(container.read(languageProvider.notifier).select(AppLanguage.german));
     await settle(tester);
     expect(center.languages, [AppLanguage.german]);
+    final german = planning();
+    expect(german, isNotEmpty);
     unawaited(container.read(languageProvider.notifier).select(AppLanguage.english));
     await settle(tester);
     expect(center.languages, [AppLanguage.german, AppLanguage.english]);
+    expect(planning(), [for (final (title, body) in german) (englishCatalog[title], englishCatalog[body])]);
   });
 
   test('„Pause vorbei“ aus: nichts geplant', () async {

@@ -53,7 +53,7 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
     final settings = ref.watch(coachSettingsProvider);
     final gym = settings.gym;
     final meals = _store.boolValue(SettingsKeys.mealsLiveActivity);
-    final ios = widget.ios ?? Platform.isIOS;
+    final replacesNotifications = ref.watch(mealsReplaceNotificationsProvider);
     void change(void Function(GymSettings gym) edit) {
       edit(gym);
       settings.gym = gym;
@@ -95,7 +95,7 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
             ),
           FormSection(
             header: tr('Erinnerung an Mahlzeiten'),
-            footer: ios
+            footer: replacesNotifications
                 ? tr(
                     'Statt einer Mitteilung zeigt „Mahlzeiten heute“ die nächste Mahlzeit – zur gewohnten Zeit (Ich › Ernährung '
                     '› Erinnerungen an Mahlzeiten) als „Zeit fürs Mittagessen“, ohne Ton und ohne Banner. Mitteilungen für Mahlzeiten '
@@ -112,7 +112,7 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
             children: [
               SwitchListTile.adaptive(
                 title: Text(
-                  ios
+                  replacesNotifications
                       ? tr('Auf dem Sperrbildschirm statt als Mitteilung')
                       : tr('Nächste Mahlzeit auch auf dem Sperrbildschirm'),
                 ),
@@ -121,7 +121,7 @@ class _LockScreenSettingsScreenState extends ConsumerState<LockScreenSettingsScr
               ),
             ],
           ),
-          if (ios) const _LockScreenButtons(),
+          if (widget.ios ?? Platform.isIOS) const _LockScreenButtons(),
           const SizedBox(height: 24),
         ],
       ),
