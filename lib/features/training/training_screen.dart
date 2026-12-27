@@ -222,7 +222,9 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
       unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: builder)));
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LargeTitleScope(child: _page(context));
+
+  Widget _page(BuildContext context) {
     listenPendingRoutes();
     ref.listen(appModelProvider.select((model) => model.lastSync), (_, _) => unawaited(_reload()));
     final settings = ref.watch(coachSettingsProvider);

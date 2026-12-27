@@ -102,7 +102,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> with TrainingDataReload
     final info = controller.phaseInfo;
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('Woche')),
+        title: CompactText(tr('Woche')),
         actions: [
           if (!controller.isCurrentWeek)
             TextButton(onPressed: () => controller.show(controller.currentWeekIndex), child: CompactText(tr('Heute'))),

@@ -58,6 +58,7 @@ const coachEnglish = <String, String>{
   'Keine Einheit aufgezeichnet.': 'No session recorded.',
   '{0} % {1} Trainingszeit als {2}.': '{0}% {1} training time than {2}.',
   'Etwa so viel Trainingszeit wie {0}.': 'About as much training time as {0}.',
+  '{0}-mal so viel Trainingszeit wie {1}.': '{0} times as much training time as {1}.',
   'Im Schnitt {0} min {1} Schlaf als {2}.': 'On average {0} min {1} sleep than {2}.',
   'Der Ruhepuls lag {0} Schläge {1} als {2}.': 'Resting heart rate was {0} beats {1} than {2}.',
   'höher': 'higher',

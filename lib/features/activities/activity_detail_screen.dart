@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:coach_core/coach_core.dart';
@@ -344,7 +345,7 @@ class _Header extends StatelessWidget {
                 children: [
                   for (final row in overview)
                     SizedBox(
-                      width: hasLargeText(context) ? 260 : 100,
+                      width: hasLargeText(context) ? 260 : math.max(100, MediaQuery.textScalerOf(context).scale(100)),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 2,
@@ -357,7 +358,7 @@ class _Header extends StatelessWidget {
                               style: AppText.headline(context).copyWith(fontWeight: FontWeight.w600),
                             ),
                           ),
-                          Text(row.label, style: AppText.caption(context).copyWith(color: secondary)),
+                          WholeWordsText(row.label, style: AppText.caption(context).copyWith(color: secondary)),
                         ],
                       ),
                     ),

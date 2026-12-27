@@ -69,55 +69,67 @@ class _TrendsScreenState extends State<TrendsScreen> {
                     padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
                     child: SizedBox(
                       height: 200,
-                      child: BarChart(
-                        BarChartData(
-                          barGroups: [
-                            for (final (index, monday) in mondays.indexed)
-                              () {
-                                var from = 0.0;
-                                final stack = <BarChartRodStackItem>[];
-                                for (final sport in sports) {
-                                  final value = minutes
-                                      .where((entry) => entry.monday == monday && entry.sport == sport)
-                                      .fold<int>(0, (sum, entry) => sum + entry.minutes)
-                                      .toDouble();
-                                  if (value <= 0) continue;
-                                  stack.add(BarChartRodStackItem(from, from + value, sport.color));
-                                  from += value;
-                                }
-                                return BarChartGroupData(
-                                  x: index,
-                                  barRods: [
-                                    BarChartRodData(
-                                      toY: from,
-                                      rodStackItems: stack,
-                                      width: math.max(4, 200 / mondays.length),
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
-                                  ],
-                                );
-                              }(),
-                          ],
-                          titlesData: FlTitlesData(
-                            topTitles: const AxisTitles(),
-                            rightTitles: const AxisTitles(),
-                            leftTitles: valueAxis(reservedSize: 40),
-                            bottomTitles: AxisTitles(
-                              sideTitles: SideTitles(
-                                showTitles: true,
-                                interval: math.max(1, (mondays.length / 4).ceilToDouble()),
-                                getTitlesWidget: (value, meta) => SideTitleWidget(
-                                  meta: meta,
-                                  child: Text(
-                                    dateFormat('d.M.').format(mondays[value.toInt()].referenceDate),
-                                    style: AppText.caption(context),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final stride = AxisLabel.stride(
+                            context,
+                            labels: mondays.length,
+                            width: constraints.maxWidth - 40,
+                            sample: '28.12.',
+                          );
+                          return BarChart(
+                            BarChartData(
+                              barGroups: [
+                                for (final (index, monday) in mondays.indexed)
+                                  () {
+                                    var from = 0.0;
+                                    final stack = <BarChartRodStackItem>[];
+                                    for (final sport in sports) {
+                                      final value = minutes
+                                          .where((entry) => entry.monday == monday && entry.sport == sport)
+                                          .fold<int>(0, (sum, entry) => sum + entry.minutes)
+                                          .toDouble();
+                                      if (value <= 0) continue;
+                                      stack.add(BarChartRodStackItem(from, from + value, sport.color));
+                                      from += value;
+                                    }
+                                    return BarChartGroupData(
+                                      x: index,
+                                      barRods: [
+                                        BarChartRodData(
+                                          toY: from,
+                                          rodStackItems: stack,
+                                          width: math.max(4, 200 / mondays.length),
+                                          borderRadius: BorderRadius.circular(2),
+                                        ),
+                                      ],
+                                    );
+                                  }(),
+                              ],
+                              titlesData: FlTitlesData(
+                                topTitles: const AxisTitles(),
+                                rightTitles: const AxisTitles(),
+                                leftTitles: valueAxis(reservedSize: 40),
+                                bottomTitles: AxisTitles(
+                                  sideTitles: SideTitles(
+                                    showTitles: true,
+                                    reservedSize: AxisLabel.reservedSize(context),
+                                    getTitlesWidget: (value, meta) => (mondays.length - 1 - value.toInt()) % stride != 0
+                                        ? const SizedBox.shrink()
+                                        : SideTitleWidget(
+                                            meta: meta,
+                                            fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+                                            child: AxisLabel(
+                                              dateFormat('d.M.').format(mondays[value.toInt()].referenceDate),
+                                            ),
+                                          ),
                                   ),
                                 ),
                               ),
+                              borderData: FlBorderData(show: false),
                             ),
-                          ),
-                          borderData: FlBorderData(show: false),
-                        ),
+                          );
+                        },
                       ),
                     ),
                   ),

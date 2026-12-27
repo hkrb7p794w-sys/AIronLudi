@@ -49,7 +49,7 @@ void main() {
     expect(review.longest[ActivitySport.bike]!.id, 4);
     expect([for (final bar in review.bars) bar.start.day], [1, 7, 14, 21, 28]);
     expect([for (final bar in review.bars) bar.minutes], [275, 0, 0, 0, 0]);
-    expect(review.highlights.first, '358 % mehr Trainingszeit als im selben Abschnitt des Vormonats.');
+    expect(review.highlights.first, '4,6-mal so viel Trainingszeit wie im selben Abschnitt des Vormonats.');
     expect(review.highlights[1], 'Im Schnitt 30 min mehr Schlaf als im selben Abschnitt des Vormonats.');
   });
 
@@ -74,5 +74,17 @@ void main() {
     );
     expect(march.before.sessions, 0, reason: 'der 1. März zählt nicht zum Februar');
     expect(march.isEmpty, isFalse);
+  });
+  test('ab dem Dreifachen „-mal so viel“, darunter Prozent', () {
+    String first(double minutes) => PeriodReview.of(
+      const ReviewPeriod.month(2026, 11),
+      today: const CalendarDay(2026, 12, 10),
+      activities: [activity(1, 'running', '2026-10-05', 10, 60), activity(2, 'running', '2026-11-05', 10, minutes)],
+      gym: const [],
+      days: const [],
+    ).highlights.first;
+    expect(first(179), '198 % mehr Trainingszeit als im Vormonat.');
+    expect(first(180), '3-mal so viel Trainingszeit wie im Vormonat.');
+    expect(first(450), '7,5-mal so viel Trainingszeit wie im Vormonat.');
   });
 }

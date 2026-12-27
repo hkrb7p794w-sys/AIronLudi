@@ -5,6 +5,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import 'dates.dart';
+import 'liquid.dart';
 import 'tokens.dart';
 
 // Gemeinsame Achsen für alle fl_chart-Diagramme (Roast B-30): deutsches Zahlenformat, keine krummen Randwerte
@@ -85,13 +86,33 @@ class AxisLabel extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: Text(
-      text,
-      maxLines: 1,
-      softWrap: false,
-      style: AppText.caption(context).copyWith(color: AppColors.muted(context)),
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: maxTextScale,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        style: AppText.caption(context).copyWith(color: AppColors.muted(context)),
+      ),
     ),
   );
+
+  static const maxTextScale = 1.3;
+
+  static int stride(BuildContext context, {required int labels, required double width, required String sample}) {
+    final painter = TextPainter(
+      text: TextSpan(text: sample, style: AppText.caption(context)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: maxTextScale),
+    )..layout();
+    final needed = painter.width * 1.5 + LiquidSpacing.page / 2;
+    painter.dispose();
+    final spacing = math.max(1, width) / math.max(1, labels);
+    return math.max(1, (needed / spacing - 0.5).ceil());
+  }
+
+  static double reservedSize(BuildContext context) =>
+      MediaQuery.textScalerOf(context).clamp(maxScaleFactor: maxTextScale).scale(22);
 }

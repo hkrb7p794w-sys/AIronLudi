@@ -1,8 +1,13 @@
 // Gym-Bibliothek: Übungen mit Detail, Trainingspläne (Vorschlag, eigener Plan) und KI-Plan ohne Worker.
+import 'dart:async';
+
+import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/gym/active_workout_screen.dart';
 import 'package:aironludi/features/gym/gym_library.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
+import 'package:aironludi/features/gym/gym_screen.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../app_test.dart' show app;
 
 void main() {
-  Future<ProviderContainer> openGym(WidgetTester tester) async {
+  Future<ProviderContainer> openGym(WidgetTester tester, {GymSession? stored}) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -25,6 +30,11 @@ void main() {
       sports: const [TrainingSport.strength],
     );
     await tester.pumpAndSettle();
+    if (stored != null) {
+      unawaited(container.read(gymRepositoryProvider).save(stored));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
     await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Training')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Gym'));
@@ -133,5 +143,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(coachSettingsProvider).gym.routines, isNotEmpty);
     expect(find.byType(RoutinesScreen), findsOneWidget);
+  });
+  Future<void> openWithSession(WidgetTester tester, Widget screen) async {
+    final start = DateTime.now().subtract(const Duration(days: 1));
+    await openGym(
+      tester,
+      stored: GymSession(
+        workoutKey: null,
+        title: 'Push',
+        start: start,
+        exercises: [
+          LoggedExercise(
+            exerciseID: 'bankdruecken',
+            name: 'Bankdrücken',
+            group: MuscleGroup.chest,
+            sets: [for (var set = 0; set < 3; set++) LoggedSet(reps: 8, weightKg: 80)..done = true],
+          ),
+        ],
+      )..end = start.add(const Duration(minutes: 40)),
+    );
+    unawaited(
+      Navigator.of(tester.element(find.byType(Scaffold).last)).push(MaterialPageRoute<void>(builder: (_) => screen)),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Gym-Verlauf steht in einer Karte', (tester) async {
+    await openWithSession(tester, const GymHistoryScreen());
+    expect(find.ancestor(of: find.byType(SessionRow), matching: find.byType(FormSection)), findsOneWidget);
+  });
+
+  testWidgets('Muskel nur mitbelastet heißt nicht „noch nie“', (tester) async {
+    await openWithSession(tester, const GymAnalysisScreen());
+    final scrollable = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(find.text('Trizeps'), 300, scrollable: scrollable);
+    final row = find.ancestor(of: find.text('Trizeps'), matching: find.byType(ListTile));
+    expect(find.descendant(of: row, matching: find.textContaining('nur mitbelastet')), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.textContaining('noch nie')), findsNothing);
   });
 }

@@ -333,13 +333,13 @@ class HealthWidgetCard extends StatelessWidget {
     if (norm != null &&
         (entry.kind == HealthWidget.sleep || entry.kind == HealthWidget.hrv) &&
         norm.position(latest.value) == NormPosition.below) {
-      return AppColors.of(context).caution;
+      return AppColors.of(context).cautionText;
     }
     if (norm == null || higher == null) return secondary;
     return switch (norm.position(latest.value)) {
       NormPosition.within => secondary,
-      NormPosition.above => higher ? AppColors.of(context).good : AppColors.of(context).caution,
-      NormPosition.below => higher ? AppColors.of(context).caution : AppColors.of(context).good,
+      NormPosition.above => higher ? AppColors.of(context).goodText : AppColors.of(context).cautionText,
+      NormPosition.below => higher ? AppColors.of(context).cautionText : AppColors.of(context).goodText,
     };
   }
 
@@ -380,7 +380,7 @@ class HealthWidgetCard extends StatelessWidget {
             if (latest != null)
               Text(
                 _caption(latest, norm),
-                maxLines: 2,
+                maxLines: hasLargeText(context) ? null : 2,
                 style: AppText.caption(context).copyWith(color: _color(context, latest, norm)),
               )
             else

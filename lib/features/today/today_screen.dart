@@ -419,6 +419,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ];
     void open(Widget screen) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)));
     final ranToday = todaysActivities.any((activity) => activity.sport == ActivitySport.run);
+    final showsReview =
+        shows(TodayModule.weeklyReview) && WeeklyReview.isDue(ref.watch(currentDayProvider)) && snapshot.focus != null;
+    final syncStatus = lastSync == null ? null : tr('Letzter Abruf {0}', [_relative(lastSync)]);
+    void openWeek() => open(
+      WeekOverviewScreen(
+        snapshot: snapshot,
+        activities: _activities,
+        gymDays: {for (final record in _gym) record.session.day},
+      ),
+    );
     return [
       if (shows(TodayModule.kpis))
         FormSection(
@@ -499,9 +509,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         ),
       if (shows(TodayModule.strainDetails)) DailyStrainCard(strain: strain),
       if (shows(TodayModule.postWorkout)) PostWorkoutSection(activities: todaysActivities, sessions: snapshot.sessions),
-      if (shows(TodayModule.weeklyReview) && WeeklyReview.isDue(today))
+      if (showsReview)
         if (snapshot.focus case final focus?) ...[
           WeeklyReviewSection(
+            onOverview: openWeek,
+            status: syncStatus,
             review: WeeklyReview.make(
               progress: focus.progress,
               week: snapshot.sessions,
@@ -515,19 +527,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       if (shows(TodayModule.motivation))
         MotivationSections(snapshot: snapshot, activities: _activities, gym: _gym, showsLeague: false),
       if (shows(TodayModule.hints)) TodayHintsSection(snapshot: snapshot, activities: _activities, days: _days),
-      if (shows(TodayModule.week))
+      if (shows(TodayModule.week) && !showsReview)
         FormSection(
           header: tr('Woche'),
-          footer: lastSync == null ? null : tr('Letzter Abruf {0}', [_relative(lastSync)]),
+          footer: syncStatus,
           children: [
             InkWell(
-              onTap: () => open(
-                WeekOverviewScreen(
-                  snapshot: snapshot,
-                  activities: _activities,
-                  gymDays: {for (final record in _gym) record.session.day},
-                ),
-              ),
+              onTap: openWeek,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
                 child: Row(

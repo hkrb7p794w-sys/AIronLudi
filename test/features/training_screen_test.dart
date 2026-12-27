@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:aironludi/app/user_providers.dart';
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/activities/activity_detail_screen.dart';
 import 'package:aironludi/features/endurance/endurance_controller.dart';
 import 'package:aironludi/features/endurance/endurance_screens.dart';
 import 'package:aironludi/features/fuel/fuel_planner_screen.dart';
@@ -23,9 +24,12 @@ import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/services/trainer/ride_voice.dart';
 import 'package:aironludi/ui/components.dart';
+import 'package:aironludi/ui/large_title.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -95,6 +99,24 @@ Future<void> _createEndurancePlan(WidgetTester tester, ProviderContainer contain
         ),
   );
   await _settle(tester);
+}
+
+void _expectWholeWords(WidgetTester tester, String text) {
+  final paragraph = tester.renderObject<RenderParagraph>(find.text(text).first);
+  var offset = 0;
+  for (final word in text.split(' ')) {
+    final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: offset, extentOffset: offset + word.length));
+    expect({for (final box in boxes) box.top.round()}, hasLength(1), reason: '„$word“ bricht');
+    offset += word.length + 1;
+  }
+}
+
+void _narrow(WidgetTester tester, double scale) {
+  tester.view.physicalSize = const Size(960, 2100);
+  tester.view.devicePixelRatio = 3;
+  tester.platformDispatcher.textScaleFactorTestValue = scale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
 void main() {
@@ -353,6 +375,95 @@ void main() {
     await tester.tap(find.text('Erinnerung 30 min vorher'));
     await tester.pumpAndSettle();
     expect(settings.sleep.reminder, isTrue);
+  });
+  testWidgets('Auswertungen: kleiner Titel erst nach dem Wegrollen', (tester) async {
+    tester.view.physicalSize = const Size(1170, 1500);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Verlauf')));
+    await _settle(tester);
+    await tester.tap(find.byTooltip('Auswertungen'));
+    await _settle(tester);
+    final small = find.ancestor(
+      of: find.descendant(of: find.byType(CollapsingTitle), matching: find.text('Auswertungen')),
+      matching: find.byType(AnimatedOpacity),
+    );
+    expect(tester.widget<AnimatedOpacity>(small.first).opacity, 0);
+    await tester.drag(find.byType(LargeTitleHeader).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedOpacity>(small.first).opacity, 1);
+  });
+
+  for (final scale in [1.0, 1.4, 2.0]) {
+    testWidgets('Woche: Titel bei 320 pt und Schrift $scale vollständig', (tester) async {
+      _narrow(tester, scale);
+      await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+      await tester.pumpAndSettle();
+      unawaited(
+        Navigator.of(tester.element(find.byType(LiquidTabBar)))
+            .push(MaterialPageRoute<void>(builder: (_) => const MyWeekScreen())),
+      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      final title = find.descendant(of: find.byType(AppBar), matching: find.text('Woche'));
+      expect(tester.renderObject<RenderParagraph>(title).didExceedMaxLines, isFalse);
+      expect(tester.getRect(title).height, greaterThanOrEqualTo(12));
+    });
+
+    testWidgets('Aktivität: Beschriftungen bei 320 pt und Schrift $scale ohne Umbruch im Wort', (tester) async {
+      _narrow(tester, scale);
+      final activity = GarminActivity(1)
+        ..typeKey = 'cycling'
+        ..startLocal = '2026-12-23 19:30:00'
+        ..durationSeconds = 3600
+        ..distanceMeters = 31000
+        ..averageHeartRate = 132;
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: ListView(children: [ActivityDetailContent(activity: activity)]),
+            ),
+          ),
+        ),
+      );
+      _expectWholeWords(tester, 'Ø Herzfrequenz');
+    });
+  }
+
+  testWidgets('Trends: Datumsangaben bei großer Schrift ohne Überlappung im Diagramm', (tester) async {
+    _narrow(tester, 2);
+    final today = CalendarDay.today();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TrendsScreen(
+          activities: [
+            for (var week = 0; week < 12; week++)
+              GarminActivity(week + 1)
+                ..typeKey = 'running'
+                ..startLocal = '${today.adding(-7 * week).iso} 08:00:00'
+                ..durationSeconds = 3600,
+          ],
+          gym: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final labels = find.textContaining(RegExp(r'^\d+\.\d+\.$'));
+    final rects = [for (final element in labels.evaluate()) tester.getRect(find.byWidget(element.widget))]
+      ..sort((a, b) => a.left.compareTo(b.left));
+    expect(rects.length, greaterThanOrEqualTo(2));
+    for (var index = 1; index < rects.length; index++) {
+      expect(rects[index].left, greaterThanOrEqualTo(rects[index - 1].right));
+    }
+    final chart = tester.getRect(find.byType(BarChart));
+    for (final element in labels.evaluate()) {
+      final paragraph = element.findRenderObject()! as RenderParagraph;
+      expect(paragraph.size.height, greaterThanOrEqualTo(paragraph.getMinIntrinsicHeight(double.infinity) - 0.5));
+      expect(tester.getRect(find.byWidget(element.widget)).bottom, lessThanOrEqualTo(chart.bottom + 0.5));
+    }
   });
 }
 

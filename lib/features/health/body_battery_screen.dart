@@ -254,7 +254,7 @@ class _CurveChart extends StatelessWidget {
         height: 160,
         child: LineChart(
           LineChartData(
-            gridData: const FlGridData(drawVerticalLine: false),
+            gridData: const FlGridData(drawVerticalLine: false, horizontalInterval: 25),
             minX: 0,
             maxX: 24,
             minY: 0,
@@ -321,7 +321,7 @@ class _HistoryChart extends StatelessWidget {
         height: 170,
         child: BarChart(
           BarChartData(
-            gridData: const FlGridData(drawVerticalLine: false),
+            gridData: const FlGridData(drawVerticalLine: false, horizontalInterval: 25),
             minY: 0,
             maxY: 100,
             barGroups: [

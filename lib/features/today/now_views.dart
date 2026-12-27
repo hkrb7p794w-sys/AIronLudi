@@ -534,9 +534,11 @@ class SuggestionCard extends StatelessWidget {
 
 /// Sonntags: Soll/Ist der Woche, Belastung, Höhepunkte.
 class WeeklyReviewSection extends StatelessWidget {
-  const WeeklyReviewSection({super.key, required this.review});
+  const WeeklyReviewSection({super.key, required this.review, required this.onOverview, this.status});
 
   final WeeklyReview review;
+  final VoidCallback onOverview;
+  final String? status;
 
   String get _loadText {
     final load = review.load;
@@ -582,6 +584,13 @@ class WeeklyReviewSection extends StatelessWidget {
             leading: const Icon(Icons.star, color: AppPalette.amber),
             title: Text(line),
           ),
+        ListTile(
+          leading: const Icon(Icons.calendar_view_week),
+          title: Text(tr('Diese Woche, Ziele und Verlauf')),
+          subtitle: status == null ? null : Text(status!),
+          trailing: const DisclosureChevron(),
+          onTap: onOverview,
+        ),
         ListTile(
           leading: const Icon(Icons.edit_calendar),
           title: Text(tr('Nächste Woche planen')),

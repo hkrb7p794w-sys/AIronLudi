@@ -116,7 +116,7 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
     );
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('Woche')),
+        title: CompactText(tr('Woche')),
         actions: [
           IconButton(
             tooltip: tr('Nächste Woche'),
@@ -128,7 +128,14 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
             icon: const Icon(Icons.add),
             onPressed: () => _present(const ManualActivityScreen()),
           ),
-          TextButton(onPressed: () => _present(const ScheduleEditorScreen()), child: CompactText(tr('Bearbeiten'))),
+          if (MediaQuery.sizeOf(context).width < MediaQuery.textScalerOf(context).scale(360))
+            IconButton(
+              tooltip: tr('Bearbeiten'),
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => _present(const ScheduleEditorScreen()),
+            )
+          else
+            TextButton(onPressed: () => _present(const ScheduleEditorScreen()), child: CompactText(tr('Bearbeiten'))),
         ],
       ),
       body: ListView(

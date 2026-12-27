@@ -2,17 +2,80 @@
 import 'dart:async';
 
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/health/body_battery_screen.dart';
 import 'package:aironludi/features/health/health_screen.dart';
 import 'package:aironludi/features/health/morning_report_views.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
+import 'package:aironludi/ui/tokens.dart';
 import 'package:coach_core/coach_core.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_test.dart' show app;
+
+void _expectWholeWords(WidgetTester tester, String text) {
+  final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+  var offset = 0;
+  for (final word in text.split(' ')) {
+    final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: offset, extentOffset: offset + word.length));
+    expect({for (final box in boxes) box.top.round()}, hasLength(1), reason: '„$word“ bricht');
+    offset += word.length + 1;
+  }
+}
+
+Future<void> _pumpRow(WidgetTester tester, String title, {double width = 320, double scale = 1}) async {
+  tester.view.physicalSize = Size(width * 3, 2400);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
+      home: Scaffold(
+        body: ListView(
+          children: [
+            for (final metric in MorningMetric.values.where((metric) => metric.title == title))
+              MorningReportRow(
+                item: MorningItem(metric: metric, value: '6 h 12 min', status: MorningStatus.normal, note: 'Üblich.'),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+Future<ProviderContainer> _openWithDays(
+  WidgetTester tester,
+  Widget screen,
+  DailyMetrics Function(CalendarDay day, int offset) build,
+) async {
+  tester.view.physicalSize = const Size(1170, 4000);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+  await tester.pumpAndSettle();
+  final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+  final today = CalendarDay.today();
+  for (var offset = 0; offset < 12; offset++) {
+    unawaited(container.read(metricsRepositoryProvider).merge(build(today.adding(-offset), offset)));
+  }
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+  await tester.pump();
+  unawaited(
+    Navigator.of(tester.element(find.byType(LiquidTabBar))).push(MaterialPageRoute<void>(builder: (_) => screen)),
+  );
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+  await tester.pumpAndSettle();
+  return container;
+}
 
 void main() {
   setUpAll(() => initializeDateFormatting('de_DE'));
@@ -96,5 +159,59 @@ void main() {
     expect(find.byType(MorningReportScreen), findsOneWidget);
     expect(find.text('WERTE DER NACHT'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('Morgenbericht: Wert steht rechtsbündig neben der Beschriftung', (tester) async {
+    await _pumpRow(tester, 'HRV', width: 400);
+    final wrap = find.ancestor(of: find.text('HRV'), matching: find.byType(Wrap));
+    expect(tester.getTopRight(find.text('6 h 12 min')).dx, moreOrLessEquals(tester.getTopRight(wrap).dx, epsilon: 1));
+    expect(
+      tester.getCenter(find.text('6 h 12 min')).dy,
+      moreOrLessEquals(tester.getCenter(find.text('HRV')).dy, epsilon: 2),
+    );
+  });
+
+  testWidgets('Morgenbericht: große Schrift bei 320 pt stellt den Wert darunter, kein Wort bricht', (tester) async {
+    for (final metric in MorningMetric.values) {
+      await _pumpRow(tester, metric.title, scale: 2);
+      _expectWholeWords(tester, metric.title);
+      expect(tester.takeException(), isNull);
+    }
+    await _pumpRow(tester, 'Schlafdauer', scale: 2);
+    expect(
+      tester.getTopLeft(find.text('6 h 12 min')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.text('Schlafdauer')).dy),
+    );
+  });
+
+  testWidgets('Body Battery: Gitterlinien liegen auf den Achsenwerten', (tester) async {
+    await _openWithDays(
+      tester,
+      const BodyBatteryScreen(),
+      (day, offset) => DailyMetrics(day)
+        ..bodyBatteryHigh = 85
+        ..bodyBatteryLow = 20
+        ..bodyBatteryAtWake = 70,
+    );
+    final chart = find.byType(BarChart);
+    final data = tester.widget<BarChart>(chart).data;
+    final interval = data.gridData.horizontalInterval;
+    expect(interval, data.titlesData.leftTitles.sideTitles.interval);
+    final rect = tester.getRect(chart);
+    for (var value = 0.0; value <= 100; value += interval!) {
+      final label = find.descendant(of: chart, matching: find.text('${value.toInt()}'));
+      expect(tester.getCenter(label).dy, moreOrLessEquals(rect.bottom - value / 100 * rect.height, epsilon: 2));
+    }
+  });
+
+  testWidgets('Gesundheit: „unter deinem Bereich“ in der Textrolle mit ausreichendem Kontrast', (tester) async {
+    await _openWithDays(
+      tester,
+      const HealthScreen(),
+      (day, offset) => DailyMetrics(day)..sleepSeconds = (offset == 0 ? 5 : 8 - offset % 2 * 0.2) * 3600,
+    );
+    final caption = find.textContaining('unter deinem Bereich');
+    final color = tester.widget<Text>(caption).style!.color!;
+    expect(color, AppColors.of(tester.element(caption)).cautionText);
+    expect((1.05) / (color.computeLuminance() + 0.05), greaterThanOrEqualTo(4.5));
   });
 }

@@ -37,7 +37,8 @@ void main() {
     expect(find.byType(MyWeekScreen), findsOneWidget);
 
     step('Wochenzeiten bearbeiten');
-    await tester.tap(find.text('Bearbeiten'));
+    final edit = find.text('Bearbeiten');
+    await tester.tap(edit.evaluate().isEmpty ? find.byTooltip('Bearbeiten') : edit);
     await settle(tester);
     await back(tester);
 

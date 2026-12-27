@@ -100,4 +100,25 @@ void main() {
     expect(find.text('Trophäenpunkte'), findsOneWidget);
     expect(service.news, isNull);
   });
+  test('Höhenmeter: Fortschritt und Ziel in derselben Einheit, auch in Fuß', () {
+    final trophy = TrophyCatalog.all.firstWhere((trophy) => trophy.metric == TrophyMetric.runClimb);
+    final progress = TrophyProgress.compute(
+      TrophyInputs(
+        today: _day('2026-12-27'),
+        activities: [
+          GarminActivity(1)
+            ..typeKey = 'running'
+            ..startLocal = '2026-12-01 08:00:00'
+            ..durationSeconds = 3600
+            ..elevationGain = 231,
+        ],
+      ),
+    );
+    String text() => TrophyCollection.empty.progressText(trophy, progress);
+    final metric = text();
+    expect(metric, endsWith(' m'));
+    Units.system = UnitSystem.imperial;
+    addTearDown(() => Units.system = UnitSystem.metric);
+    expect(text(), matches(RegExp(r'^757 / [\d.,]+ ft$')));
+  });
 }

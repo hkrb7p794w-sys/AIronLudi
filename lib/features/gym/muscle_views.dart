@@ -238,6 +238,11 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
     );
   }
 
+  String _lastLoadedText(MuscleStatus status, DateTime now) => switch (status.lastLoaded) {
+    final last? => tr('zuletzt {0}', [relative(last, now)]),
+    null => status.hasSets ? tr('nur mitbelastet') : tr('noch nie'),
+  };
+
   List<Widget> _strengthRows(BuildContext context, List<MuscleStatus> statuses, DateTime now) {
     (int, double) order(MuscleStatus status) => (
       switch (status.recovery) {
@@ -264,7 +269,7 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
           title: Text(status.muscle.label),
           subtitle: Text(
             '${status.recovery.label} · '
-            '${status.lastLoaded == null ? tr('noch nie') : tr('zuletzt {0}', [relative(status.lastLoaded!, now)])}',
+            '${_lastLoadedText(status, now)}',
           ),
           trailing: Text(
             tr('{0} Sätze', [GermanFormat.decimal(_value(status))]),

@@ -355,8 +355,14 @@ final class TrophyCollection {
     final value = math.min(progress.value(trophy.metric), trophy.target);
     // Abrunden: „21 / 21 km“ stünde sonst schon vor dem Ziel da.
     final shown = trophy.target < 10 ? (value * 10).floorToDouble() / 10 : value.floorToDouble();
-    final text = '${GermanFormat.compact(shown)} / ${GermanFormat.compact(trophy.metric.shownTarget(trophy.target))}';
+    final target = trophy.metric.shownTarget(trophy.target);
     final unit = trophy.metric.unit;
+    if (unit == 'm') {
+      final current = Units.number(shown, 'm').floorToDouble();
+      final goal = Units.number(target, 'm').roundToDouble();
+      return '${GermanFormat.compact(current)} / ${GermanFormat.compact(goal)} ${Units.unit('m')}';
+    }
+    final text = '${GermanFormat.compact(shown)} / ${GermanFormat.compact(target)}';
     return unit == null ? text : Units.text('$text $unit');
   }
 
