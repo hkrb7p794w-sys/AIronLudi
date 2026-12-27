@@ -583,6 +583,6 @@ const accountEnglish = <String, String>{
   'Schaltet den Demo-Modus aus; nichts wird gelöscht.': 'Turns off demo mode; nothing is deleted.',
   'Die Datei ließ sich nicht lesen. Bitte wähle die Sicherung noch einmal aus.':
       'The file couldn’t be read. Please choose the backup again.',
-  'Der Speicher des neuen Benutzers lässt sich nicht öffnen.': 'The new user’s storage can’t be opened.',
+  'Der Speicher dieses Benutzers lässt sich nicht öffnen.': 'This user’s storage can’t be opened.',
   'Die Demo ließ sich nicht starten. Bitte erneut versuchen.': 'The demo couldn’t be started. Please try again.',
 };

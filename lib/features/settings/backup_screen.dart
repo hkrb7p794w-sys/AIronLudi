@@ -112,7 +112,6 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['json']);
       if (files.isEmpty || !mounted) return;
       final bytes = await File(files.first.path!).readAsBytes();
-      // Sicherung der bisherigen Android-App (eigenes Format) – sonst die der iPhone-App bzw. dieser App.
       android = KotlinBackup.decode(bytes);
       if (android == null) own = AppBackup.decode(bytes);
     } on BackupFailure catch (error) {

@@ -54,6 +54,7 @@ final class UserSession extends ChangeNotifier {
   /// Steigt mit jedem Wechsel; Schlüssel der Oberfläche.
   int generation = 0;
   bool isSwitching = false;
+  bool isPreparing = false;
 
   LocalUser get user => directory.active;
 
@@ -74,26 +75,53 @@ final class UserSession extends ChangeNotifier {
     Future<void> Function(ProviderContainer container)? prepare,
   }) async {
     final draft = UserDirectory.fromJson(directory.toJson())!.add(username: username, displayName: displayName);
-    if (prepare != null) await _prepare(draft, prepare);
-    final created = directory.add(username: username, displayName: displayName, id: draft.id, now: draft.createdAt);
+    final LocalUser created;
+    try {
+      if (prepare != null) await inspect(draft, prepare);
+      created = directory.add(username: username, displayName: displayName, id: draft.id, now: draft.createdAt);
+    } on Object {
+      if (prepare != null) await _deleteStorage(draft).catchError((Object _) {});
+      rethrow;
+    }
     await store.save(directory);
     notifyListeners();
     if (activate) await switchTo(created.id);
     return created;
   }
 
-  Future<void> _prepare(LocalUser user, Future<void> Function(ProviderContainer container) prepare) async {
+  Future<T> inspect<T>(LocalUser user, Future<T> Function(ProviderContainer container) action) async {
     final container = await _open(user, this);
     try {
       if (container.read(appStorageProvider).isTemporary) {
-        throw UserDirectoryError(tr('Der Speicher des neuen Benutzers lässt sich nicht öffnen.'));
+        throw UserDirectoryError(tr('Der Speicher dieses Benutzers lässt sich nicht öffnen.'));
       }
-      await prepare(container);
+      final result = await action(container);
       await container.read(settingsStoreProvider).flush();
+      return result;
     } finally {
       await _close(container);
     }
   }
+
+  Future<void> whilePreparing(Future<void> Function() action) async {
+    if (isPreparing) return;
+    isPreparing = true;
+    notifyListeners();
+    try {
+      await action();
+    } finally {
+      isPreparing = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _deleteStorage(LocalUser user) => deleteUserStorage(
+    UserLocation(user),
+    documents: folders.documents,
+    support: folders.support,
+    cache: folders.cache,
+    secrets: _secrets,
+  );
 
   Future<void> rename(String id, String displayName) async {
     directory.rename(id, displayName);
@@ -105,13 +133,7 @@ final class UserSession extends ChangeNotifier {
   Future<void> remove(String id) async {
     // Erst der Speicher, dann der Eintrag: Scheitert das Löschen, bleibt der Benutzer in der Liste und es lässt sich
     // wiederholen. Andersherum lägen Daten auf dem Gerät, an die niemand mehr herankommt.
-    await deleteUserStorage(
-      UserLocation(directory.removable(id)),
-      documents: folders.documents,
-      support: folders.support,
-      cache: folders.cache,
-      secrets: _secrets,
-    );
+    await _deleteStorage(directory.removable(id));
     directory.remove(id);
     await store.save(directory);
     notifyListeners();

@@ -97,6 +97,25 @@ void main() {
     expect(find.text('Ordner wählen'), findsNothing);
   });
 
+  testWidgets('lesbare, aber falsche Datei: sagt, dass es keine Sicherung ist', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('backup');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final file = File('${folder.path}/sicherung.json')..writeAsStringSync('kein JSON');
+    final previous = FilePickerPlatform.instance;
+    addTearDown(() => FilePickerPlatform.instance = previous);
+    FilePickerPlatform.instance = _Picker(_Picked(file.uri));
+    await pump(tester);
+
+    await tester.scrollUntilVisible(find.text('Sicherung einspielen'), 200);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Sicherung einspielen'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('keine IronLudi-Sicherung'), findsOneWidget);
+  });
+
   for (final (name, uri) in [
     ('fehlt', Uri.file('${Directory.systemTemp.path}/gibt-es-nicht/sicherung.json')),
     ('hat keinen lokalen Pfad', Uri.parse('content://anbieter/sicherung.json')),
