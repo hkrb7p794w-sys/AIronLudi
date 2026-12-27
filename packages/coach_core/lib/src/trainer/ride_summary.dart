@@ -5,15 +5,23 @@ import 'dart:math' as math;
 
 import '../garmin/garmin_workout.dart';
 import '../l10n/l10n.dart';
+import 'auto_pause.dart';
 import 'trainer_workout.dart';
 import 'zwift_protocol.dart';
 
-/// Rampentest: nach dem Einfahren jede Minute 20 W mehr, bis es nicht mehr geht. FTP = 75 % der besten Minute
-/// (übliche Auswertung des Rampentests; die Zahlen nur hier und in den Tests ändern).
 abstract final class RampTest {
   static const warmupSeconds = 300;
   static const stepSeconds = 60;
   static const stepWatts = 20;
+  static const smallStepWatts = 10;
+  static const smallFtp = 150;
+  static const minStartWatts = 50;
+
+  static const minSteps = 3;
+
+  static const exhaustedSeconds = 10;
+  static const exhaustedPowerShare = 0.5;
+  static const exhaustedCadence = 50;
 
   /// Anteil der besten Minute, der als FTP gilt.
   static const ftpShare = 0.75;
@@ -21,14 +29,19 @@ abstract final class RampTest {
   /// Mehr Stufen schafft niemand; die Einheit endet vorher mit „Ich kann nicht mehr“ oder dem Abbruch.
   static const maxSteps = 50;
 
-  /// Erste Stufe: halbe bekannte FTP (auf 10 W gerundet, 80–200 W), sonst 100 W – kräftige Fahrer sparen so Zeit.
+  static bool _isSmall(int? ftp) => ftp != null && ftp > 0 && ftp < smallFtp;
+
+  static int stepWattsFor(int? ftp) => _isSmall(ftp) ? smallStepWatts : stepWatts;
+
   static int startWatts(int? ftp) {
     if (ftp == null || ftp <= 0) return 100;
-    return ((ftp * 0.5 / 10).round() * 10).clamp(80, 200);
+    final half = (ftp * 0.5 / 10).round() * 10;
+    return _isSmall(ftp) ? math.max(half, minStartWatts) : half.clamp(80, 200);
   }
 
   static TrainerWorkout workout({int? ftp}) {
     final start = startWatts(ftp);
+    final increase = stepWattsFor(ftp);
     return TrainerWorkout(
       title: tr('FTP-Rampentest'),
       segments: [
@@ -42,7 +55,7 @@ abstract final class RampTest {
         for (var step = 0; step < maxSteps; step++)
           TrainerSegment(
             seconds: stepSeconds,
-            startWatts: start + step * stepWatts,
+            startWatts: start + step * increase,
             kind: WorkoutStepKind.interval,
             label: tr('Stufe {0}', [step + 1]),
           ),
@@ -56,15 +69,23 @@ abstract final class RampTest {
     return best == null ? null : (best * ftpShare).round();
   }
 
-  /// FTP aus der Aufzeichnung eines Rampentests: Es zählt nur, was nach dem Einfahren kommt, und erst ab einer ganzen
-  /// Stufe – ein früher Abbruch ergäbe sonst eine viel zu niedrige FTP.
-  static int? ftpOfRide(List<int> wattsPerSecond) =>
-      ftp(wattsPerSecond.length <= warmupSeconds ? const [] : wattsPerSecond.sublist(warmupSeconds));
+  static int? ftpOfRide(List<int> wattsPerSecond) {
+    if (wattsPerSecond.length <= warmupSeconds) return null;
+    final test = wattsPerSecond.sublist(warmupSeconds);
+    if (test.where((watts) => watts > 0).length < minSteps * stepSeconds) return null;
+    return ftp(test);
+  }
 
-  /// Abbruch erkennen: nach dem Einfahren 10 Sekunden lang unter 50 U/min (oder gar nicht mehr getreten).
-  static bool exhausted({required int elapsed, required List<double?> recentCadence}) {
-    if (elapsed < warmupSeconds + stepSeconds || recentCadence.length < 10) return false;
-    return recentCadence.sublist(recentCadence.length - 10).every((cadence) => (cadence ?? 0) < 50);
+  static bool exhausted({required int elapsed, required List<RideSample> recent, required int targetWatts}) {
+    if (elapsed < warmupSeconds + stepSeconds || recent.length < exhaustedSeconds) return false;
+    return recent.sublist(recent.length - exhaustedSeconds).every((sample) => _gaveUp(sample, targetWatts));
+  }
+
+  static bool _gaveUp(RideSample sample, int targetWatts) {
+    final power = sample.power;
+    if (power == null) return false;
+    if (power < AutoPause.minWatts) return true;
+    return power < targetWatts * exhaustedPowerShare && (sample.cadence ?? 0) < exhaustedCadence;
   }
 }
 

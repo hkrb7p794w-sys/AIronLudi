@@ -33,6 +33,15 @@ void main() {
       expect(without.isUsable, isFalse);
     });
 
+    test('ohne Hautkontakt: bei einer Garmin-Uhr gilt der Puls, bei einem Brustgurt nicht', () {
+      final without = HeartRateMeasurement.parse([0x04, 120])!;
+      expect(without.isUsableFrom('Forerunner 265'), isTrue);
+      expect(without.isUsableFrom('HRM-Pro'), isFalse);
+      expect(without.isUsableFrom(null), isFalse);
+      expect(HeartRateMeasurement.parse([0x04, 0])!.isUsableFrom('Forerunner 265'), isFalse, reason: 'kein Puls');
+      expect(HeartRateMeasurement.parse([0x06, 120])!.isUsableFrom('HRM-Pro'), isTrue);
+    });
+
     test('Energie und RR-Intervalle (Garmin HRM: Flags 0x16 bzw. 0x1E)', () {
       // Flags 0x1E: Kontakt gemeldet und vorhanden, Energie 0x0102 = 258 kJ, zwei RR-Intervalle 1024 und 512 (1/1024 s).
       final value = HeartRateMeasurement.parse([0x1E, 120, 0x02, 0x01, 0x00, 0x04, 0x00, 0x02])!;

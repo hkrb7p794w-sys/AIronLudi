@@ -389,8 +389,8 @@ const indoorEnglish = <String, String>{
   'Eigene GPX-Strecken': 'Your own GPX routes',
   'Locker Grundlage fahren – nach Zeit, Kilometern oder Strecke': 'Easy base riding – by time, distance or route',
   'Grundlage {0}': 'Base {0}',
-  'Start bei {0} W, jede Minute {1} W mehr, bis es nicht mehr geht':
-      'Starts at {0} W, {1} W more each minute until you can’t go on',
+  'Start bei {0} W, jede Minute {1} W mehr, bis es nicht mehr geht (etwa 15 min)':
+      'Starts at {0} W, {1} W more each minute until you can’t go on (about 15 min)',
   'FTP-Test (20 Minuten)': 'FTP test (20 minutes)',
   'Einfahren, dann 20 Minuten so hart wie möglich, Watt mit dem Click anpassen – für Ausdauertypen meist genauer (etwa 45 min)': 'Warm up, then 20 minutes as hard as you can, adjusting watts with the Click – usually more accurate for endurance types (about 45 min)',
   'Einstellungen zur Fahrt': 'Ride settings',
@@ -447,8 +447,7 @@ const indoorEnglish = <String, String>{
   'Wie im Profil ({0} W)': 'As in your profile ({0} W)',
   'Verpflegung: {0}': 'Fuelling: {0}',
   'Für eine FTP braucht der Test 20 Minuten mit Leistung.': 'The test needs 20 minutes with power to give an FTP.',
-  'Für eine FTP braucht der Test mindestens eine Minute mit Leistung.':
-      'The test needs at least one minute with power to give an FTP.',
+  'Der Test war zu kurz für eine FTP. Fahr nach dem Einfahren mindestens drei Stufen und so lange, bis du die Watt nicht mehr halten kannst. War schon der Start zu schwer, trag unter „FTP für diese Fahrt“ einen kleineren Wert ein.': 'The test was too short to give an FTP. After the warm-up, ride at least three steps and keep going until you can’t hold the watts any more. If even the start was too hard, enter a lower value under “FTP for this ride”.',
   'Deine FTP: {0} W': 'Your FTP: {0} W',
   'Deine FTP (95 % der besten 20 Minuten)': 'Your FTP (95% of your best 20 minutes)',
   'Deine FTP (75 % der besten Minute)': 'Your FTP (75% of your best minute)',

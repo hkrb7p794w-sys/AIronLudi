@@ -42,7 +42,7 @@ void main() {
 
   test('FTP nur aus dem gefahrenen Testteil', () {
     expect(RampTest.ftpOfRide(List.filled(RampTest.warmupSeconds + 30, 70)), isNull, reason: 'Abbruch im Einfahren');
-    expect(RampTest.ftpOfRide([...List.filled(300, 400), ...List.filled(120, 200)]), 150);
+    expect(RampTest.ftpOfRide([...List.filled(300, 400), ...List.filled(180, 200)]), 150);
     // 18 Minuten Einfahren und 3 Minuten Test sind keine 20 Minuten Test.
     expect(TwentyMinuteTest.ftpOfRide(List.filled(21 * 60, 144)), isNull);
     expect(TwentyMinuteTest.ftpOfRide([...List.filled(1080, 120), ...List.filled(1200, 280)]), 266);

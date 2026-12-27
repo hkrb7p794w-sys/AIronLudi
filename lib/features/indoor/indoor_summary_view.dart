@@ -134,7 +134,11 @@ class _IndoorSummaryViewState extends ConsumerState<IndoorSummaryView> {
                   ? Text(
                       ride.kind == RideKind.ftpTest20
                           ? tr('Für eine FTP braucht der Test 20 Minuten mit Leistung.')
-                          : tr('Für eine FTP braucht der Test mindestens eine Minute mit Leistung.'),
+                          : tr(
+                              'Der Test war zu kurz für eine FTP. Fahr nach dem Einfahren mindestens drei Stufen und so '
+                              'lange, bis du die Watt nicht mehr halten kannst. War schon der Start zu schwer, trag '
+                              'unter „FTP für diese Fahrt“ einen kleineren Wert ein.',
+                            ),
                       style: AppText.body(context),
                     )
                   : Column(

@@ -79,6 +79,12 @@ extension _RideGoalRecords on IndoorRideController {
     };
   }
 
+  bool get _rampExhausted => RampTest.exhausted(
+    elapsed: _elapsed,
+    recent: _samples.sublist(math.max(_stretchFirst, _samples.length - RampTest.exhaustedSeconds)),
+    targetWatts: targetWatts ?? 0,
+  );
+
   /// Bestzeiten nach einer Fahrt auf einer Strecke: Strecke und Ziel nur, wenn bis zum Ziel gefahren, Anstiege immer,
   /// wenn sie ganz gefahren wurden.
   void _updateRecords() {

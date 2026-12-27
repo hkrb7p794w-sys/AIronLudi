@@ -510,7 +510,6 @@ void main() {
     test('Stufen ab halber FTP', () {
       expect(RampTest.startWatts(null), 100);
       expect(RampTest.startWatts(250), 130);
-      expect(RampTest.startWatts(120), 80);
       final workout = RampTest.workout(ftp: 250);
       expect(workout.segments.first.seconds, RampTest.warmupSeconds);
       expect(workout.segments[1].startWatts, 130);
@@ -524,13 +523,67 @@ void main() {
       expect(RampTest.ftp(List.filled(30, 300)), isNull);
     });
 
-    test('Abbruch nach 10 Sekunden ohne Treten', () {
-      final pedalling = List<double?>.filled(20, 85);
-      final stopped = [...List<double?>.filled(10, 85), ...List<double?>.filled(10, 20)];
-      expect(RampTest.exhausted(elapsed: 900, recentCadence: pedalling), isFalse);
-      expect(RampTest.exhausted(elapsed: 900, recentCadence: stopped), isTrue);
-      // Während des Einfahrens nie.
-      expect(RampTest.exhausted(elapsed: 200, recentCadence: stopped), isFalse);
+    test('Start und Schritt je nach FTP', () {
+      const cases = <int?, (int, int)>{
+        180: (90, 20),
+        250: (130, 20),
+        null: (100, 20),
+        150: (80, 20),
+        140: (70, 10),
+        80: (50, 10),
+      };
+      for (final MapEntry(key: ftp, value: (start, step)) in cases.entries) {
+        expect((RampTest.startWatts(ftp), RampTest.stepWattsFor(ftp)), (start, step), reason: 'FTP $ftp');
+        final segments = RampTest.workout(ftp: ftp).segments;
+        expect((segments[1].startWatts, segments[2].startWatts), (start, start + step), reason: 'FTP $ftp');
+      }
+    });
+
+    List<RideSample> seconds(int count, {int? power = 200, double? cadence = 90}) =>
+        List.filled(count, RideSample(power: power, cadence: cadence));
+
+    bool exhausted(List<RideSample> recent, {int elapsed = 900}) =>
+        RampTest.exhausted(elapsed: elapsed, recent: recent, targetWatts: 200);
+
+    test('Gehaltene Zielleistung beendet den Test nie, egal welche Trittfrequenz', () {
+      for (final cadence in <double?>[null, 0, 40]) {
+        expect(exhausted(seconds(20, cadence: cadence)), isFalse, reason: 'Trittfrequenz $cadence');
+        expect(exhausted(seconds(20, power: 100, cadence: cadence)), isFalse, reason: 'halbe Zielleistung $cadence');
+      }
+    });
+
+    test('Zehn Sekunden unter der halben Zielleistung ohne verwertbare Trittfrequenz beenden den Test', () {
+      for (final cadence in <double?>[null, 0, 40]) {
+        final weak = seconds(10, power: 99, cadence: cadence);
+        expect(exhausted([...seconds(5), ...weak]), isTrue, reason: 'Trittfrequenz $cadence');
+        expect(exhausted([...seconds(5), ...weak.skip(1)]), isFalse, reason: 'neun Sekunden, $cadence');
+        expect(exhausted([...weak.skip(1), ...seconds(1)]), isFalse, reason: 'letzte Sekunde getreten, $cadence');
+      }
+      expect(exhausted(seconds(10, power: 99, cadence: 50)), isFalse);
+    });
+
+    test('Ohne Leistung am Rad zählt jede Sekunde, auch mit stehengebliebener Trittfrequenz', () {
+      expect(exhausted(seconds(10, power: 0, cadence: 80)), isTrue);
+      expect(exhausted(seconds(10, power: AutoPause.minWatts - 1, cadence: 80)), isTrue);
+      expect(exhausted(seconds(9, power: 0, cadence: 80)), isFalse);
+    });
+
+    test('Fehlende Leistung beendet den Test nicht', () {
+      expect(exhausted(seconds(20, power: null, cadence: 0)), isFalse);
+      expect(exhausted([...seconds(9, power: 0), ...seconds(1, power: null, cadence: null)]), isFalse);
+    });
+
+    test('Frühestens nach Einfahren und einer Stufe', () {
+      final stopped = seconds(10, power: 0, cadence: 0);
+      expect(exhausted(stopped, elapsed: 359), isFalse);
+      expect(exhausted(stopped, elapsed: 360), isTrue);
+    });
+
+    test('Eine FTP erst ab drei vollen Stufen mit Leistung', () {
+      final warmup = List.filled(RampTest.warmupSeconds, 100);
+      expect(RampTest.ftpOfRide([...warmup, ...List.filled(179, 200), ...List.filled(30, 0)]), isNull);
+      expect(RampTest.ftpOfRide([...warmup, ...List.filled(180, 200)]), 150);
+      expect(RampTest.ftpOfRide([...List.filled(300, 400), ...List.filled(180, 200)]), 150);
     });
   });
 

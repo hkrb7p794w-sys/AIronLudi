@@ -708,3 +708,4 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Doppelt große Schrift: Zielkarten ohne Symbol, Körperwerte untereinander, damit Wörter nicht mitten umbrechen. Test: `large_text_test` | erledigt (26.12.2026) |
 | Store-Bilder auch für die USA (`en-US`, Meilen und Pfund), Demo-Gewichte in Pfund glatt. Test: `demo_seed_test` | erledigt (26.12.2026) |
 | Gerätetest liest das Land des Emulators (USA) nicht mehr und trägt wieder Kilogramm und Zentimeter ein | erledigt (27.12.2026) |
+| FTP-Rampentest endet erst bei eingebrochener Leistung und wertet erst ab drei Stufen; schweigender Pulssender wird neu verbunden und erklärt (Spec `docs/specs/ftp-rampentest.md`, `docs/decisions.md`). Tests: `trainer_test`, `ride_log_test`, `indoor_screen_test`, `heart_rate_monitor_test`, `heart_rate_sensor_test`, `live_heart_rate_test` | erledigt (27.12.2026) |
