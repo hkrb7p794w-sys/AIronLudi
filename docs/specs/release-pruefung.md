@@ -34,8 +34,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T1: Health Connect auf Android liest und schreibt alles, was die App anzeigt
 
-- **Status:** in Arbeit
-- **Verbrauch:** 425645
+- **Status:** erledigt
+- **Verbrauch:** 539963
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
@@ -130,7 +130,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T5: Freunde: jede Person lässt sich sperren und melden, Fehler sind sichtbar
 
 - **Status:** in Arbeit
-- **Verbrauch:** 562251
+- **Verbrauch:** 728024
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -218,7 +218,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T9: Ernährung erfassen: Barcodes, Mengen, Diktat und Tageswechsel stimmen
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T8
 - **UI:** nein
 - **Modell:** sonnet
@@ -365,7 +365,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T15: Gym: Fokus, Gewichte in Pfund und Meldungen stimmen in der laufenden Einheit
 
 - **Status:** in Arbeit
-- **Verbrauch:** 248098
+- **Verbrauch:** 262463
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
