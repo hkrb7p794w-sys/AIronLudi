@@ -143,6 +143,18 @@ void main() {
     expect(hint, findsNothing);
   });
 
+  testWidgets('Routen: „Gebiete anzeigen“ nutzt den Schalter der Plattform', (tester) async {
+    await open(tester, const RoutesScreen(), [routingBackendProvider.overrideWithValue(FakeRouting())]);
+    final row = find.widgetWithText(SwitchListTile, 'Gebiete anzeigen');
+    await tester.scrollUntilVisible(row, 300, scrollable: find.byType(Scrollable).last);
+    expect(
+      find.descendant(of: row, matching: find.byType(Switch)),
+      paints..something((method, arguments) => method == #drawRRect && (arguments.first as RRect).height == 31),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('Routen: Höhenmeter neu berechnen', (tester) async {
     final container = await open(tester, const RoutesScreen(), [
       routingBackendProvider.overrideWithValue(FakeRouting()),

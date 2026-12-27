@@ -50,10 +50,13 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: AppColors.badgeTint),
+      borderRadius: BorderRadius.circular(10),
+    ),
     child: Text(
       text,
-      style: AppText.caption(context).copyWith(fontWeight: FontWeight.w600, color: color),
+      style: AppText.caption(context).copyWith(fontWeight: FontWeight.w600, color: AppColors.textOn(context, color)),
     ),
   );
 }

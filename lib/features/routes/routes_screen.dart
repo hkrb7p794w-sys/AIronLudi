@@ -218,7 +218,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
               'Erkundungskarte. Die Daten bleiben bei deinem Benutzer.',
             ),
             children: [
-              SwitchListTile(
+              SwitchListTile.adaptive(
                 secondary: const Icon(Icons.flag_circle_outlined),
                 title: Text(tr('Gebiete anzeigen')),
                 value: enabled,

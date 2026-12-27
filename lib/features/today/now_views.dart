@@ -28,12 +28,15 @@ class CoachChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: AppColors.badgeTint),
+      borderRadius: BorderRadius.circular(20),
+    ),
     child: Text(
       text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: AppText.caption(context).copyWith(fontWeight: FontWeight.w600, color: color),
+      style: AppText.caption(context).copyWith(fontWeight: FontWeight.w600, color: AppColors.textOn(context, color)),
     ),
   );
 }
@@ -152,7 +155,8 @@ class NowSection extends ConsumerWidget {
                 _IconLine(
                   Icons.sync_problem,
                   conflict,
-                  AppText.footnote(context).copyWith(fontWeight: FontWeight.w500, color: AppColors.of(context).caution),
+                  AppText.footnote(context)
+                      .copyWith(fontWeight: FontWeight.w500, color: AppColors.of(context).cautionText),
                 ),
               if (snapshot.isFromYesterday)
                 _IconLine(
@@ -160,7 +164,7 @@ class NowSection extends ConsumerWidget {
                   tr('Noch keine {0} für heute – Einordnung mit den Werten von gestern.', [
                     AppTerms.pick(tr('Garmin-Werte'), tr('Werte')),
                   ]),
-                  AppText.footnote(context).copyWith(color: AppColors.of(context).caution),
+                  AppText.footnote(context).copyWith(color: AppColors.of(context).cautionText),
                 ),
               if (season)
                 Wrap(
@@ -503,13 +507,13 @@ class SuggestionCard extends StatelessWidget {
             _IconLine(
               Icons.verified_user_outlined,
               tr('Planregeln geprüft: kein neuer Konflikt'),
-              AppText.caption(context).copyWith(color: AppColors.of(context).good),
+              AppText.caption(context).copyWith(color: AppColors.of(context).goodText),
             ),
           for (final hint in suggestion.conflicts)
             _IconLine(
               Icons.warning,
               hint.message,
-              AppText.caption(context).copyWith(color: AppColors.of(context).caution),
+              AppText.caption(context).copyWith(color: AppColors.of(context).cautionText),
             ),
           Wrap(
             spacing: 8,
@@ -518,7 +522,7 @@ class SuggestionCard extends StatelessWidget {
               if (adjust case final adjust?) OutlinedButton(onPressed: adjust, child: Text(tr('Anpassen'))),
               TextButton(
                 onPressed: dismiss,
-                child: Text(tr('Verwerfen'), style: TextStyle(color: AppColors.of(context).alert)),
+                child: Text(tr('Verwerfen'), style: TextStyle(color: AppColors.of(context).alertText)),
               ),
             ],
           ),
@@ -674,7 +678,7 @@ class _HintChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: color.withValues(alpha: 0.15),
+    color: color.withValues(alpha: AppColors.badgeTint),
     shape: const StadiumBorder(),
     child: InkWell(
       customBorder: const StadiumBorder(),
@@ -685,10 +689,10 @@ class _HintChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 6,
           children: [
-            Icon(icon, size: 16, color: color),
+            Icon(icon, size: 16, color: AppColors.textOn(context, color)),
             Text(
               text,
-              style: TextStyle(fontWeight: FontWeight.w500, color: color),
+              style: TextStyle(fontWeight: FontWeight.w500, color: AppColors.textOn(context, color)),
             ),
           ],
         ),

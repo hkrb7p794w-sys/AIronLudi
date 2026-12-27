@@ -130,6 +130,10 @@ class LiquidTheme extends ThemeExtension<LiquidTheme> {
 
   bool get isDark => brightness == Brightness.dark;
 
+  Color get segmentTrack => isDark ? const Color(0x14FFFFFF) : const Color(0x2E3C4B66);
+
+  Color get chipOnCard => isDark ? const Color(0x24FFFFFF) : const Color(0x1F3C4B66);
+
   static const light = LiquidTheme(
     brightness: Brightness.light,
     base: Color(0xFFF3F6FB),
@@ -354,7 +358,13 @@ class LiquidSurface extends StatelessWidget {
           radius: radius,
         ),
         // Eigenes (durchsichtiges) Material, damit Zeilen ihre Hervorhebung auf dem Glas zeigen.
-        child: Material(type: MaterialType.transparency, child: child),
+        child: Material(
+          type: MaterialType.transparency,
+          child: ChipTheme(
+            data: ChipTheme.of(context).copyWith(backgroundColor: liquid.chipOnCard),
+            child: child,
+          ),
+        ),
       ),
     );
     content = ClipRRect(
@@ -720,6 +730,7 @@ class LiquidProgressBar extends StatelessWidget {
       label: semanticsLabel,
       value: GermanFormat.percent((target * 100).round()),
       child: SizedBox(
+        width: double.infinity,
         height: height,
         child: DecoratedBox(
           decoration: BoxDecoration(color: LiquidTheme.of(context).track, borderRadius: radius),

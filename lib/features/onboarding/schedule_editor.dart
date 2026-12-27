@@ -154,6 +154,7 @@ class _SlotChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = slot.sport.color;
+    final textColor = AppColors.textOn(context, color);
     // Kein `null` als Menüwert: Flutter wertet `null` als Abbruch und ruft `onSelected` dann nicht auf.
     return PopupMenuButton<_SlotAction>(
       tooltip: slot.chipLabel,
@@ -185,22 +186,25 @@ class _SlotChip extends StatelessWidget {
         ],
         PopupMenuItem<_SlotAction>(
           value: _RemoveSlot(),
-          child: Text(tr('Entfernen'), style: TextStyle(color: AppColors.of(context).alert)),
+          child: Text(tr('Entfernen'), style: TextStyle(color: AppColors.of(context).alertText)),
         ),
       ],
       child: Container(
         constraints: const BoxConstraints(minHeight: 34),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(99)),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: AppColors.badgeTint),
+          borderRadius: BorderRadius.circular(99),
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(AppSymbols.of(slot.symbol), size: 16, color: color),
+            Icon(AppSymbols.of(slot.symbol), size: 16, color: textColor),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
                 slot.chipLabel,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w600),
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(color: textColor, fontWeight: FontWeight.w600),
               ),
             ),
           ],

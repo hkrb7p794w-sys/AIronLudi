@@ -10,6 +10,7 @@ import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
+import '../../ui/design_theme.dart';
 import '../../ui/state_views.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
@@ -445,7 +446,7 @@ class _CategoryChips extends StatelessWidget {
         spacing: 4,
         children: [
           Text(label),
-          if (count > 0) Badge(label: Text('$count'), backgroundColor: AppColors.of(context).alertFill),
+          if (count > 0) Badge(label: Text('$count'), backgroundColor: DesignTheme.of(context).accentFill),
         ],
       ),
       onSelected: (_) => onSelect(category),

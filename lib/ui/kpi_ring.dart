@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'components.dart';
 import 'liquid.dart';
+import 'tokens.dart';
 
 /// Ampelfarbe einer Kennzahl: Grün im Zielbereich, Orange für Aufmerksamkeit, Rot kritisch, Grau ohne Daten.
 Color kpiColor(KpiStatus status) => switch (status) {
@@ -163,10 +164,10 @@ class KpiRing extends StatelessWidget {
                         kpi.value,
                         style: LiquidText.kpi(context, size: 24).copyWith(
                           color: switch (kpi.valueStatus) {
-                            null => color,
+                            null => AppColors.textOn(context, color),
                             // Neutraler Wert (z. B. noch nichts trainiert): normale Textfarbe statt Ampel.
                             KpiStatus.unknown => theme.colorScheme.onSurface,
-                            final status => kpiColor(status),
+                            final status => AppColors.textOn(context, kpiColor(status)),
                           },
                         ),
                       ),

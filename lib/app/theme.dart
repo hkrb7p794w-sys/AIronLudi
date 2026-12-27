@@ -302,7 +302,7 @@ abstract final class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: dark ? const Color(0x1AFFFFFF) : const Color(0x99FFFFFF),
-        selectedColor: ios.accent.withValues(alpha: 0.2),
+        selectedColor: ios.accent.withValues(alpha: dark ? 0.32 : 0.2),
         side: BorderSide.none,
         shape: const StadiumBorder(),
         labelStyle: text.bodyMedium,
@@ -314,10 +314,10 @@ abstract final class AppTheme {
           backgroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
                 ? (dark ? const Color(0x47FFFFFF) : Colors.white)
-                : (dark ? const Color(0x14FFFFFF) : const Color(0x0F3C4B66)),
+                : liquid.segmentTrack,
           ),
           foregroundColor: WidgetStatePropertyAll(ios.label),
-          side: const WidgetStatePropertyAll(BorderSide.none),
+          side: WidgetStatePropertyAll(BorderSide(color: dark ? const Color(0x2EFFFFFF) : const Color(0x523C4B66))),
           shape: const WidgetStatePropertyAll(StadiumBorder()),
           animationDuration: LiquidMotion.medium,
           textStyle: WidgetStatePropertyAll(text.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
