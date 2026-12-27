@@ -249,6 +249,39 @@ describe("Feed", () => {
     expect((await app.call("/v1/social/feed", { token: tom })).body.posts[0].comments).toBe(0);
   });
 
+  it("Gesperrte fehlen in beide Richtungen bei Kommentaren, Reaktionen und Zählern", async () => {
+    const app = setup();
+    const lena = await app.person("lena");
+    const tom = await app.person("tom");
+    const eva = await app.person("eva");
+    await app.befriend(lena, tom, "tom", "lena");
+    await app.befriend(lena, eva, "eva", "lena");
+    const id = (await app.call("/v1/social/posts", { body: workout, token: lena })).body.post.id;
+    const react = (token: string, emoji: string) =>
+      app.call(`/v1/social/posts/${id}/reaction`, { method: "PUT", body: { emoji }, token });
+    await react(tom, "👏");
+    await react(eva, "🔥");
+    await app.call(`/v1/social/posts/${id}/comments`, { body: { text: "von Tom" }, token: tom });
+    await app.call(`/v1/social/posts/${id}/comments`, { body: { text: "von Eva" }, token: eva });
+    await app.call("/v1/social/blocks/eva", { method: "POST", body: {}, token: tom });
+
+    const seenBy = async (token: string) => {
+      const [post] = (await app.call("/v1/social/feed", { token })).body.posts;
+      const comments = (await app.call(`/v1/social/posts/${id}/comments`, { token })).body.comments;
+      const reactions = (await app.call(`/v1/social/posts/${id}/reactions`, { token })).body.reactions;
+      return {
+        counts: [post.comments, post.reactions, post.topReactions],
+        comments: comments.map((c: { text: string }) => c.text),
+        reactions: reactions.map((r: { username: string }) => r.username),
+      };
+    };
+    expect(await seenBy(tom)).toEqual({ counts: [1, 1, "👏"], comments: ["von Tom"], reactions: ["tom"] });
+    expect(await seenBy(eva)).toEqual({ counts: [1, 1, "🔥"], comments: ["von Eva"], reactions: ["eva"] });
+    expect((await seenBy(lena)).counts.slice(0, 2)).toEqual([2, 2]);
+    await app.call("/v1/social/blocks/eva", { method: "DELETE", token: tom });
+    expect((await seenBy(tom)).comments).toEqual(["von Tom", "von Eva"]);
+  });
+
   it("geteilte Mahlzeit enthält Positionen mit Nährwerten zum Übernehmen", async () => {
     const app = setup();
     const lena = await app.person("lena");

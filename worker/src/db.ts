@@ -94,6 +94,7 @@ const SCHEMA = [
     created_at INTEGER NOT NULL,
     PRIMARY KEY (blocker, blocked)
   )`,
+  "CREATE INDEX IF NOT EXISTS blocks_blocked ON blocks(blocked)",
   `CREATE TABLE IF NOT EXISTS posts (
     id TEXT PRIMARY KEY,
     author TEXT NOT NULL,
@@ -251,13 +252,25 @@ const SCHEMA = [
   )`,
 ];
 
+const MIGRATIONS = ["ALTER TABLE purchases ADD COLUMN retry_at INTEGER NOT NULL DEFAULT 0"];
+
+async function migrate(db: SqlDatabase): Promise<void> {
+  for (const sql of MIGRATIONS) {
+    try {
+      await db.prepare(sql).run();
+    } catch (error) {
+      if (!String(error).includes("duplicate column name")) throw error;
+    }
+  }
+}
+
 const ready = new WeakMap<SqlDatabase, Promise<void>>();
 
 /** Legt fehlende Tabellen an; nur der erste Aufruf je Datenbank und Isolate kostet etwas. */
 export function ensureSchema(db: SqlDatabase): Promise<void> {
   let promise = ready.get(db);
   if (!promise) {
-    promise = db.batch(SCHEMA.map((sql) => db.prepare(sql))).then(() => undefined);
+    promise = db.batch(SCHEMA.map((sql) => db.prepare(sql))).then(() => migrate(db));
     // Bei einem Fehler beim nächsten Aufruf neu versuchen.
     promise.catch(() => ready.delete(db));
     ready.set(db, promise);

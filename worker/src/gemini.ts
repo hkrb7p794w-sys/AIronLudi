@@ -13,6 +13,7 @@ import {
   type GenerateResult,
   isTimeout,
   ProviderError,
+  UPSTREAM_TIMEOUT_MS,
   type Usage,
 } from "./types";
 
@@ -71,6 +72,7 @@ async function listFlashModels(env: Env, deps: Deps): Promise<string[]> {
   try {
     const response = await deps.fetch(`${BASE}/models?pageSize=200`, {
       headers: { "x-goog-api-key": env.GEMINI_API_KEY ?? "" },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     if (!response.ok) return [];
     const body = (await response.json()) as {
@@ -222,7 +224,11 @@ async function tryModel(
       throw new ProviderError(`Gemini HTTP ${response.status} (${model})`, false, response.status);
     }
     try {
-      const body = await response.json();
+      const body = await response.json().catch((error) => {
+        if (error instanceof SyntaxError)
+          throw new ProviderError(`Gemini (${model}): Antwort ist kein JSON`, false);
+        throw error;
+      });
       return {
         text: extractText(body, model, request.json),
         model,

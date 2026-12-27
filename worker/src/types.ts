@@ -200,6 +200,7 @@ export class ProviderError extends Error {
 }
 
 const ATTEMPT_MS = 75_000;
+export const UPSTREAM_TIMEOUT_MS = 10_000;
 
 /** Abbruch durch `attemptSignal` (der Anbieter hat nicht rechtzeitig geantwortet). */
 export function isTimeout(error: unknown): boolean {
