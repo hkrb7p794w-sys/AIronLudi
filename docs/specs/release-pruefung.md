@@ -83,8 +83,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T3: Demo und Datensicherung beeinflussen sich nicht
 
-- **Status:** in Arbeit
-- **Verbrauch:** 147051
+- **Status:** erledigt
+- **Verbrauch:** 347962
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** sonnet
@@ -177,7 +177,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T7: Verlassener Trainer, Pulssender und Squad bleiben verlassen
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 101922
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
@@ -246,7 +247,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T10: Ziele und Strecken bleiben genau so gespeichert, wie sie eingegeben sind
 
 - **Status:** in Arbeit
-- **Verbrauch:** 185180
+- **Verbrauch:** 343094
 - **Abhängig von:** T8
 - **UI:** ja
 - **Modell:** sonnet
