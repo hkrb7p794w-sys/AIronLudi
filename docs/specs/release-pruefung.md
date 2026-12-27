@@ -177,7 +177,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T7: Verlassener Trainer, Pulssender und Squad bleiben verlassen
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
