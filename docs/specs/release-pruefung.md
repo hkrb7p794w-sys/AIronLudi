@@ -291,7 +291,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T12: Feinschliff der Seiten: nichts doppelt, nichts verrutscht
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T11
 - **UI:** ja
 - **Modell:** sonnet
@@ -364,8 +364,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T15: Gym: Fokus, Gewichte in Pfund und Meldungen stimmen in der laufenden Einheit
 
-- **Status:** in Arbeit
-- **Verbrauch:** 262463
+- **Status:** erledigt
+- **Verbrauch:** 452265
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
