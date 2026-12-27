@@ -707,3 +707,4 @@ Der Umfang (≈ 65 000 Zeilen) passt nicht in eine PR. Vorschlag: je PR ein Teil
 | Neu: Körpermaße, Supplemente zum Abhaken mit Erinnerung, geführte Atemübungen (beide Ausgaben). Tests: `body_test`, `body_views_test` | erledigt (26.12.2026) |
 | Doppelt große Schrift: Zielkarten ohne Symbol, Körperwerte untereinander, damit Wörter nicht mitten umbrechen. Test: `large_text_test` | erledigt (26.12.2026) |
 | Store-Bilder auch für die USA (`en-US`, Meilen und Pfund), Demo-Gewichte in Pfund glatt. Test: `demo_seed_test` | erledigt (26.12.2026) |
+| Gerätetest liest das Land des Emulators (USA) nicht mehr und trägt wieder Kilogramm und Zentimeter ein | erledigt (27.12.2026) |
