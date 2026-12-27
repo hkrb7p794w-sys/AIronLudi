@@ -297,8 +297,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T12: Feinschliff der Seiten: nichts doppelt, nichts verrutscht
 
-- **Status:** in Arbeit
-- **Verbrauch:** 893414
+- **Status:** erledigt
+- **Verbrauch:** 953414
 - **Abhängig von:** T11
 - **UI:** ja
 - **Modell:** sonnet
