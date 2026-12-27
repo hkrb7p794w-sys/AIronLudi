@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:coach_core/coach_core.dart' show tr;
+import 'package:coach_core/coach_core.dart' show LocalUser, UserDirectoryError, tr;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,9 +21,23 @@ class DemoSection extends ConsumerWidget {
 
   static const username = 'demo';
 
+  static bool isDemoAccount(LocalUser user) => !user.isLegacy && user.username == username;
+
+  static Future<void> prepareDemo(ProviderContainer container) async {
+    await container.read(settingsStoreProvider).setBool(SettingsKeys.demo, true);
+    await seedDemo(container);
+  }
+
   /// Zurück zum eigenen Benutzer; der Demo-Benutzer verschwindet samt Speicher.
   static Future<void> leaveDemo(UserSession session) async {
     final demo = session.user;
+    final settings = session.container.read(settingsStoreProvider);
+    if (!settings.boolValue(SettingsKeys.demo)) return;
+    if (!isDemoAccount(demo)) {
+      await settings.remove(SettingsKeys.demo);
+      await session.restart();
+      return;
+    }
     final own = session.users.where((user) => user.id != demo.id && user.username != username).firstOrNull;
     if (own == null) return;
     await session.switchTo(own.id);
@@ -37,19 +51,13 @@ class DemoSection extends ConsumerWidget {
     final isDemo = ref.watch(appModelProvider).isDemo;
     return FormSection(
       header: tr('Demo'),
-      footer: isDemo
+      footer: !isDemo
+          ? tr('Zeigt die App mit erfundenen Daten. Deine Daten bleiben unberührt; zurück geht es an derselben Stelle.')
+          : isDemoAccount(session.user)
           ? tr('Du siehst erfundene Daten. Deine eigenen sind unverändert.')
-          : tr(
-              'Zeigt die App mit erfundenen Daten. Deine Daten bleiben unberührt; zurück geht es an derselben Stelle.',
-            ),
+          : tr('Dieser Benutzer steht versehentlich im Demo-Modus. Deine Daten bleiben erhalten.'),
       children: [
-        if (isDemo)
-          ListTile(
-            leading: const Icon(Icons.logout),
-            title: Text(tr('Demo beenden')),
-            subtitle: Text(tr('Zurück zu deinen Daten; die Demo wird gelöscht.')),
-            onTap: () => unawaited(leaveDemo(session)),
-          ),
+        if (isDemo) LeaveDemoTile(session: session),
         if (!isDemo)
           ListTile(
             leading: const Icon(Icons.play_circle_outline),
@@ -73,15 +81,36 @@ class DemoSection extends ConsumerWidget {
                 await session.switchTo(existing.id);
                 return;
               }
-              await session.add(username: username, displayName: tr('Demo'));
-              // Der neue Container gehört jetzt dem Demo-Benutzer (dieses Widget ist schon abgebaut).
-              final container = session.container;
-              await container.read(settingsStoreProvider).setBool(SettingsKeys.demo, true);
-              await seedDemo(container);
-              container.invalidate(appModelProvider);
+              try {
+                await session.add(username: username, displayName: tr('Demo'), prepare: prepareDemo);
+              } on Object catch (error) {
+                if (!context.mounted) rethrow;
+                final text = error is UserDirectoryError
+                    ? error.message
+                    : tr('Die Demo ließ sich nicht starten. Bitte erneut versuchen.');
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+              }
             },
           ),
       ],
     );
   }
+}
+
+class LeaveDemoTile extends StatelessWidget {
+  const LeaveDemoTile({super.key, required this.session});
+
+  final UserSession session;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.logout),
+    title: Text(tr('Demo beenden')),
+    subtitle: Text(
+      DemoSection.isDemoAccount(session.user)
+          ? tr('Zurück zu deinen Daten; die Demo wird gelöscht.')
+          : tr('Schaltet den Demo-Modus aus; nichts wird gelöscht.'),
+    ),
+    onTap: () => unawaited(DemoSection.leaveDemo(session)),
+  );
 }

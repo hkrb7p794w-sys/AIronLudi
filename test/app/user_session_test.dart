@@ -184,6 +184,71 @@ void main() {
     session.dispose();
   });
 
+  test('Demo-Start: erst vollständig und gekennzeichnet taucht der Demo-Benutzer im Verzeichnis auf', () async {
+    final session = await start();
+    await session.container.read(mealRepositoryProvider).save(meal('Eigene Linsen'));
+    UserDirectory? duringStart;
+    await session.add(
+      username: DemoSection.username,
+      prepare: (container) async {
+        await DemoSection.prepareDemo(container);
+        duringStart = await UserDirectoryStore(folders.support).load();
+      },
+    );
+    expect(duringStart!.users.map((user) => user.username), ['ich']);
+    expect(duringStart!.active.isLegacy, isTrue);
+
+    expect(session.user.username, DemoSection.username);
+    expect(session.container.read(settingsStoreProvider).boolValue(SettingsKeys.demo), isTrue);
+    expect(await session.container.read(mealRepositoryProvider).all(), hasLength(greaterThan(10)));
+    await DemoSection.leaveDemo(session);
+    expect(session.users.map((user) => user.username), ['ich']);
+    expect((await session.container.read(mealRepositoryProvider).all()).single.title, 'Eigene Linsen');
+    session.dispose();
+  });
+
+  test('Demo-Start bricht ab: kein neuer Benutzer, weiter beim bisherigen, ein neuer Versuch gelingt', () async {
+    final session = await start();
+    await expectLater(
+      session.add(username: DemoSection.username, prepare: (_) async => throw const FileSystemException('voll')),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(session.user.isLegacy, isTrue);
+    expect(session.users, hasLength(1));
+    expect((await UserDirectoryStore(folders.support).load()).users, hasLength(1));
+    await session.add(username: DemoSection.username, prepare: DemoSection.prepareDemo);
+    expect(session.user.username, DemoSection.username);
+    session.dispose();
+  });
+
+  test('ein von Hand angelegter Benutzer „demo“ wird nicht allein am Namen zur Demo und nie gelöscht', () async {
+    final session = await start();
+    final own = await session.add(username: DemoSection.username);
+    await session.container.read(mealRepositoryProvider).save(meal('Echte Linsen'));
+    expect(session.container.read(settingsStoreProvider).boolValue(SettingsKeys.demo), isFalse);
+    await DemoSection.leaveDemo(session);
+    expect(session.user, own);
+    expect(session.users, hasLength(2));
+    expect((await session.container.read(mealRepositoryProvider).all()).single.title, 'Echte Linsen');
+    session.dispose();
+  });
+
+  test('eigener Benutzer versehentlich als Demo gekennzeichnet: Beenden löscht nichts', () async {
+    final session = await start();
+    for (final name in [null, 'ben']) {
+      if (name != null) await session.add(username: name);
+      final user = session.user;
+      await session.container.read(mealRepositoryProvider).save(meal('Linsen'));
+      await session.container.read(settingsStoreProvider).setBool(SettingsKeys.demo, true);
+      await DemoSection.leaveDemo(session);
+      expect(session.user, user);
+      expect(session.container.read(settingsStoreProvider).boolValue(SettingsKeys.demo), isFalse);
+      expect((await session.container.read(mealRepositoryProvider).all()).single.title, 'Linsen');
+    }
+    expect(session.users, hasLength(2));
+    session.dispose();
+  });
+
   test('Wechsel räumt auf: Live-Aktivitäten, Mitteilungen, Widgets; alter Container ist weg', () async {
     final session = await start();
     final old = session.container;

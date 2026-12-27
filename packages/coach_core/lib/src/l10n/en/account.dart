@@ -576,4 +576,13 @@ const accountEnglish = <String, String>{
   'pro Jahr': 'per year',
   'Monatlich': 'Monthly',
   'pro Monat': 'per month',
+  'In der Demo sind Sichern und Einspielen gesperrt, damit sich erfundene und eigene Daten nicht vermischen.':
+      'Backing up and restoring are locked in the demo so that made-up data and your own don’t get mixed.',
+  'Dieser Benutzer steht versehentlich im Demo-Modus. Deine Daten bleiben erhalten.':
+      'This user is in demo mode by mistake. Your data is kept.',
+  'Schaltet den Demo-Modus aus; nichts wird gelöscht.': 'Turns off demo mode; nothing is deleted.',
+  'Die Datei ließ sich nicht lesen. Bitte wähle die Sicherung noch einmal aus.':
+      'The file couldn’t be read. Please choose the backup again.',
+  'Der Speicher des neuen Benutzers lässt sich nicht öffnen.': 'The new user’s storage can’t be opened.',
+  'Die Demo ließ sich nicht starten. Bitte erneut versuchen.': 'The demo couldn’t be started. Please try again.',
 };

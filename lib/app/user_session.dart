@@ -67,12 +67,32 @@ final class UserSession extends ChangeNotifier {
   }
 
   /// Neuen Benutzer mit leerem Speicher anlegen; [activate]: gleich wechseln.
-  Future<LocalUser> add({required String username, String displayName = '', bool activate = true}) async {
-    final created = directory.add(username: username, displayName: displayName);
+  Future<LocalUser> add({
+    required String username,
+    String displayName = '',
+    bool activate = true,
+    Future<void> Function(ProviderContainer container)? prepare,
+  }) async {
+    final draft = UserDirectory.fromJson(directory.toJson())!.add(username: username, displayName: displayName);
+    if (prepare != null) await _prepare(draft, prepare);
+    final created = directory.add(username: username, displayName: displayName, id: draft.id, now: draft.createdAt);
     await store.save(directory);
     notifyListeners();
     if (activate) await switchTo(created.id);
     return created;
+  }
+
+  Future<void> _prepare(LocalUser user, Future<void> Function(ProviderContainer container) prepare) async {
+    final container = await _open(user, this);
+    try {
+      if (container.read(appStorageProvider).isTemporary) {
+        throw UserDirectoryError(tr('Der Speicher des neuen Benutzers lässt sich nicht öffnen.'));
+      }
+      await prepare(container);
+      await container.read(settingsStoreProvider).flush();
+    } finally {
+      await _close(container);
+    }
   }
 
   Future<void> rename(String id, String displayName) async {
