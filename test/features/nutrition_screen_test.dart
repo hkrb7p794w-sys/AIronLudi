@@ -167,6 +167,8 @@ void main() {
     await tester.tap(find.text('Anderen Tag hierher kopieren'));
     await tester.pumpAndSettle();
     expect(find.text('Kopieren · 1.600 kcal'), findsOneWidget);
+    final chips = tester.element(find.byType(ChoiceChip).first);
+    expect(ChipTheme.of(chips).backgroundColor, LiquidTheme.of(chips).chipOnCard);
     await tester.tap(find.widgetWithText(CheckboxListTile, 'Pizza'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kopieren · 700 kcal'));

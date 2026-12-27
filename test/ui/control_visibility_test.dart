@@ -1,9 +1,14 @@
 import 'dart:async';
 
 import 'package:aironludi/app/theme.dart';
+import 'package:aironludi/features/activities/activities_screen.dart';
 import 'package:aironludi/features/activities/activity_parts.dart';
+import 'package:aironludi/features/me/me_screen.dart';
+import 'package:aironludi/features/nutrition/nutrition_screen.dart';
 import 'package:aironludi/features/onboarding/schedule_editor.dart';
 import 'package:aironludi/features/today/now_views.dart';
+import 'package:aironludi/features/today/today_screen.dart';
+import 'package:aironludi/features/training/training_screen.dart';
 import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/kpi_ring.dart';
 import 'package:aironludi/ui/liquid.dart';
@@ -12,6 +17,8 @@ import 'package:aironludi/ui/tokens.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../app_test.dart' show app;
 
 final _themes = {
   'hell': AppTheme.light(),
@@ -191,6 +198,68 @@ void main() {
       final chosen = Color.alphaBlend(theme.chipTheme.selectedColor!, card);
       expect(AppColors.contrast(open, card), greaterThan(1.15), reason: name);
       expect(AppColors.contrast(theme.colorScheme.onSurface, chosen), greaterThanOrEqualTo(4.5), reason: name);
+    }
+  });
+
+  testWidgets('Gewählte Chips: Rand hebt sich ab, Schrift bleibt lesbar, Größe gleich', (tester) async {
+    for (final MapEntry(key: name, value: theme) in _themes.entries) {
+      ChoiceChip chip(bool selected) => ChoiceChip(label: const Text('Tag'), selected: selected, onSelected: (_) {});
+      await _show(
+        tester,
+        theme,
+        FormSection(
+          children: [
+            Row(children: [chip(true), chip(false)]),
+          ],
+        ),
+      );
+      BorderSide side(int index) {
+        final material = find.descendant(of: find.byType(ChoiceChip).at(index), matching: find.byType(Material));
+        return (tester.widget<Material>(material.first).shape! as OutlinedBorder).side;
+      }
+
+      final card = _card(theme);
+      final open = Color.alphaBlend(ChipTheme.of(tester.element(find.text('Tag').first)).backgroundColor!, card);
+      final chosen = Color.alphaBlend(theme.chipTheme.selectedColor!, card);
+      expect(side(0).style, BorderStyle.solid, reason: name);
+      expect(side(1), BorderSide.none, reason: name);
+      expect(AppColors.contrast(side(0).color, card), greaterThanOrEqualTo(3), reason: name);
+      expect(AppColors.contrast(side(0).color, open), greaterThanOrEqualTo(3), reason: name);
+      expect(AppColors.contrast(theme.colorScheme.onSurface, chosen), greaterThanOrEqualTo(4.5), reason: name);
+      expect(tester.getSize(find.byType(ChoiceChip).first), tester.getSize(find.byType(ChoiceChip).last));
+    }
+  });
+
+  testWidgets('Sheets aus jedem Reiter der App zeigen nicht gewählte Chips mit Fläche', (tester) async {
+    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpAndSettle();
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    for (final (label, screen) in [
+      ('Heute', TodayScreen),
+      ('Training', TrainingScreen),
+      ('Verlauf', ActivitiesScreen),
+      ('Ernährung', NutritionScreen),
+      ('Ich', MeScreen),
+    ]) {
+      await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text(label)));
+      await settle();
+      final context = tester.element(find.byType(screen));
+      unawaited(
+        showModalBottomSheet<void>(
+          context: context,
+          useRootNavigator: true,
+          builder: (_) => const SizedBox(key: ValueKey('blatt'), height: 80),
+        ),
+      );
+      await settle();
+      final sheet = tester.element(find.byKey(const ValueKey('blatt')));
+      expect(ChipTheme.of(sheet).backgroundColor, LiquidTheme.of(sheet).chipOnCard, reason: label);
+      Navigator.of(sheet).pop();
+      await settle();
     }
   });
 

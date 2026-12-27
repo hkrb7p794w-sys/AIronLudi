@@ -303,7 +303,11 @@ abstract final class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: dark ? const Color(0x1AFFFFFF) : const Color(0x99FFFFFF),
         selectedColor: ios.accent.withValues(alpha: dark ? 0.32 : 0.2),
-        side: BorderSide.none,
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? BorderSide(color: ios.accent, width: 1.5, strokeAlign: BorderSide.strokeAlignOutside)
+              : BorderSide.none,
+        ),
         shape: const StadiumBorder(),
         labelStyle: text.bodyMedium,
         showCheckmark: false,
