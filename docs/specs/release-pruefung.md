@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-27 (f83e479269)
+Geprüft: 2026-12-27 (c59f274c4f)
 
 ## Ziel
 
@@ -332,7 +332,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - **UI:** ja
 - **Modell:** sonnet
 - **Umfang:** normal
-- **Dateien:** `lib/features/account/account_views.dart`, `lib/features/gym/workout_parts.dart`, `lib/features/fuel`, `test/features/account_views_test.dart`, `test/features/social_views_test.dart`, `lib/ui/components.dart`, `lib/app/theme.dart`, `lib/features/ai/chat_screen.dart`, `lib/features/ai/prompt_library_screen.dart`, `lib/features/ai/coach_import_screen.dart`, `lib/features/social/social_comments_friends.dart`, `lib/features/gym/exercise_browser.dart`, `lib/features/indoor`, `lib/features/record`, `lib/features/nutrition/capture_views.dart`, `lib/features/nutrition/product_search_parts.dart`, `lib/features/settings`, `test/ui`, `lib/features/nutrition/own_foods_screen.dart`, `lib/features/routes`
+- **Dateien:** `lib/ui/chart_axes.dart`, `lib/features/account/account_views.dart`, `lib/features/gym/workout_parts.dart`, `lib/features/fuel`, `test/features/account_views_test.dart`, `test/features/social_views_test.dart`, `lib/ui/components.dart`, `lib/app/theme.dart`, `lib/features/ai/chat_screen.dart`, `lib/features/ai/prompt_library_screen.dart`, `lib/features/ai/coach_import_screen.dart`, `lib/features/social/social_comments_friends.dart`, `lib/features/gym/exercise_browser.dart`, `lib/features/indoor`, `lib/features/record`, `lib/features/nutrition/capture_views.dart`, `lib/features/nutrition/product_search_parts.dart`, `lib/features/settings`, `test/ui`, `lib/features/nutrition/own_foods_screen.dart`, `lib/features/routes`
 
 **Ziel:** Suchfelder, Textfelder und Zeilen mit Auswahlwert folgen einer Linie, statt teils eckig und teils rund zu sein.
 
@@ -348,6 +348,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Personensuche: Scheitert Hinzufügen, Annehmen oder Entsperren, steht der Fehler direkt über dem betroffenen Treffer (`_failureFor` in `social_comments_friends.dart:232`), auch beim zehnten Treffer sichtbar
 - [ ] Dialoge mit Textfeld entsorgen den Controller erst, wenn der Dialog ausgeblendet ist (heute direkt nach `showDialog`: `account_views.dart` `_delete`, `workout_parts.dart`, `users_screen.dart` `_rename`, `fuel_scenario_screen.dart` `_pickDuration`; weitere Stellen suchen). Ein gemeinsamer Weg statt vier eigener; Test: Konto löschen ohne Netz zeigt den Fehler und wirft nichts
 - [ ] Konto: Während „Überall abmelden“ läuft, zeigt die Zeile einen kleinen Kreis; bei großer Schrift (`94-konto`, android-klein) sind Beschriftung „Anzeigename“ und Server-Platzhalter nicht abgeschnitten
+- [ ] `AxisBarTick` und `AxisTick` (`lib/ui/chart_axes.dart`) messen jede Beschriftung je Diagramm höchstens einmal statt je Teilstrich erneut (heute n² Textmessungen, bei 26 Balken über 1.000 je Bildaufbau); Test zählt die Messungen oder prüft den Zwischenspeicher samt Wechsel von Schriftgröße und Sprache
 
 **Tests:** `test/ui`: kein `OutlineInputBorder` mehr in `lib/features`; Kontrast des Platzhalters; Lage des Werts. Bilder: `05-ich`, `45-aironquads`, `55-erfassen`, `63-gym-uebungen`, `66-gym-auswahl`, `70-chat`, `81-aufzeichnen`.
 
