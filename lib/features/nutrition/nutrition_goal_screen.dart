@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
+import '../../ui/prefilled_fields.dart';
 import '../../ui/tokens.dart';
 import '../settings/nutrition_settings_screen.dart';
 import 'nutrition_controller.dart';
@@ -36,7 +38,8 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
   late _Horizon _horizon;
   late WeightPace _pace;
   CalendarDay? _date;
-  late final TextEditingController _target;
+  final _target = TextEditingController();
+  final _prefilled = PrefilledFields();
   late double _activityFactor;
   late double _adjustment;
   List<GarminActivity>? _activities;
@@ -47,25 +50,54 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
   @override
   void initState() {
     super.initState();
+    final stored = _stored();
+    _goal = stored.goal;
+    _readWeightPlan();
+    _target.addListener(() => setState(() {}));
+    _activityFactor = stored.activityFactor;
+    _adjustment = stored.adjustment;
+    unawaited(_load());
+  }
+
+  ({NutritionGoal goal, String targets, double activityFactor, double adjustment}) _stored() {
     final settings = ref.read(coachSettingsProvider);
     final profile = settings.profile;
     final nutrition = settings.nutrition;
-    final targets = profile.targets;
-    _goal = profile.mode == ProfileMode.personal ? profile.intendedNutritionGoal : nutrition.goal;
+    return (
+      goal: profile.mode == ProfileMode.personal ? profile.intendedNutritionGoal : nutrition.goal,
+      targets: jsonEncode(profile.targets.toJson()),
+      activityFactor: nutrition.activityFactor,
+      adjustment: nutrition.energyAdjustmentKilocalories,
+    );
+  }
+
+  void _readWeightPlan() {
+    final settings = ref.read(coachSettingsProvider);
+    final targets = settings.profile.targets;
     final weeks = targets.weeksToTarget(_today);
     _date = targets.targetWeightDate ?? (weeks == null ? null : _today.adding(weeks * 7));
     _horizon = targets.targetWeightKilograms != null && _date != null && targets.weightPace == null
         ? _Horizon.date
         : _Horizon.pace;
-    _pace = targets.weightPace ?? _nearestPace(nutrition.weeklyWeightChangePercent);
-    _target = TextEditingController(
-      text: targets.targetWeightKilograms == null
-          ? ''
-          : GermanFormat.decimal(Units.fromKilograms(targets.targetWeightKilograms!)),
-    )..addListener(() => setState(() {}));
-    _activityFactor = nutrition.activityFactor;
-    _adjustment = nutrition.energyAdjustmentKilocalories;
-    unawaited(_load());
+    _pace = targets.weightPace ?? _nearestPace(settings.nutrition.weeklyWeightChangePercent);
+    _prefilled.fill(
+      _target,
+      targets.targetWeightKilograms,
+      (kilograms) => GermanFormat.decimal(Units.fromKilograms(kilograms)),
+    );
+  }
+
+  Future<void> _openDetails() async {
+    final before = _stored();
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NutritionSettingsScreen()));
+    if (!mounted) return;
+    final after = _stored();
+    setState(() {
+      if (after.goal != before.goal) _goal = after.goal;
+      if (after.targets != before.targets) _readWeightPlan();
+      if (after.activityFactor != before.activityFactor) _activityFactor = after.activityFactor;
+      if (after.adjustment != before.adjustment) _adjustment = after.adjustment;
+    });
   }
 
   @override
@@ -94,8 +126,8 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
   }
 
   double? get _targetKilograms {
-    final entered = parseNumber(_target.text);
-    final value = entered == null ? null : Units.toKilograms(entered);
+    if (_prefilled.untouched(_target) case final kept?) return kept;
+    final value = _prefilled.metric(_target, Units.toKilograms);
     return value != null && value >= 30 && value <= 250 ? value : null;
   }
 
@@ -158,11 +190,12 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
     final draft = _draft(settings, garmin);
     final check = _timelineCheck(draft);
     final withheld = draft.nutrition.weightTargetsWithheld;
+    final save = _goal.hasPace && _targetInvalid ? null : () => _apply(draft);
     return Scaffold(
       appBar: AppBar(
         title: Text(tr('Ernährungsziel')),
         // Kurz, damit der Titel auch bei großer Schrift auf kleinen Geräten ganz bleibt.
-        actions: [if (!withheld) BarTextButton(tr('Sichern'), onPressed: () => _apply(draft))],
+        actions: [if (!withheld) BarTextButton(tr('Sichern'), onPressed: save)],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
@@ -188,15 +221,13 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
                       leading: const Icon(Icons.pie_chart_outline),
                       title: Text(tr('Makroziele, Protein und Körperwerte')),
                       trailing: const DisclosureChevron(),
-                      onTap: () =>
-                          Navigator.of(context)
-                              .push(MaterialPageRoute<void>(builder: (_) => const NutritionSettingsScreen())),
+                      onTap: _openDetails,
                     ),
                   ],
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: FilledButton(onPressed: () => _apply(draft), child: Text(tr('Sichern'))),
+                  child: FilledButton(onPressed: save, child: Text(tr('Sichern'))),
                 ),
               ],
       ),
@@ -260,6 +291,9 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
       children: [
         ListTile(
           title: Text(tr('Zielgewicht')),
+          subtitle: _targetInvalid
+              ? Text(tr('30–250 kg'), style: TextStyle(color: Theme.of(context).colorScheme.error))
+              : null,
           trailing: SizedBox(
             width: 130,
             child: TextField(
@@ -270,7 +304,6 @@ class _NutritionGoalScreenState extends ConsumerState<NutritionGoalScreen> {
                 hintText: tr('optional'),
                 suffixText: Units.weightUnit,
                 border: InputBorder.none,
-                errorText: _targetInvalid ? tr('30–250 kg') : null,
               ),
             ),
           ),

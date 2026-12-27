@@ -76,6 +76,7 @@ const onboardingEnglish = <String, String>{
   'Art': 'Type',
   'Datum': 'Date',
   'Zielzeit (optional, z. B. 1:45:00)': 'Target time (optional, e.g. 1:45:00)',
+  'Zielzeit bitte als mm:ss angeben (z. B. 22:30).': 'Please enter the target time as mm:ss (e.g. 22:30).',
   'Ziele (alles optional)': 'Goals (all optional)',
   'Das Tempo beim Gewicht begrenzt die App auf einen gesunden Bereich, auch wenn der Wunsch schneller wäre.':
       'The app keeps the rate of weight change within a healthy range, even if you’d like to go faster.',

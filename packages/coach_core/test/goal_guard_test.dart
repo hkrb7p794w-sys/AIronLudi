@@ -9,6 +9,18 @@ WeightEntry weighIn(int offset, double kilograms) =>
     WeightEntry(day: day.adding(offset), kilograms: kilograms, source: WeightSource.manual);
 
 void main() {
+  test('Zielzeit: zwei Teile je nach Wettkampf, drei immer h:mm:ss', () {
+    int? read(String text, EventKind kind) => GoalRules.eventTargetSeconds(text, kind);
+    expect(read('1:45', EventKind.halfMarathon), 6300);
+    expect(read('12:00', EventKind.triathlon), 43200);
+    expect(read('10:00', EventKind.run5k), 600);
+    expect(read('9:59', EventKind.run10k), 35940);
+    expect(read('1:45:30', EventKind.run5k), 6330);
+    for (final text in ['', '45', '1:60', '1:00:60', '1:', ':45', '-1:30', '0:00', 'a:b', '1:2:3:4']) {
+      expect(read(text, EventKind.marathon), isNull, reason: text);
+    }
+  });
+
   const reached = BodyProfile(weightKilograms: 69, heightCentimeters: 175, age: 35, isFemale: false);
 
   test('Übernehmen löscht die Anpassung, wenn gesperrt', () {

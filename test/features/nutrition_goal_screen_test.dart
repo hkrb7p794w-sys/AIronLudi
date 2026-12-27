@@ -1,6 +1,7 @@
 // Ernährungsziel: Richtung, Tempo oder Zieldatum, Vorschau und Sichern (Rückmeldung vom 06.12.2026: Ziel
 // „Zunehmen“, aber Prognose mit Abnahme).
 import 'package:aironludi/features/nutrition/nutrition_goal_screen.dart';
+import 'package:aironludi/features/settings/nutrition_settings_screen.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
@@ -30,6 +31,22 @@ Future<ProviderContainer> _openGoal(WidgetTester tester) async {
   await tester.pumpAndSettle();
   expect(find.byType(NutritionGoalScreen), findsOneWidget);
   return container;
+}
+
+void _storeTarget(ProviderContainer container, double kilograms) {
+  final settings = container.read(coachSettingsProvider);
+  settings.profile = settings.profile.copy()
+    ..nutritionGoal = NutritionGoal.lose
+    ..targets = ImprovementTargets(targetWeightKilograms: kilograms, weightPace: WeightPace.moderate);
+}
+
+Future<void> _reopen(WidgetTester tester) async {
+  await tester.tap(find.byType(BackButton).last);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('Ernährungsziel anpassen'));
+  await tester.pumpAndSettle();
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+  await tester.pumpAndSettle();
 }
 
 final _list = find.descendant(of: find.byType(NutritionGoalScreen), matching: find.byType(Scrollable)).first;
@@ -91,6 +108,54 @@ void main() {
       await _tap(tester, more);
     }
     expect(find.textContaining('zählt das Training doppelt'), findsOneWidget);
+  });
+
+  testWidgets('Aktivitätsfaktor von der Unterseite bleibt beim Sichern erhalten', (tester) async {
+    final container = await _openGoal(tester);
+    await _tap(tester, find.text('Makroziele, Protein und Körperwerte'));
+    final more = find.descendant(of: find.byType(NutritionSettingsScreen), matching: find.byTooltip('Mehr'));
+    final list = find.descendant(of: find.byType(NutritionSettingsScreen), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(more, 150, scrollable: list);
+    await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
+    await tester.tap(more);
+    await tester.pump();
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(container.read(coachSettingsProvider).nutrition.activityFactor, 1.6);
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Sichern'));
+    await tester.pumpAndSettle();
+    expect(container.read(coachSettingsProvider).nutrition.activityFactor, 1.6);
+  });
+
+  testWidgets('ungültiges Zielgewicht sperrt „Sichern“, der Hinweis steht am Feld, das alte Ziel bleibt', (
+    tester,
+  ) async {
+    final container = await _openGoal(tester);
+    _storeTarget(container, 75);
+    await _reopen(tester);
+    await tester.enterText(find.widgetWithText(TextField, '75'), '7');
+    await tester.pumpAndSettle();
+    expect(find.text('30–250 kg'), findsOneWidget);
+    expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Sichern')).onPressed, isNull);
+    final bottom = find.widgetWithText(FilledButton, 'Sichern');
+    await tester.scrollUntilVisible(bottom, 150, scrollable: _list);
+    expect(tester.widget<FilledButton>(bottom).onPressed, isNull);
+    expect(container.read(coachSettingsProvider).profile.targets.targetWeightKilograms, 75);
+  });
+
+  testWidgets('unverändertes Zielgewicht bleibt in Pfund auf das Gramm gleich', (tester) async {
+    Units.system = UnitSystem.imperial;
+    addTearDown(() => Units.system = UnitSystem.metric);
+    final container = await _openGoal(tester);
+    Units.system = UnitSystem.imperial;
+    _storeTarget(container, 75);
+    await _reopen(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'Sichern'));
+    await tester.pumpAndSettle();
+    expect(container.read(coachSettingsProvider).profile.targets.targetWeightKilograms, 75);
   });
 
   testWidgets('kleines Gerät mit großer Schrift: nichts läuft über', (tester) async {
