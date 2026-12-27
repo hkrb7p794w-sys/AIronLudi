@@ -27,7 +27,7 @@ import 'gym_providers.dart';
 import 'gym_session_edit_screen.dart';
 import 'gym_share_views.dart';
 import 'muscle_views.dart';
-import 'workout_parts.dart' show WorkoutPreviewScreen;
+import 'workout_parts.dart' show WorkoutPreviewScreen, exerciseSetValues;
 
 part 'gym_history_screens.dart';
 

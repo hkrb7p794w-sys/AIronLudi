@@ -129,6 +129,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
     final settings = ref.watch(coachSettingsProvider);
     final gymSettings = settings.gym;
     final exercise = gymSettings.exercise(exerciseID);
+    final isTime = exercise?.tracking == ExerciseTracking.time;
     final access = ref.watch(appAccessProvider);
     final today = CalendarDay.today();
     final all = gym.history(exerciseID);
@@ -272,9 +273,8 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                 if (exercise.equipment.isNotEmpty)
                   LabeledRow(label: tr('Geräte'), value: exercise.equipment.map((item) => item.label).join(' / ')),
                 LabeledRow(
-                  label: exercise.tracking == ExerciseTracking.time ? tr('Zielbereich') : tr('Wiederholungen'),
-                  value:
-                      '${exercise.lowerReps}–${exercise.upperReps}${exercise.tracking == ExerciseTracking.time ? ' s' : ''}',
+                  label: isTime ? tr('Zielbereich') : tr('Wiederholungen'),
+                  value: '${exercise.lowerReps}–${exercise.upperReps}${isTime ? ' s' : ''}',
                 ),
               ],
             ),
@@ -308,7 +308,10 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                     label: tr('Geschätztes 1RM'),
                     value: tr('{0} kg', [GermanFormat.number(oneRepMax.roundToDouble())]),
                   ),
-                if (records.mostReps case final reps?) LabeledRow(label: tr('Meiste Wiederholungen'), value: '$reps'),
+                if (records.mostReps case final reps?)
+                  isTime
+                      ? LabeledRow(label: tr('Längste Haltezeit'), value: '$reps s')
+                      : LabeledRow(label: tr('Meiste Wiederholungen'), value: '$reps'),
                 if (records.bestVolumeKg case final volume?)
                   LabeledRow(label: tr('Beste bewegte Last'), value: tr('{0} kg', [GermanFormat.grouped(volume)])),
               ],
@@ -351,7 +354,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                       subtitle: Text(
                         [
                           for (final set in point.sets)
-                            '${set.weightKg > 0 ? tr('{0} kg × {1}', [GermanFormat.number(set.weightKg), set.reps]) : tr('{0} Wdh.', [set.reps])}'
+                            '${setValues(set, isTime: isTime)}'
                                 '${set.rir == null ? '' : ' (RIR ${set.rir})'}',
                         ].join(' · '),
                       ),

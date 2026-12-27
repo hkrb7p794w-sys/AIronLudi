@@ -194,6 +194,7 @@ const gymEnglish = <String, String>{
   'Ausführung': 'Technique',
   'Bestwerte': 'Personal bests',
   'Meiste Wiederholungen': 'Most reps',
+  'Längste Haltezeit': 'Longest hold',
   'Beste bewegte Last': 'Best volume',
   'Gewicht je Wiederholungszahl': 'Weight by rep count',
   'Geschätzt aus deinem besten 1RM; zum Einordnen, nicht als Vorgabe.':

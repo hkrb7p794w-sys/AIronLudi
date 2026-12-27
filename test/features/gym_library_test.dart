@@ -1,7 +1,12 @@
 // Gym-Bibliothek: Übungen mit Detail, Trainingspläne (Vorschlag, eigener Plan) und KI-Plan ohne Worker.
+import 'dart:async';
+
+import 'package:aironludi/data/repositories/gym_repository.dart';
 import 'package:aironludi/features/gym/active_workout_screen.dart';
 import 'package:aironludi/features/gym/gym_library.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
+import 'package:aironludi/features/gym/gym_screen.dart';
+import 'package:aironludi/features/gym/workout_parts.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
@@ -133,5 +138,108 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(coachSettingsProvider).gym.routines, isNotEmpty);
     expect(find.byType(RoutinesScreen), findsOneWidget);
+  });
+
+  for (final (system, assisted) in const [(UnitSystem.metric, '-20 kg × 8'), (UnitSystem.imperial, '-44,1 lb × 8')]) {
+    testWidgets('Übungsübersicht: Haltezeit in Sekunden, Unterstützung mit Gewicht (${system.name})', (tester) async {
+      final container = await openGym(tester);
+      Units.system = system;
+      addTearDown(() => Units.system = UnitSystem.metric);
+      final gym = container.read(gymControllerProvider)
+        ..sessions = [
+          GymSession(
+            workoutKey: null,
+            title: 'Krafttraining',
+            start: DateTime.now().subtract(const Duration(days: 3)),
+            exercises: [
+              for (final (id, set) in [
+                ('plank', LoggedSet(reps: 60, weightKg: 0)),
+                ('klimmzug', LoggedSet(reps: 8, weightKg: -20)),
+              ])
+                LoggedExercise(
+                  exerciseID: id,
+                  name: ExerciseLibrary.byID[id]!.name,
+                  group: ExerciseLibrary.byID[id]!.group,
+                  sets: [set],
+                ),
+            ],
+          ),
+        ];
+      final navigator = Navigator.of(tester.element(find.byType(LiquidTabBar)));
+      Future<void> openHistory(String id) async {
+        unawaited(
+          navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) => ExerciseDetailScreen(key: ValueKey(id), exerciseID: id, gym: gym),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.descendant(of: find.byKey(ValueKey(id)), matching: find.text('Verlauf')));
+        await tester.pumpAndSettle();
+      }
+
+      await openHistory('plank');
+      expect(find.text('60 s'), findsNWidgets(2));
+      expect(find.text('Längste Haltezeit'), findsOneWidget);
+      expect(find.textContaining('60 Wdh.'), findsNothing);
+      await openHistory('klimmzug');
+      expect(find.text(assisted), findsOneWidget);
+      expect(find.text('Meiste Wiederholungen'), findsOneWidget);
+    });
+  }
+
+  GymSession holdAndAssisted() => GymSession(
+    workoutKey: null,
+    title: 'Halten und Hilfe',
+    start: DateTime(2026, 10, 1, 12),
+    exercises: [
+      for (final (id, reps, weightKg) in const [('klimmzug', 8, -20.0), ('plank', 60, 0.0)])
+        LoggedExercise(
+          exerciseID: id,
+          name: ExerciseLibrary.byID[id]!.name,
+          group: ExerciseLibrary.byID[id]!.group,
+          sets: [for (var index = 0; index < 2; index++) LoggedSet(reps: reps, weightKg: weightKg, done: false)],
+        ),
+    ],
+  );
+
+  Future<void> show(WidgetTester tester, Widget screen) async {
+    unawaited(
+      Navigator.of(tester.element(find.byType(LiquidTabBar))).push(MaterialPageRoute<void>(builder: (_) => screen)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  testWidgets('Fokus-Karte: „Als Nächstes“ und „Danach“ mit Haltezeit und Unterstützung', (tester) async {
+    final container = await openGym(tester);
+    final gym = container.read(gymControllerProvider)..begin(holdAndAssisted());
+    final plank = gym.active!.exercises.last;
+    await show(tester, const ActiveWorkoutScreen());
+    expect(find.text('Als Nächstes: Satz 2 · -20 kg × 8', skipOffstage: false), findsOneWidget);
+    expect(find.text('2 Sätze · 60 s', skipOffstage: false), findsOneWidget);
+    gym.focus(plank.id);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Als Nächstes: Satz 2 · 60 s', skipOffstage: false), findsOneWidget);
+    expect(find.text('2 Sätze · -20 kg × 8', skipOffstage: false), findsOneWidget);
+    gym.cancelActive();
+    await tester.pump();
+  });
+
+  testWidgets('Trainingsvorschau: Haltezeit in Sekunden, Unterstützung mit Gewicht', (tester) async {
+    await openGym(tester);
+    await show(tester, WorkoutPreviewScreen(draft: holdAndAssisted(), recovered: null));
+    expect(find.text('2 Sätze · 60 s'), findsOneWidget);
+    expect(find.text('2 Sätze · -20 kg × 8'), findsOneWidget);
+  });
+
+  testWidgets('Gespeicherte Einheit: Haltezeit in Sekunden, Unterstützung mit Gewicht', (tester) async {
+    await openGym(tester);
+    final record = StoredGymSession(session: holdAndAssisted(), savedToHealth: true, uploadedToGarmin: false);
+    await show(tester, SessionDetailScreen(record: record));
+    expect(find.text('60 s', skipOffstage: false), findsNWidgets(2));
+    expect(find.text('-20 kg × 8', skipOffstage: false), findsNWidgets(2));
   });
 }

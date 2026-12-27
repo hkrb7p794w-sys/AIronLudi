@@ -135,7 +135,7 @@ abstract final class WorkoutFlow {
     if (members.length > 1 && position >= 0) {
       final order = [...members.sublist(position + 1), ...members.sublist(0, position)];
       for (final next in order) {
-        if (exercises[next].sets.any((set) => !set.done)) {
+        if (!exercises[next].skipped && exercises[next].sets.any((set) => !set.done)) {
           // Weiter hinten in der Gruppe: ohne Pause; zurück zur ersten Übung: neue Runde nach der Pause.
           return (focus: next, rest: next < index);
         }

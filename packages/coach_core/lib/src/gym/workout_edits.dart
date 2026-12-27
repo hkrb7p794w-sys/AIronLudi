@@ -335,13 +335,13 @@ abstract final class ExerciseUnits {
     if (weight == 0) return (value: tr('Körpergewicht'), unit: '');
     if (allowsAssistance(info)) {
       return weight > 0
-          ? (value: '+${_weight(weight)}', unit: _unit(tr('kg Zusatz')))
-          : (value: _weight(-weight), unit: _unit(tr('kg Hilfe')));
+          ? (value: '+${weightNumber(weight)}', unit: _unit(tr('kg Zusatz')))
+          : (value: weightNumber(-weight), unit: _unit(tr('kg Hilfe')));
     }
-    return (value: _weight(weight), unit: _unit(isPerDumbbell(info) ? tr('kg je Hantel') : 'kg'));
+    return (value: weightNumber(weight), unit: _unit(isPerDumbbell(info) ? tr('kg je Hantel') : 'kg'));
   }
 
-  static String _weight(double kilograms) =>
+  static String weightNumber(double kilograms) =>
       Units.isImperial ? GermanFormat.decimal(Units.fromKilograms(kilograms)) : GermanFormat.number(kilograms);
 
   /// „lb per dumbbell“ statt „kg per dumbbell“.

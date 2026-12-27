@@ -6,6 +6,7 @@ import '../util/german_format.dart';
 import 'gym_progression.dart';
 import 'gym_session.dart';
 import 'routine.dart';
+import 'workout_edits.dart';
 
 /// Was vor und nach dem Training angezeigt wird: Ziel für heute, nächste Routine, Vergleich mit dem letzten Mal,
 /// Trainingskalender. Die Entscheidungen bleiben bei `GymProgression` – hier wird nur verständlich formuliert.
@@ -13,7 +14,7 @@ abstract final class GymTarget {
   /// „Ziel heute: 62,5 kg × 6–10 (+2,5 kg) – letztes Mal 60 × 10/10/10“.
   static String text(ExerciseProgress progress, {required bool? recovered}) {
     final range = '${progress.target.lower}–${progress.target.upper}';
-    final last = tr('letztes Mal {0} × {1}', [GermanFormat.number(progress.weightKg), progress.reps.join('/')]);
+    final last = tr('letztes Mal {0} × {1}', [ExerciseUnits.weightNumber(progress.weightKg), progress.reps.join('/')]);
     switch (progress.status) {
       case ProgressStatus.increase when recovered != false:
         final next = progress.nextWeightKg;

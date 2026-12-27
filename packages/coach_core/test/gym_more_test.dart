@@ -421,4 +421,40 @@ void main() {
       expect(decoded.equipment, Equipment.gym);
     });
   });
+
+  group('Zielzeile je Einheitensystem', () {
+    tearDown(() => Units.system = UnitSystem.metric);
+
+    ExerciseProgress benchPress(ProgressStatus status) => ExerciseProgress(
+      exerciseID: 'bankdruecken',
+      name: 'Bankdrücken',
+      group: MuscleGroup.chest,
+      lastDay: today,
+      daysSince: 3,
+      weightKg: 60,
+      reps: const [10, 10, 10],
+      target: const IntRange(6, 10),
+      sessions: 4,
+      nextWeightKg: 62.5,
+      status: status,
+    );
+
+    test('Kilogramm bleibt, Pfund steht in der ganzen Zeile', () {
+      final increase = benchPress(ProgressStatus.increase);
+      final build = benchPress(ProgressStatus.build);
+      expect(
+        GymTarget.text(increase, recovered: true),
+        'Ziel heute: 62,5 kg × 6–10 (+2,5 kg) – letztes Mal 60 × 10/10/10',
+      );
+      Units.system = UnitSystem.imperial;
+      expect(
+        GymTarget.text(increase, recovered: true),
+        'Ziel heute: 137,8 lb × 6–10 (+5,5 lb) – letztes Mal 132,3 × 10/10/10',
+      );
+      expect(
+        GymTarget.text(build, recovered: true),
+        'Ziel heute: 132,3 lb, mehr Wiederholungen (6–10) – letztes Mal 132,3 × 10/10/10',
+      );
+    });
+  });
 }

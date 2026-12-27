@@ -708,7 +708,7 @@ class _SetRow extends StatelessWidget {
                             child: Text(
                               before.weightKg == 0
                                   ? '${before.reps}${isTime ? ' s' : ''}'
-                                  : '${GermanFormat.number(before.weightKg)} × ${before.reps}${isTime ? ' s' : ''}',
+                                  : '${ExerciseUnits.weightNumber(before.weightKg)} × ${before.reps}${isTime ? ' s' : ''}',
                               style: AppText.footnote(context).copyWith(color: muted),
                             ),
                           ),

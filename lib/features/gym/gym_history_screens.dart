@@ -96,6 +96,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
   Widget build(BuildContext context) {
     final session = _record.session;
     final connect = ref.watch(garminConnectProvider);
+    final settings = ref.watch(coachSettingsProvider).gym;
     return Scaffold(
       appBar: AppBar(
         title: Text(tr(session.title)),
@@ -167,9 +168,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
                 for (final (index, set) in exercise.sets.indexed)
                   LabeledRow(
                     label: tr('Satz {0}', [index + 1]),
-                    value: set.weightKg > 0
-                        ? tr('{0} kg × {1}', [GermanFormat.number(set.weightKg), set.reps])
-                        : tr('{0} Wdh.', [set.reps]),
+                    value: exerciseSetValues(set, of: exercise, settings: settings),
                   ),
               ],
             ),
