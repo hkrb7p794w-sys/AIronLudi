@@ -17,7 +17,7 @@ function store(values: Record<string, unknown>): ReleaseStore {
       const value = values[key];
       if (value === undefined) return null;
       if (type === "stream") return new Response(value as string).body;
-      return value;
+      return typeof value === "string" ? JSON.parse(value) : value;
     }) as ReleaseStore["get"],
   };
 }
@@ -70,6 +70,22 @@ describe("sidestore", () => {
     expect(before.apps).toHaveLength(1);
     const incomplete = { ...privateOnly, "store-release.json": info };
     expect(await (await get(incomplete, `${base}/source.json`)).json()).toEqual(before);
+    const broken = [
+      '{"version": "1.0.3',
+      "kaputt",
+      "",
+      { ...storeInfo, notes: 5 },
+      { ...storeInfo, name: 5 },
+      { ...storeInfo, bundleIdentifier: 5 },
+    ];
+    for (const value of broken) {
+      const answer = await get({ ...privateOnly, "store-release.json": value }, `${base}/source.json`);
+      expect(answer.status).toBe(200);
+      expect(await answer.json()).toEqual(before);
+    }
+    const { notes: _, ...withoutNotes } = storeInfo;
+    const silent = await get({ ...privateOnly, "store-release.json": withoutNotes }, `${base}/source.json`);
+    expect(((await silent.json()) as { apps: unknown[] }).apps).toHaveLength(2);
     expect((await get(privateOnly, `${base}/Store.ipa`)).status).toBe(404);
 
     const after = (await (await get(both, `${base}/source.json`)).json()) as { apps: unknown[] };

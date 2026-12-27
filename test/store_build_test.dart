@@ -126,6 +126,7 @@ void main() {
         '            DEFINES+=(--dart-define-from-file=store/store.json --dart-define=STORE_TEST=true)',
       ),
     );
+    expect(workflow, contains("if: success() || steps.sidestore.outputs.too_large == 'true'\n"));
     final withoutSso = workflow.indexOf('--without-sso');
     expect(withoutSso, greaterThan(0));
     expect(workflow.indexOf('bash store/prepare.sh'), greaterThan(withoutSso));

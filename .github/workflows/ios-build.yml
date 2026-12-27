@@ -135,6 +135,7 @@ jobs:
           ls -lh "$IPA"
 
       - name: Für SideStore bereitstellen (Workers KV)
+        id: sidestore
         if: github.event_name != 'pull_request' && vars.DEPLOY_SIDESTORE == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -147,8 +148,12 @@ jobs:
           fi
           SIZE=$(wc -c < "$IPA" | tr -d ' ')
           if [ "$SIZE" -gt $((25 * 1024 * 1024)) ]; then
-            echo "::error::$IPA hat $SIZE Bytes. Workers KV nimmt höchstens 25 MiB (26214400 Bytes) je Eintrag – nichts bereitgestellt"
+            echo "::error::$IPA hat $SIZE Bytes. Workers KV nimmt höchstens 25 MiB (26214400 Bytes) je Eintrag – nichts bereitgestellt, die Datei steht im GitHub-Release"
+            echo "too_large=true" >> "$GITHUB_OUTPUT"
             exit 1
+          fi
+          if [ "$SIZE" -ge $((24 * 1024 * 1024)) ]; then
+            echo "::warning::$IPA hat $SIZE Bytes und ist nah an der Grenze von 25 MiB (26214400 Bytes) für die SideStore-Quelle"
           fi
           git log -1 --format=%B > notes.txt
           python3 - <<'PY'
@@ -175,6 +180,7 @@ jobs:
           $WRANGLER kv key put --namespace-id "$KV_ID" --remote "${KEYS[2]}" --path release.json
 
       - name: Release anlegen
+        if: success() || steps.sidestore.outputs.too_large == 'true'
         run: |
           FLAGS=()
           if [ "$EDITION" = "store" ]; then FLAGS+=(--prerelease --latest=false)

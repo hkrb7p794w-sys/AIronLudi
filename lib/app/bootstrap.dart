@@ -55,8 +55,9 @@ Future<ProviderContainer> createAppContainer({
   LocalUser? user,
   UserSession? session,
   bool background = false,
+  String storeTest = AppEdition.storeTestValue,
 }) async {
-  AppEdition.checkBuild();
+  AppEdition.checkBuild(storeTest: storeTest);
   final preferences = await SharedPreferencesWithCache.create(cacheOptions: const SharedPreferencesWithCacheOptions());
   // Lebensmitteltabelle im Hintergrund laden; bis dahin bleiben KI-Schätzungen stehen (wie ohne Treffer). Sie ist für
   // alle gleich (mitgelieferte Daten, keine Nutzerdaten).

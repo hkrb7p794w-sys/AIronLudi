@@ -17,7 +17,7 @@ enum AppEdition {
   /// Ausgabe dieses Builds.
   static final AppEdition build = parse(const String.fromEnvironment('EDITION'));
 
-  static const _storeTest = String.fromEnvironment('STORE_TEST');
+  static const storeTestValue = String.fromEnvironment('STORE_TEST');
 
   static bool parseStoreTest(String value, AppEdition edition) => switch (value) {
     '' || 'false' => false,
@@ -25,9 +25,9 @@ enum AppEdition {
     _ => throw ArgumentError.value(value, 'STORE_TEST', 'erlaubt ist nur „true“ zusammen mit EDITION=store'),
   };
 
-  static final bool isStoreTest = parseStoreTest(_storeTest, build);
+  static final bool isStoreTest = parseStoreTest(storeTestValue, build);
 
-  static void checkBuild() => parseStoreTest(_storeTest, build);
+  static void checkBuild({String storeTest = storeTestValue}) => parseStoreTest(storeTest, build);
 
   bool get _isPrivate => this == private;
 

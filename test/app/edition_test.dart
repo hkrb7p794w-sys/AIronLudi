@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:aironludi/app/bootstrap.dart';
 import 'package:aironludi/app/edition.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/storage.dart';
@@ -15,6 +16,7 @@ import 'package:aironludi/features/recipes/recipe_views.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/features/routes/watch_map_tile.dart';
 import 'package:aironludi/features/settings/settings_screen.dart';
+import 'package:aironludi/features/subscription/plus_views.dart';
 import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/garmin/garmin_connect_session.dart';
 import 'package:aironludi/services/http/http_transport.dart';
@@ -124,6 +126,20 @@ void main() {
       expect(container.read(testAppStoreProvider), isNull);
     });
 
+    test('verbotene Kombination bricht den Start ab', () async {
+      await expectLater(createAppContainer(storeTest: 'true'), throwsArgumentError);
+    });
+
+    testWidgets('„Abo verwalten“ nennt den Schalter unter Ich › Allgemein', (tester) async {
+      final container = await start(tester, AppEdition.store, storeTest: true);
+      await container.read(testAppStoreProvider)!.setActive(true);
+      await container.read(subscriptionProvider).refresh();
+      await push(tester, const SubscriptionScreen());
+      await tester.tap(find.text('Abo verwalten oder kündigen'));
+      await tester.pumpAndSettle();
+      expect(find.text('In der Testversion schaltest du das Abo unter Ich › Allgemein um.'), findsOneWidget);
+    });
+
     testWidgets('Schalter unter Allgemein schaltet das Abo ein und aus', (tester) async {
       final container = await start(tester, AppEdition.store, storeTest: true);
       expect(container.read(appStoreProvider), isA<TestAppStore>());
@@ -161,6 +177,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Fehlerprotokoll'), findsOneWidget);
         expect(find.text('Speichern und testen'), shown);
+        Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).first, 'ki-worker');
+        await tester.pumpAndSettle();
+        expect(find.text('KI-Worker'), shown);
       });
 
       test('Update-Hinweis und Bewertung: ${storeTest ? 'aus' : 'an'}', () async {

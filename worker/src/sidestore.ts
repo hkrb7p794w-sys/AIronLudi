@@ -51,7 +51,14 @@ function isReleaseInfo(value: unknown): value is ReleaseInfo {
 
 function isStoreReleaseInfo(value: unknown): value is StoreReleaseInfo {
   const info = value as Partial<StoreReleaseInfo> | null;
-  return isReleaseInfo(value) && !!info?.name && !!info.bundleIdentifier;
+  return (
+    isReleaseInfo(value) &&
+    typeof info?.name === "string" &&
+    info.name !== "" &&
+    typeof info.bundleIdentifier === "string" &&
+    info.bundleIdentifier !== "" &&
+    (info.notes === undefined || typeof info.notes === "string")
+  );
 }
 
 function appVersion(info: ReleaseInfo, downloadURL: string): unknown {
@@ -132,7 +139,7 @@ export async function handleSideStore(
     const info = await store.get("release.json", "json");
     if (!isReleaseInfo(info)) return new Response("Noch keine Version hochgeladen", { status: 503 });
     const base = `${url.origin}/sidestore/${key}`;
-    const storeInfo = await store.get("store-release.json", "json");
+    const storeInfo = await store.get("store-release.json", "json").catch(() => null);
     const source = sourceJSON(base, info, isStoreReleaseInfo(storeInfo) ? storeInfo : undefined);
     return new Response(JSON.stringify(source, null, 2), {
       headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },

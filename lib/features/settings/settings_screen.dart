@@ -68,6 +68,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   String _query = '';
 
   AppEdition get _edition => ref.read(editionProvider);
+  bool get _isStoreTest => ref.read(storeTestProvider);
 
   @override
   void initState() {
@@ -210,7 +211,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     ],
     SettingsPage.technik => [
-      if (_edition.showsServerSettings || ref.read(storeTestProvider)) _AISection(controller: _controller),
+      if (_edition.showsServerSettings || _isStoreTest) _AISection(controller: _controller),
       if (_edition.hasGarminAccess) _GarminKeySection(controller: _controller),
       const DemoSection(),
       FormSection(
@@ -485,7 +486,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   /// Treffer mit Weg; Antippen öffnet die Seite, auf der die Einstellung steht.
   List<Widget> _results(UserProfile profile) {
-    final hits = SettingsSearch.find(_query, profile: profile, edition: _edition);
+    final hits = SettingsSearch.find(_query, profile: profile, edition: _edition, storeTest: _isStoreTest);
     if (hits.isEmpty) {
       return [
         FormSection(
