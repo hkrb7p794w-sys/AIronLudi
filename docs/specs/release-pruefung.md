@@ -59,7 +59,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T2: Worker: Sperren gilt auch für Kommentare, verlängertes Abo zählt sofort, Anbieter haben ein Zeitlimit
 
-- **Status:** in Arbeit
+- **Status:** erledigt
 - **Verbrauch:** 465281
 - **Abhängig von:** –
 - **UI:** nein
