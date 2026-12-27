@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health/health.dart';
 
-/// Nur, was Anfrage, Statusabfrage und Schreiben brauchen; alles andere fällt in `noSuchMethod`.
 final class FakeHealth implements Health {
   bool authorizationResult = true;
   bool? permitted = false;
@@ -14,6 +13,12 @@ final class FakeHealth implements Health {
   Object? writeError;
   int statusCalls = 0;
   int writes = 0;
+  final List<Map<HealthDataType, HealthDataAccess>> requests = [];
+  bool historyAvailable = false;
+  bool historyAuthorized = false;
+  int historyRequests = 0;
+  List<HealthDataPoint> points = [];
+  final Map<HealthDataType, HealthErrorCode> readErrors = {};
 
   @override
   Future<void> configure() async {}
@@ -25,8 +30,42 @@ final class FakeHealth implements Health {
   Future<bool> isHealthConnectAvailable() async => true;
 
   @override
-  Future<bool> requestAuthorization(List<HealthDataType> types, {List<HealthDataAccess>? permissions}) async =>
-      authorizationResult;
+  Future<bool> requestAuthorization(List<HealthDataType> types, {List<HealthDataAccess>? permissions}) async {
+    requests.add({
+      for (final (index, type) in types.indexed) type: permissions == null ? HealthDataAccess.READ : permissions[index],
+    });
+    return authorizationResult;
+  }
+
+  @override
+  Future<bool> isHealthDataHistoryAvailable() async => historyAvailable;
+
+  @override
+  Future<bool> isHealthDataHistoryAuthorized() async => historyAuthorized;
+
+  @override
+  Future<bool> requestHealthDataHistoryAuthorization() async {
+    historyRequests++;
+    return false;
+  }
+
+  @override
+  Future<List<HealthDataPoint>> getHealthDataFromTypes({
+    required List<HealthDataType> types,
+    Map<HealthDataType, HealthDataUnit>? preferredUnits,
+    required DateTime startTime,
+    required DateTime endTime,
+    List<RecordingMethod> recordingMethodsToFilter = const [],
+    int? limit,
+  }) async {
+    for (final type in types) {
+      if (readErrors[type] case final code?) throw HealthException(type, 'Test', errorCode: code);
+    }
+    return [
+      for (final point in points)
+        if (types.contains(point.type)) point,
+    ];
+  }
 
   @override
   Future<bool?> hasPermissions(List<HealthDataType> types, {List<HealthDataAccess>? permissions}) async => permitted;
@@ -43,6 +82,7 @@ final class FakeHealth implements Health {
 
   @override
   dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.memberName == #writeHealthData) return Future<bool>.value(true);
     if (invocation.memberName == #writeWorkoutData) {
       writes++;
       if (writeError case final error?) return Future<bool>.error(error);

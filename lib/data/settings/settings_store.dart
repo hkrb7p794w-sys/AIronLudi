@@ -140,6 +140,9 @@ abstract final class SettingsKeys {
   /// Tag der einmaligen Wiederherstellung zu Unrecht entfernter WHOOP-Trainings (Abgleich bis 03.12.2026).
   static const whoopWorkoutsRestored = 'whoop.workoutsRestored';
   static const healthRecordingFailures = 'health.recordingFailures';
+  static const healthBackfilled = 'health.backfilled';
+  static const healthBackfillAttempts = 'health.backfillAttempts';
+  static const healthHistoryDeclined = 'health.historyDeclined';
   static const gymActiveSession = 'gym.activeSession';
 
   /// Gekoppelter Pulssender per Bluetooth (`PairedHeartRateSensor`); die Kennung gilt nur auf diesem Telefon.

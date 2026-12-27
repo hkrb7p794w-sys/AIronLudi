@@ -91,8 +91,8 @@ const servicesEnglish = <String, String>{
   'Dieser Installation fehlt die Berechtigung für Apple Health (SideStore mit kostenloser Apple-ID entfernt sie). Deshalb steht AIronLudi auch nicht in den Health-Einstellungen des Geräts. Die App funktioniert ohne Apple Health weiter.': 'This installation lacks the entitlement for Apple Health (SideStore with a free Apple ID removes it). That is why AIronLudi does not appear in the device’s Health settings. The app keeps working without Apple Health.',
   'Die Gesundheitsdaten des Telefons sind auf diesem Gerät nicht verfügbar.':
       'The phone’s health data is not available on this device.',
-  'Keine Schreibberechtigung für Trainings. In Health Connect die Berechtigungen von AIronLudi prüfen.':
-      'No permission to write workouts. Check AIronLudi’s permissions in Health Connect.',
+  'Keine Schreibberechtigung für Training, Strecke und Kalorien. In Health Connect die Berechtigungen von AIronLudi prüfen.':
+      'No permission to write workouts, distance and calories. Check AIronLudi’s permissions in Health Connect.',
   'Keine Schreibberechtigung für Trainings. In den Einstellungen des Geräts › Apps › Health › Datenzugriff & Geräte › AIronLudi prüfen.':
       'No permission to write workouts. Check the device settings › Apps › Health › Data Access & Devices › AIronLudi.',
   'Dieser Installation fehlt die Berechtigung dafür (SideStore mit kostenloser Apple-ID entfernt sie).':

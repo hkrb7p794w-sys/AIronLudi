@@ -28,7 +28,10 @@ final class HealthImportService extends ChangeNotifier {
   static const lastImportKey = SettingsKeys.healthLastImport;
   static const weightsKey = SettingsKeys.healthWeights;
   static const failedRecordingsKey = SettingsKeys.healthRecordingFailures;
+  static const backfilledKey = SettingsKeys.healthBackfilled;
+  static const backfillAttemptsKey = SettingsKeys.healthBackfillAttempts;
   static const firstImportDays = 120;
+  static const maxBackfillAttempts = 3;
 
   /// Workouts je Import, deren Verlauf nachgeladen wird (der Rest folgt beim nächsten Import).
   static const maxRecordingsPerImport = 8;
@@ -72,7 +75,6 @@ final class HealthImportService extends ChangeNotifier {
   static DateTime _startOfDay(DateTime date) => DateTime(date.year, date.month, date.day);
 
   /// Import seit dem letzten Mal (mit drei Tagen Überlappung, weil Schlaf und Werte nachträglich eintreffen).
-  /// [garminConnected]: HRV aus Health nur ohne Garmin (SDNN statt RMSSD, siehe `HealthImport`).
   Future<void> importNow({required bool garminConnected, DateTime? now}) async {
     if (!isEnabled || isImporting || !await isAvailable) return;
     isImporting = true;
@@ -87,11 +89,13 @@ final class HealthImportService extends ChangeNotifier {
 
   Future<void> _import(bool garminConnected, DateTime now) async {
     final last = lastImport;
-    final start = last == null
-        ? DateTime(now.year, now.month, now.day - firstImportDays, now.hour, now.minute)
+    final fullStart = DateTime(now.year, now.month, now.day - firstImportDays, now.hour, now.minute);
+    final regularStart = last == null
+        ? fullStart
         : DateTime(last.year, last.month, last.day - 3, last.hour, last.minute);
-    final dayStart = _startOfDay(start);
-    _source.wasLocked = false;
+    final isBackfill = last != null && !_settings.boolValue(backfilledKey);
+    final dayStart = _startOfDay(isBackfill && fullStart.isBefore(regularStart) ? fullStart : regularStart);
+    _source.wasInterrupted = false;
     final problems = <String>[];
     try {
       await _source.requestAccess();
@@ -127,11 +131,16 @@ final class HealthImportService extends ChangeNotifier {
 
     await record(HealthQuantity.steps, cumulativeSum, (values, value) => values.steps = value);
     await record(HealthQuantity.activeEnergy, cumulativeSum, (values, value) => values.activeKilocalories = value);
-    await record(HealthQuantity.basalEnergy, cumulativeSum, (values, value) => values.basalKilocalories = value);
+    await record(
+      HealthQuantity.basalEnergy,
+      _source.reportsBasalEnergyAsDailyRate ? average : cumulativeSum,
+      (values, value) => values.basalKilocalories = value,
+    );
     await record(HealthQuantity.restingHeartRate, average, (values, value) => values.restingHeartRate = value);
-    await record(HealthQuantity.hrvSDNN, average, (values, value) => values.hrvSDNN = value);
+    await record(HealthQuantity.hrv, average, (values, value) => values.hrvSDNN = value);
     await record(HealthQuantity.respiratoryRate, average, (values, value) => values.respiratoryRate = value);
     await record(HealthQuantity.oxygenSaturation, average, (values, value) => values.oxygenSaturation = value);
+    await record(HealthQuantity.vo2Max, average, (values, value) => values.vo2Max = value);
     await record(HealthQuantity.oxygenSaturation, minimum, (values, value) => values.oxygenSaturationLowest = value);
 
     final map = <CalendarDay, DailyMetrics>{
@@ -167,7 +176,7 @@ final class HealthImportService extends ChangeNotifier {
     try {
       final workouts = await _source.workouts(from: dayStart, to: now);
       final existing = await _activities.all(includeParallel: true);
-      final known = {for (final activity in existing) activity.id};
+      final known = {for (final activity in existing) activity.id: activity};
       // Herkunft aller gelesenen Workouts (vollständiger Zeitraum: fehlende gelten als in Health gelöscht).
       final all = [
         for (final workout in workouts)
@@ -177,7 +186,7 @@ final class HealthImportService extends ChangeNotifier {
       final allowed = await sources?.recordActivities(
         all,
         from: DataProvider.appleHealth,
-        window: DateRange(CalendarDay.fromDate(dayStart), CalendarDay.fromDate(now)),
+        window: DateRange(CalendarDay.fromDate(_startOfDay(regularStart)), CalendarDay.fromDate(now)),
         complete: true,
         now: now,
       );
@@ -186,8 +195,14 @@ final class HealthImportService extends ChangeNotifier {
         existing: existing,
         ownBundle: ownBundle,
       ).where((activity) => allowed?.contains(activity.id) ?? true).toList();
-      await _activities.upsertAll(fresh);
-      added = fresh.where((activity) => !known.contains(activity.id)).length;
+      await _activities.upsertAll([
+        for (final activity in fresh)
+          if (known[activity.id] case final stored? when isBackfill || _source.wasInterrupted)
+            GarminActivityParser.merged(activity, stored)
+          else
+            activity,
+      ]);
+      added = fresh.where((activity) => !known.containsKey(activity.id)).length;
     } on Object {
       problems.add(tr('Aktivitäten'));
     }
@@ -203,19 +218,30 @@ final class HealthImportService extends ChangeNotifier {
         for (final sample in samples) (date: sample.start, kilograms: sample.value),
       ]);
       // Gesperrtes iPhone: Health liefert nichts, die bekannten Gewichte bleiben.
-      if (!_source.wasLocked) await _settings.setJson(weightsKey, [for (final entry in entries) entry.toJson()]);
+      if (!_source.wasInterrupted) await _settings.setJson(weightsKey, [for (final entry in entries) entry.toJson()]);
     } on Object {
       problems.add(tr('Gewicht'));
     }
 
+    final finishesBackfill = !_source.wasInterrupted && await _finishesBackfill(isBackfill, problems);
+    if (isBackfill && finishesBackfill) await _settings.remove(failedRecordingsKey);
     final detailed = await _detailWorkouts(now);
     // War das iPhone gesperrt, holt der nächste Abruf denselben Zeitraum nach.
-    if (!_source.wasLocked) await _settings.setDate(lastImportKey, now);
+    if (!_source.wasInterrupted) await _settings.setDate(lastImportKey, now);
+    if (finishesBackfill) await _settings.setBool(backfilledKey, true);
     final buffer = StringBuffer(tr('{0} Tage, {1} neue Aktivitäten aus den Gesundheitsdaten', [daysUpdated, added]));
     if (detailed > 0) buffer.write(tr(', {0} mit Verlauf', [detailed]));
     if (problems.isNotEmpty) buffer.write(tr(' · nicht lesbar: {0}', [problems.join(', ')]));
     lastResult = buffer.toString();
     lastProblem = problems.isEmpty ? null : tr('Nicht lesbar: {0}', [problems.join(', ')]);
+  }
+
+  Future<bool> _finishesBackfill(bool isBackfill, List<String> problems) async {
+    if (problems.isEmpty) return true;
+    if (!isBackfill) return false;
+    final attempts = (_settings.intValue(backfillAttemptsKey) ?? 0) + 1;
+    await _settings.setInt(backfillAttemptsKey, attempts);
+    return attempts >= maxBackfillAttempts;
   }
 
   // Tagesstatistik (wie `HKStatisticsCollectionQuery` mit Tagesintervallen in der Zeitzone des Geräts)
@@ -310,6 +336,7 @@ final class HealthImportService extends ChangeNotifier {
     } on Object {
       return 0;
     }
+    if (_source.wasInterrupted) return 0;
     final byID = <int, HealthWorkout>{};
     for (final workout in workouts) {
       byID.putIfAbsent(HealthImport.activityID(workout.uuid), () => workout);
@@ -329,6 +356,7 @@ final class HealthImportService extends ChangeNotifier {
       } on Object {
         continue;
       }
+      if (_source.wasInterrupted) break;
       // Ohne Puls und ohne Distanz (z. B. von Hand eingetragen) gibt es nichts auszuwerten.
       if (input.heartRate.isEmpty && input.distance.isEmpty) {
         failed.add(activity.id);

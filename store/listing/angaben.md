@@ -76,16 +76,29 @@ Tabelle in Dokument 06, Abschnitt 6. Tracking: **nein**. Die freiwillige Statist
 | verbundenes Gerät | Smart-Trainer und Pulsgurt während der Fahrt |
 | besondere Verwendung | laufende Gym-Einheit mit Pausentimer in der Mitteilung |
 
-**Health Connect (Google), nur Lesen, wenn nicht anders genannt:**
+**Health Connect (Google), genau die Rechte aus dem Manifest:**
 
-| Daten | Wozu |
-|---|---|
-| Training, Strecken, Distanz, Tempo, Leistung (Training auch schreiben) | Aktivitäten im Verlauf, Belastung |
-| Puls (auch schreiben), Ruhepuls, Herzfrequenzvariabilität, VO₂max | Erholung und Tagesampel |
-| Schlaf | Erholung und Tagesampel |
-| Aktive (auch schreiben) und gesamte Kalorien, Schritte | Tagesziel für die Ernährung |
-| Gewicht | Verlauf und Tagesziel |
-| ältere Daten | Vergleich mit dem eigenen Normalbereich |
+| Recht | Daten | Wozu |
+|---|---|---|
+| `READ_EXERCISE` | Training | Aktivitäten im Verlauf, Belastung |
+| `READ_DISTANCE` | Distanz | Strecke, Tempo und Abschnitte der Trainings |
+| `READ_HEART_RATE` | Puls | Belastung des Tages, Puls im Training |
+| `READ_RESTING_HEART_RATE` | Ruhepuls | Erholung und Tagesampel |
+| `READ_HEART_RATE_VARIABILITY` | Herzfrequenzvariabilität | Erholung und Tagesampel |
+| `READ_RESPIRATORY_RATE` | Atemfrequenz | Gesundheitswerte im Verlauf |
+| `READ_OXYGEN_SATURATION` | Sauerstoffsättigung | Gesundheitswerte im Verlauf |
+| `READ_VO2_MAX` | VO₂max | Verlauf der Ausdauerleistung |
+| `READ_SLEEP` | Schlaf | Erholung und Tagesampel |
+| `READ_STEPS` | Schritte | Aktivität des Tages |
+| `READ_ACTIVE_CALORIES_BURNED` | aktive Kalorien | Tagesziel für die Ernährung |
+| `READ_TOTAL_CALORIES_BURNED` | gesamte Kalorien | Kalorien der Trainings |
+| `READ_BASAL_METABOLIC_RATE` | Grundumsatz | Gesamtverbrauch des Tages |
+| `READ_WEIGHT` | Gewicht | Verlauf und Tagesziel |
+| `READ_HEALTH_DATA_HISTORY` | ältere Daten | Vergleich mit dem eigenen Normalbereich |
+| `WRITE_EXERCISE` | Training | Krafttraining, Lauf, Spaziergang oder Fahrt auf Wunsch speichern |
+| `WRITE_DISTANCE` | Distanz | Strecke zum gespeicherten Lauf, Spaziergang oder zur Fahrt |
+| `WRITE_TOTAL_CALORIES_BURNED` | gesamte Kalorien | Kalorien zum gespeicherten Lauf, Spaziergang oder zur Fahrt |
+| `WRITE_HEART_RATE` | Puls | Puls vom Pulssender zum gespeicherten Krafttraining |
 
 ## Hinweise für die Prüfer
 
