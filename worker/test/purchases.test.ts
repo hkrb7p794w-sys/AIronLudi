@@ -399,6 +399,33 @@ describe("Stand nachführen", () => {
     });
   });
 
+  it("fragt nach einem Ausfall vor dem Ablauf auch nach mehr als 60 Tagen noch einmal", async () => {
+    const { account, link, ask, setApple, setDown, advance, calls } = await setup();
+    const lena = await account("lena");
+    setApple({ status: 1, expires: NOW + 2 * DAY });
+    await link(lena);
+    setDown(true);
+    advance(25 * HOUR);
+    await ask(lena, "ping");
+    setDown(false);
+    setApple({ status: 1, expires: NOW + 200 * DAY });
+    advance(90 * DAY);
+    expect((await ask(lena, "daily_note")).status).toBe(200);
+    expect(calls).toHaveLength(3);
+  });
+
+  it("vergisst den vorgemerkten Versuch, wenn der Kauf neu verbunden wird", async () => {
+    const { db, account, link, ask, setDown, advance } = await setup();
+    const lena = await account("lena");
+    await link(lena);
+    setDown(true);
+    advance(DAY);
+    await ask(lena, "ping");
+    setDown(false);
+    await link(lena);
+    expect(db.raw.prepare("SELECT retry_at FROM purchases").get()).toEqual({ retry_at: 0 });
+  });
+
   it("merkt eine Rückerstattung spätestens nach einem Tag", async () => {
     const { account, link, ask, setApple, advance } = await setup();
     const lena = await account("lena");

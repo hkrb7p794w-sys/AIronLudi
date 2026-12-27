@@ -266,7 +266,8 @@ function recheckDue(row: Row, now: number): boolean {
   if (now < row.retry_at) return false;
   if (row.expires_at > now) return now - row.checked_at >= RECHECK_ACTIVE_MS;
   const givenUp = now - row.expires_at >= GIVE_UP_MS;
-  if (row.checked_at < row.expires_at) return !givenUp || row.retry_at === 0;
+  if (row.checked_at < row.expires_at)
+    return !givenUp || row.retry_at - RETRY_MS < row.expires_at + GIVE_UP_MS;
   return !givenUp && now - row.checked_at >= RECHECK_EXPIRED_MS;
 }
 

@@ -94,6 +94,7 @@ const SCHEMA = [
     created_at INTEGER NOT NULL,
     PRIMARY KEY (blocker, blocked)
   )`,
+  "CREATE INDEX IF NOT EXISTS blocks_blocked ON blocks(blocked)",
   `CREATE TABLE IF NOT EXISTS posts (
     id TEXT PRIMARY KEY,
     author TEXT NOT NULL,
