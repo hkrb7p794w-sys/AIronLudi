@@ -1,4 +1,5 @@
 // Reiter „Heute“: Jetzt dran, Regel-Notiz, Wochenübersicht mit eigenen Zielen, Auslassen für diese Woche.
+import 'package:aironludi/app/day_change.dart';
 import 'package:aironludi/app/router.dart';
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/repositories/metrics_repository.dart';
@@ -27,6 +28,31 @@ final class _FailingMetrics extends QueryInterceptor {
     if (fail && statement.contains('daily_metrics_records')) throw StateError('Datenbank gesperrt');
     return super.runSelect(executor, statement, args);
   }
+}
+
+final class _FixedDay extends CurrentDay {
+  _FixedDay(this.day);
+
+  final CalendarDay day;
+
+  @override
+  CalendarDay build() => day;
+
+  @override
+  void check() {}
+}
+
+Future<void> _openOn(WidgetTester tester, CalendarDay day) async {
+  tester.view.physicalSize = const Size(1170, 9000);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    await tester.runAsync(
+      () => app(onboarded: true, overrides: [currentDayProvider.overrideWith(() => _FixedDay(day))]),
+    ) as Widget,
+  );
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -270,5 +296,19 @@ void main() {
     expect(model.syncErrors, isEmpty);
     expect(find.text('Abruf hat nicht geklappt'), findsNothing);
     expect(find.text('Erneut versuchen'), findsNothing);
+  });
+  testWidgets('Sonntags ersetzt der Wochenrückblick die Karte „Woche“, das Ziel bleibt erreichbar', (tester) async {
+    await _openOn(tester, const CalendarDay(2026, 12, 27));
+    expect(find.text('WOCHENRÜCKBLICK'), findsOneWidget);
+    expect(find.text('WOCHE'), findsNothing);
+    await tester.tap(find.text('Diese Woche, Ziele und Verlauf'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WeekOverviewScreen), findsOneWidget);
+  });
+
+  testWidgets('An anderen Tagen bleibt die Karte „Woche“', (tester) async {
+    await _openOn(tester, const CalendarDay(2026, 12, 28));
+    expect(find.text('WOCHENRÜCKBLICK'), findsNothing);
+    expect(find.text('WOCHE'), findsOneWidget);
   });
 }

@@ -115,7 +115,7 @@ class _ZoomableTrendChartState extends State<ZoomableTrendChart> {
           topTitles: const AxisTitles(),
           rightTitles: const AxisTitles(),
           leftTitles: valueAxis(interval: step),
-          bottomTitles: dayAxis(days: _days),
+          bottomTitles: dayAxis(days: _days, reservedSize: AxisLabel.reservedSize(context)),
         ),
         gridData: FlGridData(horizontalInterval: step, verticalInterval: dayStep(_days)),
         borderData: FlBorderData(show: false),

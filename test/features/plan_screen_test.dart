@@ -14,10 +14,12 @@ import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
+import '../support/inter_font.dart';
 
 final _schedule = SeasonSchedule.load(File('packages/coach_core/assets/season-plan.json').readAsStringSync())!;
 
@@ -330,5 +332,44 @@ void main() {
     settings.handledMissed = ['${today.adding(-20).iso}-0-run-easy'];
     MissedSessionSection.handle(settings, ['${today.iso}-0-run-easy']);
     expect(settings.handledMissed, ['${today.iso}-0-run-easy']);
+  });
+  for (final scale in [1.0, 1.4, 2.0]) {
+    testWidgets('Saisonplan: Titel „Woche“ in einer anderen Woche bei 320 pt und Schrift $scale', (tester) async {
+      await _openPlan(tester, UserProfile.seasonPlan);
+      final next = find.widgetWithIcon(IconButton, Icons.chevron_right);
+      final step = tester.widget<IconButton>(next).onPressed != null
+          ? next
+          : find.widgetWithIcon(IconButton, Icons.chevron_left);
+      await tester.tap(step);
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(960, 2100);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('Heute')), findsOneWidget);
+      final title = find.descendant(of: find.byType(AppBar), matching: find.text('Woche'));
+      expect(tester.renderObject<RenderParagraph>(title).didExceedMaxLines, isFalse);
+      expect(tester.getRect(title).height, greaterThanOrEqualTo(12));
+    });
+  }
+
+  testWidgets('Meine Woche bei 360 pt und doppelter Schrift: keine Zeile läuft über', (tester) async {
+    await tester.runAsync(loadInter);
+    await _openPlan(
+      tester,
+      UserProfile(
+        mode: ProfileMode.personal,
+        onboardingDone: true,
+        schedule: WeekSchedule([
+          for (var day = 0; day < 7; day++) const [SessionSlot(TrainingSport.run)],
+        ]),
+      ),
+    );
+    tester.view.physicalSize = const Size(1080, 6000);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    expect(find.text('Ausführlich'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 }

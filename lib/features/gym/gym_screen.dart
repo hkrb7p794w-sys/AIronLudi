@@ -11,6 +11,7 @@ import '../../data/storage.dart';
 import '../../services/garmin/garmin_connect_session.dart';
 import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
+import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
 import '../../ui/liquid.dart';

@@ -105,13 +105,12 @@ class _TrendsScreenState extends State<TrendsScreen> {
                             bottomTitles: AxisTitles(
                               sideTitles: SideTitles(
                                 showTitles: true,
-                                interval: math.max(1, (mondays.length / 4).ceilToDouble()),
-                                getTitlesWidget: (value, meta) => SideTitleWidget(
+                                reservedSize: AxisLabel.reservedSize(context),
+                                getTitlesWidget: (value, meta) => AxisBarTick(
                                   meta: meta,
-                                  child: Text(
-                                    dateFormat('d.M.').format(mondays[value.toInt()].referenceDate),
-                                    style: AppText.caption(context),
-                                  ),
+                                  index: value.toInt(),
+                                  count: mondays.length,
+                                  label: (index) => dateFormat('d.M.').format(mondays[index].referenceDate),
                                 ),
                               ),
                             ),
@@ -290,7 +289,7 @@ class FitnessFormScreen extends StatelessWidget {
                               dotData: const FlDotData(show: false),
                             ),
                           ],
-                          titlesData: _titles(interval: 30),
+                          titlesData: _titles(context, interval: 30),
                           borderData: FlBorderData(show: false),
                         ),
                       ),

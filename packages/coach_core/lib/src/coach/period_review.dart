@@ -213,6 +213,8 @@ final class PeriodReview {
     return best;
   }
 
+  static const _timesFrom = 3.0;
+
   static List<String> _highlights(
     ReviewPeriod period,
     WeeklyTotals now,
@@ -228,8 +230,11 @@ final class PeriodReview {
     final lines = <String>[];
     if (now.sessions == 0) return [tr('Keine Einheit aufgezeichnet.')];
     if (before.minutes > 0) {
-      final change = ((now.minutes / before.minutes - 1) * 100).round();
-      if (change.abs() >= 10) {
+      final ratio = now.minutes / before.minutes;
+      final change = ((ratio - 1) * 100).round();
+      if (ratio >= _timesFrom) {
+        lines.add(tr('{0}-mal so viel Trainingszeit wie {1}.', [GermanFormat.decimal(ratio), other]));
+      } else if (change.abs() >= 10) {
         lines.add(
           tr('{0} % {1} Trainingszeit als {2}.', [change.abs(), change > 0 ? tr('mehr') : tr('weniger'), other]),
         );

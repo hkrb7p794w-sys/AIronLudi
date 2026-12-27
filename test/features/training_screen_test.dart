@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:aironludi/app/user_providers.dart';
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/activities/activity_detail_screen.dart';
 import 'package:aironludi/features/endurance/endurance_controller.dart';
 import 'package:aironludi/features/endurance/endurance_screens.dart';
 import 'package:aironludi/features/fuel/fuel_planner_screen.dart';
@@ -16,21 +17,28 @@ import 'package:aironludi/features/record/record_providers.dart';
 import 'package:aironludi/features/record/record_screen.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/features/routes/routes_screen.dart';
+import 'package:aironludi/features/training/discipline_pages.dart';
 import 'package:aironludi/features/training/sleep_coach_screen.dart';
+import 'package:aironludi/features/training/training_controller.dart';
 import 'package:aironludi/features/training/training_pages.dart';
 import 'package:aironludi/features/training/training_start_views.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/services/trainer/ride_voice.dart';
 import 'package:aironludi/ui/components.dart';
+import 'package:aironludi/ui/large_title.dart';
 import 'package:aironludi/ui/liquid.dart';
+import 'package:aironludi/ui/week_minutes_chart.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
 import '../support/fake_track_location.dart';
+import '../support/inter_font.dart';
 
 Future<ProviderContainer> _openTraining(
   WidgetTester tester, {
@@ -95,6 +103,30 @@ Future<void> _createEndurancePlan(WidgetTester tester, ProviderContainer contain
         ),
   );
   await _settle(tester);
+}
+
+void _expectWholeWords(WidgetTester tester, String text) {
+  final paragraph = tester.renderObject<RenderParagraph>(find.text(text).first);
+  var offset = 0;
+  for (final word in text.split(' ')) {
+    final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: offset, extentOffset: offset + word.length));
+    expect({for (final box in boxes) box.top.round()}, hasLength(1), reason: '„$word“ bricht');
+    offset += word.length + 1;
+  }
+}
+
+void _narrow(WidgetTester tester, double scale) {
+  tester.view.physicalSize = const Size(960, 2100);
+  tester.view.devicePixelRatio = 3;
+  tester.platformDispatcher.textScaleFactorTestValue = scale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+}
+
+void _expectAtLeast12(WidgetTester tester, Finder label, double scale) {
+  final paragraph = tester.renderObject<RenderParagraph>(label);
+  final shown = tester.getRect(label).height / paragraph.size.height;
+  expect(12 * scale.clamp(1, 1.3) * shown, greaterThanOrEqualTo(11.99));
 }
 
 void main() {
@@ -353,6 +385,251 @@ void main() {
     await tester.tap(find.text('Erinnerung 30 min vorher'));
     await tester.pumpAndSettle();
     expect(settings.sleep.reminder, isTrue);
+  });
+  testWidgets('Auswertungen: kleiner Titel erst nach dem Wegrollen', (tester) async {
+    tester.view.physicalSize = const Size(1170, 1500);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Verlauf')));
+    await _settle(tester);
+    await tester.tap(find.byTooltip('Auswertungen'));
+    await _settle(tester);
+    final small = find.ancestor(
+      of: find.descendant(of: find.byType(CollapsingTitle), matching: find.text('Auswertungen')),
+      matching: find.byType(AnimatedOpacity),
+    );
+    expect(tester.widget<AnimatedOpacity>(small.first).opacity, 0);
+    await tester.drag(find.byType(LargeTitleHeader).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedOpacity>(small.first).opacity, 1);
+  });
+
+  for (final scale in [1.0, 1.4, 2.0]) {
+    testWidgets('Woche: Titel bei 320 pt und Schrift $scale vollständig', (tester) async {
+      _narrow(tester, scale);
+      await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+      await tester.pumpAndSettle();
+      unawaited(
+        Navigator.of(tester.element(find.byType(LiquidTabBar)))
+            .push(MaterialPageRoute<void>(builder: (_) => const MyWeekScreen())),
+      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      final title = find.descendant(of: find.byType(AppBar), matching: find.text('Woche'));
+      expect(tester.renderObject<RenderParagraph>(title).didExceedMaxLines, isFalse);
+      expect(tester.getRect(title).height, greaterThanOrEqualTo(12));
+    });
+
+    testWidgets('Aktivität: Beschriftungen bei 320 pt und Schrift $scale ohne Umbruch im Wort', (tester) async {
+      await tester.runAsync(loadInter);
+      _narrow(tester, scale);
+      final activity = GarminActivity(1)
+        ..typeKey = 'cycling'
+        ..startLocal = '2026-12-23 19:30:00'
+        ..durationSeconds = 3600
+        ..distanceMeters = 31000
+        ..averageHeartRate = 132;
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: ListView(children: [ActivityDetailContent(activity: activity)]),
+            ),
+          ),
+        ),
+      );
+      _expectWholeWords(tester, 'Ø Herzfrequenz');
+    });
+  }
+
+  testWidgets('Trends: Datumsangaben bei großer Schrift ohne Überlappung im Diagramm', (tester) async {
+    _narrow(tester, 2);
+    final today = CalendarDay.today();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TrendsScreen(
+          activities: [
+            for (var week = 0; week < 12; week++)
+              GarminActivity(week + 1)
+                ..typeKey = 'running'
+                ..startLocal = '${today.adding(-7 * week).iso} 08:00:00'
+                ..durationSeconds = 3600,
+          ],
+          gym: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final labels = find.textContaining(RegExp(r'^\d+\.\d+\.$'));
+    final rects = [for (final element in labels.evaluate()) tester.getRect(find.byWidget(element.widget))]
+      ..sort((a, b) => a.left.compareTo(b.left));
+    expect(rects.length, greaterThanOrEqualTo(2));
+    for (var index = 1; index < rects.length; index++) {
+      expect(rects[index].left, greaterThanOrEqualTo(rects[index - 1].right));
+    }
+    final chart = tester.getRect(find.byType(BarChart));
+    for (final element in labels.evaluate()) {
+      final paragraph = element.findRenderObject()! as RenderParagraph;
+      expect(paragraph.size.height, greaterThanOrEqualTo(paragraph.getMinIntrinsicHeight(double.infinity) - 0.5));
+      expect(tester.getRect(find.byWidget(element.widget)).bottom, lessThanOrEqualTo(chart.bottom + 0.5));
+    }
+  });
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('Daten unter Diagrammen bei Schrift $scale mindestens 12 pt', (tester) async {
+      _narrow(tester, scale);
+      final today = CalendarDay.today();
+      final minutes = [
+        for (var week = 0; week < 8; week++)
+          SportMinutes(monday: PlanAdjustments.monday(today).adding(-7 * week), sport: TrainingSport.run, minutes: 60),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [WeekMinutesChart(minutes: minutes, today: today)],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _expectAtLeast12(tester, find.text('jetzt'), scale);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TrendsScreen(
+            activities: [
+              GarminActivity(1)
+                ..typeKey = 'running'
+                ..startLocal = '${today.iso} 08:00:00'
+                ..durationSeconds = 3600,
+            ],
+            gym: const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _expectAtLeast12(tester, find.textContaining(RegExp(r'^\d+\.\d+\.$')).last, scale);
+    });
+  }
+
+  testWidgets('Disziplin: zwölf Wochendaten liegen bei 320 pt nicht übereinander', (tester) async {
+    _narrow(tester, 1.4);
+    final controller = TrainingController()
+      ..weeks = WeekVolume.history(const [], today: const CalendarDay(2026, 12, 27), weeks: 12);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [KilometersSection(controller: controller, sport: ActivitySport.run, color: Colors.green)],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final rects = [
+      for (final element in find.textContaining(RegExp(r'^\d+\.\d+\.$')).evaluate())
+        tester.getRect(find.byWidget(element.widget)),
+    ]..sort((a, b) => a.left.compareTo(b.left));
+    expect(rects.length, greaterThanOrEqualTo(2));
+    for (var index = 1; index < rects.length; index++) {
+      expect(rects[index].left, greaterThanOrEqualTo(rects[index - 1].right));
+    }
+  });
+
+  for (final (width, scale, icon) in const [(390.0, 1.0, false), (360.0, 1.0, false), (320.0, 2.0, true)]) {
+    testWidgets('Woche: „Bearbeiten“ bei $width pt und Schrift $scale', (tester) async {
+      await tester.runAsync(loadInter);
+      tester.view.physicalSize = Size(width * 3, 2100);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+      await tester.pumpAndSettle();
+      unawaited(
+        Navigator.of(tester.element(find.byType(LiquidTabBar)))
+            .push(MaterialPageRoute<void>(builder: (_) => const MyWeekScreen())),
+      );
+      await _settle(tester);
+      expect(find.byTooltip('Bearbeiten'), icon ? findsOneWidget : findsNothing);
+      expect(find.text('Bearbeiten'), icon ? findsNothing : findsOneWidget);
+    });
+  }
+
+  testWidgets('Beschriftungen werden nie unter 12 pt verkleinert', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: SizedBox(width: 30, child: WholeWordsText('Trainingsbereitschaft', style: TextStyle(fontSize: 20))),
+        ),
+      ),
+    );
+    final text = tester.widget<Text>(find.text('Trainingsbereitschaft'));
+    expect(text.textScaler!.scale(20), moreOrLessEquals(12));
+  });
+
+  testWidgets('Erholungskarte bei 320 pt und großer Schrift: Schnitt und Veränderung ohne Umbruch im Wort', (
+    tester,
+  ) async {
+    _narrow(tester, 2);
+    await tester.runAsync(loadInter);
+    final today = CalendarDay(2026, 6, 30);
+    final days = [
+      for (var offset = 59; offset >= 0; offset--)
+        DailyMetrics(today.adding(-offset))..restingHeartRate = offset < 28 ? 55 : 51,
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [
+              TrendCardView(
+                card: TrendCard(
+                  title: 'Ruhepuls',
+                  unit: 'bpm',
+                  digits: 0,
+                  higherIsBetter: false,
+                  trend: MetricTrend(
+                    MetricTrend.values(days, (metrics) => metrics.restingHeartRate),
+                    days: 28,
+                    today: today,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    _expectWholeWords(tester, 'Ø 28 Tage 55 bpm');
+    _expectWholeWords(tester, '+4 bpm zum Vormonat');
+  });
+
+  testWidgets('Herzfrequenz bei 360 pt und doppelter Schrift: Herkunft der Schwelle ohne Umbruch im Wort', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 6000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.runAsync(loadInter);
+    final report = HeartRateZoneCalculator.report(
+      activities: const [],
+      watchZonesJSON: null,
+      profile: null,
+      overrides: const HeartRateOverrides(maxHeartRate: 182),
+      today: CalendarDay(2026, 6, 30),
+    );
+    await tester.pumpWidget(MaterialApp(home: HeartRateScreen(report: report)));
+    await tester.pumpAndSettle();
+    _expectWholeWords(tester, report.run.source);
+    expect(tester.takeException(), isNull);
   });
 }
 

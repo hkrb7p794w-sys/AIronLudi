@@ -463,6 +463,52 @@ class CompactText extends StatelessWidget {
   );
 }
 
+double textWidth(BuildContext context, String text, TextStyle? style, {TextScaler? scaler}) {
+  final resolved = DefaultTextStyle.of(context).style.merge(style);
+  final painter = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: MediaQuery.boldTextOf(context) ? resolved.merge(const TextStyle(fontWeight: FontWeight.bold)) : resolved,
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: scaler ?? MediaQuery.textScalerOf(context),
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
+}
+
+double widestWordWidth(BuildContext context, String text, TextStyle? style, {TextScaler? scaler}) =>
+    text.split(' ').map((word) => textWidth(context, word, style, scaler: scaler)).reduce(math.max);
+
+class WholeWordsText extends StatelessWidget {
+  const WholeWordsText(this.text, {super.key, this.style});
+
+  static const minFontSize = 12.0;
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        Text(text, style: style, textScaler: scalerFor(context, text, style, constraints.maxWidth)),
+  );
+
+  static TextScaler scalerFor(BuildContext context, String text, TextStyle? style, double maxWidth) {
+    final fontSize = DefaultTextStyle.of(context).style.merge(style).fontSize ?? 14;
+    final preferred = MediaQuery.textScalerOf(context);
+    final full = preferred.scale(fontSize);
+    final floor = math.min(full, minFontSize);
+    var size = full;
+    while (size > floor &&
+        widestWordWidth(context, text, style, scaler: TextScaler.linear(size / fontSize)) > maxWidth) {
+      size = math.max(floor, size * 0.95);
+    }
+    return size == full ? preferred : TextScaler.linear(size / fontSize);
+  }
+}
+
 /// Beschriftung in einem `SegmentedButton`. iOS vergrößert Umschalter gar nicht; hier wachsen alle Felder gleich wenig mit.
 class SegmentLabel extends StatelessWidget {
   const SegmentLabel(this.text, {super.key});

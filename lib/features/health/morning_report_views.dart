@@ -127,20 +127,16 @@ class MorningReportRow extends StatelessWidget {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return ListTile(
       leading: Icon(item.status.icon, color: item.status.color, semanticLabel: item.status.label),
-      title: Row(
-        children: [
-          Expanded(
-            child: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              item.value ?? '–',
-              textAlign: TextAlign.end,
-              style: TextStyle(color: item.value == null ? secondary : null),
-            ),
-          ),
-        ],
+      title: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          children: [
+            WholeWordsText(item.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(item.value ?? '–', style: TextStyle(color: item.value == null ? secondary : null)),
+          ],
+        ),
       ),
       subtitle: Text(item.note),
     );

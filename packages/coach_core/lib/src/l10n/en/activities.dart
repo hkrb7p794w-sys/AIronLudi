@@ -228,4 +228,6 @@ const activitiesEnglish = <String, String>{
   '5-Meilen-Abschnitte': '5-mile splits',
   '5-Meilen-Abschnitt': '5-mile split',
   'Meile': 'Mile',
+  'nur mitbelastet': 'only worked indirectly',
+  'zuletzt {0}, seither nur mitbelastet': 'last {0}, only indirectly since',
 };

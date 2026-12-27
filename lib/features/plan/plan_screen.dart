@@ -102,7 +102,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> with TrainingDataReload
     final info = controller.phaseInfo;
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('Woche')),
+        title: CompactText(tr('Woche')),
         actions: [
           if (!controller.isCurrentWeek)
             TextButton(onPressed: () => controller.show(controller.currentWeekIndex), child: CompactText(tr('Heute'))),
@@ -212,15 +212,19 @@ class _WeekHeader extends StatelessWidget {
             child: Column(
               spacing: 6,
               children: [
-                Row(
-                  children: [
-                    Text(tr('Erledigt')),
-                    const Spacer(),
-                    Text(
-                      tr('{0} von {1}', [controller.doneCount, controller.requiredCount]),
-                      style: TextStyle(color: secondary),
-                    ),
-                  ],
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 8,
+                    children: [
+                      Text(tr('Erledigt')),
+                      Text(
+                        tr('{0} von {1}', [controller.doneCount, controller.requiredCount]),
+                        style: TextStyle(color: secondary),
+                      ),
+                    ],
+                  ),
                 ),
                 LiquidProgressBar(value: controller.doneCount / controller.requiredCount),
               ],

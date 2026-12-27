@@ -79,7 +79,7 @@ class WeekMinutesChart extends StatelessWidget {
                             bottomTitles: AxisTitles(
                               sideTitles: SideTitles(
                                 showTitles: true,
-                                reservedSize: 18,
+                                reservedSize: AxisLabel.reservedSize(context),
                                 getTitlesWidget: (value, meta) {
                                   final index = value.toInt();
                                   if (index < 0 || index >= mondays.length) return const SizedBox.shrink();

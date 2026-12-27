@@ -167,18 +167,13 @@ class SeriesChart extends StatelessWidget {
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 22,
+                      reservedSize: AxisLabel.reservedSize(context),
                       interval: xInterval,
-                      getTitlesWidget: (value, meta) {
-                        // Ende der Fahrt („32,5“) nicht neben „30“ schreiben – nur Rasterwerte.
-                        if (isOffGridEdge(value, min: meta.min, max: meta.max, interval: xInterval)) {
-                          return const SizedBox.shrink();
-                        }
-                        return SideTitleWidget(
-                          meta: meta,
-                          child: AxisLabel(value == 0 ? '0' : '${axisNumber(value, interval: xInterval)} $xUnit'),
-                        );
-                      },
+                      getTitlesWidget: (value, meta) => AxisTick(
+                        meta: meta,
+                        value: value,
+                        label: (value) => value == 0 ? '0' : '${axisNumber(value, interval: xInterval)} $xUnit',
+                      ),
                     ),
                   ),
                 ),

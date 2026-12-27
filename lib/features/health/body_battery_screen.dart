@@ -254,7 +254,7 @@ class _CurveChart extends StatelessWidget {
         height: 160,
         child: LineChart(
           LineChartData(
-            gridData: const FlGridData(drawVerticalLine: false),
+            gridData: const FlGridData(drawVerticalLine: false, horizontalInterval: 25),
             minX: 0,
             maxX: 24,
             minY: 0,
@@ -289,11 +289,9 @@ class _CurveChart extends StatelessWidget {
                 sideTitles: SideTitles(
                   showTitles: true,
                   interval: 6,
-                  reservedSize: 22,
-                  getTitlesWidget: (value, meta) => SideTitleWidget(
-                    meta: meta,
-                    child: Text(GermanFormat.hour(value.toInt()), style: AppText.caption(context)),
-                  ),
+                  reservedSize: AxisLabel.reservedSize(context),
+                  getTitlesWidget: (value, meta) =>
+                      AxisTick(meta: meta, value: value, label: (value) => GermanFormat.hour(value.toInt())),
                 ),
               ),
             ),
@@ -321,7 +319,7 @@ class _HistoryChart extends StatelessWidget {
         height: 170,
         child: BarChart(
           BarChartData(
-            gridData: const FlGridData(drawVerticalLine: false),
+            gridData: const FlGridData(drawVerticalLine: false, horizontalInterval: 25),
             minY: 0,
             maxY: 100,
             barGroups: [

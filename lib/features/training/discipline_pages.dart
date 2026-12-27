@@ -267,10 +267,12 @@ class KilometersSection extends StatelessWidget {
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      interval: 3,
-                      getTitlesWidget: (value, meta) => SideTitleWidget(
+                      reservedSize: AxisLabel.reservedSize(context),
+                      getTitlesWidget: (value, meta) => AxisBarTick(
                         meta: meta,
-                        child: Text(_short(weeks[value.toInt()].monday), style: AppText.caption(context)),
+                        index: value.toInt(),
+                        count: weeks.length,
+                        label: (index) => _short(weeks[index].monday),
                       ),
                     ),
                   ),

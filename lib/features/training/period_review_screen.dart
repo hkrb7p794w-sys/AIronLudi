@@ -279,9 +279,13 @@ class _Bars extends StatelessWidget {
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 28,
-                  getTitlesWidget: (value, meta) =>
-                      SideTitleWidget(meta: meta, child: AxisLabel(_label(bars[value.round()].start))),
+                  reservedSize: AxisLabel.reservedSize(context),
+                  getTitlesWidget: (value, meta) => AxisBarTick(
+                    meta: meta,
+                    index: value.round(),
+                    count: bars.length,
+                    label: (index) => _label(bars[index].start),
+                  ),
                 ),
               ),
             ),

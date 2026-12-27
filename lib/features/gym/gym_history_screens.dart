@@ -346,29 +346,34 @@ class _GymHistoryScreenState extends ConsumerState<GymHistoryScreen> {
                 ),
               ],
             ),
-          for (final record in shown)
-            Dismissible(
-              key: ValueKey(record.session.id),
-              direction: DismissDirection.endToStart,
-              background: Container(
-                color: AppColors.of(context).alert,
-                alignment: Alignment.centerRight,
-                padding: const EdgeInsets.only(right: 16),
-                child: const Icon(Icons.delete, color: AppPalette.onColor),
-              ),
-              confirmDismiss: (_) => _confirmDelete(),
-              onDismissed: (_) async {
-                setState(() => _loaded = [..._records]..remove(record));
-                await ref.read(gymRepositoryProvider).delete(record.session.id);
-              },
-              child: SessionRow(
-                record: record,
-                onTap: () async {
-                  await Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => SessionDetailScreen(record: record)));
-                  await _load();
-                },
-              ),
+          if (shown.isNotEmpty)
+            FormSection(
+              children: [
+                for (final record in shown)
+                  Dismissible(
+                    key: ValueKey(record.session.id),
+                    direction: DismissDirection.endToStart,
+                    background: Container(
+                      color: AppColors.of(context).alert,
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 16),
+                      child: const Icon(Icons.delete, color: AppPalette.onColor),
+                    ),
+                    confirmDismiss: (_) => _confirmDelete(),
+                    onDismissed: (_) async {
+                      setState(() => _loaded = [..._records]..remove(record));
+                      await ref.read(gymRepositoryProvider).delete(record.session.id);
+                    },
+                    child: SessionRow(
+                      record: record,
+                      onTap: () async {
+                        await Navigator.of(context)
+                            .push(MaterialPageRoute<void>(builder: (_) => SessionDetailScreen(record: record)));
+                        await _load();
+                      },
+                    ),
+                  ),
+              ],
             ),
           if (older > 0)
             FormSection(
@@ -466,15 +471,12 @@ class _CalendarSection extends StatelessWidget {
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
-                        getTitlesWidget: (value, meta) => SideTitleWidget(
+                        reservedSize: AxisLabel.reservedSize(context),
+                        getTitlesWidget: (value, meta) => AxisBarTick(
                           meta: meta,
-                          // Große Schrift: nur jede zweite Woche, sonst liegen die Daten übereinander.
-                          child: hasLargeText(context) && value.toInt().isEven
-                              ? const SizedBox.shrink()
-                              : CompactText(
-                                  dateFormat('d.M.').format(weeks[value.toInt()].monday.referenceDate),
-                                  style: AppText.caption(context),
-                                ),
+                          index: value.toInt(),
+                          count: weeks.length,
+                          label: (index) => dateFormat('d.M.').format(weeks[index].monday.referenceDate),
                         ),
                       ),
                     ),
