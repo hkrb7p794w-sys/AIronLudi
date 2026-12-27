@@ -62,6 +62,11 @@ final class ReminderSettings {
   /// Morgens um 8 Uhr eine Mitteilung zum Morning Report.
   bool morningReport = true;
 
+  /// Täglich an offene Supplemente erinnern.
+  bool supplements = false;
+  int supplementsHour = 8;
+  int supplementsMinute = 0;
+
   /// Regelmäßig an einen neuen FTP-Test erinnern (AIronQuads), anhand des letzten Tests.
   bool ftpRetest = true;
   int ftpRetestWeeks = 6;
@@ -93,6 +98,9 @@ final class ReminderSettings {
     'nutritionReview': nutritionReview,
     'meals': meals.toJson(),
     'morningReport': morningReport,
+    'supplements': supplements,
+    'supplementsHour': supplementsHour,
+    'supplementsMinute': supplementsMinute,
     'ftpRetest': ftpRetest,
     'ftpRetestWeeks': ftpRetestWeeks,
     'loggedMeal': loggedMeal,
@@ -124,6 +132,9 @@ final class ReminderSettings {
       ..nutritionReview = flag('nutritionReview', false)
       ..meals = map['meals'] is Map ? MealReminderSettings.fromJson(map['meals']) : MealReminderSettings()
       ..morningReport = flag('morningReport', true)
+      ..supplements = flag('supplements', false)
+      ..supplementsHour = number('supplementsHour', 8, 23)
+      ..supplementsMinute = number('supplementsMinute', 0, 59)
       ..ftpRetest = flag('ftpRetest', true)
       ..ftpRetestWeeks = number(
         'ftpRetestWeeks',

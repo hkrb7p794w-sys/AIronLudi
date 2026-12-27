@@ -32,6 +32,7 @@ import 'package:aironludi/features/gym/gym_library.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/features/gym/gym_screen.dart';
 import 'package:aironludi/features/health/body_battery_screen.dart';
+import 'package:aironludi/features/health/breathing_screen.dart';
 import 'package:aironludi/features/health/habits_screen.dart';
 import 'package:aironludi/features/health/hrv_measurement_screen.dart';
 import 'package:aironludi/features/health/mobility_screen.dart';
@@ -42,8 +43,10 @@ import 'package:aironludi/features/indoor/indoor_settings_screen.dart';
 import 'package:aironludi/features/indoor/trainer_devices_screen.dart';
 import 'package:aironludi/features/indoor/workout_library_screen.dart';
 import 'package:aironludi/features/me/me_screen.dart';
+import 'package:aironludi/features/nutrition/body_measures_screen.dart';
 import 'package:aironludi/features/nutrition/nutrition_goal_screen.dart';
 import 'package:aironludi/features/nutrition/nutrition_screen.dart';
+import 'package:aironludi/features/nutrition/supplements_screen.dart';
 import 'package:aironludi/features/onboarding/notices_screen.dart';
 import 'package:aironludi/features/onboarding/onboarding_screen.dart';
 import 'package:aironludi/features/record/record_screen.dart';
@@ -360,6 +363,30 @@ Future<void> tapText(WidgetTester tester, String text) async {
   await tester.pump();
   await tester.tap(target.last, warnIfMissed: false);
   await settle(tester);
+}
+
+/// Körpermaße über acht Wochen und zwei Supplemente, eins davon heute noch offen.
+void _seedBody(WidgetTester tester) {
+  final settings = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar))).read(coachSettingsProvider);
+  final today = CalendarDay.today();
+  var measures = const BodyMeasureLog();
+  for (final (back, waist, arm) in const [
+    (56, 88.0, 34.5),
+    (42, 87.0, 34.5),
+    (28, 86.5, 35.0),
+    (14, 85.0, 35.5),
+    (0, 84.5, 36.0),
+  ]) {
+    measures = measures
+        .saving(BodyMeasure.waist, today.adding(-back), waist)
+        .saving(BodyMeasure.upperArm, today.adding(-back), arm);
+  }
+  settings.bodyMeasures = measures;
+  var log = const SupplementLog().saving(Supplement.suggestions[0].withDose('5 g')).saving(Supplement.suggestions[1]);
+  for (var back = 1; back < 6; back++) {
+    log = log.marking('creatine', today.adding(-back), taken: true);
+  }
+  settings.supplements = log.marking('vitaminD', today, taken: true);
 }
 
 /// Live-Einheit wie im Alltag: Training › Gym › „Freies Training“, dann Bankdrücken (die Demo hat keinen Gym-Plan).
@@ -735,6 +762,24 @@ final shots = <Shot>[
             ),
       );
     }, long: true),
+  for (final (name, page) in [
+    ('96-koerpermasse', () => const BodyMeasuresScreen()),
+    ('97-koerpermass-taille', () => const BodyMeasureScreen(measure: BodyMeasure.waist)),
+    ('98-supplemente', () => const SupplementsScreen()),
+    ('99-atemuebung', () => const BreathingScreen()),
+    ('99-atemuebung-laeuft', () => const BreathingScreen()),
+    ('99-heute-supplemente', null),
+  ])
+    Shot(name, (t) async {
+      _seedBody(t);
+      if (page == null) return scrollTo(t, find.byType(TodayScreen), find.byType(SupplementsTodaySection));
+      await push(t, find.byType(TodayScreen), page(), root: true);
+      if (!name.endsWith('laeuft')) return;
+      await scrollTo(t, find.byType(BreathingScreen), find.byKey(const ValueKey('atem:starten')));
+      await t.tap(find.byKey(const ValueKey('atem:starten')));
+      await t.pump();
+      await t.pump(const Duration(seconds: 3));
+    }, long: name.startsWith('98')),
   Shot('95-statistik-betreiber', (t) async {
     await tab(t, 'Ich');
     await push(

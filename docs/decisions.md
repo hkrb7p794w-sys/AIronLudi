@@ -5587,3 +5587,16 @@ dort ein Vertreter oder eine weitere Sprache nötig ist. Tabelle und Preise: `st
 - **Notruf:** In den USA 911 statt 112. Der Sinn des Hinweises ist unverändert, deshalb keine neue Version der Zustimmung.
 - **Glanz auf Knöpfen:** `FilledButton` schneidet von sich aus nicht zu; der Glanz stand als Rechteck über die runden Ecken. Er
   nimmt jetzt die Form des Knopfs an (betraf beide Ausgaben, sichtbar im Dunkelmodus).
+
+## 2026-12-26 – Körpermaße, Supplemente, Atemübungen
+
+Drei neue Funktionen ohne Vorbild in der Swift-App, in beiden Ausgaben und ohne Abo.
+
+- **Körpermaße** (Ernährung › Verlauf): acht Stellen, gespeichert in Zentimetern (`coach.bodyMeasures`), angezeigt auch in Zoll. Die App
+  zeigt die Veränderung, bewertet sie aber nicht: Ob mehr oder weniger gut ist, hängt vom Ziel ab.
+- **Supplemente** (Ernährung › Verlauf, offene auf „Heute“): eigene Liste mit freier Mengenangabe (`coach.supplements`). Die App
+  schlägt nur Namen zum Hinzufügen vor, keine Mengen und keine Einnahme. Die Erinnerung ist ab Werk aus und entfällt an Tagen, an
+  denen alles abgehakt ist.
+- **Atemübungen** (Gesundheit): drei feste Rhythmen, 1 bis 10 Minuten, jeder Wechsel vibriert. Mit „Bewegung reduzieren“ bleibt der
+  Kreis stehen. Eine beendete Übung beantwortet die Gewohnheit „Atemübung oder Meditation“ für heute, sonst wird nichts gespeichert.
+- Körpermaße und Supplemente liegen in den Einstellungen und kommen damit in die Sicherung, nicht in KI-Anfragen.

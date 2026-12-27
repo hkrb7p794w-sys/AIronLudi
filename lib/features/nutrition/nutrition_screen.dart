@@ -24,6 +24,7 @@ import '../fuel/fuel_planner_screen.dart';
 import '../recipes/recipe_views.dart';
 import '../settings/nutrition_settings_screen.dart';
 import '../subscription/plus_views.dart';
+import 'body_measures_screen.dart';
 import 'capture_views.dart';
 import 'day_copy_sheet.dart';
 import 'meal_editor.dart';
@@ -33,6 +34,7 @@ import 'nutrition_controller.dart';
 import 'nutrition_goal_screen.dart';
 import 'nutrition_plan_views.dart';
 import 'product_search_screen.dart';
+import 'supplements_screen.dart';
 import 'weight_views.dart';
 
 part 'nutrition_day_parts.dart';
@@ -409,6 +411,20 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
                       title: Text(tr('Gewichtsverlauf')),
                       trailing: const DisclosureChevron(),
                       onTap: () => _push((_) => const WeightTrendScreen()),
+                    ),
+                    ListTile(
+                      key: const ValueKey('ernaehrung:koerpermasse'),
+                      leading: const Icon(Icons.straighten),
+                      title: Text(tr('Körpermaße')),
+                      trailing: const DisclosureChevron(),
+                      onTap: () => _push((_) => const BodyMeasuresScreen()),
+                    ),
+                    ListTile(
+                      key: const ValueKey('ernaehrung:supplemente'),
+                      leading: const Icon(Icons.medication_outlined),
+                      title: Text(tr('Supplemente')),
+                      trailing: const DisclosureChevron(),
+                      onTap: () => _push((_) => const SupplementsScreen()),
                     ),
                   ],
                 ),

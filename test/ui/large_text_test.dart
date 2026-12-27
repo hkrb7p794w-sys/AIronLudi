@@ -1,4 +1,5 @@
 import 'package:aironludi/ui/components.dart';
+import 'package:aironludi/ui/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,5 +57,26 @@ void main() {
       expect(top('Halbmarathon-Distanz') >= bottom('Ziel'), below);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('Zielkarte lässt bei doppelt großer Schrift das Symbol weg, damit lange Wörter passen', (tester) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(size: Size(390, 844), textScaler: TextScaler.linear(2)),
+        child: MaterialApp(
+          home: Scaffold(
+            body: SelectionCard(
+              title: 'Muskelaufbau',
+              symbol: 'dumbbell.fill',
+              color: AppPalette.blue,
+              isSelected: false,
+              onTap: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(SportIcon), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

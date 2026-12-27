@@ -35,6 +35,7 @@ import '../gym/gym_screen.dart';
 import '../health/habits_screen.dart';
 import '../health/health_screen.dart';
 import '../health/morning_report_views.dart';
+import '../nutrition/supplements_screen.dart';
 import '../plan/my_week_screen.dart';
 import '../routes/routes_screen.dart';
 import '../settings/data_sources_screen.dart';
@@ -455,6 +456,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           ],
         ),
       if (shows(TodayModule.habits)) HabitsTodaySection(today: today),
+      if (shows(TodayModule.supplements)) SupplementsTodaySection(today: today),
       if (shows(TodayModule.training)) ...[
         if (snapshot.focus case final focus?)
           NowSection(

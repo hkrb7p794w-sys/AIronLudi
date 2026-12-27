@@ -77,6 +77,12 @@ abstract final class SettingsKeys {
 
   /// Gewohnheiten und Antworten je Tag (`HabitLog`).
   static const habits = 'coach.habits';
+
+  /// Supplemente und an welchen Tagen sie genommen wurden (`SupplementLog`).
+  static const supplements = 'coach.supplements';
+
+  /// Körpermaße je Tag in Zentimetern (`BodyMeasureLog`).
+  static const bodyMeasures = 'coach.bodyMeasures';
   static const closedReviews = 'coach.closedReviews';
   static const dismissedSuggestions = 'coach.dismissedSuggestions';
   static const wakeAlarm = 'coach.wakeAlarm';

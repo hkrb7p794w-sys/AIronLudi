@@ -93,8 +93,10 @@ class SelectionCard extends StatelessWidget {
                     padding: const EdgeInsets.all(14),
                     child: Row(
                       children: [
-                        SportIcon(symbol: symbol, color: color, size: 40),
-                        const SizedBox(width: 14),
+                        if (!hasLargeText(context)) ...[
+                          SportIcon(symbol: symbol, color: color, size: 40),
+                          const SizedBox(width: 14),
+                        ],
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
