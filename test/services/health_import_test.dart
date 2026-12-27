@@ -121,6 +121,7 @@ const _healthConnectPermissions = {
   HealthDataType.SLEEP_LIGHT: 'SLEEP',
   HealthDataType.SLEEP_DEEP: 'SLEEP',
   HealthDataType.SLEEP_REM: 'SLEEP',
+  HealthDataType.SLEEP_SESSION: 'SLEEP',
 };
 
 Set<String> _permissionsOf(Map<HealthDataType, HealthDataAccess> request) => {
@@ -489,6 +490,26 @@ void main() {
     expect(metrics?.steps, 6000);
     expect(metrics?.hrvLastNightAverage, 45);
     expect(metrics?.restingKilocalories, 1710);
+  });
+
+  test('Health Connect: Schlafsitzung zählt nur ohne Phasen derselben Quelle', () async {
+    HealthDataPoint point(HealthDataType type, DateTime start, DateTime end) =>
+        _connectPoint(type, start, NumericHealthValue(numericValue: 0))..dateTo = end;
+    final evening = DateTime(2026, 11, 12, 23);
+    final morning = DateTime(2026, 11, 13, 7);
+    final health = FakeHealth()..points = [point(HealthDataType.SLEEP_SESSION, evening, morning)];
+    final source = PluginHealthSource(health: health, isIOS: false);
+    Future<DailyMetrics?> night() async =>
+        HealthImport.sleep(await source.sleep(from: yesterday, to: now))[const CalendarDay(2026, 11, 13)];
+
+    expect((await night())?.sleepSeconds, 8 * 3600);
+    final waking = DateTime(2026, 11, 13, 6);
+    health.points.addAll([
+      point(HealthDataType.SLEEP_LIGHT, evening, waking),
+      point(HealthDataType.SLEEP_AWAKE, waking, morning),
+    ]);
+    expect((await night())?.sleepSeconds, 7 * 3600);
+    expect((await night())?.awakeSleepSeconds, 3600);
   });
 
   test('iOS summiert die Ruhekalorien, VO2max ist das Tagesmittel, HRV fehlt mit Garmin', () async {

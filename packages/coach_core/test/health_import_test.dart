@@ -76,6 +76,58 @@ void main() {
       expect(night?.sleepEndMinutes, 390);
     });
 
+    group('Schlafsitzung ohne und mit Phasen', () {
+      SleepSample session(DateTime start, DateTime end, {String source = 'uhr'}) =>
+          SleepSample(start: start, end: end, stage: SleepStage.asleep, source: source, isWholeSession: true);
+      SleepSample phase(DateTime start, DateTime end, SleepStage stage, {String source = 'uhr'}) =>
+          SleepSample(start: start, end: end, stage: stage, source: source);
+      DailyMetrics? night(List<SleepSample> samples) =>
+          HealthImport.sleep(samples, utcOffset: berlin)[const CalendarDay(2026, 10, 21)];
+
+      final phases = [
+        phase(date(20, 23), date(21, 3), SleepStage.core),
+        phase(date(21, 3), date(21, 4), SleepStage.awake),
+        phase(date(21, 4), date(21, 6), SleepStage.rem),
+      ];
+
+      test('nur Sitzung: zählt ganz als Schlaf', () {
+        final result = night([session(date(20, 23), date(21, 7))]);
+        expect(result?.sleepSeconds, 8 * 3600);
+        expect(result?.awakeSleepSeconds, isNull);
+        expect(result?.sleepStartMinutes, 1380);
+        expect(result?.sleepEndMinutes, 420);
+      });
+
+      test('mit Phasen: Wachzeit ist kein Schlaf, die Sitzung ändert nichts', () {
+        final result = night([session(date(20, 22), date(21, 7)), ...phases]);
+        expect(result, night(phases));
+        expect(result?.sleepSeconds, 6 * 3600);
+        expect(result?.awakeSleepSeconds, 3600);
+      });
+
+      test('zweite Sitzung derselben Nacht und Quelle zählt neben Phasen nicht', () {
+        expect(night([session(date(20, 20), date(20, 21)), ...phases]), night(phases));
+      });
+
+      test('Nickerchen mit Phasen verdrängt die Sitzung der Nacht nicht', () {
+        final result = night([
+          session(date(20, 23), date(21, 7)),
+          session(date(21, 13), date(21, 17)),
+          phase(date(21, 13), date(21, 14), SleepStage.core),
+        ]);
+        expect(result?.sleepSeconds, 8 * 3600);
+      });
+
+      test('zwei Quellen: Phasen gewinnen, sonst die längere Sitzung', () {
+        expect(night([session(date(20, 22), date(21, 8), source: 'telefon'), ...phases]), night(phases));
+        final result = night([
+          session(date(20, 23), date(21, 6)),
+          session(date(20, 23), date(21, 7), source: 'telefon'),
+        ]);
+        expect(result?.sleepSeconds, 8 * 3600);
+      });
+    });
+
     test('überlappende Proben zählen einmal', () {
       final samples = [
         SleepSample(start: date(20, 23), end: date(21, 3), stage: SleepStage.asleep, source: 'a'),

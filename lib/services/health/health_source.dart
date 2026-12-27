@@ -137,6 +137,7 @@ final class PluginHealthSource implements HealthSource {
     HealthDataType.SLEEP_LIGHT: SleepStage.core,
     HealthDataType.SLEEP_DEEP: SleepStage.deep,
     HealthDataType.SLEEP_REM: SleepStage.rem,
+    HealthDataType.SLEEP_SESSION: SleepStage.asleep,
   };
 
   HealthDataType _typeOf(HealthQuantity kind) =>
@@ -239,7 +240,13 @@ final class PluginHealthSource implements HealthSource {
   Future<List<SleepSample>> sleep({required DateTime from, required DateTime to}) async => [
     for (final point in await _points(_sleepTypes.keys.toList(), from, to))
       if (_sleepTypes[point.type] case final stage?)
-        SleepSample(start: point.dateFrom, end: point.dateTo, stage: stage, source: _sourceOf(point)),
+        SleepSample(
+          start: point.dateFrom,
+          end: point.dateTo,
+          stage: stage,
+          source: _sourceOf(point),
+          isWholeSession: point.type == HealthDataType.SLEEP_SESSION,
+        ),
   ];
 
   @override

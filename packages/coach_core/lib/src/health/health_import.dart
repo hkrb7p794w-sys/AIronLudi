@@ -47,7 +47,13 @@ enum SleepStage implements RawEnum {
 
 /// Eine Schlafprobe.
 final class SleepSample {
-  const SleepSample({required this.start, required this.end, required this.stage, required this.source});
+  const SleepSample({
+    required this.start,
+    required this.end,
+    required this.stage,
+    required this.source,
+    this.isWholeSession = false,
+  });
 
   final DateTime start;
   final DateTime end;
@@ -55,6 +61,9 @@ final class SleepSample {
 
   /// Quelle (Bundle-ID), damit Uhr und iPhone nicht doppelt zählen.
   final String source;
+  final bool isWholeSession;
+
+  bool overlaps(SleepSample other) => start.isBefore(other.end) && other.start.isBefore(end);
 }
 
 /// Ein Workout aus der Health-Schnittstelle.
@@ -152,16 +161,15 @@ abstract final class HealthImport {
     for (final sample in samples.where((sample) => sample.end.isAfter(sample.start))) {
       bySource.putIfAbsent(sample.source, () => []).add(sample);
     }
-    for (final episode in bySource.values.expand(_episodes)) {
-      final asleep = episode.where((sample) => sample.stage.isAsleep).toList();
-      if (asleep.isEmpty) continue;
-      final start = asleep.map((sample) => sample.start).reduce((a, b) => a.isBefore(b) ? a : b);
-      final end = episode.map((sample) => sample.end).reduce((a, b) => a.isAfter(b) ? a : b);
-      final hour = _wall(start, utcOffset).hour;
-      if (hour >= 10 && hour < 18 && asleepSeconds(episode) < _napLimit) continue;
-      // Aufwachtag: Ende plus sechs Stunden, damit Schlaf nach Mitternacht und bis in den Vormittag passt.
-      final night = CalendarDay.fromDate(_wall(end.add(const Duration(hours: 6)), utcOffset));
-      byNight.putIfAbsent(night, () => []).addAll(episode);
+    for (final list in bySource.values) {
+      final phases = list.where((sample) => !sample.isWholeSession).toList();
+      final sessions = list.where((sample) => sample.isWholeSession && !phases.any(sample.overlaps)).toList();
+      final nightsWithPhases = _nights(phases, utcOffset);
+      final nightsWithoutPhases = _nights(sessions, utcOffset)
+        ..removeWhere((night, _) => nightsWithPhases.containsKey(night));
+      for (final MapEntry(key: night, value: samples) in {...nightsWithPhases, ...nightsWithoutPhases}.entries) {
+        byNight.putIfAbsent(night, () => []).addAll(samples);
+      }
     }
     final result = <CalendarDay, DailyMetrics>{};
     for (final MapEntry(key: day, value: nightSamples) in byNight.entries) {
@@ -210,6 +218,25 @@ abstract final class HealthImport {
     }
     return result;
   }
+
+  static Map<CalendarDay, List<SleepSample>> _nights(List<SleepSample> samples, Duration? utcOffset) {
+    final result = <CalendarDay, List<SleepSample>>{};
+    for (final episode in _episodes(samples)) {
+      final asleep = episode.where((sample) => sample.stage.isAsleep).toList();
+      if (asleep.isEmpty) continue;
+      final start = asleep.map((sample) => sample.start).reduce((a, b) => a.isBefore(b) ? a : b);
+      final end = episode.map((sample) => sample.end).reduce((a, b) => a.isAfter(b) ? a : b);
+      final hour = _wall(start, utcOffset).hour;
+      if (hour >= 10 && hour < 18 && asleepSeconds(episode) < _napLimit) continue;
+      result.putIfAbsent(_wakeUpDay(end, utcOffset), () => []).addAll(episode);
+    }
+    return result;
+  }
+
+  static const _eveningBelongsToNextDay = Duration(hours: 6);
+
+  static CalendarDay _wakeUpDay(DateTime end, Duration? utcOffset) =>
+      CalendarDay.fromDate(_wall(end.add(_eveningBelongsToNextDay), utcOffset));
 
   /// Proben einer Quelle, zu Episoden zusammengefasst.
   static List<List<SleepSample>> _episodes(List<SleepSample> samples) {
