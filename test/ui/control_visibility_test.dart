@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aironludi/app/theme.dart';
 import 'package:aironludi/features/activities/activity_parts.dart';
 import 'package:aironludi/features/onboarding/schedule_editor.dart';
@@ -139,7 +141,9 @@ void main() {
       final card = _card(theme);
       final track = Color.alphaBlend(style.backgroundColor!.resolve({})!, card);
       final selected = Color.alphaBlend(style.backgroundColor!.resolve({WidgetState.selected})!, card);
-      final edge = Color.alphaBlend(style.side!.resolve({})!.color, card);
+      final side = style.side!.resolve({})!;
+      final edge = Color.alphaBlend(side.color, card);
+      expect(side.style, BorderStyle.solid);
       final text = style.foregroundColor!.resolve({})!;
       expect(AppColors.contrast(selected, track), greaterThan(1.3));
       expect(AppColors.contrast(edge, card), greaterThan(1.5));
@@ -187,6 +191,32 @@ void main() {
       final chosen = Color.alphaBlend(theme.chipTheme.selectedColor!, card);
       expect(AppColors.contrast(open, card), greaterThan(1.15), reason: name);
       expect(AppColors.contrast(theme.colorScheme.onSurface, chosen), greaterThanOrEqualTo(4.5), reason: name);
+    }
+  });
+
+  testWidgets('Nicht gewählte Chips haben auch auf Sheets und Dialogen eine Fläche', (tester) async {
+    for (final MapEntry(key: name, value: theme) in _themes.entries) {
+      final chip = ChoiceChip(label: const Text('Offen'), selected: false, onSelected: (_) {});
+      for (final (ground, open) in [
+        (
+          theme.bottomSheetTheme.backgroundColor!,
+          (BuildContext context) => showModalBottomSheet<void>(context: context, builder: (_) => chip),
+        ),
+        (
+          theme.dialogTheme.backgroundColor!,
+          (BuildContext context) => showDialog<void>(
+            context: context,
+            builder: (_) => AlertDialog(content: chip),
+          ),
+        ),
+      ]) {
+        await _show(tester, theme, const Text('Seite'));
+        unawaited(open(tester.element(find.text('Seite'))));
+        await tester.pumpAndSettle();
+        final fill = ChipTheme.of(tester.element(find.text('Offen'))).backgroundColor!;
+        final opaque = ground.withValues(alpha: 1);
+        expect(AppColors.contrast(Color.alphaBlend(fill, opaque), opaque), greaterThan(1.15), reason: name);
+      }
     }
   });
 

@@ -360,10 +360,7 @@ class LiquidSurface extends StatelessWidget {
         // Eigenes (durchsichtiges) Material, damit Zeilen ihre Hervorhebung auf dem Glas zeigen.
         child: Material(
           type: MaterialType.transparency,
-          child: ChipTheme(
-            data: ChipTheme.of(context).copyWith(backgroundColor: liquid.chipOnCard),
-            child: child,
-          ),
+          child: CardChipTheme(child: child),
         ),
       ),
     );
@@ -383,6 +380,28 @@ class LiquidSurface extends StatelessWidget {
       child: content,
     );
   }
+}
+
+class CardChipTheme extends StatelessWidget {
+  const CardChipTheme({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ChipTheme(
+    data: ChipTheme.of(context).copyWith(backgroundColor: LiquidTheme.of(context).chipOnCard),
+    child: child,
+  );
+}
+
+class FloatingChipTheme extends InheritedTheme {
+  const FloatingChipTheme({super.key, required super.child});
+
+  @override
+  Widget wrap(BuildContext context, Widget child) => CardChipTheme(child: child);
+
+  @override
+  bool updateShouldNotify(FloatingChipTheme oldWidget) => false;
 }
 
 /// Hauchdünne Lichtkante (1 px) mit Verlauf.
@@ -561,7 +580,13 @@ class LiquidPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => _cupertino.buildTransitions(route, context, animation, secondaryAnimation, LiquidBackground(child: child));
+  ) => _cupertino.buildTransitions(
+    route,
+    context,
+    animation,
+    secondaryAnimation,
+    LiquidBackground(child: FloatingChipTheme(child: child)),
+  );
 }
 
 /// Ein Reiter der [LiquidTabBar].
