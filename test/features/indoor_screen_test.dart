@@ -382,9 +382,9 @@ void main() {
     expect(ride.phase, RidePhase.riding);
     expect(ride.samples.last.cadence, isNull);
     final best = RideSummary.bestAverage([for (final sample in ride.samples) sample.power!], 60)!;
-    await secondsWithoutCadence(tester, 9, watts: () => 0);
+    await secondsWithoutCadence(tester, 9, watts: () => 40);
     expect(ride.phase, RidePhase.riding);
-    await secondsWithoutCadence(tester, 1, watts: () => 0);
+    await secondsWithoutCadence(tester, 1, watts: () => 40);
     expect(ride.phase, RidePhase.finished);
     await settleSummary(tester);
     expect(ride.testFtp, (best * RampTest.ftpShare).round());
