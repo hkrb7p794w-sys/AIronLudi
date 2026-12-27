@@ -937,6 +937,7 @@ abstract final class AIErrorText {
       case 429:
         // Eigene Grenzen des Workers (Tageslimit, Sperre nach Fehlversuchen …) kommen mit Code und klarem Text.
         if (code != null && detail.isNotEmpty) return detail;
+        if (!ai) return tr('Gerade kommen zu viele Anfragen. Bitte warte kurz und versuche es noch einmal.');
         return tr('Das KI-Kontingent ist gerade ausgeschöpft. Bitte versuche es später noch einmal. (Fehlercode 429)');
       case 502 || 503 || 504:
         if (!ai) {
@@ -957,6 +958,13 @@ abstract final class AIErrorText {
           [status],
         );
       case >= 500:
+        if (!ai) {
+          return tr(
+            'Beim Server ist ein Fehler aufgetreten. Bitte versuche es in ein paar Minuten noch einmal. '
+            '(Fehlercode {0})',
+            [status],
+          );
+        }
         return tr('Beim KI-Dienst ist ein Fehler aufgetreten. Bitte versuche es später noch einmal. (Fehlercode {0})', [
           status,
         ]);

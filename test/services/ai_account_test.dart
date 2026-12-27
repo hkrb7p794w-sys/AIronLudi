@@ -213,6 +213,24 @@ void main() {
         throwsA(isA<AIHttpError>().having((error) => error.message, 'message', startsWith('Die KI ist gerade nicht'))),
       );
     }
+    handler = (_) => (500, '');
+    await expectLater(
+      ai.send('v1/social/feed', method: 'GET'),
+      throwsA(isA<AIHttpError>().having((error) => error.message, 'message', startsWith('Beim Server'))),
+    );
+    await expectLater(
+      ai.run('ping'),
+      throwsA(isA<AIHttpError>().having((error) => error.message, 'message', startsWith('Beim KI-Dienst'))),
+    );
+    handler = (_) => (429, '');
+    await expectLater(
+      ai.send('v1/account/login', method: 'POST'),
+      throwsA(isA<AIHttpError>().having((error) => error.message, 'message', startsWith('Gerade kommen zu viele'))),
+    );
+    await expectLater(
+      ai.run('ping'),
+      throwsA(isA<AIHttpError>().having((error) => error.message, 'message', startsWith('Das KI-Kontingent'))),
+    );
     for (final code in ['sso_unavailable', 'claude_unavailable']) {
       handler = (_) => (503, '{"error": "Eigener Text", "code": "$code"}');
       await expectLater(

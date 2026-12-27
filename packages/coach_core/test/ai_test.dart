@@ -318,6 +318,26 @@ void main() {
       expect(message(503, ai: false), startsWith('The server cannot be reached right now.'));
     });
 
+    test('ohne KI-Bezug nennen 500 den Server und 429 die vielen Anfragen, auf beiden Sprachen', () {
+      expect(message(500, ai: false), startsWith('Beim Server ist ein Fehler aufgetreten.'));
+      expect(message(500, ai: false), contains('(Fehlercode 500)'));
+      expect(message(500), startsWith('Beim KI-Dienst'));
+      expect(
+        AIErrorText.message(status: 429, code: null, detail: 'x', ai: false),
+        'Gerade kommen zu viele Anfragen. Bitte warte kurz und versuche es noch einmal.',
+      );
+      expect(AIErrorText.message(status: 429, code: null, detail: 'x'), startsWith('Das KI-Kontingent'));
+      for (final ai in [true, false]) {
+        expect(message(429, ai: ai, code: 'locked'), 'Eigener Text');
+      }
+      L10n.language = AppLanguage.english;
+      expect(message(500, ai: false), startsWith('Something went wrong on the server.'));
+      expect(
+        AIErrorText.message(status: 429, code: null, detail: 'x', ai: false),
+        startsWith('There are too many requests'),
+      );
+    });
+
     test('Meldungen zu Anmeldung und eigenem Key bleiben', () {
       expect(message(503, ai: false, code: 'sso_unavailable'), 'Eigener Text');
       expect(message(502, ai: false, code: 'claude_unavailable'), 'Eigener Text');

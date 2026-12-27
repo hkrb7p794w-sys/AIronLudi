@@ -322,4 +322,8 @@ const servicesEnglish = <String, String>{
   'Der Server ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal. (Fehlercode {0})':
       'The server cannot be reached right now. Please try again in a few minutes. (Error code {0})',
   'Nicht überall abgemeldet': 'Not signed out everywhere',
+  'Beim Server ist ein Fehler aufgetreten. Bitte versuche es in ein paar Minuten noch einmal. (Fehlercode {0})':
+      'Something went wrong on the server. Please try again in a few minutes. (Error code {0})',
+  'Gerade kommen zu viele Anfragen. Bitte warte kurz und versuche es noch einmal.':
+      'There are too many requests right now. Please wait a moment and try again.',
 };
