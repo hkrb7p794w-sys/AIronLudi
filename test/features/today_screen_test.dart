@@ -1,15 +1,21 @@
 // Reiter „Heute“: Jetzt dran, Regel-Notiz, Wochenübersicht mit eigenen Zielen, Auslassen für diese Woche.
 import 'package:aironludi/app/day_change.dart';
+import 'package:aironludi/app/edition.dart';
 import 'package:aironludi/app/router.dart';
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/repositories/metrics_repository.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/ai/ai_screen.dart';
+import 'package:aironludi/features/health/health_screen.dart';
 import 'package:aironludi/features/today/today_dashboard_editor.dart';
 import 'package:aironludi/features/today/today_screen.dart';
 import 'package:aironludi/features/today/week_overview.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/store/subscription_service.dart';
+import 'package:aironludi/ui/balance_card.dart';
+import 'package:aironludi/ui/kpi_ring.dart';
 import 'package:aironludi/ui/liquid.dart';
+import 'package:aironludi/ui/strain_card.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/drift.dart' show QueryExecutor, QueryInterceptor, ApplyInterceptor;
 import 'package:drift/native.dart';
@@ -18,6 +24,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
+import '../support/fake_store.dart';
 
 /// Datenbank, deren Tageswerte sich nicht lesen lassen, solange [fail] gesetzt ist.
 final class _FailingMetrics extends QueryInterceptor {
@@ -56,6 +63,44 @@ Future<void> _openOn(WidgetTester tester, CalendarDay day) async {
 }
 
 void main() {
+  testWidgets('Store: Platzhalter ohne Ringe, Balken öffnen dasselbe wie die Ringe', (tester) async {
+    tester.view.physicalSize = const Size(1170, 3600);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      await tester.runAsync(
+        () => app(
+          onboarded: true,
+          overrides: [
+            editionProvider.overrideWithValue(AppEdition.store),
+            appStoreProvider.overrideWith((ref) => FakeStore()),
+          ],
+        ),
+      ) as Widget,
+    );
+    await tester.pump();
+    final placeholder = find.bySemanticsLabel('Heute wird geladen');
+    expect(placeholder, findsOneWidget);
+    expect(find.byType(BalanceCard), findsOneWidget);
+    expect(find.byType(ProgressRing), findsNothing);
+
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(placeholder, findsNothing);
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Belastung: ')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DailyStrainDetails), findsOneWidget);
+    Navigator.of(tester.element(find.byType(DailyStrainDetails))).pop();
+    await tester.pumpAndSettle();
+    for (final title in ['Schlaf', 'Erholung']) {
+      await tester.tap(find.bySemanticsLabel(RegExp('^$title: ')));
+      await tester.pumpAndSettle();
+      expect(find.byType(HealthScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(HealthScreen))).pop();
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('Laden und Fehler: Platzhalter, dann Karte mit „Erneut versuchen“; der neue Versuch lädt', (
     tester,
   ) async {

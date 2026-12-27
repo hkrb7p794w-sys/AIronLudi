@@ -132,7 +132,7 @@ class KpiRing extends StatelessWidget {
   final VoidCallback? onTap;
   final double size;
 
-  static Color _textColor(BuildContext context, KpiStatus status) => switch (status) {
+  static Color textColor(BuildContext context, KpiStatus status) => switch (status) {
     KpiStatus.good => AppColors.of(context).goodText,
     KpiStatus.moderate => AppColors.of(context).cautionText,
     KpiStatus.critical => AppColors.of(context).alertText,
@@ -171,10 +171,10 @@ class KpiRing extends StatelessWidget {
                         kpi.value,
                         style: LiquidText.kpi(context, size: 24).copyWith(
                           color: switch (kpi.valueStatus) {
-                            null => _textColor(context, kpi.status),
+                            null => textColor(context, kpi.status),
                             // Neutraler Wert (z. B. noch nichts trainiert): normale Textfarbe statt Ampel.
                             KpiStatus.unknown => theme.colorScheme.onSurface,
-                            final status => _textColor(context, status),
+                            final status => textColor(context, status),
                           },
                         ),
                       ),
