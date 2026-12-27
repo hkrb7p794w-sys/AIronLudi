@@ -100,6 +100,60 @@ void main() {
     expect('--upload-check'.allMatches(workflow), hasLength(2), reason: 'Android und iOS');
   });
 
+  test('die Testfreischaltung ist in store.json immer verboten, auch ausgeschaltet', () {
+    for (final value in <Object>['true', 'false', '', true]) {
+      expect(
+        () => StoreBrand.fromJson({'EDITION': 'store', 'APP_NAME': 'Probe', 'STORE_TEST': value}),
+        throwsFormatException,
+      );
+      expect(missingForUpload({'STORE_TEST': value}), contains('STORE_TEST'));
+    }
+  });
+
+  test('nur der Testlauf für SideStore schaltet die Testversion ein', () {
+    final builds = {
+      for (final file in Directory('.github/workflows').listSync().whereType<File>())
+        if (file.readAsStringSync().contains('STORE_TEST')) file.uri.pathSegments.last,
+    };
+    expect(builds, {'ios-build.yml'});
+    final workflow = File('.github/workflows/ios-build.yml').readAsStringSync().replaceAll('\r\n', '\n');
+    expect(workflow, contains('        default: private\n'));
+    expect('STORE_TEST'.allMatches(workflow), hasLength(1));
+    expect(
+      workflow,
+      contains(
+        'if [ "\$EDITION" = "store" ]; then\n'
+        '            DEFINES+=(--dart-define-from-file=store/store.json --dart-define=STORE_TEST=true)',
+      ),
+    );
+    expect(workflow, contains("if: success() || steps.sidestore.outputs.too_large == 'true'\n"));
+    final withoutSso = workflow.indexOf('--without-sso');
+    expect(withoutSso, greaterThan(0));
+    expect(workflow.indexOf('bash store/prepare.sh'), greaterThan(withoutSso));
+  });
+
+  test('Testlauf ohne Apple und Google: keine Berechtigung, kein Link-Schema, sonst alles gleich', () {
+    final values = withoutSso({
+      'EDITION': 'store',
+      'APP_NAME': 'Probe Name',
+      'SSO_SERVER': 'https://example.com',
+      'SSO_APPLE': 'true',
+      'SSO_GOOGLE_SERVER_CLIENT_ID': 'a',
+      'SSO_GOOGLE_IOS_CLIENT_ID': '12-ab.apps.googleusercontent.com',
+    });
+    expect(values, {
+      'EDITION': 'store',
+      'APP_NAME': 'Probe Name',
+      'SSO_SERVER': 'https://example.com',
+      'SSO_APPLE': '',
+      'SSO_GOOGLE_SERVER_CLIENT_ID': '',
+      'SSO_GOOGLE_IOS_CLIENT_ID': '',
+    });
+    final testFiles = storeFiles(StoreBrand.fromJson(values));
+    expect(testFiles['ios/Runner/Runner.entitlements'], isNot(contains('applesignin')));
+    expect(testFiles['ios/Runner/Info.plist'], isNot(contains('googleusercontent')));
+  });
+
   test('store.json nennt genau die Angaben, die der Code liest', () {
     final keys = (jsonDecode(File(storeFile).readAsStringSync()) as Map).keys.toSet();
     final read = <String>{};
@@ -111,7 +165,7 @@ void main() {
         ]);
       }
     }
-    expect(read.difference(keys), {'ENGLISH'});
+    expect(read.difference(keys), {'ENGLISH', 'STORE_TEST'});
     expect(keys.difference(read), {'APP_ID'});
   });
 

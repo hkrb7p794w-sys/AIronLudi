@@ -1,5 +1,10 @@
 /// Einstellungen (Ich).
 const settingsEnglish = <String, String>{
+  'Testversion: Abo aktiv': 'Test version: subscription active',
+  'Nur zum Ausprobieren: Kaufen und Wiederherstellen kosten hier nichts.':
+      'For trying things out only: buying and restoring cost nothing here.',
+  'In der Testversion schaltest du das Abo unter Ich › Allgemein um.':
+      'In the test version, you switch the subscription under Me › General.',
   'App bewerten': 'Rate the app',
   'Deine Bewertung hilft anderen, die App zu finden': 'Your rating helps others find the app',
   'Der Store ließ sich nicht öffnen. Versuche es später erneut.': 'Couldn’t open the store. Try again later.',

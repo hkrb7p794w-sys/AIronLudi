@@ -47,6 +47,7 @@ import 'season_plan_settings.dart';
 import 'settings_controller.dart';
 import 'settings_index.dart';
 import 'settings_sections.dart';
+import 'store_test_section.dart';
 import 'users_screen.dart';
 import 'whoop_section.dart';
 
@@ -67,6 +68,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   String _query = '';
 
   AppEdition get _edition => ref.read(editionProvider);
+  bool get _isStoreTest => ref.read(storeTestProvider);
 
   @override
   void initState() {
@@ -99,6 +101,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// Abschnitte eines Bereichs.
   List<Widget> _sections(SettingsPage area) => switch (area) {
     SettingsPage.general => [
+      const StoreTestSection(),
       const AppearanceSettingsSection(),
       const PrivacySettingsSection(),
       const ConsentSettingsSection(),
@@ -208,7 +211,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     ],
     SettingsPage.technik => [
-      if (_edition.showsServerSettings) _AISection(controller: _controller),
+      if (_edition.showsServerSettings || _isStoreTest) _AISection(controller: _controller),
       if (_edition.hasGarminAccess) _GarminKeySection(controller: _controller),
       const DemoSection(),
       FormSection(
@@ -483,7 +486,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   /// Treffer mit Weg; Antippen öffnet die Seite, auf der die Einstellung steht.
   List<Widget> _results(UserProfile profile) {
-    final hits = SettingsSearch.find(_query, profile: profile, edition: _edition);
+    final hits = SettingsSearch.find(_query, profile: profile, edition: _edition, storeTest: _isStoreTest);
     if (hits.isEmpty) {
       return [
         FormSection(

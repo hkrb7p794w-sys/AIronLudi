@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 
 const storeFile = 'store/store.json';
 const overlayFolder = 'store/overlay';
+const storeTestKey = 'STORE_TEST';
 
 void main(List<String> arguments) {
   if (arguments.contains('--upload-check')) {
@@ -19,6 +20,12 @@ void main(List<String> arguments) {
       stderr.writeln('Hochladen gesperrt. In $storeFile fehlt oder ist ungültig: ${missing.join(', ')}');
       exitCode = 1;
     }
+    return;
+  }
+  if (arguments.contains('--without-sso')) {
+    final file = File(storeFile);
+    final values = withoutSso(jsonDecode(file.readAsStringSync()) as Map<String, dynamic>);
+    file.writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(values)}\n');
     return;
   }
   final StoreBrand brand;
@@ -60,7 +67,13 @@ List<String> missingForUpload(Map<String, dynamic> json) => [
     if (Uri.tryParse((json[key] as String? ?? '').trim()) case final uri
         when uri?.scheme != 'https' || uri!.host.isEmpty)
       key,
+  if (json.containsKey(storeTestKey)) storeTestKey,
 ];
+
+Map<String, dynamic> withoutSso(Map<String, dynamic> json) => {
+  for (final MapEntry(:key, :value) in json.entries)
+    key: key == 'SSO_APPLE' || key.startsWith('SSO_GOOGLE_') ? '' : value,
+};
 
 /// Name und Kennungen aus `store/store.json`.
 final class StoreBrand {
@@ -69,6 +82,9 @@ final class StoreBrand {
   factory StoreBrand.fromJson(Map<String, dynamic> json) {
     String text(String key) => (json[key] as String? ?? '').trim();
     if (text('EDITION') != 'store') throw const FormatException('EDITION muss „store“ sein.');
+    if (json.containsKey(storeTestKey)) {
+      throw const FormatException('$storeTestKey ist hier nie erlaubt, nur der Testlauf für SideStore setzt es.');
+    }
     final name = text('APP_NAME');
     if (name.isEmpty) throw const FormatException('APP_NAME fehlt – hier den Namen der App eintragen.');
     // Beide Stores erlauben 30 Zeichen; ohne Sonderzeichen passt der Name unverändert in Swift, Kotlin und XML.
