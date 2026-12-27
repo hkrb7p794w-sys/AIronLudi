@@ -54,6 +54,7 @@ import 'package:aironludi/features/routes/route_planner_screen.dart';
 import 'package:aironludi/features/settings/backup_screen.dart';
 import 'package:aironludi/features/settings/data_sources_screen.dart';
 import 'package:aironludi/features/settings/discipline_settings.dart';
+import 'package:aironludi/features/settings/heart_rate_sensor_screen.dart';
 import 'package:aironludi/features/settings/legal_screen.dart';
 import 'package:aironludi/features/settings/lock_screen_settings.dart';
 import 'package:aironludi/features/settings/notification_settings_screen.dart';
@@ -616,6 +617,26 @@ final shots = <Shot>[
       await _pairTrainer(t);
       await tab(t, 'Training');
       await push(t, find.byType(TrainingScreen), const TrainerDevicesScreen());
+    },
+    long: true,
+    overrides: _fakeBluetooth,
+  ),
+  Shot(
+    '48-pulssender',
+    (t) async {
+      final container = ProviderScope.containerOf(t.element(find.byType(LiquidTabBar)));
+      await t.runAsync(
+        () => container
+            .read(settingsStoreProvider)
+            .setJson(
+              SettingsKeys.heartRateSensor,
+              const PairedHeartRateSensor(id: 'P1', name: 'Forerunner 265').toJson(),
+            ),
+      );
+      await tab(t, 'Training');
+      await push(t, find.byType(TrainingScreen), const HeartRateSensorScreen());
+      await t.pump(const Duration(seconds: 10));
+      await settle(t);
     },
     long: true,
     overrides: _fakeBluetooth,

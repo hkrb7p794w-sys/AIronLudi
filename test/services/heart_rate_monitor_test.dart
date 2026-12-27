@@ -26,7 +26,15 @@ void main() {
     clock: () => now,
     retryDelays: const [Duration(milliseconds: 5), Duration(milliseconds: 5)],
     scanDuration: const Duration(milliseconds: 30),
+    silenceDelays: const [Duration(milliseconds: 100), Duration(milliseconds: 400)],
   );
+
+  Future<HeartRateMonitor> openView(FoundHeartRateSensor sensor) async {
+    final hr = monitor();
+    await hr.connect(sensor);
+    hr.acquire();
+    return hr;
+  }
 
   Future<void> settle([int milliseconds = 20]) => Future<void>.delayed(Duration(milliseconds: milliseconds));
 
@@ -84,6 +92,8 @@ void main() {
     transport.serviceMissing = false;
     await settle(40);
     expect(hr.state, HeartRateLinkState.connected);
+    expect(hr.problem, HeartRateProblem.notBroadcasting, reason: 'bis zur ersten Messung');
+    transport.link!.beat(72);
     expect(hr.problem, isNull);
     hr.dispose();
   });
@@ -115,6 +125,224 @@ void main() {
     expect(hr.beatsPerMinute, 130);
     now = now.add(const Duration(seconds: 6));
     expect(hr.beatsPerMinute, isNull);
+    hr.dispose();
+  });
+
+  test('Verbunden ohne Messung: verbindet neu, der Hinweis bleibt bis zur ersten Messung', () async {
+    final hr = await openView(watch);
+    final silent = transport.link!;
+    final problems = <HeartRateProblem?>[];
+    hr.addListener(() => problems.add(hr.problem));
+    await settle(50);
+    expect(hr.problem, isNull, reason: 'Frist läuft noch');
+    expect(silent.closed, isFalse);
+    await settle(100);
+    expect(silent.closed, isTrue);
+    expect(transport.connectedIds, ['AA:02', 'AA:02']);
+    expect(hr.state, HeartRateLinkState.connected);
+    expect(problems, isNotEmpty);
+    expect(problems, everyElement(HeartRateProblem.notBroadcasting));
+    transport.link!.beat(72);
+    expect(hr.problem, isNull);
+    expect(hr.beatsPerMinute, 72);
+    hr.dispose();
+  });
+
+  test('Schweigt die Uhr weiter, folgt der nächste Neuaufbau erst nach der längeren Frist', () async {
+    final hr = await openView(watch);
+    await settle(150);
+    expect(transport.connectedIds, hasLength(2));
+    await settle(200);
+    expect(transport.connectedIds, hasLength(2), reason: 'erfolgreiches Verbinden setzt die Frist nicht zurück');
+    await settle(250);
+    expect(transport.connectedIds, hasLength(3));
+    hr.dispose();
+  });
+
+  test('Eine Messung setzt die Frist zurück', () async {
+    final hr = await openView(watch);
+    await settle(150);
+    transport.link!.beat(72);
+    await settle(150);
+    expect(transport.connectedIds, hasLength(3));
+    hr.dispose();
+  });
+
+  test('„Trennen“ setzt die Frist zurück', () async {
+    final hr = await openView(watch);
+    await settle(150);
+    await hr.disconnect();
+    await hr.connectPaired();
+    await settle(150);
+    expect(transport.connectedIds, hasLength(4));
+    hr.dispose();
+  });
+
+  test('Koppeln eines anderen Senders setzt Frist und Hinweis zurück', () async {
+    final hr = await openView(watch);
+    await settle(150);
+    await hr.connect(strap);
+    expect(hr.problem, isNull);
+    await settle(150);
+    expect(transport.connectedIds, ['AA:02', 'AA:02', 'AA:01', 'AA:01']);
+    hr.dispose();
+  });
+
+  test('Überwacht wird erst, wenn eine Ansicht den Puls braucht', () async {
+    final hr = monitor();
+    await hr.connect(watch);
+    await settle(150);
+    expect(transport.connectedIds, hasLength(1));
+    hr.acquire();
+    await settle(50);
+    expect(transport.connectedIds, hasLength(1));
+    await settle(100);
+    expect(transport.connectedIds, hasLength(2));
+    hr.dispose();
+  });
+
+  test('Bleiben die Messungen aus, verbindet der Monitor ebenso neu', () async {
+    final hr = await openView(watch);
+    for (var beat = 0; beat < 4; beat++) {
+      await settle(50);
+      transport.link!.beat(72);
+    }
+    expect(transport.connectedIds, hasLength(1));
+    await settle(150);
+    expect(transport.connectedIds, hasLength(2));
+    expect(hr.problem, HeartRateProblem.notBroadcasting);
+    hr.dispose();
+  });
+
+  test('Messungen ohne gültigen Puls: kein Neuaufbau, erst ihr Ausbleiben löst ihn aus', () async {
+    final hr = await openView(strap);
+    for (var beat = 0; beat < 3; beat++) {
+      await settle(40);
+      transport.link!.beat(0);
+      await settle(40);
+      transport.link!.beat(95, contact: false);
+    }
+    expect(transport.connectedIds, hasLength(1));
+    expect(hr.problem, isNull);
+    expect(hr.measuresWithoutPulse, isTrue);
+    await settle(150);
+    expect(transport.connectedIds, hasLength(2));
+    hr.dispose();
+  });
+
+  test('Kein Hautkontakt: bei der Garmin-Uhr gilt der Puls, beim Brustgurt nicht', () async {
+    final hr = await openView(watch);
+    transport.link!.beat(120, contact: false);
+    expect(hr.beatsPerMinute, 120);
+    expect(hr.waitsForContact, isFalse);
+    expect(hr.measuresWithoutPulse, isFalse);
+    await hr.connect(strap);
+    transport.link!.beat(120, contact: false);
+    expect(hr.beatsPerMinute, isNull);
+    expect(hr.measuresWithoutPulse, isTrue);
+    hr.dispose();
+  });
+
+  test('Ansicht geschlossen und sofort eine neue geöffnet: verbindet nach dem Trennen wieder', () async {
+    transport.closeDelay = const Duration(milliseconds: 30);
+    final hr = await openView(strap);
+    hr
+      ..release()
+      ..acquire();
+    await settle(80);
+    expect(hr.state, HeartRateLinkState.connected);
+    expect(transport.connectedIds, hasLength(2));
+    expect(transport.connectedWhileClosing, isFalse);
+    transport.link!.beat(72);
+    expect(hr.beatsPerMinute, 72);
+    hr.dispose();
+  });
+
+  for (final (name, cut) in <(String, Future<void> Function(HeartRateMonitor))>[
+    ('Trennen', (hr) => hr.disconnect()),
+    ('Vergessen', (hr) => hr.forget()),
+  ]) {
+    test('„$name“ bei offener Seite bleibt getrennt, auch mitten im Neuaufbau', () async {
+      transport.closeDelay = const Duration(milliseconds: 60);
+      final hr = await openView(watch);
+      await settle(120);
+      expect(transport.link!.isClosing, isTrue);
+      await cut(hr);
+      await settle(600);
+      expect(hr.state, HeartRateLinkState.disconnected);
+      expect(hr.problem, isNull);
+      expect(transport.connectedIds, hasLength(1));
+      hr.dispose();
+    });
+  }
+
+  test('Trennen, während Bluetooth noch geprüft wird: verbindet nicht mehr', () async {
+    await store.setJson(
+      SettingsKeys.heartRateSensor,
+      const PairedHeartRateSensor(id: 'AA:01', name: 'HRM-Pro').toJson(),
+    );
+    final hr = monitor()
+      ..acquire()
+      ..release();
+    await settle();
+    expect(hr.state, HeartRateLinkState.disconnected);
+    expect(transport.connectedIds, isEmpty);
+    hr.dispose();
+  });
+
+  test('Ansicht während des Neuaufbaus geschlossen: bleibt getrennt, die nächste verbindet wieder', () async {
+    transport.closeDelay = const Duration(milliseconds: 60);
+    final hr = await openView(watch);
+    await settle(120);
+    expect(transport.link!.isClosing, isTrue);
+    hr.release();
+    expect(hr.state, HeartRateLinkState.disconnected);
+    await settle(200);
+    expect(hr.state, HeartRateLinkState.disconnected);
+    expect(transport.connectedIds, hasLength(1));
+    hr.acquire();
+    await settle();
+    expect(hr.state, HeartRateLinkState.connected);
+    hr.dispose();
+  });
+
+  test('Bluetooth während des Neuaufbaus aus: bleibt getrennt, die nächste Ansicht verbindet wieder', () async {
+    transport.closeDelay = const Duration(milliseconds: 60);
+    final hr = await openView(watch);
+    await settle(120);
+    expect(transport.link!.isClosing, isTrue);
+    transport.switchBluetooth(on: false);
+    await settle(200);
+    expect(hr.state, HeartRateLinkState.disconnected);
+    expect(hr.problem, HeartRateProblem.bluetoothOff);
+    expect(transport.connectedIds, hasLength(1));
+    hr.release();
+    transport.switchBluetooth(on: true);
+    hr.acquire();
+    await settle();
+    expect(hr.state, HeartRateLinkState.connected);
+    hr.dispose();
+  });
+
+  test('„Trennen“ bei schweigender Uhr bleibt getrennt, auch nach Ablauf aller Fristen', () async {
+    final hr = await openView(watch);
+    await hr.disconnect();
+    await settle(600);
+    expect(hr.state, HeartRateLinkState.disconnected);
+    expect(hr.problem, isNull);
+    expect(transport.connectedIds, hasLength(1));
+    hr.dispose();
+  });
+
+  test('Bluetooth aus beendet die Überwachung', () async {
+    final hr = await openView(watch);
+    transport.switchBluetooth(on: false);
+    var changes = 0;
+    hr.addListener(() => changes += 1);
+    await settle(150);
+    expect(changes, 0);
+    expect(hr.problem, HeartRateProblem.bluetoothOff);
+    expect(transport.connectedIds, hasLength(1));
     hr.dispose();
   });
 

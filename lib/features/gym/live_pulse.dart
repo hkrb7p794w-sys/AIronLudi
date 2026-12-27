@@ -51,20 +51,22 @@ class _LivePulseBarState extends ConsumerState<LivePulseBar> {
         : null;
     final muted = AppText.callout(context).copyWith(color: AppColors.muted(context));
     final (String status, bool canReconnect) = switch (monitor.state) {
-      HeartRateLinkState.connected when bpm == null => (tr('Puls: Gurt anlegen'), false),
-      HeartRateLinkState.connected => ('', false),
+      HeartRateLinkState.disconnected => (tr('Puls nicht verbunden'), true),
+      _ when bpm != null => ('', false),
+      _ when monitor.problem == HeartRateProblem.notBroadcasting => (
+        monitor.isGarminWatch ? tr('Uhr sendet noch keinen Puls') : tr('Pulssender sendet keinen Puls'),
+        false,
+      ),
+      HeartRateLinkState.connected when !monitor.measuresWithoutPulse => (tr('Puls: wartet auf Messung'), false),
+      HeartRateLinkState.connected when monitor.isGarminWatch => (tr('Puls: Uhr misst noch'), false),
+      HeartRateLinkState.connected => (tr('Puls: Gurt anlegen'), false),
       HeartRateLinkState.connecting => (tr('Puls verbindet …'), false),
       // Sender länger weg (z. B. Uhr sendet noch nicht): die App sucht weiter, bis er wieder da ist.
       HeartRateLinkState.reconnecting when monitor.problem == HeartRateProblem.unreachable => (
         tr('Puls nicht erreichbar – sucht weiter …'),
         false,
       ),
-      HeartRateLinkState.reconnecting when monitor.problem == HeartRateProblem.notBroadcasting => (
-        tr('Uhr sendet noch keinen Puls'),
-        false,
-      ),
       HeartRateLinkState.reconnecting => (tr('Puls: verbindet erneut …'), false),
-      HeartRateLinkState.disconnected => (tr('Puls nicht verbunden'), true),
     };
     final label = bpm == null
         ? status

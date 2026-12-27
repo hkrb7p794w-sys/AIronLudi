@@ -37,10 +37,12 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
 void main() {
   late FakeHeartRateTransport transport;
   const strap = FoundHeartRateSensor(id: 'AA:01', name: 'HRM-Pro', rssi: -50);
+  const watch = PairedHeartRateSensor(id: 'AA:02', name: 'Forerunner 265');
 
   Future<ProviderContainer> open(
     WidgetTester tester, {
     bool paired = false,
+    PairedHeartRateSensor sensor = const PairedHeartRateSensor(id: 'AA:01', name: 'HRM-Pro'),
     bool usesHeartRate = true,
     LiveActivityHost? activities,
   }) async {
@@ -62,10 +64,7 @@ void main() {
     settings.gym = settings.gym..usesHeartRate = usesHeartRate;
     if (paired) {
       // Gilt sofort im Speicher; das Schreiben in die Datenbank läuft nebenher.
-      root.container
-          .read(settingsStoreProvider)
-          .setJson(SettingsKeys.heartRateSensor, const PairedHeartRateSensor(id: 'AA:01', name: 'HRM-Pro').toJson())
-          .ignore();
+      root.container.read(settingsStoreProvider).setJson(SettingsKeys.heartRateSensor, sensor.toJson()).ignore();
     }
     await tester.pumpWidget(root);
     await tester.pumpAndSettle();
@@ -103,6 +102,9 @@ void main() {
     await tester.pump();
     expect(transport.scanning, isFalse);
     expect(find.text('GEKOPPELT'), findsOneWidget);
+    expect(find.text('Verbunden – wartet auf Puls'), findsOneWidget);
+    transport.link!.beat(0);
+    await tester.pump();
     expect(find.text('Verbunden – wartet auf Puls (Gurt anlegen)'), findsOneWidget);
 
     transport.link!.beat(72);
@@ -135,6 +137,57 @@ void main() {
     expect(find.text('Das Gerät sendet keinen Puls'), findsOneWidget);
     await pop(tester);
   });
+
+  testWidgets('Pulssender: schweigende Uhr mit Rat, danach Messungen ohne Puls', (tester) async {
+    await open(tester, paired: true, sensor: watch);
+    await push(tester, const HeartRateSensorScreen());
+    expect(find.text('Verbunden – wartet auf Puls'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump();
+    expect(transport.connectedIds, ['AA:02', 'AA:02']);
+    expect(find.text('Das Gerät sendet keinen Puls'), findsOneWidget);
+    expect(find.textContaining('Brustgurt anfeuchten und anlegen'), findsOneWidget);
+    expect(find.text('Verbunden – wartet auf Puls'), findsOneWidget);
+    transport.link!.beat(0);
+    await tester.pump();
+    expect(find.text('Das Gerät sendet keinen Puls'), findsNothing);
+    expect(find.text('Verbunden – die Uhr misst noch keinen Puls'), findsOneWidget);
+    await pop(tester);
+  });
+
+  for (final (sensor, silent, withoutPulse) in const [
+    (watch, 'Uhr sendet noch keinen Puls', 'Puls: Uhr misst noch'),
+    (PairedHeartRateSensor(id: 'AA:01', name: 'HRM-Pro'), 'Pulssender sendet keinen Puls', 'Puls: Gurt anlegen'),
+  ]) {
+    testWidgets('Live-Einheit: ${sensor.name} schweigt, dann Messungen ohne Puls', (tester) async {
+      final container = await open(tester, paired: true, sensor: sensor);
+      container.read(gymControllerProvider).startEmpty();
+      await push(tester, const ActiveWorkoutScreen());
+      expect(find.text('Puls: wartet auf Messung'), findsOneWidget);
+
+      transport.closeDelay = const Duration(seconds: 1);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump();
+      expect(find.text(silent), findsOneWidget, reason: 'wieder verbunden');
+      await tester.pump(const Duration(seconds: 30));
+      expect(transport.link!.isClosing, isTrue);
+      expect(find.text(silent), findsOneWidget, reason: 'während des Neuaufbaus');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.text(silent), findsOneWidget);
+
+      transport.link!.beat(0);
+      await tester.pump();
+      expect(find.text(withoutPulse), findsOneWidget);
+      transport.link!.beat(120);
+      await tester.pump();
+      expect(find.text('120'), findsOneWidget);
+
+      container.read(gymControllerProvider).cancelActive();
+      await pop(tester);
+      await tester.pump(const Duration(seconds: 1));
+    });
+  }
 
   testWidgets('Pulssender: nichts gefunden, Bluetooth aus, keine Erlaubnis', (tester) async {
     await open(tester);
@@ -204,7 +257,7 @@ void main() {
     container.read(gymControllerProvider).startEmpty();
     await push(tester, const ActiveWorkoutScreen());
     expect(transport.connectedIds, ['AA:01'], reason: 'die Live-Einheit verbindet den gekoppelten Sender');
-    expect(find.text('Puls: Gurt anlegen'), findsOneWidget);
+    expect(find.text('Puls: wartet auf Messung'), findsOneWidget);
 
     transport.link!.beat(140);
     await tester.pump();
@@ -218,7 +271,7 @@ void main() {
     expect(find.text('Puls: verbindet erneut …'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
-    expect(find.text('Puls: Gurt anlegen'), findsOneWidget);
+    expect(find.text('Puls: wartet auf Messung'), findsOneWidget);
 
     // Sender bleibt weg: nach drei Versuchen „nicht erreichbar“, die App sucht aber weiter (19.12.2026).
     transport.failConnects = 100;
@@ -233,7 +286,7 @@ void main() {
     transport.failConnects = 0;
     await tester.pump(const Duration(seconds: 10));
     await tester.pump();
-    expect(find.text('Puls: Gurt anlegen'), findsOneWidget);
+    expect(find.text('Puls: wartet auf Messung'), findsOneWidget);
 
     // Einheit schließen trennt (Akku).
     final link = transport.link!;

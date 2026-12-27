@@ -34,7 +34,7 @@ extension HeartRateProblemText on HeartRateProblem {
     ),
     HeartRateProblem.notBroadcasting => tr(
       'Starte an der Uhr „Herzfrequenz übertragen“ und lass die Anzeige dort offen. Ältere Garmin-Uhren senden nur '
-      'über ANT+; das kann das Telefon nicht empfangen.',
+      'über ANT+; das kann das Telefon nicht empfangen. Brustgurt anfeuchten und anlegen.',
     ),
     HeartRateProblem.failed => tr('Schalte Bluetooth kurz aus und wieder ein.'),
   };
@@ -192,6 +192,8 @@ class _PairedSection extends StatelessWidget {
     final bpm = monitor.beatsPerMinute;
     final status = switch (monitor.state) {
       HeartRateLinkState.connected when bpm != null => tr('Verbunden'),
+      HeartRateLinkState.connected when !monitor.measuresWithoutPulse => tr('Verbunden – wartet auf Puls'),
+      HeartRateLinkState.connected when monitor.isGarminWatch => tr('Verbunden – die Uhr misst noch keinen Puls'),
       HeartRateLinkState.connected => tr('Verbunden – wartet auf Puls (Gurt anlegen)'),
       HeartRateLinkState.connecting => tr('Verbindet …'),
       HeartRateLinkState.reconnecting => tr('Verbindung unterbrochen, verbindet erneut …'),

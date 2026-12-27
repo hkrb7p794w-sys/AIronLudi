@@ -19,6 +19,8 @@ class FakeHeartRateTransport implements HeartRateTransport {
   final connectedIds = <String>[];
   bool scanning = false;
   FakeHeartRateLink? link;
+  Duration closeDelay = Duration.zero;
+  bool connectedWhileClosing = false;
 
   // Synchron: ein Ereignis gilt sofort, dann zeichnet schon das nächste `pump()` die Änderung.
   final _availability = StreamController<BleAvailability>.broadcast(sync: true);
@@ -55,16 +57,21 @@ class FakeHeartRateTransport implements HeartRateTransport {
   @override
   Future<HeartRateLink> connect(String id, {required Duration timeout}) async {
     connectedIds.add(id);
+    if (link?.isClosing ?? false) connectedWhileClosing = true;
     if (failConnects > 0) {
       failConnects -= 1;
       throw StateError('Pulssender nicht erreichbar');
     }
     if (serviceMissing) throw const HeartRateServiceMissing();
-    return link = FakeHeartRateLink();
+    return link = FakeHeartRateLink(closeDelay: closeDelay);
   }
 }
 
 class FakeHeartRateLink implements HeartRateLink {
+  FakeHeartRateLink({this.closeDelay = Duration.zero});
+
+  final Duration closeDelay;
+  bool isClosing = false;
   final _values = StreamController<List<int>>.broadcast(sync: true);
   final _connection = StreamController<bool>.broadcast(sync: true);
   bool closed = false;
@@ -85,5 +92,12 @@ class FakeHeartRateLink implements HeartRateLink {
   Stream<bool> get connection => _connection.stream;
 
   @override
-  Future<void> close() async => closed = true;
+  Future<void> close() async {
+    if (closeDelay > Duration.zero) {
+      isClosing = true;
+      await Future<void>.delayed(closeDelay);
+      isClosing = false;
+    }
+    closed = true;
+  }
 }

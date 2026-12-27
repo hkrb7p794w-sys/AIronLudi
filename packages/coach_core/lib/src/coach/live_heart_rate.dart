@@ -73,8 +73,11 @@ final class HeartRateMeasurement {
   static const plausibleRange = (25, 250);
 
   /// Wert taugt zur Anzeige: plausibel und nicht ausdrücklich ohne Hautkontakt.
-  bool get isUsable =>
-      beatsPerMinute >= plausibleRange.$1 && beatsPerMinute <= plausibleRange.$2 && sensorContact != false;
+  bool get isUsable => _isPlausible && sensorContact != false;
+
+  bool isUsableFrom(String? sensorName) => isUsable || (_isPlausible && GarminWatch.isWatchName(sensorName));
+
+  bool get _isPlausible => beatsPerMinute >= plausibleRange.$1 && beatsPerMinute <= plausibleRange.$2;
 
   /// Liest die Bytes nach der GATT-Spezifikation. Flags im ersten Byte: Bit 0 = Puls als 16-Bit-Wert (sonst 8 Bit),
   /// Bit 2 = Hautkontakt wird gemeldet, Bit 1 = Kontakt besteht, Bit 3 = Energie folgt (16 Bit), Bit 4 = RR-Intervalle
