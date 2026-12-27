@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-27 (6f7844fe0c)
+Geprüft: 2026-12-27 (8507f803ff)
 
 ## Ziel
 
@@ -265,7 +265,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T11: Grundbausteine: Auswahl, Chips, Balken und Abzeichen sind gut zu erkennen
 
 - **Status:** in Arbeit
-- **Verbrauch:** 576261
+- **Verbrauch:** 836911
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** opus
@@ -312,6 +312,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Trophäen in Höhenmetern zeigen Fortschritt und Ziel in derselben Einheit
 - [ ] Zeigt „Heute“ den Wochenrückblick, entfällt die Karte „Woche“ am selben Tag, ihr Ziel bleibt aus dem Rückblick erreichbar
 - [ ] Titel „Woche“ und Beschriftungen in der Aktivität sind bei großer Schrift auf 320 pt vollständig lesbar
+- [ ] Große Schrift: Datumsangaben unter Diagrammen (`chart_axes.dart`, Bild `36-trends`) sind vollständig zu lesen
+- [ ] „unter deinem Bereich“ auf `33-gesundheit` nutzt die Textrollen (`cautionText` …) mit Kontrast ≥ 4,5 : 1
 
 **Tests:** Je Kriterium ein Test. Bilder: `01-heute`, `06-auswertungen`, `23-trophaeen-laufen`, `30-plan-woche`, `41-body-battery`, `42-morning-report`, `80-aktivitaet`, `83-gym-auswertung`, `84-gym-verlauf`, `88-rueckblick`.
 
@@ -334,6 +336,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Alle Suchfelder und alle Felder mit `OutlineInputBorder` in `lib/features` nutzen sie; Verhalten, Tastatur und Löschen-Knopf bleiben
 - [ ] Die Auswahlzeilen „Ziel“ (`record_ready_view.dart`), „Verfügbare Zeit“ (`workout_library_screen.dart`) und die in `nutrition_settings_screen.dart` zeigen den Wert rechtsbündig mit demselben Abstand, bei großer Schrift darunter
 - [ ] Platzhaltertext hat Kontrast ≥ 4,5 : 1 in hell und dunkel
+- [ ] Große Schrift: In den Einstellungen „Laufen“ (`discipline_settings.dart`, Bild `93-einst-laufen`) bricht kein Wort in der Mitte um
 
 **Tests:** `test/ui`: kein `OutlineInputBorder` mehr in `lib/features`; Kontrast des Platzhalters; Lage des Werts. Bilder: `05-ich`, `45-aironquads`, `55-erfassen`, `63-gym-uebungen`, `66-gym-auswahl`, `70-chat`, `81-aufzeichnen`.
 
@@ -360,7 +363,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T15: Gym: Fokus, Gewichte in Pfund und Meldungen stimmen in der laufenden Einheit
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
