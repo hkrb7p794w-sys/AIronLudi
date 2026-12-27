@@ -218,16 +218,15 @@ final class _SquadWorker {
 final class _HeldLobbyWorker {
   final pollArrived = Completer<void>();
   final _pollAnswer = Completer<HttpResponse>();
-  var _opened = false;
+  var _lobbyRequests = 0;
 
   late final transport = FakeHttpTransport((request) {
     final code = request.url.pathSegments.last;
     if (request.method == 'GET' && code == 'ABC234') {
-      if (!_opened) {
-        _opened = true;
-        return _squad(code);
-      }
-      if (!pollArrived.isCompleted) pollArrived.complete();
+      _lobbyRequests += 1;
+      if (_lobbyRequests == 1) return _squad(code);
+      if (_lobbyRequests > 2) return _squad(code, status: 'none');
+      pollArrived.complete();
       return _pollAnswer.future;
     }
     if (request.method == 'GET' && code == 'XYZ789') return _squad(code);
@@ -237,13 +236,13 @@ final class _HeldLobbyWorker {
 
   static HttpResponse _json(Object body, {int status = 200}) => HttpResponse(status, utf8.encode(jsonEncode(body)));
 
-  static HttpResponse _squad(String code) => _json({
+  static HttpResponse _squad(String code, {String status = 'joined'}) => _json({
     'squad': {
       'code': code,
       'title': 'Squad $code',
       'host': {'username': 'mia', 'displayName': 'Mia'},
       'isHost': false,
-      'status': 'joined',
+      'status': status,
       'expiresIn': 36000,
       'length': 0,
       'loop': false,
@@ -314,6 +313,23 @@ void main() {
       worker.answerPoll();
       await pumpEventQueue();
       expect(squads.squad?.code, 'XYZ789');
+    });
+
+    test('nach Verlassen und erneutem Öffnen desselben Squads: der neue Stand bleibt', () async {
+      expect(await squads.leave(), isTrue);
+      expect(await squads.open('ABC234'), isTrue);
+      worker.answerPoll();
+      await pumpEventQueue();
+      expect(squads.squad?.status, SquadStatus.none);
+    });
+
+    test('als Fehler nach Verlassen und erneutem Öffnen desselben Squads: keine Meldung', () async {
+      expect(await squads.leave(), isTrue);
+      expect(await squads.open('ABC234'), isTrue);
+      worker.failPoll();
+      await pumpEventQueue();
+      expect(squads.squad?.code, 'ABC234');
+      expect(squads.error, isNull);
     });
 
     test('als Fehler nach dem Verlassen: keine Meldung', () async {

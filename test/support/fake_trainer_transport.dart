@@ -23,6 +23,13 @@ class FakeTrainerTransport implements TrainerTransport {
   final _availability = StreamController<BleAvailability>.broadcast(sync: true);
   final _scan = StreamController<FoundTrainerDevice>.broadcast(sync: true);
 
+  bool get isAvailabilityWatched => _availability.hasListener;
+
+  void switchBluetooth({required bool on}) {
+    state = on ? BleAvailability.poweredOn : BleAvailability.poweredOff;
+    _availability.add(state);
+  }
+
   void found(FoundTrainerDevice device) => _scan.add(device);
 
   @override

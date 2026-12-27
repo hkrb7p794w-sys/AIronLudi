@@ -357,6 +357,8 @@ class TrainerDevices extends ChangeNotifier {
   Future<void> disconnect() async {
     for (final slot in _slots) {
       slot.openRequest += 1;
+      slot.retryTimer?.cancel();
+      slot.restartTimer?.cancel();
     }
     for (final slot in _slots) {
       await _close(slot);
@@ -499,7 +501,7 @@ class TrainerDevices extends ChangeNotifier {
   }
 
   void _watchAvailability() {
-    if (_availability != null) return;
+    if (_availability != null || _disposed) return;
     _availability = _transport!.availabilityChanges.listen((availability) {
       if (availability == BleAvailability.poweredOff) {
         for (final slot in _slots) {

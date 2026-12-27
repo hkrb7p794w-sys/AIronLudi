@@ -260,7 +260,7 @@ class HeartRateMonitor extends ChangeNotifier {
 
   /// Bluetooth aus- und wieder eingeschaltet: Verbindung beenden bzw. wieder aufnehmen.
   void _watchAvailability() {
-    if (_availability != null) return;
+    if (_availability != null || _disposed) return;
     _availability = _transport!.availabilityChanges.listen((availability) {
       if (availability == BleAvailability.poweredOff) {
         _openRequest += 1;

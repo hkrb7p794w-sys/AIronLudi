@@ -25,6 +25,8 @@ class FakeHeartRateTransport implements HeartRateTransport {
   final _availability = StreamController<BleAvailability>.broadcast(sync: true);
   final _scan = StreamController<FoundHeartRateSensor>.broadcast(sync: true);
 
+  bool get isAvailabilityWatched => _availability.hasListener;
+
   void found(FoundHeartRateSensor sensor) => _scan.add(sensor);
 
   void switchBluetooth({required bool on}) {

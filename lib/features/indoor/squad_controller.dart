@@ -57,6 +57,7 @@ class SquadController extends ChangeNotifier {
   Timer? _timer;
   var _ticks = 0;
   var _inFlight = false;
+  var _visit = 0;
   IndoorRideController? _ride;
   SquadRiderState Function()? _read;
   var _disposed = false;
@@ -118,6 +119,7 @@ class SquadController extends ChangeNotifier {
   }
 
   void _set(Squad squad) {
+    if (_squad?.code != squad.code) _visit += 1;
     if (squad.route != null || _squad?.code != squad.code) {
       _route = squad.decodeRoute() ?? (_squad?.code == squad.code ? _route : null);
     }
@@ -285,6 +287,7 @@ class SquadController extends ChangeNotifier {
   /// Squad schließen, ohne den Worker zu fragen (nach dem Verlassen oder wenn er nicht mehr existiert).
   void close() {
     final code = _squad?.code;
+    _visit += 1;
     detach();
     _timer?.cancel();
     _timer = null;
@@ -325,13 +328,14 @@ class SquadController extends ChangeNotifier {
     final code = _squad?.code;
     if (code == null || _inFlight || busy) return;
     _inFlight = true;
+    final visit = _visit;
     try {
       final squad = await service.open(code);
-      if (_squad?.code != code) return;
+      if (visit != _visit) return;
       _set(squad);
       error = null;
     } on Object catch (failure) {
-      if (_squad?.code != code) return;
+      if (visit != _visit) return;
       error = _message(failure);
     } finally {
       _inFlight = false;
