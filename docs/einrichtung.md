@@ -252,3 +252,16 @@ sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Ka
    - **Google:** `GOOGLE_PLAY_KEY` aus Punkt 3, das Dienstkonto braucht zusätzlich das Recht zum Veröffentlichen in Testspuren.
      Das allererste Bundle lädst du von Hand in der Play Console hoch, erst danach nimmt Google Uploads per Schnittstelle an.
 10. **Betrieb, Notschalter und Datenpannen:** `docs/betrieb.md`. Der ganze Weg bis zum Start: `docs/release-roadmap.md`.
+
+## 11. Store-Ausgabe vorab in SideStore testen (optional)
+
+1. *Actions › iOS Build › Run workflow* auf `main`, bei „Ausgabe“ **store** wählen. Voraussetzung ist wie bei der privaten App die
+   Variable `DEPLOY_SIDESTORE` = `true`, dazu der Worker ab Version 0.26.0.
+2. In SideStore dieselbe Quelle öffnen und die zweite App **installieren**. AIronLudi bleibt daneben erhalten, Daten teilen sich die
+   beiden nicht.
+3. In der Testversion mit Benutzername anmelden (*Ich › Konto*) oder unter *Ich › Technik* Adresse und App-Token eintragen. Das Abo
+   schaltest du unter *Ich › Allgemein* › **Testversion: Abo aktiv** ein und aus.
+
+**Grenzen:** Apple Health (mit kostenloser Apple-ID), Kauf und Anmeldung mit Apple oder Google gehen erst mit TestFlight. Eine
+kostenlose Apple-ID erlaubt höchstens drei Apps, SideStore zählt mit. Beide Apps melden dieselben Link-Schemata an; welche einen
+Link öffnet, entscheidet iOS. Mehr dazu: `store/README.md`.

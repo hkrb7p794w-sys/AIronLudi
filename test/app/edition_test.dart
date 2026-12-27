@@ -1,6 +1,8 @@
 // Store-Ausgabe (`--dart-define=EDITION=store`): Dienste und Screens ohne die Funktionen, die nur privat erlaubt sind.
 // Jeder Test zeigt dieselbe Stelle auch in der privaten App, damit dort nichts verloren geht.
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:aironludi/app/edition.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
@@ -13,17 +15,22 @@ import 'package:aironludi/features/recipes/recipe_views.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/features/routes/watch_map_tile.dart';
 import 'package:aironludi/features/settings/settings_screen.dart';
+import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/garmin/garmin_connect_session.dart';
+import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/services/store/subscription_service.dart';
+import 'package:aironludi/services/store/test_app_store.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:aironludi/ui/platform_names.dart';
 import 'package:aironludi/ui/strain_card.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -49,7 +56,12 @@ final _route = PlannedRoute(
 void main() {
   setUpAll(() => initializeDateFormatting('de_DE'));
 
-  Future<ProviderContainer> start(WidgetTester tester, AppEdition edition) async {
+  Future<ProviderContainer> start(
+    WidgetTester tester,
+    AppEdition edition, {
+    bool? storeTest,
+    List<Override> overrides = const [],
+  }) async {
     AppTerms.edition = edition;
     addTearDown(() => AppTerms.edition = AppEdition.private);
     tester.view.physicalSize = const Size(1170, 9000);
@@ -60,7 +72,11 @@ void main() {
         onboarded: true,
         overrides: [
           editionProvider.overrideWithValue(edition),
-          appStoreProvider.overrideWith((ref) => FakeStore()),
+          if (storeTest == null)
+            appStoreProvider.overrideWith((ref) => FakeStore())
+          else
+            storeTestProvider.overrideWithValue(storeTest),
+          ...overrides,
           workerTilesProvider.overrideWith((ref) async => null),
           streetTilesProvider.overrideWith((ref) async => null),
         ],
@@ -81,6 +97,102 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
     }
   }
+
+  group('Testversion der Store-Ausgabe', () {
+    test('nur mit STORE_TEST=true und nur in der Store-Ausgabe', () {
+      expect(AppEdition.parseStoreTest('true', AppEdition.store), isTrue);
+      for (final edition in AppEdition.values) {
+        expect(AppEdition.parseStoreTest('', edition), isFalse);
+        expect(AppEdition.parseStoreTest('false', edition), isFalse);
+        expect(() => AppEdition.parseStoreTest('ja', edition), throwsArgumentError);
+      }
+      expect(() => AppEdition.parseStoreTest('true', AppEdition.private), throwsArgumentError);
+    });
+
+    test('ohne Angabe beim Bauen aus: die echten Käufe bleiben, auch in der Store-Ausgabe', () {
+      final container = ProviderContainer(overrides: [editionProvider.overrideWithValue(AppEdition.store)]);
+      addTearDown(container.dispose);
+      expect(container.read(storeTestProvider), isFalse);
+      expect(container.read(testAppStoreProvider), isNull);
+    });
+
+    test('in der privaten App gibt es den Test-Store selbst mit gesetztem Schalter nicht', () {
+      final container = ProviderContainer(
+        overrides: [editionProvider.overrideWithValue(AppEdition.private), storeTestProvider.overrideWithValue(true)],
+      );
+      addTearDown(container.dispose);
+      expect(container.read(testAppStoreProvider), isNull);
+    });
+
+    testWidgets('Schalter unter Allgemein schaltet das Abo ein und aus', (tester) async {
+      final container = await start(tester, AppEdition.store, storeTest: true);
+      expect(container.read(appStoreProvider), isA<TestAppStore>());
+      await push(tester, const SettingsScreen());
+      await tester.tap(find.text('Allgemein'));
+      await tester.pumpAndSettle();
+      final row = find.widgetWithText(SwitchListTile, 'Testversion: Abo aktiv');
+      for (final active in [true, false]) {
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        expect(tester.widget<SwitchListTile>(row).value, active);
+        expect(container.read(appAccessProvider).hasEverything, active);
+      }
+    });
+
+    for (final storeTest in [true, false]) {
+      final shown = storeTest ? findsOneWidget : findsNothing;
+
+      testWidgets('Schalter, Server und Einladungen: ${storeTest ? 'da' : 'nicht im echten Store'}', (tester) async {
+        final container = await start(
+          tester,
+          AppEdition.store,
+          storeTest: storeTest,
+          overrides: [if (!storeTest) appStoreProvider.overrideWith((ref) => FakeStore())],
+        );
+        expect(container.read(ssoSignInProvider).providers, isEmpty);
+        await push(tester, const SettingsScreen());
+        await tester.tap(find.text('Allgemein'));
+        await tester.pumpAndSettle();
+        expect(find.text('Datensicherung'), findsOneWidget);
+        expect(find.textContaining('Testversion'), shown);
+        Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Technik'));
+        await tester.pumpAndSettle();
+        expect(find.text('Fehlerprotokoll'), findsOneWidget);
+        expect(find.text('Speichern und testen'), shown);
+      });
+
+      test('Update-Hinweis und Bewertung: ${storeTest ? 'aus' : 'an'}', () async {
+        final paths = <String>[];
+        final storage = await AppStorage.open(executor: NativeDatabase.memory(), secrets: InMemorySecretStore());
+        final container = ProviderContainer(
+          overrides: [
+            editionProvider.overrideWithValue(AppEdition.store),
+            storeTestProvider.overrideWithValue(storeTest),
+            appStorageProvider.overrideWithValue(storage),
+            installedBuildProvider.overrideWithValue(() async => 1),
+            aiClientProvider.overrideWith(
+              (ref) => AIClient(
+                secrets: Secrets.memory(),
+                settings: ref.watch(settingsStoreProvider),
+                transport: FakeHttpTransport((request) {
+                  paths.add(request.url.path);
+                  return HttpResponse(200, utf8.encode('{}'));
+                }),
+              ),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        await container.read(aiClientProvider).configure(url: 'https://coach.example', token: 'test');
+        paths.clear();
+        await container.read(storeVersionServiceProvider).check();
+        expect(paths, storeTest ? isEmpty : ['/v1/app/store']);
+        expect(container.read(reviewServiceProvider).canOpenStore, !storeTest && !Platform.isIOS);
+      });
+    }
+  });
 
   for (final edition in AppEdition.values) {
     final isPrivate = edition == AppEdition.private;

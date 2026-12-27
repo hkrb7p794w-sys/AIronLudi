@@ -10,6 +10,7 @@ import '../../app/edition.dart';
 import '../../data/settings/preferences.dart';
 import 'app_store.dart';
 import 'device_store.dart';
+import 'test_app_store.dart';
 
 /// Stand des Abos. Der letzte bekannte Stand bleibt auf dem Gerät, damit ohne Netz nichts gesperrt wird; er gehört zum
 /// Store-Konto des Geräts und deshalb weder zum Benutzer noch in die Sicherung.
@@ -90,6 +91,7 @@ final class SubscriptionService extends ChangeNotifier {
 }
 
 final appStoreProvider = Provider<AppStore>((ref) {
+  if (ref.watch(testAppStoreProvider) case final testStore?) return testStore;
   final store = DeviceAppStore();
   ref.onDispose(store.dispose);
   return store;

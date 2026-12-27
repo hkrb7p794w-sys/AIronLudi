@@ -47,6 +47,7 @@ import 'season_plan_settings.dart';
 import 'settings_controller.dart';
 import 'settings_index.dart';
 import 'settings_sections.dart';
+import 'store_test_section.dart';
 import 'users_screen.dart';
 import 'whoop_section.dart';
 
@@ -99,6 +100,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// Abschnitte eines Bereichs.
   List<Widget> _sections(SettingsPage area) => switch (area) {
     SettingsPage.general => [
+      const StoreTestSection(),
       const AppearanceSettingsSection(),
       const PrivacySettingsSection(),
       const ConsentSettingsSection(),
@@ -208,7 +210,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     ],
     SettingsPage.technik => [
-      if (_edition.showsServerSettings) _AISection(controller: _controller),
+      if (_edition.showsServerSettings || ref.read(storeTestProvider)) _AISection(controller: _controller),
       if (_edition.hasGarminAccess) _GarminKeySection(controller: _controller),
       const DemoSection(),
       FormSection(

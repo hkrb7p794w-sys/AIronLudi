@@ -52,6 +52,49 @@ describe("sidestore", () => {
     expect(wrong.status).toBe(404);
   });
 
+  it("nennt die Store-Testversion erst, wenn sie hochgeladen ist, und liefert sie nur mit dem Schlüssel", async () => {
+    const key = await sidestoreKey(env.COACH_APP_TOKEN ?? "");
+    const base = `https://coach-ai.example.workers.dev/sidestore/${key}`;
+    const storeInfo = { ...info, version: "1.0.31", name: "Probe", bundleIdentifier: "app.probe.coach" };
+    const privateOnly = { "release.json": info, "Coach.ipa": "ipa", "icon.png": "png" };
+    const get = (values: Record<string, unknown>, url: string) =>
+      handle(new Request(url), { ...env, RELEASES: store(values) as unknown as KVNamespace }, fakeDeps([]));
+    const both = {
+      ...privateOnly,
+      "store-release.json": storeInfo,
+      "Store.ipa": "store-ipa",
+      "store-icon.png": "store-png",
+    };
+
+    const before = (await (await get(privateOnly, `${base}/source.json`)).json()) as { apps: unknown[] };
+    expect(before.apps).toHaveLength(1);
+    const incomplete = { ...privateOnly, "store-release.json": info };
+    expect(await (await get(incomplete, `${base}/source.json`)).json()).toEqual(before);
+    expect((await get(privateOnly, `${base}/Store.ipa`)).status).toBe(404);
+
+    const after = (await (await get(both, `${base}/source.json`)).json()) as { apps: unknown[] };
+    expect(after.apps).toHaveLength(2);
+    expect(after.apps[0]).toEqual(before.apps[0]);
+    expect(after.apps[1]).toMatchObject({
+      name: "Probe",
+      bundleIdentifier: "app.probe.coach",
+      iconURL: `${base}/store-icon.png`,
+      versions: [{ version: "1.0.31", downloadURL: `${base}/Store.ipa`, size: 3 }],
+    });
+
+    const ipa = await get(both, `${base}/Store.ipa`);
+    expect(await ipa.text()).toBe("store-ipa");
+    expect(ipa.headers.get("content-type")).toBe("application/octet-stream");
+    const icon = await get(both, `${base}/store-icon.png`);
+    expect(await icon.text()).toBe("store-png");
+    expect(icon.headers.get("content-type")).toBe("image/png");
+    for (const file of ["source.json", "Store.ipa", "store-icon.png", "store-release.json"]) {
+      const wrong = await get(both, `https://x/sidestore/${"0".repeat(32)}/${file}`);
+      expect(wrong.status).toBe(404);
+    }
+    expect((await get(both, `${base}/store-release.json`)).status).toBe(404);
+  });
+
   it("meldet fehlende Version und fehlenden Speicher", async () => {
     const key = await sidestoreKey(env.COACH_APP_TOKEN ?? "");
     const url = `https://x/sidestore/${key}/source.json`;

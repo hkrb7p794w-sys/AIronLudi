@@ -62,7 +62,11 @@ void main() {
   late (int, Object) Function(String path, Map<String, Object?> body) worker;
   final sent = <(String, Map<String, Object?>)>[];
 
-  Future<ProviderContainer> start(WidgetTester tester, {AppEdition edition = AppEdition.store}) async {
+  Future<ProviderContainer> start(
+    WidgetTester tester, {
+    AppEdition edition = AppEdition.store,
+    bool storeTest = false,
+  }) async {
     sent.clear();
     tester.view.physicalSize = const Size(1170, 6000);
     tester.view.devicePixelRatio = 3;
@@ -84,6 +88,7 @@ void main() {
         overrides: [
           editionProvider.overrideWithValue(edition),
           appStoreProvider.overrideWith((ref) => FakeStore()),
+          storeTestProvider.overrideWithValue(storeTest),
           if (edition == AppEdition.store) ssoSignInProvider.overrideWithValue(sso),
           workerTransportProvider.overrideWithValue(transport),
         ],
@@ -230,6 +235,31 @@ void main() {
     await tester.tap(find.text('Anmelden'));
     await settle(tester);
     expect(find.byType(AccountAuthScreen), findsOneWidget);
+  });
+
+  testWidgets('Testversion der Store-Ausgabe: mit Benutzername anmelden und einladen wie privat', (tester) async {
+    sso.providers = {};
+    worker = (path, body) => switch (path) {
+      '/v1/account/login' => (200, {'token': 's1.sitzung', 'account': _account}),
+      '/v1/account/me' => (200, {'account': _account, 'sessions': <Object?>[]}),
+      '/v1/account/invites' => (200, {'invites': <Object?>[]}),
+      _ => (200, {'ok': true}),
+    };
+    final container = await start(tester, storeTest: true);
+    await tester.tap(find.text('Anmelden'));
+    await settle(tester);
+    expect(find.byType(AccountAuthScreen), findsOneWidget);
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), _server);
+    await tester.enterText(fields.at(1), 'lena.mueller');
+    await tester.enterText(fields.at(2), 'ein-langes-passwort');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ListTile, 'Anmelden').last);
+    await settle(tester);
+    expect(container.read(accountServiceProvider).isSignedIn, isTrue);
+    await tester.tap(find.text('Lena Müller'));
+    await settle(tester);
+    expect(find.text('Neue Einladung erstellen'), findsOneWidget);
   });
 
   testWidgets('Knöpfe: groß genug und lesbar, hell und dunkel, mit großer Schrift', (tester) async {
