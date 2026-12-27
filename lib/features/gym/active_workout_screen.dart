@@ -25,7 +25,15 @@ part 'active_workout_focus.dart';
 part 'active_workout_controls.dart';
 
 /// Welche Übung und welcher Satz auf der Fokus-Karte stehen; `set == null`: alle Sätze dieser Übung erledigt.
-({int exercise, int? set})? focusTarget(GymSession session, String? focus) {
+({int exercise, int? set})? focusTarget(GymSession session, String? focus, {({String exercise, int set})? holding}) {
+  final target = _nextTarget(session, focus);
+  if (target == null || holding == null) return target;
+  final exercise = session.exercises[target.exercise];
+  if (exercise.id != holding.exercise || exercise.sets[holding.set].done) return target;
+  return (exercise: target.exercise, set: holding.set);
+}
+
+({int exercise, int? set})? _nextTarget(GymSession session, String? focus) {
   final index = focus == null ? -1 : session.exercises.indexWhere((exercise) => exercise.id == focus);
   if (index >= 0) {
     final open = session.exercises[index].sets.indexWhere((set) => !set.done);
@@ -195,6 +203,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     if (session == null) return;
     final completing = await _sheet<bool>((_) => FinishWorkoutSheet(session: session));
     if (completing == null || !mounted) return;
+    final model = ref.read(appModelProvider);
     await _gym.finish(
       repository: ref.read(gymRepositoryProvider),
       writer: ref.read(workoutWriterProvider),
@@ -202,7 +211,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       garmin: ref.read(garminConnectProvider),
       completingOpenSets: completing,
     );
-    unawaited(ref.read(appModelProvider).refreshReminders());
+    unawaited(model.refreshReminders());
   }
 
   Future<void> _confirmCancel() async {

@@ -172,6 +172,10 @@ class ExerciseMenu extends ConsumerWidget {
     (7.5, 'Kurze Stange 7,5 kg'),
   ];
 
+  static List<(double, String)> get barOptions => Units.isImperial
+      ? [for (final weight in PlateCalculator.poundBars) (weight, Units.weight(weight))]
+      : [for (final (weight, label) in bars) (weight, tr(label))];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = gym.active;
@@ -310,8 +314,8 @@ class ExerciseMenu extends ConsumerWidget {
       builder: (dialog) => SimpleDialog(
         title: Text(tr('Stange')),
         children: [
-          for (final (weight, label) in bars)
-            SimpleDialogOption(onPressed: () => Navigator.of(dialog).pop(weight), child: Text(tr(label))),
+          for (final (weight, label) in barOptions)
+            SimpleDialogOption(onPressed: () => Navigator.of(dialog).pop(weight), child: Text(label)),
         ],
       ),
     );

@@ -275,4 +275,14 @@ void main() {
       );
     });
   });
+
+  test('Supersatz mit übersprungener zweiter Übung: Fokus bleibt, Pause läuft', () {
+    final session = flowSession();
+    session.exercises[0].supersetID = session.exercises[1].supersetID = 'gruppe';
+    session.exercises[1].skipped = true;
+    session.exercises[0].sets[1].done = true;
+    expect(WorkoutFlow.afterCompleting(0, session), (focus: 0, rest: true));
+    session.exercises[1].skipped = false;
+    expect(WorkoutFlow.afterCompleting(0, session), (focus: 1, rest: false));
+  });
 }

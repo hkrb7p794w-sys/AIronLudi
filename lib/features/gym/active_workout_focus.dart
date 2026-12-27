@@ -43,7 +43,7 @@ class _FocusCardState extends ConsumerState<FocusCard> {
 
   @override
   Widget build(BuildContext context) {
-    final target = focusTarget(session, gym.focusExerciseID);
+    final target = focusTarget(session, gym.focusExerciseID, holding: gym.holding);
     final exercise = target == null ? null : session.exercises[target.exercise];
     _follow(exercise?.id);
     final gymSettings = ref.watch(coachSettingsProvider).gym;
@@ -628,7 +628,7 @@ class _DoneButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final target = focusTarget(session, gym.focusExerciseID);
+    final target = focusTarget(session, gym.focusExerciseID, holding: gym.holding);
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(18));
     if (target == null) {
       return FilledButton.icon(

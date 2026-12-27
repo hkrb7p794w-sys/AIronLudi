@@ -1,4 +1,6 @@
 // Gym-Bibliothek: Übungen mit Detail, Trainingspläne (Vorschlag, eigener Plan) und KI-Plan ohne Worker.
+import 'dart:async';
+
 import 'package:aironludi/features/gym/active_workout_screen.dart';
 import 'package:aironludi/features/gym/gym_library.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
@@ -134,4 +136,53 @@ void main() {
     expect(container.read(coachSettingsProvider).gym.routines, isNotEmpty);
     expect(find.byType(RoutinesScreen), findsOneWidget);
   });
+
+  for (final (system, assisted) in const [(UnitSystem.metric, '-20 kg × 8'), (UnitSystem.imperial, '-44,1 lb × 8')]) {
+    testWidgets('Übungsübersicht: Haltezeit in Sekunden, Unterstützung mit Gewicht (${system.name})', (tester) async {
+      final container = await openGym(tester);
+      Units.system = system;
+      addTearDown(() => Units.system = UnitSystem.metric);
+      final gym = container.read(gymControllerProvider)
+        ..sessions = [
+          GymSession(
+            workoutKey: null,
+            title: 'Krafttraining',
+            start: DateTime.now().subtract(const Duration(days: 3)),
+            exercises: [
+              for (final (id, set) in [
+                ('plank', LoggedSet(reps: 60, weightKg: 0)),
+                ('klimmzug', LoggedSet(reps: 8, weightKg: -20)),
+              ])
+                LoggedExercise(
+                  exerciseID: id,
+                  name: ExerciseLibrary.byID[id]!.name,
+                  group: ExerciseLibrary.byID[id]!.group,
+                  sets: [set],
+                ),
+            ],
+          ),
+        ];
+      final navigator = Navigator.of(tester.element(find.byType(LiquidTabBar)));
+      Future<void> openHistory(String id) async {
+        unawaited(
+          navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) => ExerciseDetailScreen(key: ValueKey(id), exerciseID: id, gym: gym),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.descendant(of: find.byKey(ValueKey(id)), matching: find.text('Verlauf')));
+        await tester.pumpAndSettle();
+      }
+
+      await openHistory('plank');
+      expect(find.text('60 s'), findsNWidgets(2));
+      expect(find.text('Längste Haltezeit'), findsOneWidget);
+      expect(find.textContaining('60 Wdh.'), findsNothing);
+      await openHistory('klimmzug');
+      expect(find.text(assisted), findsOneWidget);
+      expect(find.text('Meiste Wiederholungen'), findsOneWidget);
+    });
+  }
 }
