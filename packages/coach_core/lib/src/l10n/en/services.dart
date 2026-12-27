@@ -319,4 +319,7 @@ const servicesEnglish = <String, String>{
   'Gewicht {0} Pfund eingetragen.': 'Weight of {0} pounds logged.',
   '{0} Pfund weniger als {1}': '{0} pounds less than {1}',
   '{0} Pfund mehr als {1}': '{0} pounds more than {1}',
+  'Der Server ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal. (Fehlercode {0})':
+      'The server cannot be reached right now. Please try again in a few minutes. (Error code {0})',
+  'Nicht überall abgemeldet': 'Not signed out everywhere',
 };

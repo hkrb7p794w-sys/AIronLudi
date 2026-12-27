@@ -929,7 +929,7 @@ abstract final class RecipeBatches {
 
 /// Verständliche Meldung statt technischer Fehlertexte. Der Statuscode bleibt für Rückfragen sichtbar.
 abstract final class AIErrorText {
-  static String message({required int status, required String? code, required String detail}) {
+  static String message({required int status, required String? code, required String detail, bool ai = true}) {
     // Eigener Claude-Key: Der Worker meldet Key-, Guthaben- und Limitfehler mit eigenem Code und klarem Text.
     // Ebenso die Anmeldung mit Apple oder Google: Ihr Ausfall ist kein Ausfall der KI.
     if (code != null && (code.startsWith('claude_') || code.startsWith('sso_')) && detail.isNotEmpty) return detail;
@@ -939,6 +939,13 @@ abstract final class AIErrorText {
         if (code != null && detail.isNotEmpty) return detail;
         return tr('Das KI-Kontingent ist gerade ausgeschöpft. Bitte versuche es später noch einmal. (Fehlercode 429)');
       case 502 || 503 || 504:
+        if (!ai) {
+          return tr(
+            'Der Server ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal. '
+            '(Fehlercode {0})',
+            [status],
+          );
+        }
         if (code == 'ai_invalid') {
           return tr('Die KI hat keine brauchbare Antwort geliefert. Bitte versuche es noch einmal. (Fehlercode {0})', [
             status,

@@ -301,4 +301,26 @@ void main() {
       expect(AIUsageEntry.fromJson(jsonDecode(jsonEncode(log.first.toJson()))), log.first);
     });
   });
+
+  group('Fehlertexte', () {
+    tearDown(() => L10n.language = AppLanguage.german);
+
+    String message(int status, {bool ai = true, String? code}) =>
+        AIErrorText.message(status: status, code: code, detail: 'Eigener Text', ai: ai);
+
+    test('ohne KI-Bezug nennen 502, 503 und 504 den Server, auf beiden Sprachen', () {
+      for (final status in [502, 503, 504]) {
+        expect(message(status, ai: false), startsWith('Der Server ist gerade nicht erreichbar.'));
+        expect(message(status, ai: false), contains('(Fehlercode $status)'));
+        expect(message(status), startsWith('Die KI ist gerade nicht erreichbar'));
+      }
+      L10n.language = AppLanguage.english;
+      expect(message(503, ai: false), startsWith('The server cannot be reached right now.'));
+    });
+
+    test('Meldungen zu Anmeldung und eigenem Key bleiben', () {
+      expect(message(503, ai: false, code: 'sso_unavailable'), 'Eigener Text');
+      expect(message(502, ai: false, code: 'claude_unavailable'), 'Eigener Text');
+    });
+  });
 }

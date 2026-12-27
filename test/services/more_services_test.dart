@@ -16,6 +16,7 @@ import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/nutrition/open_food_facts_client.dart';
 import 'package:aironludi/services/nutrition/pending_analysis.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -129,6 +130,23 @@ void main() {
         transport: FakeHttpTransport((_) => throw const HttpTransportException('offline')),
       );
       await expectLater(client.product('4006381333931'), throwsA(const FoodLookupError.network('offline')));
+    });
+  });
+
+  group('Verbindungsaufbau', () {
+    Future<Duration?> connectTimeoutFor(Duration timeout) async {
+      final adapter = _RecordingAdapter();
+      final transport = DioTransport(dio: Dio()..httpClientAdapter = adapter);
+      await transport.send(HttpRequest(method: 'GET', url: Uri.parse('https://example.com'), timeout: timeout));
+      return adapter.options?.connectTimeout;
+    }
+
+    test('bricht nach höchstens 15 Sekunden ab', () async {
+      expect(await connectTimeoutFor(const Duration(seconds: 120)), const Duration(seconds: 15));
+    });
+
+    test('bei kürzerem Zeitlimit der Anfrage entsprechend früher', () async {
+      expect(await connectTimeoutFor(const Duration(seconds: 8)), const Duration(seconds: 8));
     });
   });
 
@@ -272,4 +290,21 @@ void main() {
       expect(requests.where((request) => request.method == 'PUT'), isNotEmpty);
     });
   });
+}
+
+final class _RecordingAdapter implements HttpClientAdapter {
+  RequestOptions? options;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    this.options = options;
+    return ResponseBody.fromString('', 200);
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
