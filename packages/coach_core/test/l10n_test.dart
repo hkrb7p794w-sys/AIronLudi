@@ -112,7 +112,7 @@ void main() {
     expect(all(), [for (final text in german) englishCatalog[text]]);
   });
 
-  test('Begleiter, Dateiendungen und Einkaufshinweis: Englisch ohne deutsche Reste', () {
+  test('Begleiter und Dateiendungen: Englisch ohne deutsche Reste', () {
     expect(CompanionKind.daisy.label, endsWith(' (animiert)'));
     expect(WorkoutFile.endings, '.zwo, .erg, .mrc oder .fit');
     L10n.language = AppLanguage.english;

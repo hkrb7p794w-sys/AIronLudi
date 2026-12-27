@@ -40,6 +40,25 @@ void main() {
     );
   });
 
+  test('Jede erkannte Portion hat eine englische Fassung', () {
+    expect([
+      for (final name in PortionGuess.singular.values.toSet())
+        if (!englishCatalog.containsKey(name)) name,
+    ], isEmpty);
+  });
+
+  test('Eigene Lebensmittel: angezeigt englisch, gefunden unter beiden Namen, gespeichert deutsch', () {
+    final own = [MealItem(name: 'Banane', grams: 120, source: MealItemSource.manual, per100g: NutrientValues({}))];
+    for (final query in ['banana', 'banane']) {
+      final hit = ProductSearch.local(query, own: own, filter: const ProductFilter()).first;
+      expect((hit.source, hit.title, hit.name), (ProductSource.own, 'Banana', 'Banane'), reason: query);
+      expect(hit.item().name, 'Banane');
+    }
+    L10n.language = AppLanguage.german;
+    expect(FoodProduct.own(own.single).title, 'Banane');
+    expect(ProductSearch.local('banana', own: own, filter: const ProductFilter()), isEmpty);
+  });
+
   test('Vorschläge fürs Essen lesen sich englisch', () {
     expect(FuelMeals.amountText(FuelFoods.toast, 3), '3 slices of Toast bread');
     expect(FuelMeals.amountText(FuelFoods.banana, 0.5), '½ Banana');

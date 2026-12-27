@@ -586,6 +586,7 @@ const nutritionEnglish = <String, String>{
   'Messlöffel': 'Scoop',
   'Glas': 'Glass',
   'Schuss': 'Dash',
+  'Prise': 'pinch',
   'Packung': 'Pack',
   'Dose': 'Tin',
   'Apfel': 'Apple',
