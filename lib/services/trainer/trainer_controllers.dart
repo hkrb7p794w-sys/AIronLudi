@@ -166,4 +166,5 @@ class _Slot {
   double? cadence;
   DateTime? readingAt;
   int generation = 0;
+  int openRequest = 0;
 }

@@ -69,6 +69,7 @@ class HeartRateMonitor extends ChangeNotifier {
   Timer? _staleTimer;
   int _attempt = 0;
   int _generation = 0;
+  int _openRequest = 0;
   int _users = 0;
   bool _disposed = false;
 
@@ -122,7 +123,12 @@ class HeartRateMonitor extends ChangeNotifier {
   void release() {
     if (_users == 0) return;
     _users -= 1;
-    if (_users == 0) unawaited(disconnect());
+    if (_users == 0) unawaited(_disconnectUntilNeeded());
+  }
+
+  Future<void> _disconnectUntilNeeded() async {
+    await disconnect();
+    if (_users > 0 && !_disposed) await connectPaired();
   }
 
   /// Sucht [scanDuration] lang nach Sendern mit dem Dienst „Heart Rate“.
@@ -199,6 +205,7 @@ class HeartRateMonitor extends ChangeNotifier {
 
   /// Trennt, ohne den Sender zu vergessen.
   Future<void> disconnect() async {
+    _openRequest += 1;
     _generation += 1;
     _retryTimer?.cancel();
     _retryTimer = null;
@@ -253,9 +260,10 @@ class HeartRateMonitor extends ChangeNotifier {
 
   /// Bluetooth aus- und wieder eingeschaltet: Verbindung beenden bzw. wieder aufnehmen.
   void _watchAvailability() {
-    if (_availability != null) return;
+    if (_availability != null || _disposed) return;
     _availability = _transport!.availabilityChanges.listen((availability) {
       if (availability == BleAvailability.poweredOff) {
+        _openRequest += 1;
         _generation += 1;
         _retryTimer?.cancel();
         unawaited(_closeLink());
@@ -271,10 +279,12 @@ class HeartRateMonitor extends ChangeNotifier {
   }
 
   Future<void> _open(String id, {bool retry = false}) async {
-    if (!await _ready()) return;
+    final request = ++_openRequest;
+    if (!await _ready() || request != _openRequest || _disposed) return;
     final generation = ++_generation;
     _retryTimer?.cancel();
     await _closeLink();
+    if (request != _openRequest || _disposed) return;
     _state = retry ? HeartRateLinkState.reconnecting : HeartRateLinkState.connecting;
     if (!retry) _problem = null;
     _changed();
