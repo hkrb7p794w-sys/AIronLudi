@@ -107,7 +107,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T4: Netz, Konto und Store-Texte: vier kleine Fehler
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -178,7 +178,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T7: Verlassener Trainer, Pulssender und Squad bleiben verlassen
 
 - **Status:** in Arbeit
-- **Verbrauch:** 101922
+- **Verbrauch:** 246186
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
@@ -246,8 +246,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T10: Ziele und Strecken bleiben genau so gespeichert, wie sie eingegeben sind
 
-- **Status:** in Arbeit
-- **Verbrauch:** 343094
+- **Status:** erledigt
+- **Verbrauch:** 635236
 - **Abhängig von:** T8
 - **UI:** ja
 - **Modell:** sonnet
@@ -296,6 +296,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T12: Feinschliff der Seiten: nichts doppelt, nichts verrutscht
 
 - **Status:** in Arbeit
+- **Verbrauch:** 274100
 - **Abhängig von:** T11
 - **UI:** ja
 - **Modell:** sonnet
