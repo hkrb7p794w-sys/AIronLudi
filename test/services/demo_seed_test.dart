@@ -16,6 +16,17 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('Demo-Gewichte im Gym sind in Kilogramm und in Pfund glatt', () {
+    addTearDown(() => Units.system = UnitSystem.metric);
+    for (final (system, step) in [(UnitSystem.metric, 2.5), (UnitSystem.imperial, 5.0)]) {
+      Units.system = system;
+      for (final set in demoGym(CalendarDay.today()).expand((session) => session.exercises).expand((e) => e.sets)) {
+        final steps = Units.fromKilograms(set.weightKg) / step;
+        expect(steps, closeTo(steps.roundToDouble(), 1e-6));
+      }
+    }
+  });
+
   test('Demo-Daten und Demo-Kennzeichen', () async {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     final preferences = await SharedPreferencesWithCache.create(

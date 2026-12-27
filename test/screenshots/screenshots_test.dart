@@ -109,7 +109,11 @@ const _store = String.fromEnvironment('EDITION') == 'store';
 /// Größe der großen Schrift in Prozent, z. B. `--dart-define=LARGE=200` (dann nach `build/screenshots-schrift`).
 const _large = int.fromEnvironment('LARGE', defaultValue: 130);
 const _folder = _store
-    ? (_english ? 'build/screenshots-store-en' : 'build/screenshots-store')
+    ? (_us
+          ? 'build/screenshots-store-us'
+          : _english
+          ? 'build/screenshots-store-en'
+          : 'build/screenshots-store')
     : _large != 130
     ? 'build/screenshots-schrift'
     : _english

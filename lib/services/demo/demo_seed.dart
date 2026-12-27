@@ -149,6 +149,10 @@ List<GarminActivity> demoActivities(CalendarDay today) {
   return list;
 }
 
+/// Glatte Gewichte auch mit Pfund: auf 5 lb gerundet statt „159,8 lb“.
+double _load(double kilograms) =>
+    Units.isImperial ? Units.toKilograms((Units.fromKilograms(kilograms) / 5).round() * 5) : kilograms;
+
 GymSession _gym(CalendarDay day, String title, double bench) => GymSession(
   workoutKey: 'demo-${day.iso}',
   title: title,
@@ -160,10 +164,10 @@ GymSession _gym(CalendarDay day, String title, double bench) => GymSession(
       name: 'Bankdrücken',
       group: MuscleGroup.chest,
       sets: [
-        LoggedSet(reps: 10, weightKg: 40, kind: SetKind.warmup),
-        LoggedSet(reps: 8, weightKg: bench),
-        LoggedSet(reps: 8, weightKg: bench),
-        LoggedSet(reps: 6, weightKg: bench + 2.5),
+        LoggedSet(reps: 10, weightKg: _load(40), kind: SetKind.warmup),
+        LoggedSet(reps: 8, weightKg: _load(bench)),
+        LoggedSet(reps: 8, weightKg: _load(bench)),
+        LoggedSet(reps: 6, weightKg: _load(bench + 2.5)),
       ],
     ),
     LoggedExercise(
@@ -171,9 +175,9 @@ GymSession _gym(CalendarDay day, String title, double bench) => GymSession(
       name: 'Kniebeuge',
       group: MuscleGroup.legs,
       sets: [
-        LoggedSet(reps: 8, weightKg: bench + 20),
-        LoggedSet(reps: 8, weightKg: bench + 20),
-        LoggedSet(reps: 8, weightKg: bench + 20),
+        LoggedSet(reps: 8, weightKg: _load(bench + 20)),
+        LoggedSet(reps: 8, weightKg: _load(bench + 20)),
+        LoggedSet(reps: 8, weightKg: _load(bench + 20)),
       ],
     ),
     LoggedExercise(
