@@ -297,7 +297,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T12: Feinschliff der Seiten: nichts doppelt, nichts verrutscht
 
 - **Status:** in Arbeit
-- **Verbrauch:** 711209
+- **Verbrauch:** 853414
 - **Abhängig von:** T11
 - **UI:** ja
 - **Modell:** sonnet
@@ -577,7 +577,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T23: Store-Fassung als Testversion in SideStore
 
-- **Status:** in Arbeit
+- **Status:** erledigt
+- **Verbrauch:** 351247
 - **Abhängig von:** T2, T4
 - **UI:** nein
 - **Modell:** opus
