@@ -46,6 +46,8 @@ enum AppEdition {
   /// Kacheln direkt vom Server der OpenStreetMap-Stiftung.
   bool get usesPublicOsmTiles => _isPrivate;
 
+  bool get hasWatchMap => _isPrivate;
+
   /// Wetter von Open-Meteo: kostenlos nur für nicht kommerzielle Nutzung. Der Store fragt MET Norway über den Worker.
   bool get usesOpenMeteo => _isPrivate;
 

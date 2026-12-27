@@ -40,6 +40,9 @@ String setValues(LoggedSet set, {bool isTime = false}) => set.weightKg != 0
     ? tr('{0} kg × {1}{2}', [GermanFormat.number(set.weightKg), set.reps, isTime ? ' s' : ''])
     : '${set.reps} ${isTime ? 's' : tr('Wdh.')}';
 
+String exerciseSetValues(LoggedSet set, {required LoggedExercise of, required GymSettings settings}) =>
+    setValues(set, isTime: settings.exercise(of.exerciseID)?.tracking == ExerciseTracking.time);
+
 /// Gym-Einstellungen ändern und speichern.
 void changeGym(CoachSettings settings, void Function(GymSettings gym) change) {
   final gym = settings.gym;
@@ -171,6 +174,10 @@ class ExerciseMenu extends ConsumerWidget {
     (25.0, 'Trap Bar 25 kg'),
     (7.5, 'Kurze Stange 7,5 kg'),
   ];
+
+  static List<(double, String)> get barOptions => Units.isImperial
+      ? [for (final weight in PlateCalculator.poundBars) (weight, Units.weight(weight))]
+      : [for (final (weight, label) in bars) (weight, tr(label))];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -310,8 +317,8 @@ class ExerciseMenu extends ConsumerWidget {
       builder: (dialog) => SimpleDialog(
         title: Text(tr('Stange')),
         children: [
-          for (final (weight, label) in bars)
-            SimpleDialogOption(onPressed: () => Navigator.of(dialog).pop(weight), child: Text(tr(label))),
+          for (final (weight, label) in barOptions)
+            SimpleDialogOption(onPressed: () => Navigator.of(dialog).pop(weight), child: Text(label)),
         ],
       ),
     );

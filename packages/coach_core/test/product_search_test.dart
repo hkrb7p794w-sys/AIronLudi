@@ -204,4 +204,33 @@ void main() {
     expect(FoodProduct.own(picks.first).defaultGrams, 200);
     expect(ProductSearch.picks(entries, category: MealCategory.lunch, today: today, limit: 2), hasLength(2));
   });
+
+  test('Barcode: UPC-E wird zu UPC-A, getippte acht Ziffern gelten zuerst als EAN-8', () {
+    expect(OpenFoodFacts.scannedBarcode('04963406', isUpcE: true), '049000006346');
+    expect(OpenFoodFacts.typedBarcode('04963406'), '049000006346');
+    expect(OpenFoodFacts.typedBarcode('96385074'), '96385074');
+    expect(OpenFoodFacts.typedBarcode('049000006346'), '049000006346');
+    expect(OpenFoodFacts.typedBarcode('4006381333931'), '4006381333931');
+    expect(OpenFoodFacts.scannedBarcode('4006381333931', isUpcE: false), '4006381333931');
+    expect(OpenFoodFacts.scannedBarcode('04963406', isUpcE: false), isNull);
+    expect(OpenFoodFacts.typedBarcode('24963406'), isNull);
+    expect(OpenFoodFacts.typedBarcode('04963407'), isNull);
+    for (final (short, long) in [
+      ('01234514', '012100003454'),
+      ('04252614', '042100005264'),
+      ('01234531', '012300000451'),
+      ('01234543', '012340000053'),
+      ('01234565', '012345000065'),
+    ]) {
+      expect(OpenFoodFacts.expandUpcE(short), long, reason: short);
+    }
+  });
+
+  test('Barcode: UPC-A und EAN-13 mit führender Null sind dasselbe Produkt', () {
+    expect(OpenFoodFacts.sameBarcode('049000006346', '0049000006346'), isTrue);
+    expect(OpenFoodFacts.sameBarcode('0049000006346', '049000006346'), isTrue);
+    expect(OpenFoodFacts.sameBarcode('4006381333931', '4006381333931'), isTrue);
+    expect(OpenFoodFacts.sameBarcode('4006381333931', '049000006346'), isFalse);
+    expect(OpenFoodFacts.sameBarcode(null, '049000006346'), isFalse);
+  });
 }

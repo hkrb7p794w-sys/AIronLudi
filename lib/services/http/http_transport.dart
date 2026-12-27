@@ -73,6 +73,8 @@ final class DioTransport implements HttpTransport {
 
   static HttpTransport create({bool cookies = false}) => DioTransport(cookies: cookies);
 
+  static const _maxConnectTimeout = Duration(seconds: 15);
+
   final Dio _dio;
 
   @override
@@ -84,6 +86,7 @@ final class DioTransport implements HttpTransport {
         options: Options(
           method: request.method,
           headers: {...request.headers, if (request.body != null) Headers.contentLengthHeader: request.body!.length},
+          connectTimeout: request.timeout < _maxConnectTimeout ? request.timeout : _maxConnectTimeout,
           sendTimeout: request.timeout,
           receiveTimeout: request.timeout,
         ),

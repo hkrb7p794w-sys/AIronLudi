@@ -405,6 +405,24 @@ const accountEnglish = <String, String>{
   'Keine offenen Meldungen.': 'No open reports.',
   'Kommentar melden': 'Report comment',
   'Noch keine Kommentare.': 'No comments yet.',
+  'Anfrage nicht angenommen': 'Request not accepted',
+  'Anfrage nicht abgelehnt': 'Request not declined',
+  'Anfrage nicht gesendet': 'Request not sent',
+  'Anfrage nicht zurückgezogen': 'Request not withdrawn',
+  'Für eine neue Challenge füge zuerst jemanden als Freund hinzu.':
+      'To start a new challenge, add someone as a friend first.',
+  'Tippe auf eine Person, um sie zu sperren oder zu melden.': 'Tap a person to block or report them.',
+  'Profil wird geladen …': 'Loading profile …',
+  'Profil nicht geladen': 'Profile not loaded',
+  'Nicht gesperrt': 'Not blocked',
+  'Nicht entsperrt': 'Not unblocked',
+  'Freundschaft nicht beendet': 'Friendship not ended',
+  'Beitrag nicht gelöscht': 'Post not deleted',
+  'Kommentare werden geladen …': 'Loading comments …',
+  'Kommentare nicht geladen': 'Comments not loaded',
+  'Kommentar schreiben': 'Write a comment',
+  'Kommentar nicht gesendet': 'Comment not sent',
+  'Kommentar nicht gelöscht': 'Comment not deleted',
   'Kommentar …': 'Comment …',
   'Befreundet': 'Friends',
   'Angefragt': 'Requested',
@@ -558,4 +576,13 @@ const accountEnglish = <String, String>{
   'pro Jahr': 'per year',
   'Monatlich': 'Monthly',
   'pro Monat': 'per month',
+  'In der Demo sind Sichern und Einspielen gesperrt, damit sich erfundene und eigene Daten nicht vermischen.':
+      'Backing up and restoring are locked in the demo so that made-up data and your own don’t get mixed.',
+  'Dieser Benutzer steht versehentlich im Demo-Modus. Deine Daten bleiben erhalten.':
+      'This user is in demo mode by mistake. Your data is kept.',
+  'Schaltet den Demo-Modus aus; nichts wird gelöscht.': 'Turns off demo mode; nothing is deleted.',
+  'Die Datei ließ sich nicht lesen. Bitte wähle die Sicherung noch einmal aus.':
+      'The file couldn’t be read. Please choose the backup again.',
+  'Der Speicher dieses Benutzers lässt sich nicht öffnen.': 'This user’s storage can’t be opened.',
+  'Die Demo ließ sich nicht starten. Bitte erneut versuchen.': 'The demo couldn’t be started. Please try again.',
 };

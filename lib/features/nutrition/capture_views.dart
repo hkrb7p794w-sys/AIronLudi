@@ -424,27 +424,93 @@ class BarcodeEntryScreen extends StatefulWidget {
   State<BarcodeEntryScreen> createState() => _BarcodeEntryScreenState();
 }
 
-class _BarcodeEntryScreenState extends State<BarcodeEntryScreen> {
+class _BarcodeEntryScreenState extends State<BarcodeEntryScreen> with WidgetsBindingObserver {
   final _manual = TextEditingController();
+  late final MobileScannerController? _scanner;
   bool _reported = false;
+  bool _rejectedScan = false;
+  bool _submitted = false;
+  bool _typingPaused = false;
+  String _typed = '';
+  Timer? _pause;
 
   @override
   void initState() {
     super.initState();
-    _manual.addListener(() => setState(() {}));
+    _scanner = widget.showsScanner
+        ? MobileScannerController(
+            formats: const [BarcodeFormat.ean13, BarcodeFormat.ean8, BarcodeFormat.upcA, BarcodeFormat.upcE],
+          )
+        : null;
+    WidgetsBinding.instance.addObserver(this);
+    _manual.addListener(_typingChanged);
+  }
+
+  void _typingChanged() {
+    if (_manual.text == _typed) return;
+    _typed = _manual.text;
+    _pause?.cancel();
+    _pause = Timer(const Duration(milliseconds: 1500), () => setState(() => _typingPaused = true));
+    setState(() {
+      _submitted = false;
+      _typingPaused = false;
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final scanner = _scanner;
+    if (scanner == null || !scanner.value.hasCameraPermission) return;
+    if (state == AppLifecycleState.resumed && !scanner.value.isStarting) unawaited(scanner.start());
+    if (state == AppLifecycleState.inactive) unawaited(scanner.stop());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _pause?.cancel();
+    unawaited(_scanner?.dispose());
     _manual.dispose();
     super.dispose();
   }
 
+  void _detected(BarcodeCapture capture) {
+    for (final barcode in capture.barcodes) {
+      final raw = barcode.rawValue;
+      if (raw == null) continue;
+      final code = OpenFoodFacts.scannedBarcode(raw, isUpcE: barcode.format == BarcodeFormat.upcE);
+      if (code != null) {
+        _finish(code);
+      } else if (!_rejectedScan) {
+        setState(() => _rejectedScan = true);
+      }
+    }
+  }
+
+  void _submit(String text) {
+    final code = OpenFoodFacts.typedBarcode(text);
+    if (code != null) {
+      _finish(code);
+    } else {
+      setState(() => _submitted = true);
+    }
+  }
+
   void _finish(String code) {
-    final digits = code.replaceAll(RegExp(r'\D'), '');
-    if (_reported || !OpenFoodFacts.isValidBarcode(digits)) return;
+    if (_reported) return;
     _reported = true;
-    Navigator.of(context).pop(digits);
+    Navigator.of(context).pop(code);
+  }
+
+  String? get _hint {
+    final typed = _manual.text;
+    if (typed.isEmpty) {
+      if (_submitted || !_rejectedScan) return null;
+      return tr('Code nicht lesbar – bitte noch einmal scannen oder die Ziffern eingeben.');
+    }
+    final complete = _submitted || typed.length >= 13 || (typed.length >= 8 && _typingPaused);
+    if (!complete || OpenFoodFacts.typedBarcode(typed) != null) return null;
+    return tr('Kein gültiger Barcode – bitte alle Ziffern prüfen.');
   }
 
   @override
@@ -457,20 +523,22 @@ class _BarcodeEntryScreenState extends State<BarcodeEntryScreen> {
     body: Column(
       children: [
         Expanded(
-          child: widget.showsScanner
-              ? MobileScanner(
-                  controller: MobileScannerController(
-                    formats: const [BarcodeFormat.ean13, BarcodeFormat.ean8, BarcodeFormat.upcE],
-                  ),
-                  onDetect: (capture) {
-                    for (final barcode in capture.barcodes) {
-                      if (barcode.rawValue case final code?) _finish(code);
-                    }
-                  },
+          child: _scanner == null
+              ? const _ScannerUnavailable()
+              : MobileScanner(
+                  controller: _scanner,
+                  onDetect: _detected,
                   errorBuilder: (context, _) => const _ScannerUnavailable(),
-                )
-              : const _ScannerUnavailable(),
+                ),
         ),
+        if (_hint case final hint?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(hint, style: AppText.footnote(context).copyWith(color: AppColors.of(context).alertText)),
+            ),
+          ),
         SafeArea(
           top: false,
           child: Padding(
@@ -483,12 +551,12 @@ class _BarcodeEntryScreenState extends State<BarcodeEntryScreen> {
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     decoration: InputDecoration(hintText: tr('Barcode eingeben'), border: OutlineInputBorder()),
-                    onSubmitted: _finish,
+                    onSubmitted: _submit,
                   ),
                 ),
                 const SizedBox(width: 12),
                 FilledButton(
-                  onPressed: OpenFoodFacts.isValidBarcode(_manual.text) ? () => _finish(_manual.text) : null,
+                  onPressed: OpenFoodFacts.typedBarcode(_manual.text) == null ? null : () => _submit(_manual.text),
                   child: Text(tr('Suchen')),
                 ),
               ],

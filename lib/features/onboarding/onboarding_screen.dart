@@ -12,11 +12,13 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
 import '../../ui/liquid.dart';
-import '../../ui/platform_names.dart';
+import '../../ui/prefilled_fields.dart';
 import '../../ui/sport_style.dart';
 import '../../ui/symbols.dart';
 import '../../ui/weekday_picker.dart';
 import '../settings/backup_screen.dart';
+import 'connect_hints.dart';
+import 'improvement_goals_section.dart';
 import 'onboarding_step.dart';
 import 'personalization_widgets.dart';
 import 'schedule_editor.dart';
@@ -68,6 +70,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Set<Weekday> _availableDays = {};
 
+  final _prefilled = PrefilledFields();
+
   AppModel get _model => ref.read(appModelProvider);
 
   @override
@@ -88,20 +92,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _eventTarget.text = event.targetSeconds == null ? '' : TimeText.hms(event.targetSeconds!);
     }
     final targets = initial.targets;
-    _runDistance.text = targets.runDistanceKilometers == null
-        ? ''
-        : GermanFormat.decimal(Units.fromKilometers(targets.runDistanceKilometers!));
-    _runPace.text = targets.runPaceSecondsPerKilometer == null
-        ? ''
-        : GermanFormat.minutesSeconds(Units.fromPace(targets.runPaceSecondsPerKilometer!).round());
-    _restingHeartRate.text = targets.restingHeartRate?.toString() ?? '';
-    _targetWeight.text = targets.targetWeightKilograms == null
-        ? ''
-        : GermanFormat.decimal(Units.fromKilograms(targets.targetWeightKilograms!));
-    _weeks.text = targets.weeksToTargetWeight?.toString() ?? '';
-    _currentRunKilometers.text = initial.currentRunKilometersPerWeek == null
-        ? ''
-        : GermanFormat.decimal(Units.fromKilometers(initial.currentRunKilometersPerWeek!));
+    _prefilled.fill(_runDistance, targets.runDistanceKilometers, _distanceText);
+    _prefilled.fill(
+      _runPace,
+      targets.runPaceSecondsPerKilometer?.toDouble(),
+      (seconds) => GermanFormat.minutesSeconds(Units.fromPace(seconds).round()),
+    );
+    _restingHeartRate.text = _countText(targets.restingHeartRate);
+    _prefilled.fill(_targetWeight, targets.targetWeightKilograms, _weightText);
+    _weeks.text = _countText(targets.weeksToTargetWeight);
+    _prefilled.fill(_currentRunKilometers, initial.currentRunKilometersPerWeek, _distanceText, allowsZero: true);
     _availableDays = initial.schedule.trainingDays.toSet();
 
     final model = _model;
@@ -109,13 +109,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final garmin = model.sync.profile;
     final body = known.profile(garmin, on: today);
     if (known.weightKilograms != null || garmin != null || widget.isEditing) {
-      _weight.text = GermanFormat.decimal(Units.fromKilograms(body.weightKilograms));
-      _height.text = '${Units.fromCentimeters(body.heightCentimeters).round()}';
+      _prefilled.fill(_weight, body.weightKilograms, _weightText);
+      _prefilled.fill(_height, body.heightCentimeters, (value) => '${Units.fromCentimeters(value).round()}');
       _age.text = '${body.age}';
       _isFemale = body.isFemale;
       _diet = known.diet;
     }
-    for (final controller in [_weight, _height, _age, _targetWeight, _weeks, _eventTarget, _runPace]) {
+    for (final controller in [
+      _weight,
+      _height,
+      _age,
+      _targetWeight,
+      _weeks,
+      _eventTarget,
+      _runDistance,
+      _runPace,
+      _restingHeartRate,
+      _currentRunKilometers,
+    ]) {
       controller.addListener(() => setState(() {}));
     }
   }
@@ -142,16 +153,39 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   // Daten
 
-  /// Zahl aus einem Feld, umgerechnet in die metrische Einheit.
-  static double? _number(TextEditingController field, double Function(double value) metric) =>
-      switch (parseNumber(field.text)) {
-        final value? => metric(value),
-        null => null,
-      };
+  static String _countText(int? count) => count == null || count == 0 ? '' : '$count';
 
-  int? get _pace => switch (TimeText.seconds(_runPace.text)) {
-    final seconds? => Units.toPace(seconds).round(),
-    null => null,
+  static String _weightText(double kilograms) => GermanFormat.decimal(Units.fromKilograms(kilograms));
+
+  static String _distanceText(double kilometers) => GermanFormat.decimal(Units.fromKilometers(kilometers));
+
+  /// Zahl aus einem Feld, umgerechnet in die metrische Einheit.
+  double? _number(TextEditingController field, double Function(double value) metric) =>
+      _prefilled.metric(field, metric);
+
+  int? get _pace {
+    if (_prefilled.untouched(_runPace) case final kept?) return kept.round();
+    final seconds = TimeText.seconds(_runPace.text);
+    return seconds == null ? null : Units.toPace(seconds).round();
+  }
+
+  int? get _eventTargetSeconds => GoalRules.eventTargetSeconds(_eventTarget.text, _eventKind);
+
+  bool get _eventTargetUnreadable =>
+      _eventEnabled && _eventTarget.text.trim().isNotEmpty && _eventTargetSeconds == null;
+
+  String get _eventTargetHint => _eventKind == EventKind.run5k || _eventKind == EventKind.run10k
+      ? tr('Zielzeit bitte als mm:ss angeben (z. B. 22:30).')
+      : tr('Zielzeit bitte als h:mm angeben (z. B. 1:45).');
+
+  bool get _runKilometersUnreadable =>
+      _draft.sports.contains(TrainingSport.run) &&
+      GoalInput.isUnreadableAmount(_currentRunKilometers.text, allowsZero: true);
+
+  bool get _hasMarkedInput => switch (_step) {
+    OnboardingStep.focus => _eventEnabled ? _eventTargetUnreadable : !_improvementGoals.isReadable,
+    OnboardingStep.level => _runKilometersUnreadable,
+    _ => false,
   };
 
   BodyProfile? get _body {
@@ -204,23 +238,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 name: _eventName.text.trim().isEmpty ? _eventKind.label : _eventName.text,
                 date: CalendarDay.fromDate(_eventDate),
                 kind: _eventKind,
-                targetSeconds: TimeText.seconds(_eventTarget.text),
+                targetSeconds: _eventTargetSeconds,
               )
             : null;
-        final previous = _draft.targets;
-        final weeks = int.tryParse(_weeks.text.trim());
-        _draft.targets = ImprovementTargets(
-          runDistanceKilometers: _eventEnabled ? null : _number(_runDistance, Units.toKilometers),
-          runPaceSecondsPerKilometer: _eventEnabled ? null : _pace,
-          restingHeartRate: int.tryParse(_restingHeartRate.text.trim()),
-          targetWeightKilograms: _number(_targetWeight, Units.toKilograms),
-          weeksToTargetWeight: weeks,
-          // Zieldatum und Tempo aus dem Ernährungsziel bleiben, bis hier ein neuer Zeitraum eingetragen wird.
-          targetWeightDate: weeks == null || weeks == previous.weeksToTargetWeight ? previous.targetWeightDate : null,
-          weightPace: previous.weightPace,
-        );
+        _draft.targets = _improvementGoals.targets(_draft.targets, forEvent: _eventEnabled);
       case OnboardingStep.level:
-        _draft.currentRunKilometersPerWeek = _number(_currentRunKilometers, Units.toKilometers);
+        if (!GoalInput.isUnreadableAmount(_currentRunKilometers.text, allowsZero: true)) {
+          _draft.currentRunKilometersPerWeek = _number(_currentRunKilometers, Units.toKilometers);
+        }
       default:
         break;
     }
@@ -267,6 +292,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   bool get _canContinue => switch (_step) {
     OnboardingStep.sports => _draft.sports.isNotEmpty,
+    OnboardingStep.focus || OnboardingStep.level => !_hasMarkedInput,
     OnboardingStep.body => _bodyIsValid,
     OnboardingStep.schedule => !_draft.schedule.isEmpty || (_availableDays.isNotEmpty && _draft.sports.isNotEmpty),
     _ => true,
@@ -416,13 +442,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ],
   );
 
-  Widget _field(TextEditingController controller, String label, {TextInputType? keyboard}) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-    child: TextField(
-      controller: controller,
-      keyboardType: keyboard,
-      decoration: InputDecoration(labelText: label),
-    ),
+  ImprovementGoalsSection get _improvementGoals => ImprovementGoalsSection(
+    showsRun: _draft.sports.contains(TrainingSport.run),
+    showsWeight: _draft.weightGoal.losesWeight || _draft.weightGoal.gainsWeight,
+    runDistance: _runDistance,
+    runPace: _runPace,
+    restingHeartRate: _restingHeartRate,
+    targetWeight: _targetWeight,
+    targetKilograms: _number(_targetWeight, Units.toKilograms),
+    weeks: _weeks,
+    runKilometers: _number(_runDistance, Units.toKilometers),
+    paceSeconds: _pace,
   );
 
   static const _decimal = TextInputType.numberWithOptions(decimal: true);
@@ -449,17 +479,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         FormSection(
           header: tr('Wettkampf'),
           children: [
-            _field(_eventName, tr('Name (z. B. Stadtlauf)')),
+            OnboardingField(_eventName, tr('Name (z. B. Stadtlauf)')),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: DropdownButtonFormField<EventKind>(
                 initialValue: _eventKind,
+                isExpanded: true,
+                isDense: false,
+                itemHeight: null,
                 decoration: InputDecoration(labelText: tr('Art')),
                 items: [for (final kind in EventKind.values) DropdownMenuItem(value: kind, child: Text(kind.label))],
                 onChanged: (kind) => setState(() => _eventKind = kind ?? _eventKind),
               ),
             ),
-            ListTile(
+            StackingTile(
               title: Text(tr('Datum')),
               trailing: Text(dateFormat('d. MMM y').format(_eventDate)),
               onTap: () async {
@@ -473,44 +506,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 if (picked != null) setState(() => _eventDate = picked);
               },
             ),
-            _field(_eventTarget, tr('Zielzeit (optional, z. B. 1:45:00)'), keyboard: _time),
+            OnboardingField(
+              _eventTarget,
+              tr('Zielzeit (optional, z. B. 1:45:00)'),
+              keyboard: _time,
+              error: _eventTargetUnreadable ? _eventTargetHint : null,
+            ),
           ],
         )
       else
-        FormSection(
-          header: tr('Ziele (alles optional)'),
-          footer: _draft.weightGoal.losesWeight || _draft.weightGoal.gainsWeight
-              ? tr(
-                  'Das Tempo beim Gewicht begrenzt die App auf einen gesunden Bereich, auch wenn der Wunsch schneller '
-                  'wäre.',
-                )
-              : null,
-          children: [
-            if (_draft.sports.contains(TrainingSport.run)) ...[
-              _field(
-                _runDistance,
-                Units.isImperial ? tr('Strecke am Stück in Meilen (z. B. 6)') : tr('Strecke am Stück in km (z. B. 10)'),
-                keyboard: _decimal,
-              ),
-              _field(
-                _runPace,
-                Units.isImperial
-                    ? tr('Wunschtempo in Minuten je Meile (z. B. 9:15)')
-                    : tr('Wunschtempo in min/km (z. B. 5:45)'),
-                keyboard: _time,
-              ),
-            ],
-            _field(_restingHeartRate, tr('Ruhepuls senken auf … bpm'), keyboard: _digits),
-            if (_draft.weightGoal.losesWeight || _draft.weightGoal.gainsWeight) ...[
-              _field(
-                _targetWeight,
-                Units.isImperial ? tr('Zielgewicht in Pfund') : tr('Zielgewicht in kg'),
-                keyboard: _decimal,
-              ),
-              _field(_weeks, tr('In wie vielen Wochen? (optional)'), keyboard: _digits),
-            ],
-          ],
-        ),
+        _improvementGoals,
     ],
   );
 
@@ -539,10 +544,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           header: tr('Aktuell gelaufen'),
           footer: tr('Leer lassen: Dann nutzt die App die Daten deiner Uhr bzw. Gesundheitsdaten der letzten Wochen.'),
           children: [
-            _field(
+            OnboardingField(
               _currentRunKilometers,
               Units.isImperial ? tr('Meilen pro Woche') : tr('Kilometer pro Woche'),
               keyboard: _decimal,
+              error: _runKilometersUnreadable ? tr('Bitte die Strecke als Zahl angeben.') : null,
             ),
           ],
         ),
@@ -557,13 +563,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           header: tr('Körperdaten'),
           footer: tr('Daraus berechnet die App deinen Kalorien- und Proteinbedarf. Du kannst alles später ändern.'),
           children: [
-            _field(_weight, Units.isImperial ? tr('Gewicht in Pfund') : tr('Gewicht in kg'), keyboard: _decimal),
-            _field(
+            OnboardingField(
+              _weight,
+              Units.isImperial ? tr('Gewicht in Pfund') : tr('Gewicht in kg'),
+              keyboard: _decimal,
+            ),
+            OnboardingField(
               _height,
               Units.isImperial ? tr('Größe in Zoll (5 Fuß 7 = 67)') : tr('Größe in cm'),
               keyboard: _digits,
             ),
-            _field(_age, tr('Alter'), keyboard: _digits),
+            OnboardingField(_age, tr('Alter'), keyboard: _digits),
             Padding(
               padding: const EdgeInsets.all(16),
               child: SegmentedButton<bool>(
@@ -670,7 +680,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Widget _summaryStep() {
     final assessment = _assessment;
-    final model = ref.watch(appModelProvider);
     final event = _draft.event;
     final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return ListView(
@@ -699,35 +708,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             children: [for (final note in assessment.notes) ListTile(title: Text(note))],
           ),
         InputIssuesSection(issues: _inputIssues),
-        if (_tracker.usesTracker == true && _tracker.providers.isNotEmpty)
-          FormSection(
-            header: tr('Verbinden'),
-            children: [
-              for (final provider in _tracker.providers)
-                if (switch (provider) {
-                      DataProvider.garmin
-                          when ref.watch(editionProvider).hasGarminAccess && !model.garmin.isConfigured =>
-                        tr('Garmin: nach dem Start unter Ich › Training und Fitness › Garmin-Konto anmelden.'),
-                      DataProvider.appleHealth => tr(
-                        '{0}: Der Import wird eingeschaltet; das Gerät fragt gleich nach den Daten.',
-                        [healthStoreName],
-                      ),
-                      DataProvider.whoop when !model.isWhoopConnected => tr(
-                        'WHOOP: nach dem Start unter Ich › Training und Fitness › WHOOP verbinden. Bis dahin '
-                        'kommen Schlaf, Ruhepuls und Trainings über {0}.',
-                        [healthStoreName],
-                      ),
-                      DataProvider.polar => tr('{0}: kommt über {1} – schalte dort die Weitergabe ein.', [
-                        provider.label,
-                        healthStoreName,
-                      ]),
-                      DataProvider.fitbit => tr('Fitbit: derzeit keine Verbindung möglich.'),
-                      _ => null,
-                    }
-                    case final text?)
-                  ListTile(title: Text(text)),
-            ],
-          ),
+        if (_tracker.usesTracker == true && _tracker.providers.isNotEmpty) ConnectHints(providers: _tracker.providers),
         FormSection(
           children: [
             Padding(
@@ -765,6 +746,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
             ),
             const SizedBox(height: 8),
+            if (_hasMarkedInput) const Padding(padding: EdgeInsets.only(bottom: 8), child: MarkedInputNote()),
             SizedBox(
               width: double.infinity,
               child: FilledButton(

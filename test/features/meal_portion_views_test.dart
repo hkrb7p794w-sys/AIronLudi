@@ -1,5 +1,6 @@
 // Gegessene Menge wählen (Wunsch vom 23.12.2026).
 import 'package:aironludi/app/theme.dart';
+import 'package:aironludi/features/nutrition/meal_editor.dart';
 import 'package:aironludi/features/nutrition/meal_portion_views.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -40,4 +41,41 @@ void main() {
       }
     });
   }
+
+  testWidgets('Nach „2 Portionen“ zeigt das Grammfeld die neue Menge, „+10“ rechnet von dort', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1170, 2532)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final item = MealItem(
+      name: 'Brot',
+      grams: 50,
+      source: MealItemSource.manual,
+      per100g: NutrientValues({Nutrient.kcal: 250}),
+    )..portion = const Portion('Scheibe', 50);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: ItemDetailScreen(item: item, onChanged: () {}),
+      ),
+    );
+    String grams() => tester.widget<TextField>(find.widgetWithText(TextField, 'Menge')).controller!.text;
+    Future<void> show(String segment) async {
+      await tester.tap(find.text(segment));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.widgetWithText(OutlinedButton, '2'));
+    await tester.pump();
+    await show('Gramm');
+    expect(grams(), '100');
+    await tester.tap(find.text('+10'));
+    await tester.pump();
+    expect((item.grams, grams()), (110, '110'));
+    await show('Portionen');
+    await tester.tap(find.byTooltip('Mehr'));
+    await tester.pump();
+    await show('Gramm');
+    expect(grams(), GermanFormat.decimal(item.grams));
+  });
 }

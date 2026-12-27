@@ -1,5 +1,6 @@
 // Ernährung: Erfassen mit Suche zuerst – Vorschläge zur Mahlzeit, „+“ in den Korb, Markenprodukte (Open Food Facts,
 // hier ohne Netz), Filter, Menge wählen, alles auf einmal eintragen.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -306,5 +307,59 @@ void main() {
     await tester.pumpAndSettle();
     final items = (result() as FoodLogItems).items;
     expect(items.map((item) => item.amountLabel), ['1 × EL (10 g)', '2 × Stück (240 g)']);
+  });
+
+  testWidgets('Überholte Suche ändert weder Ladeanzeige noch Fehler des neuen Begriffs', (tester) async {
+    final pending = <Completer<HttpResponse>>[];
+    await _open(
+      tester,
+      FakeHttpTransport((request) => (pending..add(Completer())).last.future),
+      const ProductSearchScreen(category: MealCategory.lunch),
+    );
+    Future<void> type(String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    HttpResponse empty() => HttpResponse(200, utf8.encode(jsonEncode({'products': <Object>[]})));
+    Future<void> answer(int index, HttpResponse response) async {
+      pending[index].complete(response);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    await type('quark');
+    await type('skyr');
+    expect(pending, hasLength(2));
+    await answer(0, HttpResponse(500, const []));
+    await answer(2, HttpResponse(500, const []));
+    expect(find.text('Suche bei Open Food Facts …'), findsOneWidget);
+    await answer(1, empty());
+    await answer(3, empty());
+    await tester.pumpAndSettle();
+    expect(find.text('Markenprodukte nicht geladen'), findsNothing);
+    expect(find.text('Keine Markenprodukte gefunden.'), findsOneWidget);
+  });
+
+  testWidgets('Scan findet das eigene Lebensmittel auch mit führender Null im Code', (tester) async {
+    final codes = ['049000006346'];
+    final own = banana.copy()
+      ..name = 'Cola'
+      ..barcode = '0049000006346';
+    final transport = _skyr();
+    await _open(
+      tester,
+      transport,
+      ProductSearchScreen(
+        own: [own],
+        category: MealCategory.lunch,
+        scan: (_) async => codes.isEmpty ? null : codes.removeAt(0),
+      ),
+    );
+    await tester.tap(find.text('Scannen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cola'), findsWidgets);
+    expect(find.text('Hinzufügen und weiter scannen'), findsOneWidget);
+    expect(transport.requests, isEmpty);
   });
 }

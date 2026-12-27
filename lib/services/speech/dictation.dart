@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coach_core/coach_core.dart' show L10n, tr;
 import 'package:flutter/foundation.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
@@ -57,7 +59,21 @@ final class Dictation extends ChangeNotifier {
   /// Erkennung läuft auf dem Gerät (nichts verlässt das Gerät). Das Plugin meldet das nicht, siehe `docs/decisions.md`.
   bool isOnDevice = false;
 
+  bool _disposed = false;
+
   Future<void> toggle() => isRecording ? stop() : start();
+
+  @override
+  void dispose() {
+    _disposed = true;
+    if (isRecording) unawaited(_engine.stop());
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
 
   Future<void> start() async {
     error = null;
@@ -76,9 +92,14 @@ final class Dictation extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    if (_disposed) return;
     transcript = '';
     try {
       await _engine.listen(localeId: localeId, onResult: _receive);
+      if (_disposed) {
+        await _engine.stop();
+        return;
+      }
       isRecording = true;
     } on Object catch (failure) {
       await _engine.stop();

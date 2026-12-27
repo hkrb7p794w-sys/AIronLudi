@@ -304,7 +304,7 @@ final class AccountService extends ChangeNotifier {
     try {
       await _ai.send('v1/account/logout', method: 'POST', body: _json({'all': everywhere}), auth: AIAuth.session);
     } on Object {
-      // Abmelden gelingt lokal immer.
+      if (everywhere) rethrow;
     }
     await _clearLocal();
   }

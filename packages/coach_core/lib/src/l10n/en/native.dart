@@ -294,8 +294,7 @@ const nativeEnglish = <String, String>{
   'Belastung von heute (0–21) und Body Battery': 'Today’s load (0–21) and Body Battery',
   'Fitnessalter der Uhr im Vergleich zum Lebensalter': 'Your watch’s fitness age compared with your actual age',
   'AIronLudi liest Workouts mit Verlauf und Strecke, Schlaf, Herzfrequenz, Schritte, Kalorien, VO2max und Gewicht aus Apple Health (z. B. von der Apple Watch), um Erholung, Training und Ernährung einzuordnen.': 'AIronLudi reads workouts with their data and route, sleep, heart rate, steps, calories, VO2max and weight from Apple Health (e.g. from your Apple Watch) to assess recovery, training and nutrition.',
-  'AIronLudi speichert deine Krafttrainings, Läufe, Spaziergänge und Fahrten in Health, je nach Training mit Strecke, Energie und Puls.':
-      'AIronLudi saves your strength workouts, runs, walks and rides to Health, with distance, energy and heart rate depending on the workout.',
+  'AIronLudi speichert deine Krafttrainings, Läufe, Spaziergänge und Fahrten in Health, je nach Training mit Strecke, Energie und Puls.': 'AIronLudi saves your strength workouts, runs, walks and rides to Health, with distance, energy and heart rate depending on the workout.',
   'AIronLudi stellt auf deinen Wunsch einen Wecker zur empfohlenen Aufstehzeit.':
       'If you wish, AIronLudi sets an alarm for your recommended wake-up time.',
   'AIronLudi verbindet sich auf deinen Wunsch mit einem Pulssender (Brustgurt oder Uhr mit „Herzfrequenz übertragen“), deinem Smart-Trainer, deinen Schaltknöpfen und eigenen Sensoren am Rad (Wattmesser, Trittfrequenz) – für Puls, Watt und Schalten in der Live-Einheit und in AIronQuads.': 'If you wish, AIronLudi connects to a heart rate sensor (chest strap or a watch broadcasting heart rate), your smart trainer, your shift buttons and your own bike sensors (power meter, cadence) – for heart rate, power and shifting in live workouts and AIronQuads.',

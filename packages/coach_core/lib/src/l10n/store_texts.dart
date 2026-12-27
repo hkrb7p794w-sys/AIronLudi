@@ -142,6 +142,19 @@ const storeTexts = <String, ({String de, String en})>{
             'A = highlight of the season with a taper, B = important with a short easing-off, C = raced out of '
             'training. The endurance plan offers them as goals; AI and export take all of them into account.',
       ),
+  'Gemini Flash bekommt passende Quellen bei Coach-Notiz, Gym-Tipps, KI-Trainingsplan, Ernährungsauswertung, Rezeptideen und im Chat zusätzlich zu den Regeln der App (höchstens {0} je Anfrage) und darf sie zitieren. Tagesampel, Ziele, Gewichtssteigerung und Schutzgrenzen bleiben bei den geprüften Regeln der App. Am besten Übersichtsarbeiten oder Meta-Analysen eintragen.':
+      (
+        de:
+            'Die KI bekommt passende Quellen bei Coach-Notiz, Gym-Tipps, KI-Trainingsplan, Ernährungsauswertung, '
+            'Rezeptideen und im Chat zusätzlich zu den Regeln der App (höchstens {0} je Anfrage) und darf sie '
+            'zitieren. Tagesampel, Ziele, Gewichtssteigerung und Schutzgrenzen bleiben bei den geprüften Regeln der '
+            'App. Am besten Übersichtsarbeiten oder Meta-Analysen eintragen.',
+        en:
+            'AI receives matching sources for the coach note, gym tips, AI training plan, nutrition review, recipe '
+            'ideas and chat in addition to the app’s rules (no more than {0} per request) and may cite them. '
+            'Readiness, goals, weight progression and safety limits stay with the app’s tested rules. Reviews or '
+            'meta-analyses work best.',
+      ),
   // Datenquellen
   'Verbinde in den Einstellungen eine Datenquelle (Uhr, WHOOP oder {0}) und ziehe nach unten zum Abrufen.': (
     de: 'Verbinde in den Einstellungen {0} und ziehe nach unten zum Abrufen.',

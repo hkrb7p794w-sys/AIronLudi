@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-27 (8507f803ff)
+Geprüft: 2026-12-27 (a40d5dce73)
 
 ## Ziel
 
@@ -83,7 +83,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T3: Demo und Datensicherung beeinflussen sich nicht
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 347962
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** sonnet
@@ -106,7 +107,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T4: Netz, Konto und Store-Texte: vier kleine Fehler
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 434622
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -129,8 +131,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T5: Freunde: jede Person lässt sich sperren und melden, Fehler sind sichtbar
 
-- **Status:** in Arbeit
-- **Verbrauch:** 728024
+- **Status:** erledigt
+- **Verbrauch:** 778703
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -176,7 +178,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T7: Verlassener Trainer, Pulssender und Squad bleiben verlassen
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 273654
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
@@ -218,7 +221,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T9: Ernährung erfassen: Barcodes, Mengen, Diktat und Tageswechsel stimmen
 
-- **Status:** in Arbeit
+- **Status:** erledigt
+- **Verbrauch:** 346695
 - **Abhängig von:** T8
 - **UI:** nein
 - **Modell:** sonnet
@@ -243,7 +247,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T10: Ziele und Strecken bleiben genau so gespeichert, wie sie eingegeben sind
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 635236
 - **Abhängig von:** T8
 - **UI:** ja
 - **Modell:** sonnet
@@ -291,12 +296,13 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T12: Feinschliff der Seiten: nichts doppelt, nichts verrutscht
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 711209
 - **Abhängig von:** T11
 - **UI:** ja
 - **Modell:** sonnet
 - **Umfang:** normal
-- **Dateien:** `lib/features/health`, `lib/features/training`, `lib/features/gym/gym_history_screens.dart`, `lib/features/gym/muscle_views.dart`, `lib/features/game/trophy_views.dart`, `lib/features/activities/activity_detail_screen.dart`, `lib/features/plan/plan_screen.dart`, `lib/features/plan/my_week_screen.dart`, `lib/features/today/today_screen.dart`, `lib/features/today/week_overview.dart`, `lib/ui/large_title.dart`, `lib/ui/components.dart`, `lib/ui/chart_axes.dart`, `packages/coach_core/lib/src/analysis`, `packages/coach_core/lib/src/game`, `packages/coach_core/lib/src/l10n/en/activities.dart`, `test/features/health_screen_test.dart`, `test/features/training_screen_test.dart`, `test/features/trophy_views_test.dart`, `test/features/today_screen_test.dart`, `test/features/gym_library_test.dart`, `packages/coach_core/test/period_review_test.dart`, `packages/coach_core/lib/src/coach/period_review.dart`, `packages/coach_core/lib/src/l10n/en/coach.dart`, `lib/features/today/now_views.dart`
+- **Dateien:** `lib/features/health`, `lib/features/training`, `lib/features/gym/gym_history_screens.dart`, `lib/features/gym/muscle_views.dart`, `lib/features/game/trophy_views.dart`, `lib/features/activities/activity_detail_screen.dart`, `lib/features/plan/plan_screen.dart`, `lib/features/plan/my_week_screen.dart`, `lib/features/today/today_screen.dart`, `lib/features/today/week_overview.dart`, `lib/ui/large_title.dart`, `lib/ui/components.dart`, `lib/ui/chart_axes.dart`, `lib/ui/week_minutes_chart.dart`, `packages/coach_core/lib/src/analysis`, `packages/coach_core/lib/src/game`, `packages/coach_core/lib/src/l10n/en/activities.dart`, `test/features/health_screen_test.dart`, `test/features/training_screen_test.dart`, `test/features/trophy_views_test.dart`, `test/features/today_screen_test.dart`, `test/features/gym_library_test.dart`, `packages/coach_core/test/period_review_test.dart`, `packages/coach_core/lib/src/coach/period_review.dart`, `packages/coach_core/lib/src/l10n/en/coach.dart`, `lib/features/today/now_views.dart`
 
 **Ziel:** Die auf den Bildern sichtbaren Unstimmigkeiten sind weg.
 
@@ -325,7 +331,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - **UI:** ja
 - **Modell:** sonnet
 - **Umfang:** normal
-- **Dateien:** `lib/ui/components.dart`, `lib/app/theme.dart`, `lib/features/ai/chat_screen.dart`, `lib/features/ai/prompt_library_screen.dart`, `lib/features/ai/coach_import_screen.dart`, `lib/features/social/social_comments_friends.dart`, `lib/features/gym/exercise_browser.dart`, `lib/features/indoor`, `lib/features/record`, `lib/features/nutrition/capture_views.dart`, `lib/features/nutrition/product_search_parts.dart`, `lib/features/settings`, `test/ui`, `lib/features/nutrition/own_foods_screen.dart`, `lib/features/routes`
+- **Dateien:** `lib/features/account/account_views.dart`, `lib/features/gym/workout_parts.dart`, `lib/features/fuel`, `test/features/account_views_test.dart`, `test/features/social_views_test.dart`, `lib/ui/components.dart`, `lib/app/theme.dart`, `lib/features/ai/chat_screen.dart`, `lib/features/ai/prompt_library_screen.dart`, `lib/features/ai/coach_import_screen.dart`, `lib/features/social/social_comments_friends.dart`, `lib/features/gym/exercise_browser.dart`, `lib/features/indoor`, `lib/features/record`, `lib/features/nutrition/capture_views.dart`, `lib/features/nutrition/product_search_parts.dart`, `lib/features/settings`, `test/ui`, `lib/features/nutrition/own_foods_screen.dart`, `lib/features/routes`
 
 **Ziel:** Suchfelder, Textfelder und Zeilen mit Auswahlwert folgen einer Linie, statt teils eckig und teils rund zu sein.
 
@@ -338,6 +344,9 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Die Auswahlzeilen „Ziel“ (`record_ready_view.dart`), „Verfügbare Zeit“ (`workout_library_screen.dart`) und die in `nutrition_settings_screen.dart` zeigen den Wert rechtsbündig mit demselben Abstand, bei großer Schrift darunter
 - [ ] Platzhaltertext hat Kontrast ≥ 4,5 : 1 in hell und dunkel
 - [ ] Große Schrift: In den Einstellungen „Laufen“ (`discipline_settings.dart`, Bild `93-einst-laufen`) bricht kein Wort in der Mitte um
+- [ ] Personensuche: Scheitert Hinzufügen, Annehmen oder Entsperren, steht der Fehler direkt über dem betroffenen Treffer (`_failureFor` in `social_comments_friends.dart:232`), auch beim zehnten Treffer sichtbar
+- [ ] Dialoge mit Textfeld entsorgen den Controller erst, wenn der Dialog ausgeblendet ist (heute direkt nach `showDialog`: `account_views.dart` `_delete`, `workout_parts.dart`, `users_screen.dart` `_rename`, `fuel_scenario_screen.dart` `_pickDuration`; weitere Stellen suchen). Ein gemeinsamer Weg statt vier eigener; Test: Konto löschen ohne Netz zeigt den Fehler und wirft nichts
+- [ ] Konto: Während „Überall abmelden“ läuft, zeigt die Zeile einen kleinen Kreis; bei großer Schrift (`94-konto`, android-klein) sind Beschriftung „Anzeigename“ und Server-Platzhalter nicht abgeschnitten
 
 **Tests:** `test/ui`: kein `OutlineInputBorder` mehr in `lib/features`; Kontrast des Platzhalters; Lage des Werts. Bilder: `05-ich`, `45-aironquads`, `55-erfassen`, `63-gym-uebungen`, `66-gym-auswahl`, `70-chat`, `81-aufzeichnen`.
 
@@ -364,8 +373,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T15: Gym: Fokus, Gewichte in Pfund und Meldungen stimmen in der laufenden Einheit
 
-- **Status:** in Arbeit
-- **Verbrauch:** 262463
+- **Status:** erledigt
+- **Verbrauch:** 452265
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
@@ -395,7 +404,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - **UI:** ja
 - **Modell:** sonnet
 - **Umfang:** normal
-- **Dateien:** `lib/features/plan/my_week_screens.dart`, `lib/features/activities/activity_detail_screen.dart`, `lib/features/gym/gym_history_screens.dart`, `lib/features/health/breathing_screen.dart`, `lib/features/routes/route_draw_screen.dart`, `lib/features/gear/gear_screen.dart`, `lib/features/training/training_controller.dart`, `packages/coach_core/lib/src/l10n/en/training.dart`, `test/features/plan_screen_test.dart`, `test/features/activities_screen_test.dart`, `test/features/habits_review_test.dart`, `test/features/route_planner_screen_test.dart`, `test/features/gear_power_test.dart`
+- **Dateien:** `lib/features/social/social_views.dart`, `lib/features/gym/gym_session_edit_screen.dart`, `lib/features/gym/gym_controller_queries.dart`, `test/features/gym_library_test.dart`, `test/features/gym_controller_test.dart`, `lib/features/plan/my_week_screens.dart`, `lib/features/activities/activity_detail_screen.dart`, `lib/features/gym/gym_history_screens.dart`, `lib/features/health/breathing_screen.dart`, `lib/features/routes/route_draw_screen.dart`, `lib/features/gear/gear_screen.dart`, `lib/features/training/training_controller.dart`, `packages/coach_core/lib/src/l10n/en/training.dart`, `test/features/plan_screen_test.dart`, `test/features/activities_screen_test.dart`, `test/features/habits_review_test.dart`, `test/features/route_planner_screen_test.dart`, `test/features/gear_power_test.dart`
 
 **Ziel:** Eingaben gehen weder doppelt noch verloren, und Fehler beim Laden sind sichtbar.
 
@@ -410,6 +419,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Gezeichnete Route: Zurück, Wischgeste und Wechsel zu „Automatisch“ fragen nach, solange Abschnitte da sind
 - [ ] Schuhe & Räder: Ladefehler mit „Erneut versuchen“; aktive Teile eines abgelegten Rads stehen unter „Abgelegt“
 - [ ] Fitnessalter auf Englisch mit englischer Einheit
+- [ ] Halteübungen stehen auch in geteilten Einheiten (`social_views.dart:514`) und beim Berichtigen (`gym_session_edit_screen.dart:256`) in Sekunden, Unterstützung mit Gewicht (`exerciseSetValues`)
+- [ ] Läuft ein Haltesatz, meint die Live-Aktivität denselben Satz wie die Fokus-Karte (`currentPosition` in `gym_controller_queries.dart`), auch nach eingefügten Aufwärmsätzen
 
 **Tests:** Je Kriterium ein Test. Bilder: `80-aktivitaet`, `84-gym-verlauf`, `99-atemuebung`.
 
@@ -566,7 +577,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T23: Store-Fassung als Testversion in SideStore
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T2, T4
 - **UI:** nein
 - **Modell:** opus

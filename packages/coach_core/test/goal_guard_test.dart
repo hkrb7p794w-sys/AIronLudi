@@ -9,6 +9,35 @@ WeightEntry weighIn(int offset, double kilograms) =>
     WeightEntry(day: day.adding(offset), kilograms: kilograms, source: WeightSource.manual);
 
 void main() {
+  test('Zielgewicht: die angezeigten Grenzen gelten auch in Pfund', () {
+    addTearDown(() => Units.system = UnitSystem.metric);
+    expect(GoalRules.isTargetWeight(30), isTrue);
+    expect(GoalRules.isTargetWeight(29.98), isFalse);
+    expect(GoalRules.isTargetWeight(250.02), isFalse);
+    Units.system = UnitSystem.imperial;
+    bool pounds(double value) => GoalRules.isTargetWeight(Units.toKilograms(value));
+    expect(pounds(66.1), isTrue);
+    expect(pounds(551.2), isTrue);
+    expect(pounds(66), isFalse);
+    expect(pounds(551.3), isFalse);
+  });
+
+  test('Zielzeit: zwei Teile je nach Wettkampf, drei immer h:mm:ss', () {
+    int? read(String text, EventKind kind) => GoalRules.eventTargetSeconds(text, kind);
+    expect(read('1:45', EventKind.halfMarathon), 6300);
+    expect(read('12:00', EventKind.triathlon), 43200);
+    expect(read('10:00', EventKind.run5k), 600);
+    expect(read('9:59', EventKind.run10k), 35940);
+    expect(read('1:45:30', EventKind.run5k), 6330);
+    expect(read('30:59', EventKind.marathon), 111540);
+    expect(read('31:00', EventKind.marathon), isNull);
+    expect(read('210:00', EventKind.marathon), isNull);
+    expect(read('31:00:00', EventKind.run5k), isNull);
+    for (final text in ['', '45', '1:60', '1:00:60', '1:', ':45', '-1:30', '0:00', 'a:b', '1:2:3:4']) {
+      expect(read(text, EventKind.marathon), isNull, reason: text);
+    }
+  });
+
   const reached = BodyProfile(weightKilograms: 69, heightCentimeters: 175, age: 35, isFemale: false);
 
   test('Übernehmen löscht die Anpassung, wenn gesperrt', () {

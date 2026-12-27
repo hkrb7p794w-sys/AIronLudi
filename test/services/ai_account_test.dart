@@ -158,4 +158,85 @@ void main() {
     expect(restarted.account?.displayName, 'Lena');
     expect(restarted.isSignedIn, isTrue);
   });
+
+  Future<AccountService> signedIn(AIClient ai) async {
+    await ai.configure(url: 'https://coach-ai.example.workers.dev', token: '');
+    handler = (_) => (
+      200,
+      '{"token": "s1.x", "account": {"id": "a1", "username": "lena", "displayName": "Lena", "isAdmin": false}}',
+    );
+    final account = AccountService(ai: ai, settings: settings, device: 'Test');
+    await account.login(username: 'lena', password: 'x');
+    return account;
+  }
+
+  test('Überall abmelden ohne Netz meldet den Fehler und bleibt angemeldet', () async {
+    final ai = client();
+    final account = await signedIn(ai);
+    handler = (_) => throw const HttpTransportException('offline');
+    await expectLater(account.logout(everywhere: true), throwsA(const AIClientError.network('offline')));
+    expect(account.isSignedIn, isTrue);
+    expect(ai.sessionToken, 's1.x');
+    handler = (_) => (200, '{}');
+    await account.logout(everywhere: true);
+    expect(account.isSignedIn, isFalse);
+  });
+
+  test('Abmelden auf diesem Gerät gelingt auch ohne Netz', () async {
+    final ai = client();
+    final account = await signedIn(ai);
+    handler = (_) => throw const HttpTransportException('offline');
+    await account.logout();
+    expect(account.isSignedIn, isFalse);
+    expect(ai.sessionToken, isNull);
+  });
+
+  test('Ausfall des Servers heißt nur bei KI-Anfragen Ausfall der KI', () async {
+    final ai = client();
+    await ai.configure(url: 'https://coach-ai.example.workers.dev', token: 'geheim');
+    for (final status in [502, 503, 504]) {
+      handler = (_) => (status, '');
+      for (final path in ['v1/social/feed', 'v1/account/me', 'v1/routes']) {
+        await expectLater(
+          ai.send(path, method: 'GET'),
+          throwsA(
+            AIClientError.http(
+              status,
+              'Der Server ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal. '
+              '(Fehlercode $status)',
+            ),
+          ),
+        );
+      }
+      await expectLater(
+        ai.run('ping'),
+        throwsA(isA<AIHttpError>().having((error) => error.message, 'message', startsWith('Die KI ist gerade nicht'))),
+      );
+    }
+    handler = (_) => (500, '');
+    await expectLater(
+      ai.send('v1/social/feed', method: 'GET'),
+      throwsA(isA<AIHttpError>().having((error) => error.message, 'message', startsWith('Beim Server'))),
+    );
+    await expectLater(
+      ai.run('ping'),
+      throwsA(isA<AIHttpError>().having((error) => error.message, 'message', startsWith('Beim KI-Dienst'))),
+    );
+    handler = (_) => (429, '');
+    await expectLater(
+      ai.send('v1/account/login', method: 'POST'),
+      throwsA(isA<AIHttpError>().having((error) => error.message, 'message', startsWith('Gerade kommen zu viele'))),
+    );
+    await expectLater(
+      ai.run('ping'),
+      throwsA(isA<AIHttpError>().having((error) => error.message, 'message', startsWith('Das KI-Kontingent'))),
+    );
+    for (final code in ['sso_unavailable', 'claude_unavailable']) {
+      handler = (_) => (503, '{"error": "Eigener Text", "code": "$code"}');
+      await expectLater(
+        ai.send('v1/account/sso', method: 'POST'),
+        throwsA(const AIClientError.http(503, 'Eigener Text')),
+      );
+    }
+  });
 }

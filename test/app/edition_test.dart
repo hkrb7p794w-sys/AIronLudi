@@ -6,10 +6,12 @@ import 'package:aironludi/app/edition.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/endurance/endurance_screens.dart';
+import 'package:aironludi/features/evidence/evidence_views.dart';
 import 'package:aironludi/features/indoor/indoor_routes_screen.dart';
 import 'package:aironludi/features/onboarding/personalization_widgets.dart';
 import 'package:aironludi/features/recipes/recipe_views.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
+import 'package:aironludi/features/routes/watch_map_tile.dart';
 import 'package:aironludi/features/settings/settings_screen.dart';
 import 'package:aironludi/services/garmin/garmin_connect_session.dart';
 import 'package:aironludi/services/providers.dart';
@@ -27,6 +29,22 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_test.dart' show app;
 import '../support/fake_store.dart';
+
+final _route = PlannedRoute(
+  id: 'r',
+  username: 'anna',
+  name: 'Runde',
+  request: const RouteRequest(
+    discipline: RouteDiscipline.roadBike,
+    shape: RouteShape.toDestination,
+    start: GeoPoint(52.52, 13.405),
+    distanceMeters: 1000,
+  ),
+  variant: RouteVariant.balanced,
+  points: const [GeoPoint(52.52, 13.405), GeoPoint(52.53, 13.405)],
+  engine: 'Test',
+  createdAt: DateTime.utc(2026, 12, 22),
+);
 
 void main() {
   setUpAll(() => initializeDateFormatting('de_DE'));
@@ -167,6 +185,31 @@ void main() {
         expect(find.text('WHOOP'), shown);
         expect(find.text('Fitbit'), shown);
         expect(find.text(healthStoreName), findsOneWidget);
+      });
+
+      testWidgets('Karte auf die Uhr nur privat', (tester) async {
+        await start(tester, edition);
+        await push(
+          tester,
+          Scaffold(
+            body: ListView(children: [WatchMapTile(route: _route)]),
+          ),
+        );
+        expect(find.text('Karte auf die Uhr (Garmin)'), shown);
+      });
+
+      testWidgets('Eigene Quellen: im Store spricht nur die KI, privat Gemini Flash', (tester) async {
+        await start(tester, edition);
+        await push(tester, const UserSourcesScreen());
+        expect(find.textContaining('Gemini Flash'), shown);
+        expect(find.textContaining('Die KI bekommt passende Quellen'), isPrivate ? findsNothing : findsOneWidget);
+        Navigator.of(tester.element(find.byType(UserSourcesScreen))).pop();
+        await tester.pumpAndSettle();
+        L10n.language = AppLanguage.english;
+        addTearDown(() => L10n.language = AppLanguage.german);
+        await push(tester, const UserSourcesScreen());
+        expect(find.textContaining('Gemini Flash'), shown);
+        expect(find.textContaining('AI receives matching sources'), isPrivate ? findsNothing : findsOneWidget);
       });
 
       testWidgets('Einheit im Detail: an die Uhr nur mit Garmin-Zugang, als Datei immer', (tester) async {

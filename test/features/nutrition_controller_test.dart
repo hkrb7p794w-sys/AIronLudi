@@ -15,6 +15,7 @@ import 'package:aironludi/services/nutrition/pending_meal_service.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 /// Freitag, 23.10.2026, mittags (laut Musterwoche Pull & Push → leichter Tag).
 final friday = DateTime(2026, 10, 23, 12);
@@ -26,6 +27,8 @@ void main() {
   late MealRepository meals;
   final requests = <HttpRequest>[];
   late String body;
+
+  setUpAll(() => initializeDateFormatting('de_DE'));
 
   setUp(() async {
     db = CoachDatabase(NativeDatabase.memory());
@@ -41,7 +44,7 @@ void main() {
     await db.close();
   });
 
-  NutritionController controller() {
+  NutritionController controller([Secrets? secrets]) {
     final transport = FakeHttpTransport((request) {
       requests.add(request);
       return HttpResponse(200, utf8.encode(body));
@@ -49,7 +52,7 @@ void main() {
     return NutritionController(
       meals: meals,
       settings: settings,
-      ai: AIClient(secrets: Secrets.memory(), settings: store, transport: transport),
+      ai: AIClient(secrets: secrets ?? Secrets.memory(), settings: store, transport: transport),
       openFoodFacts: OpenFoodFactsClient(transport: transport),
       clock: () => friday,
     );
@@ -426,5 +429,52 @@ void main() {
       now: friday.add(const Duration(days: 2)),
     );
     expect(model.targets?.dayType, DayType.restDay);
+  });
+
+  test('KI-Auswertung erscheint nur an dem Tag, für den sie erstellt wurde', () async {
+    body = jsonEncode({
+      'output': {
+        'punkte': ['Mehr Protein.'],
+      },
+      'model': 'test',
+      'provider': 'test',
+    });
+    await store.setString(SettingsKeys.workerURL, 'https://worker.example');
+    final model = controller(Secrets.memory({SecretKey.aiAppToken: 'app-token'}));
+    void show(CalendarDay? day) {
+      model.selectedDay = day;
+      model.update(meals: const [], activities: const [], profile: null, hasGarminData: false, now: friday);
+    }
+
+    show(null);
+    final running = model.review(meals: const [], activities: const [], recovery: '');
+    final yesterday = CalendarDay.fromDate(friday).adding(-1);
+    show(yesterday);
+    await running;
+    expect(model.reviewPoints, isEmpty);
+    expect(model.reviewModel, isNull);
+    show(null);
+    expect(model.reviewPoints, ['Mehr Protein.']);
+    expect(model.reviewModel, 'test');
+    model.update(
+      meals: const [],
+      activities: const [],
+      profile: null,
+      hasGarminData: false,
+      now: friday.add(const Duration(days: 1)),
+    );
+    expect(model.reviewPoints, isEmpty);
+  });
+
+  test('Eigenes Lebensmittel per Barcode: 12- und 13-stellig treffen sich, gespeichert bleibt wie es ist', () async {
+    for (final (stored, scanned) in [('0049000006346', '049000006346'), ('036000291452', '0036000291452')]) {
+      await meals.storeFood(
+        MealItem(name: stored, grams: 100, source: MealItemSource.manual, per100g: NutrientValues())..barcode = stored,
+      );
+      final model = controller();
+      await model.lookup(scanned, await meals.foods());
+      expect(model.draft?.items.single.barcode, stored);
+    }
+    expect(requests, isEmpty);
   });
 }
