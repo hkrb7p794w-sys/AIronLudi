@@ -332,11 +332,10 @@ void main() {
     expect(find.text('Einfahren'), findsOneWidget);
     expect(trainer.written(Ftms.controlPoint).last.first, 0x05, reason: 'ERG');
 
-    // Nach dem Einfahren eine Minute 300 W, dann aufhören zu treten: der Test endet von selbst.
     for (var index = 1; index < RampTest.warmupSeconds; index++) {
       await second(tester, watts: 150);
     }
-    for (var index = 0; index < 60; index++) {
+    for (var index = 0; index < 3 * RampTest.stepSeconds; index++) {
       await second(tester, watts: 300);
     }
     for (var index = 0; index < 12; index++) {
@@ -356,6 +355,79 @@ void main() {
     );
     expect(find.textContaining('Übernommen'), findsOneWidget);
     semantics.dispose();
+  });
+
+  void rideWithoutCadence(int watts) =>
+      transport.links['T1']!.emit(Ftms.indoorBikeData, [0x40, 0x00, 0, 0, watts & 0xff, watts >> 8]);
+
+  Future<void> secondsWithoutCadence(WidgetTester tester, int count, {required int Function() watts}) async {
+    for (var index = 0; index < count; index++) {
+      rideWithoutCadence(watts());
+      await tester.pump(const Duration(seconds: 1));
+    }
+  }
+
+  Future<void> settleSummary(WidgetTester tester) async {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Rampe ohne Trittfrequenz läuft über Minute 6 hinaus und endet erst nach dem Aufhören', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final container = await open(tester, season: true, pairController: false);
+    final ride = container.read(indoorRideProvider);
+    await tester.tap(find.byKey(const ValueKey('quads:ftp')));
+    await tester.pump();
+    await secondsWithoutCadence(tester, 8 * 60, watts: () => ride.targetWatts!);
+    expect(ride.phase, RidePhase.riding);
+    expect(ride.samples.last.cadence, isNull);
+    final best = RideSummary.bestAverage([for (final sample in ride.samples) sample.power!], 60)!;
+    await secondsWithoutCadence(tester, 9, watts: () => 40);
+    expect(ride.phase, RidePhase.riding);
+    await secondsWithoutCadence(tester, 1, watts: () => 40);
+    expect(ride.phase, RidePhase.finished);
+    await settleSummary(tester);
+    expect(ride.testFtp, (best * RampTest.ftpShare).round());
+    expect(find.bySemanticsLabel('Deine FTP: ${ride.testFtp} W'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('Rampe: nach „Weiter“ zählen nur die Sekunden seit dem Weiterfahren', (tester) async {
+    final container = await open(tester, pairController: false);
+    final ride = container.read(indoorRideProvider);
+    await tester.tap(find.byKey(const ValueKey('quads:ftp')));
+    await tester.pump();
+    await secondsWithoutCadence(tester, 400, watts: () => ride.targetWatts!);
+    await secondsWithoutCadence(tester, 5, watts: () => 0);
+    ride.pause();
+    await tester.pump();
+    ride.resume();
+    await secondsWithoutCadence(tester, 9, watts: () => 0);
+    expect(ride.phase, RidePhase.riding);
+    await secondsWithoutCadence(tester, 1, watts: () => 0);
+    expect(ride.phase, RidePhase.finished);
+    await settleSummary(tester);
+  });
+
+  testWidgets('Zu kurzer Rampentest zeigt keinen Wert und kein „FTP übernehmen“', (tester) async {
+    final container = await open(tester, pairController: false);
+    final ride = container.read(indoorRideProvider);
+    await tester.tap(find.byKey(const ValueKey('quads:ftp')));
+    await tester.pump();
+    await secondsWithoutCadence(tester, RampTest.warmupSeconds + 90, watts: () => ride.targetWatts!);
+    await secondsWithoutCadence(tester, 10, watts: () => 0);
+    expect(ride.phase, RidePhase.finished);
+    await settleSummary(tester);
+    expect(ride.testFtp, isNull);
+    expect(find.textContaining('Der Test war zu kurz für eine FTP.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('quads:ftp-uebernehmen')), findsNothing);
+  });
+
+  testWidgets('Startzeile der Rampe nennt Watt passend zur FTP und die Dauer', (tester) async {
+    final container = await open(tester, pairController: false);
+    await container.read(indoorSaveFtpProvider)(140);
+    await tester.pumpAndSettle();
+    expect(find.text('Start bei 70 W, jede Minute 10 W mehr, bis es nicht mehr geht (etwa 15 min)'), findsOneWidget);
   });
 
   testWidgets('FTP-Test 20 Minuten (21.12.2026): ERG an der FTP, 95 % der besten 20 Minuten', (tester) async {
