@@ -28,6 +28,16 @@ void main() {
     expect(left, isEmpty);
   });
 
+  test('Schriftzug in Großbuchstaben wird ersetzt und gemeldet, Kleinschreibung bleibt', () {
+    const kotlin = 'android/app/src/main/kotlin/io/github/hkrb7p794w/aironludi';
+    expect(files['ios/CoachWidgets/HomeWidgets.swift'], contains('"PROBE NAME"'));
+    expect(files['$kotlin/HomeWidgets.kt'], contains('"PROBE NAME"'));
+    expect(files['$kotlin/HomeWidgets.kt'], contains('package io.github.hkrb7p794w.aironludi'));
+    final main = '$kotlin/MainActivity.kt';
+    expect(files[main] ?? File(main).readAsStringSync(), contains('"aironludi/widgets"'));
+    expect(leftovers('a.kt', 'val a = "AIRONLUDI"\nval b = "AIronLudi"\nval c = "aironludi/alarm"'), hasLength(2));
+  });
+
   test('Name, Kennungen und Anmeldung stehen dort, wo iOS und Android sie lesen', () {
     final plist = files['ios/Runner/Info.plist']!;
     expect(plist, contains('<key>CFBundleDisplayName</key>\n\t<string>Probe Name</string>'));
@@ -123,6 +133,13 @@ void main() {
         ),
       );
     }
+  });
+
+  test('Store-Texte versprechen Widgets nur für den Homescreen', () {
+    final german = File('store/listing/de.md').readAsLinesSync();
+    final english = File('store/listing/en.md').readAsLinesSync();
+    expect(german.where((line) => line.contains('Widgets')), ['• Widgets für den Homescreen']);
+    expect(english.where((line) => line.contains('Widgets')), ['• Widgets for your Home Screen']);
   });
 
   test('jedes Symbol der privaten App hat ein Gegenstück für den Store', () {

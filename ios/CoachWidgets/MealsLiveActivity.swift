@@ -24,9 +24,12 @@ struct MealsLiveActivity: Widget {
           Text("\(context.state.streakDays)").fontWeight(.heavy).monospacedDigit()
         }
         .font(.caption)
-        .foregroundStyle(context.state.streakActive && !context.isStale ? Style.flame : Color.secondary)
+        .foregroundStyle(
+          context.state.streakActive && !MealsActivityView.isNewDay(context.state, stale: context.isStale)
+            ? Style.flame : Color.secondary)
       } compactTrailing: {
-        Text("\(context.isStale ? 0 : context.state.meals.reduce(0) { $0 + $1.kcal })")
+        let newDay = MealsActivityView.isNewDay(context.state, stale: context.isStale)
+        Text("\(newDay ? 0 : context.state.meals.reduce(0) { $0 + $1.kcal })")
           .font(.caption.weight(.semibold)).monospacedDigit()
       } minimal: {
         Image(systemName: "fork.knife")
