@@ -83,7 +83,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T3: Demo und Datensicherung beeinflussen sich nicht
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 147051
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** sonnet
@@ -218,8 +219,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T9: Ernährung erfassen: Barcodes, Mengen, Diktat und Tageswechsel stimmen
 
-- **Status:** in Arbeit
-- **Verbrauch:** 180905
+- **Status:** erledigt
+- **Verbrauch:** 346695
 - **Abhängig von:** T8
 - **UI:** nein
 - **Modell:** sonnet
@@ -245,6 +246,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T10: Ziele und Strecken bleiben genau so gespeichert, wie sie eingegeben sind
 
 - **Status:** in Arbeit
+- **Verbrauch:** 185180
 - **Abhängig von:** T8
 - **UI:** ja
 - **Modell:** sonnet
