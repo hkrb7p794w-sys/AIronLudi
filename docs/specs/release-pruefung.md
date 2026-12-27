@@ -177,8 +177,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T7: Verlassener Trainer, Pulssender und Squad bleiben verlassen
 
-- **Status:** in Arbeit
-- **Verbrauch:** 246186
+- **Status:** erledigt
+- **Verbrauch:** 273654
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
