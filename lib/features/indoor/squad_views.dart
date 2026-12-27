@@ -222,7 +222,7 @@ class _SquadCodeDialogState extends State<_SquadCodeDialog> {
         controller: _field,
         autofocus: true,
         textCapitalization: TextCapitalization.characters,
-        decoration: InputDecoration(labelText: tr('Code'), hintText: 'z. B. ABC 234'),
+        decoration: InputDecoration(labelText: tr('Code'), hintText: tr('z. B. ABC 234')),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) {
           if (valid) Navigator.of(context).pop(_code);

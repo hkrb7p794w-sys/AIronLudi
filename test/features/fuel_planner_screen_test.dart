@@ -316,6 +316,29 @@ void main() {
     );
   });
 
+  testWidgets('Gemessene Schweißrate auf Englisch', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpAndSettle();
+    L10n.language = AppLanguage.english;
+    addTearDown(() => L10n.language = AppLanguage.german);
+    Navigator.of(tester.element(find.byType(LiquidTabBar)))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => FuelPlanScreen(
+              scenario: halfMarathon().scenario.copyWith(sweatRateLitersPerHour: () => 1.2),
+              productIDs: const [],
+            ),
+          ),
+        )
+        .ignore();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('(measured)'), findsOneWidget);
+    expect(find.textContaining('(gemessen)'), findsNothing);
+  });
+
   testWidgets('Ernährung › Fuel Planner: Vorlage, berechnen, speichern, ins Tagebuch', (tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;

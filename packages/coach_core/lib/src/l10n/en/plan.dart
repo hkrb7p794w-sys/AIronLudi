@@ -151,4 +151,13 @@ const planEnglish = <String, String>{
   'Zone 5 · VO2max': 'Zone 5 · VO2max',
   'Ausfall': 'Missed',
   'Wieder wie geplant': 'Back to plan',
+  '6 × 1 Minute zügig, 2 Minuten gehen oder traben.': '6 × 1 minute brisk, 2 minutes walking or jogging.',
+  '8 × 1 Minute zügig, 2 Minuten traben.': '8 × 1 minute brisk, 2 minutes jogging.',
+  '5 × 2 Minuten zügig, 2 Minuten traben.': '5 × 2 minutes brisk, 2 minutes jogging.',
+  '5 × 3 Minuten zügig, 2 Minuten Trabpause.': '5 × 3 minutes brisk, 2 minutes jog recovery.',
+  '4 × 4 Minuten zügig, 3 Minuten Trabpause.': '4 × 4 minutes brisk, 3 minutes jog recovery.',
+  '3 × 8 Minuten an der Schwelle, 2 Minuten Trabpause.': '3 × 8 minutes at threshold, 2 minutes jog recovery.',
+  '6 × 3 Minuten zügig, 2 Minuten Trabpause.': '6 × 3 minutes brisk, 2 minutes jog recovery.',
+  '5 × 4 Minuten zügig, 3 Minuten Trabpause.': '5 × 4 minutes brisk, 3 minutes jog recovery.',
+  '3 × 10 Minuten an der Schwelle, 2 Minuten Trabpause.': '3 × 10 minutes at threshold, 2 minutes jog recovery.',
 };

@@ -13,6 +13,33 @@ void main() {
     expect(PortionGuess.serving(grams: 30)!.name, 'Portion');
   });
 
+  test('Portionsnamen der Produktsuche erscheinen englisch und bleiben deutsch gespeichert', () {
+    final oil = FoodProduct.bls(BLSFood(code: 'Q120000', name: 'Olivenöl', per100g: NutrientValues({})));
+    expect(oil.servingText, 'EL');
+    expect(oil.servingLabel, 'tbsp');
+    final bread = FoodProduct.own(
+      MealItem(name: 'Brot', grams: 50, source: MealItemSource.manual, per100g: NutrientValues({}))
+        ..portion = const Portion('Scheibe', 50),
+    );
+    expect(bread.servingText, 'Scheibe');
+    expect(bread.servingLabel, 'Slice');
+    L10n.language = AppLanguage.german;
+    expect(oil.servingLabel, 'EL');
+    expect(bread.servingLabel, 'Scheibe');
+  });
+
+  test('Einkaufshinweis bei knappem Vorrat nennt das Produkt englisch', () {
+    final plan = FuelPlanner.plan(
+      const FuelScenario(sport: FuelSport.run, minutes: 180, weightKilograms: 70, day: CalendarDay(2026, 12, 6)),
+      setup: [FuelSnacks.banana.product],
+      stock: {FuelSnacks.banana.productId: 1},
+    );
+    expect(
+      plan.infos.map((note) => note.text),
+      contains(matches(RegExp(r'^Your stock isn.t quite enough – still to buy: \d+ × Banana\.$'))),
+    );
+  });
+
   test('Vorschläge fürs Essen lesen sich englisch', () {
     expect(FuelMeals.amountText(FuelFoods.toast, 3), '3 slices of Toast bread');
     expect(FuelMeals.amountText(FuelFoods.banana, 0.5), '½ Banana');

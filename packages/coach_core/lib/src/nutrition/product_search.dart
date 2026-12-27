@@ -104,6 +104,11 @@ final class FoodProduct {
 
   String get title => brand == null ? name : '$name ($brand)';
 
+  String? get servingLabel => switch (servingText) {
+    final text? when source != ProductSource.openFoodFacts => Portion(text, servingGrams ?? 0).label,
+    final text => text,
+  };
+
   /// Nährwert für [grams] Gramm.
   double? amount(Nutrient nutrient, double grams) => switch (per100g[nutrient]) {
     final value? => value * grams / 100,
