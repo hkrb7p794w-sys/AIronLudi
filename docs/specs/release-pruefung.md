@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-27 (355b3ea210)
+Geprüft: 2026-12-27 (1a4d7c2db0)
 
 ## Ziel
 
@@ -298,7 +298,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T12: Feinschliff der Seiten: nichts doppelt, nichts verrutscht
 
 - **Status:** erledigt
-- **Verbrauch:** 953414
+- **Verbrauch:** 993414
 - **Abhängig von:** T11
 - **UI:** ja
 - **Modell:** sonnet
@@ -327,7 +327,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T13: Formulare: Eingabefelder und Auswahlzeilen sehen überall gleich aus
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T11, T9, T5
 - **UI:** ja
 - **Modell:** sonnet
@@ -476,7 +476,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T19: Store: eigene Übersicht auf „Heute“ statt drei Ringen
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 155097
 - **Abhängig von:** T12
 - **UI:** ja
 - **Modell:** sonnet
@@ -550,6 +551,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Energiereserve, Trainingsbereitschaft und Stress erscheinen im Reiter Training, im Morgenbericht und in Untertiteln nur, wenn in den letzten 30 Tagen ein Wert vorlag; sonst rückt der Rest ohne Lücke nach, statt „Keine …“ zu melden
 - [ ] Die leeren Zustände von Fitness & Form, Gesundheit, Erholung, Schlaf-Coach und Morgenbericht sagen, woher Werte kommen können: im Store Apple Health bzw. Health Connect mit Uhr, dazu Aufzeichnen, Pulsgurt und Nachtragen ohne Uhr
 - [ ] Mit Garmin-Werten ändern sich Zahlen und Anzeige nicht
+- [ ] Herzfrequenz (`training_pages.dart`): Zonenbereiche bei Schrift 2,0 mit sichtbarem Abstand; „Schätzung (90 % HFmax)“ bricht nicht zwischen „90“ und „%“ um
 
 **Tests:** `coach_core`: Kurve nur aus Health-Trainings, gemischt, nur Garmin (unverändert), Doppelte. Widget-Tests: Training und Gesundheit ohne Garmin-Werte. Bilder: `38-fitness-form`, `33-gesundheit`, `03-plan`.
 
