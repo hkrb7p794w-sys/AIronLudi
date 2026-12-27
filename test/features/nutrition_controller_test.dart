@@ -465,4 +465,16 @@ void main() {
     );
     expect(model.reviewPoints, isEmpty);
   });
+
+  test('Eigenes Lebensmittel per Barcode: 12- und 13-stellig treffen sich, gespeichert bleibt wie es ist', () async {
+    for (final (stored, scanned) in [('0049000006346', '049000006346'), ('036000291452', '0036000291452')]) {
+      await meals.storeFood(
+        MealItem(name: stored, grams: 100, source: MealItemSource.manual, per100g: NutrientValues())..barcode = stored,
+      );
+      final model = controller();
+      await model.lookup(scanned, await meals.foods());
+      expect(model.draft?.items.single.barcode, stored);
+    }
+    expect(requests, isEmpty);
+  });
 }

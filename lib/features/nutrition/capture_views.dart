@@ -430,6 +430,9 @@ class _BarcodeEntryScreenState extends State<BarcodeEntryScreen> with WidgetsBin
   bool _reported = false;
   bool _rejectedScan = false;
   bool _submitted = false;
+  bool _typingPaused = false;
+  String _typed = '';
+  Timer? _pause;
 
   @override
   void initState() {
@@ -440,20 +443,32 @@ class _BarcodeEntryScreenState extends State<BarcodeEntryScreen> with WidgetsBin
           )
         : null;
     WidgetsBinding.instance.addObserver(this);
-    _manual.addListener(() => setState(() => _submitted = false));
+    _manual.addListener(_typingChanged);
+  }
+
+  void _typingChanged() {
+    if (_manual.text == _typed) return;
+    _typed = _manual.text;
+    _pause?.cancel();
+    _pause = Timer(const Duration(milliseconds: 1500), () => setState(() => _typingPaused = true));
+    setState(() {
+      _submitted = false;
+      _typingPaused = false;
+    });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final scanner = _scanner;
     if (scanner == null || !scanner.value.hasCameraPermission) return;
-    if (state == AppLifecycleState.resumed) unawaited(scanner.start());
+    if (state == AppLifecycleState.resumed && !scanner.value.isStarting) unawaited(scanner.start());
     if (state == AppLifecycleState.inactive) unawaited(scanner.stop());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _pause?.cancel();
     unawaited(_scanner?.dispose());
     _manual.dispose();
     super.dispose();
@@ -493,7 +508,8 @@ class _BarcodeEntryScreenState extends State<BarcodeEntryScreen> with WidgetsBin
       if (_submitted || !_rejectedScan) return null;
       return tr('Code nicht lesbar – bitte noch einmal scannen oder die Ziffern eingeben.');
     }
-    if (OpenFoodFacts.typedBarcode(typed) != null || (typed.length < 8 && !_submitted)) return null;
+    final complete = _submitted || typed.length >= 13 || (typed.length >= 8 && _typingPaused);
+    if (!complete || OpenFoodFacts.typedBarcode(typed) != null) return null;
     return tr('Kein gültiger Barcode – bitte alle Ziffern prüfen.');
   }
 

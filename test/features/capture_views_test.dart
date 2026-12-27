@@ -1,4 +1,6 @@
 // Erfassen: Foto und Text, Schnellzugriffe, Barcode und unbekanntes Produkt.
+import 'dart:async';
+
 import 'package:aironludi/features/nutrition/capture_views.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/speech/dictation.dart';
@@ -38,6 +40,43 @@ Future<List<Object?>> host(
   await tester.tap(find.text('öffnen'));
   await tester.pumpAndSettle();
   return results;
+}
+
+final class _FakeCamera extends MobileScannerPlatform {
+  final calls = <String>[];
+  Completer<void>? starting;
+
+  @override
+  Stream<BarcodeCapture?> get barcodesStream => const Stream.empty();
+
+  @override
+  Stream<TorchState> get torchStateStream => const Stream.empty();
+
+  @override
+  Stream<double> get zoomScaleStateStream => const Stream.empty();
+
+  @override
+  Widget buildCameraView() => const SizedBox.expand();
+
+  @override
+  Future<MobileScannerViewAttributes> start(StartOptions startOptions) async {
+    calls.add('start');
+    await starting?.future;
+    return const MobileScannerViewAttributes(
+      cameraDirection: CameraFacing.back,
+      currentTorchMode: TorchState.unavailable,
+      size: Size(100, 100),
+    );
+  }
+
+  @override
+  Future<void> stop() async => calls.add('stop');
+
+  @override
+  Future<void> updateScanWindow(Rect? window) async {}
+
+  @override
+  Future<void> dispose() async => calls.add('dispose');
 }
 
 void main() {
@@ -149,7 +188,7 @@ void main() {
   testWidgets('getippt: acht Ziffern als UPC-E, Ungültiges zeigt einen Hinweis', (tester) async {
     final results = await host(tester, () => const BarcodeEntryScreen(showsScanner: false));
     await tester.enterText(find.byType(TextField), '04963407');
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1600));
     expect(find.textContaining('Kein gültiger Barcode'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '04963406');
     await tester.pump();
@@ -180,5 +219,46 @@ void main() {
     await tester.tap(find.text('Abbrechen'));
     await tester.pumpAndSettle();
     expect(speech.stopped, 1);
+  });
+
+  testWidgets('getippt: 13 Stellen melden sofort, 8 bis 12 erst nach einer Tippause', (tester) async {
+    await host(tester, () => const BarcodeEntryScreen(showsScanner: false));
+    final hint = find.textContaining('Kein gültiger Barcode');
+    await tester.enterText(find.byType(TextField), '400638133');
+    await tester.pump();
+    expect(hint, findsNothing);
+    await tester.pump(const Duration(milliseconds: 1400));
+    expect(hint, findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(hint, findsOneWidget);
+    await tester.enterText(find.byType(TextField), '4006381333');
+    await tester.pump();
+    expect(hint, findsNothing);
+    await tester.enterText(find.byType(TextField), '4006381333932');
+    await tester.pump();
+    expect(hint, findsOneWidget);
+  });
+
+  testWidgets('App-Wechsel hält die Kamera an und startet sie wieder, Schließen gibt sie frei', (tester) async {
+    final original = MobileScannerPlatform.instance;
+    final camera = _FakeCamera();
+    MobileScannerPlatform.instance = camera;
+    addTearDown(() => MobileScannerPlatform.instance = original);
+    await host(tester, () => const BarcodeEntryScreen());
+    Future<void> lifecycle(AppLifecycleState state) async {
+      tester.binding.handleAppLifecycleStateChanged(state);
+      await tester.pumpAndSettle();
+    }
+
+    await lifecycle(AppLifecycleState.inactive);
+    camera.starting = Completer<void>();
+    await lifecycle(AppLifecycleState.resumed);
+    await lifecycle(AppLifecycleState.inactive);
+    await lifecycle(AppLifecycleState.resumed);
+    camera.starting!.complete();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pumpAndSettle();
+    expect(camera.calls, ['start', 'stop', 'start', 'dispose']);
   });
 }

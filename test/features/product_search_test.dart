@@ -340,4 +340,26 @@ void main() {
     expect(find.text('Markenprodukte nicht geladen'), findsNothing);
     expect(find.text('Keine Markenprodukte gefunden.'), findsOneWidget);
   });
+
+  testWidgets('Scan findet das eigene Lebensmittel auch mit führender Null im Code', (tester) async {
+    final codes = ['049000006346'];
+    final own = banana.copy()
+      ..name = 'Cola'
+      ..barcode = '0049000006346';
+    final transport = _skyr();
+    await _open(
+      tester,
+      transport,
+      ProductSearchScreen(
+        own: [own],
+        category: MealCategory.lunch,
+        scan: (_) async => codes.isEmpty ? null : codes.removeAt(0),
+      ),
+    );
+    await tester.tap(find.text('Scannen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cola'), findsWidgets);
+    expect(find.text('Hinzufügen und weiter scannen'), findsOneWidget);
+    expect(transport.requests, isEmpty);
+  });
 }

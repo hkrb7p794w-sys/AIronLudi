@@ -64,6 +64,11 @@ abstract final class OpenFoodFacts {
     return expandUpcE(text) ?? (text.length == 12 && isValidBarcode(text) ? text : null);
   }
 
+  static bool sameBarcode(String? stored, String code) =>
+      stored != null && _withoutUpcZero(stored) == _withoutUpcZero(code);
+
+  static String _withoutUpcZero(String code) => code.length == 13 && code.startsWith('0') ? code.substring(1) : code;
+
   static String? expandUpcE(String text) {
     if (!RegExp(r'^[01][0-9]{7}$').hasMatch(text)) return null;
     final code = '${text[0]}${_upcABody(text.substring(1, 7))}${text[7]}';

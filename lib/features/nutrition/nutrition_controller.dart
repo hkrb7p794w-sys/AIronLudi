@@ -608,8 +608,7 @@ final class NutritionController extends ChangeNotifier {
 
   Future<void> lookup(String barcode, List<StoredFood> foods) async {
     await _work(() async {
-      final key = 'barcode:$barcode';
-      MealItem? item = foods.where((food) => food.key == key).firstOrNull?.item;
+      MealItem? item = foods.where((food) => OpenFoodFacts.sameBarcode(food.item?.barcode, barcode)).firstOrNull?.item;
       if (item == null) {
         try {
           final product = await _openFoodFacts.product(barcode);

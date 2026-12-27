@@ -225,4 +225,12 @@ void main() {
       expect(OpenFoodFacts.expandUpcE(short), long, reason: short);
     }
   });
+
+  test('Barcode: UPC-A und EAN-13 mit führender Null sind dasselbe Produkt', () {
+    expect(OpenFoodFacts.sameBarcode('049000006346', '0049000006346'), isTrue);
+    expect(OpenFoodFacts.sameBarcode('0049000006346', '049000006346'), isTrue);
+    expect(OpenFoodFacts.sameBarcode('4006381333931', '4006381333931'), isTrue);
+    expect(OpenFoodFacts.sameBarcode('4006381333931', '049000006346'), isFalse);
+    expect(OpenFoodFacts.sameBarcode(null, '049000006346'), isFalse);
+  });
 }

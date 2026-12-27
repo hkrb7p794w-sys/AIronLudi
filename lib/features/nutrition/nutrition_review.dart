@@ -17,7 +17,6 @@ extension NutritionReview on NutritionController {
     await _work(() async {
       final todays = meals.where((meal) => meal.day == day).toList();
       final input = L10n.inGerman(() {
-        // Saisonplan: Wochentag, Phase und Fixpunkte aus dem Plan; sonst Ziel und eigene Einheiten des Tages.
         final String weekdayName;
         final String phaseName;
         final List<String> plannedTexts;
@@ -57,7 +56,6 @@ extension NutritionReview on NutritionController {
                 {
                   'label': nutrient.label,
                   'unit': nutrient.unit,
-                  // Unbekannt (keine Angabe) statt 0, bei Lücken mit Zahl der Einträge ohne Angabe.
                   'actual': intake.isUnknown(nutrient) ? null : totals[nutrient] ?? 0,
                   'target': target,
                   'upperLimit': nutrient.isUpperLimit,

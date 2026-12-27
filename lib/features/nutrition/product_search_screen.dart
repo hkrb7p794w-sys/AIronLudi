@@ -328,7 +328,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
       if (code == null || !mounted) return;
       FoodProduct? product;
       for (final item in widget.own) {
-        if (item.barcode == code) product = FoodProduct.own(item);
+        if (OpenFoodFacts.sameBarcode(item.barcode, code)) product = FoodProduct.own(item);
       }
       if (product == null) {
         setState(() => _lookingUp = true);
