@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import 'liquid.dart';
 import 'symbols.dart';
+import 'tokens.dart';
 
 /// Symbol in einer farbigen, abgerundeten Fläche (wie in den Einstellungen von iOS).
 class SportIcon extends StatelessWidget {
@@ -178,7 +179,8 @@ class AppChip extends StatelessWidget {
     ),
     child: Text(
       text,
-      style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w600),
+      style: Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: AppColors.textOn(context, color), fontWeight: FontWeight.w600),
     ),
   );
 }

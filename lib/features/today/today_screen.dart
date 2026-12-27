@@ -626,7 +626,7 @@ class _CoachNoteSection extends ConsumerWidget {
         if (controller.noteError case final error?)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(error, style: AppText.caption(context).copyWith(color: AppColors.of(context).caution)),
+            child: Text(error, style: AppText.caption(context).copyWith(color: AppColors.of(context).cautionText)),
           ),
       ],
     );

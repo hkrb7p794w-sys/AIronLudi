@@ -150,7 +150,7 @@ class PlannerModeSwitch extends StatelessWidget {
     showSelectedIcon: false,
     style: SegmentedButton.styleFrom(
       shape: const StadiumBorder(),
-      backgroundColor: LiquidTheme.of(context).fillFor(context),
+      backgroundColor: Color.alphaBlend(LiquidTheme.of(context).segmentTrack, LiquidTheme.of(context).fillFor(context)),
     ),
     segments: [
       ButtonSegment(value: true, icon: Icon(Icons.auto_awesome), label: SegmentLabel(tr('Automatisch'))),

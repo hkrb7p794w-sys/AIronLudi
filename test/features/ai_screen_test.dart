@@ -4,9 +4,10 @@ import 'package:aironludi/features/ai/ai_screen.dart';
 import 'package:aironludi/features/ai/chat_screen.dart';
 import 'package:aironludi/features/ai/coach_facts.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/ui/design_theme.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -85,6 +86,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AIScreen), findsOneWidget);
     expect(find.text('NEU'), findsOneWidget);
+    final counters = tester.widgetList<Badge>(
+      find.descendant(of: find.byType(ChoiceChip), matching: find.byType(Badge)),
+    );
+    expect(counters.map((badge) => badge.backgroundColor).toSet(), {DesignTheme.clean.accentFill});
     expect(find.text('Für die KI-Analyse den KI-Worker in den Einstellungen einrichten.'), findsOneWidget);
     expect(find.textContaining('Es fehlen Daten'), findsOneWidget);
 

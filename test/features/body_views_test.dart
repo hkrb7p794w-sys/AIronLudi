@@ -44,6 +44,21 @@ void main() {
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
 
+    final tile = find.descendant(
+      of: find.byKey(const ValueKey('supplement:creatine')),
+      matching: find.byType(ListTile),
+    );
+    expect(find.byType(Checkbox), findsNothing);
+    expect(tester.getSemantics(tile).value, 'nicht abgehakt');
+    await tester.tapAt(tester.getRect(tile).centerRight - const Offset(8, 0));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: tile, matching: find.byIcon(Icons.check_circle)), findsOneWidget);
+    expect(tester.getSemantics(tile).value, 'abgehakt');
+    expect(container.read(coachSettingsProvider).supplements.isTaken('creatine', today), isTrue);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(container.read(coachSettingsProvider).supplements.isTaken('creatine', today), isFalse);
+
     Navigator.of(tester.element(find.byType(SupplementsScreen))).pop();
     for (var round = 0; round < 3; round++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
@@ -51,6 +66,8 @@ void main() {
     }
     final row = find.byKey(const ValueKey('heute:supplement:creatine'));
     await tester.ensureVisible(row);
+    expect(find.descendant(of: row, matching: find.byIcon(Icons.radio_button_unchecked)), findsOneWidget);
+    expect(tester.getSemantics(row).value, 'nicht abgehakt');
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(row, findsNothing);

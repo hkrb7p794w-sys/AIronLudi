@@ -14,6 +14,7 @@ import '../features/today/today_screen.dart';
 import '../features/training/training_screen.dart';
 import '../services/providers.dart';
 import '../ui/large_title.dart';
+import '../ui/liquid.dart';
 import 'root_shell.dart';
 
 /// Pfad des Reiters; jeder Reiter hat einen eigenen Navigationsstapel (wie `TabView` + `NavigationStack`).
@@ -41,7 +42,7 @@ StatefulShellBranch _branch(AppTab tab, Widget screen) => StatefulShellBranch(
   routes: [
     GoRoute(
       path: tabPath(tab),
-      builder: (context, state) => LargeTitleScope(child: screen),
+      builder: (context, state) => FloatingChipTheme(child: LargeTitleScope(child: screen)),
     ),
   ],
 );
