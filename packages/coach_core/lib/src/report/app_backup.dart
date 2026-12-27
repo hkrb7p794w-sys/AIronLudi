@@ -418,7 +418,7 @@ final class AppBackup {
   }
 
   /// Eine Einwilligung gibt die Person auf jedem Gerät selbst.
-  static const excludedKeys = {'coach.wakeAlarm', 'coach.consents'};
+  static const excludedKeys = {'coach.wakeAlarm', 'coach.consents', 'coach.demo'};
 
   /// Einstellungen außerhalb von `coach.…`, die sonst nach einer Neuinstallation fehlten. Das automatische Teilen nur
   /// zusammen mit seinem Beginn und dem schon Geteilten, sonst ginge Altes noch einmal an die Freunde.

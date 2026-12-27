@@ -64,6 +64,20 @@ void main() {
     expect(AppBackup.isBackedUp('backup.folderBookmark'), isFalse);
   });
 
+  test('Demo-Kennzeichen wird nicht gesichert und übersteht keinen Rundlauf ins Einspielen', () {
+    expect(AppBackup.isBackedUp('coach.demo'), isFalse);
+    final decoded = AppBackup.decode(
+      AppBackup(
+        createdAt: now,
+        settings: const {'coach.demo': BackupBool(true)},
+        gym: const [],
+        meals: const [],
+        foods: const [],
+      ).encoded(),
+    );
+    expect(decoded.settings.keys.where(AppBackup.isBackedUp), isEmpty);
+  });
+
   test('Eigene Aktivitäten: zusätzliches Feld, ältere Dateien ohne es bleiben lesbar', () {
     final base = sample();
     expect(base.toJson().containsKey('activities'), isFalse);
