@@ -84,7 +84,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T3: Demo und Datensicherung beeinflussen sich nicht
 
 - **Status:** in Arbeit
-- **Verbrauch:** 147051
+- **Verbrauch:** 293444
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** sonnet
@@ -246,7 +246,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T10: Ziele und Strecken bleiben genau so gespeichert, wie sie eingegeben sind
 
 - **Status:** in Arbeit
-- **Verbrauch:** 185180
+- **Verbrauch:** 197855
 - **Abhängig von:** T8
 - **UI:** ja
 - **Modell:** sonnet
