@@ -107,8 +107,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T4: Netz, Konto und Store-Texte: vier kleine Fehler
 
-- **Status:** in Arbeit
-- **Verbrauch:** 300920
+- **Status:** erledigt
+- **Verbrauch:** 434622
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
