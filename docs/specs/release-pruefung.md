@@ -155,7 +155,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T6: Rangliste und Challenges bekommen immer den aktuellen Stand
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 347549
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
