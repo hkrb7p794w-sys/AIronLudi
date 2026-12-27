@@ -91,5 +91,6 @@ Future<ProviderContainer> createAppContainer({
   );
   // Auch ohne Oberfläche (Mitteilungen, Widgets, Siri) in der gewählten Sprache.
   container.read(languageProvider);
+  await notificationCenter?.updateLanguage().catchError((Object _) {});
   return container;
 }

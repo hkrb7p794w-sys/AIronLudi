@@ -226,4 +226,5 @@ const companionEnglish = <String, String>{
   'Stark': 'Strong',
   'Lecker': 'Tasty',
   'Herz': 'Heart',
+  '{0} (animiert)': '{0} (animated)',
 };

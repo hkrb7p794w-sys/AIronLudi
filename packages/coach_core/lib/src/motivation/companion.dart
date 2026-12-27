@@ -19,7 +19,7 @@ enum CompanionKind implements RawEnum {
   String get id => rawValue;
 
   String get label => switch (this) {
-    daisy => '${AppTerms.companion} (animiert)',
+    daisy => tr('{0} (animiert)', [AppTerms.companion]),
     dog => tr('Hund'),
     cat => tr('Katze'),
     coach => tr('Trainer:in'),

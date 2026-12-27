@@ -85,14 +85,17 @@ abstract interface class NotificationCenterBridge {
 
   /// Sofort zeigen (mit Ton und Vibration), z. B. „Abseits der Route“ bei gesperrtem Bildschirm.
   Future<void> showNow({required String id, required String title, required String body});
+
+  Future<void> updateLanguage();
 }
 
 /// Umsetzung mit `flutter_local_notifications`. Die Kennungen der Swift-App (Text) stehen in der Nutzlast; das Plugin
 /// braucht Zahlen, dafür dient ein stabiler 31-Bit-Hash der Kennung.
 final class DeviceNotificationCenter implements NotificationCenterBridge {
-  DeviceNotificationCenter._(this._plugin);
+  DeviceNotificationCenter._(this._plugin, this._onAnswer);
 
   final FlutterLocalNotificationsPlugin _plugin;
+  final void Function(NotificationAnswer answer) _onAnswer;
 
   static AndroidNotificationDetails get _channel => AndroidNotificationDetails(
     'coach.reminders',
@@ -130,12 +133,31 @@ final class DeviceNotificationCenter implements NotificationCenterBridge {
     ),
   );
 
-  /// Richtet das Plugin samt Zeitzone und Aktionen ein; [onAnswer] bekommt Antippen und Aktionen.
   static Future<DeviceNotificationCenter> create({required void Function(NotificationAnswer answer) onAnswer}) async {
     tz_data.initializeTimeZones();
     await _readTimeZone();
     final plugin = FlutterLocalNotificationsPlugin();
-    final darwin = DarwinInitializationSettings(
+    await _initialize(
+      plugin,
+      onAnswer,
+      const DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
+    );
+    final launch = await plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp ?? false) {
+      if (launch!.notificationResponse case final response?) onAnswer(_answer(response));
+    }
+    return DeviceNotificationCenter._(plugin, onAnswer);
+  }
+
+  static NotificationAnswer _answer(NotificationResponse response) =>
+      NotificationAnswer(action: response.actionId ?? '', info: _info(response.payload));
+
+  static DarwinInitializationSettings _darwinWithActions() {
+    return DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
       requestSoundPermission: false,
@@ -164,21 +186,22 @@ final class DeviceNotificationCenter implements NotificationCenterBridge {
         const DarwinNotificationCategory(NotificationCategories.planning),
       ],
     );
-    void handle(NotificationResponse response) =>
-        onAnswer(NotificationAnswer(action: response.actionId ?? '', info: _info(response.payload)));
-    await plugin.initialize(
-      settings: InitializationSettings(
-        android: const AndroidInitializationSettings('@drawable/ic_notification'),
-        iOS: darwin,
-      ),
-      onDidReceiveNotificationResponse: handle,
-    );
-    final launch = await plugin.getNotificationAppLaunchDetails();
-    if (launch?.didNotificationLaunchApp ?? false) {
-      if (launch!.notificationResponse case final response?) handle(response);
-    }
-    return DeviceNotificationCenter._(plugin);
   }
+
+  static Future<void> _initialize(
+    FlutterLocalNotificationsPlugin plugin,
+    void Function(NotificationAnswer answer) onAnswer,
+    DarwinInitializationSettings darwin,
+  ) => plugin.initialize(
+    settings: InitializationSettings(
+      android: const AndroidInitializationSettings('@drawable/ic_notification'),
+      iOS: darwin,
+    ),
+    onDidReceiveNotificationResponse: (response) => onAnswer(_answer(response)),
+  );
+
+  @override
+  Future<void> updateLanguage() => _initialize(_plugin, _onAnswer, _darwinWithActions());
 
   /// Zeitzone des Geräts übernehmen; auf Reisen ändert sie sich, während die App weiterläuft.
   static Future<void> _readTimeZone() async {
@@ -328,4 +351,9 @@ final class FakeNotificationCenter implements NotificationCenterBridge {
   @override
   Future<void> showNow({required String id, required String title, required String body}) async =>
       shown.add((id, title, body));
+
+  final List<AppLanguage> languages = [];
+
+  @override
+  Future<void> updateLanguage() async => languages.add(L10n.language);
 }

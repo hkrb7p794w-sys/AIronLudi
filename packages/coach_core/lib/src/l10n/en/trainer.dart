@@ -260,4 +260,6 @@ const trainerEnglish = <String, String>{
   'Erholt und länger nichts Hartes: Zeit für Intervalle': 'Recovered and nothing hard for a while: time for intervals',
   'Keine GPX-Datei': 'Not a GPX file',
   'Die Datei enthält keine Strecke': 'The file doesn’t contain a route',
+  '.zwo, .erg, .mrc oder .fit': '.zwo, .erg, .mrc or .fit',
+  'z. B. ABC 234': 'e.g. ABC 234',
 };

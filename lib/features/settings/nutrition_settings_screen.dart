@@ -183,11 +183,16 @@ class NutritionSettingsScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            footer: tr(
-              'Farbig und in voller Breite: Serie und je Mahlzeit ein Ring mit „+“ zum Eintragen (Live-Aktivität). '
-              'Das System blendet sie nach einigen Stunden aus; beim nächsten Öffnen der App ist sie wieder da. Dort '
-              'auch: Erinnerung an Mahlzeiten auf dem Sperrbildschirm statt als Mitteilung.',
-            ),
+            footer: ref.watch(mealsReplaceNotificationsProvider)
+                ? tr(
+                    'Farbig und in voller Breite: Serie und je Mahlzeit ein Ring mit „+“ zum Eintragen (Live-Aktivität). '
+                    'Das System blendet sie nach einigen Stunden aus; beim nächsten Öffnen der App ist sie wieder da. Dort '
+                    'auch: Erinnerung an Mahlzeiten auf dem Sperrbildschirm statt als Mitteilung.',
+                  )
+                : tr(
+                    'Als dauerhafte, lautlose Mitteilung: Serie, Kalorien je Mahlzeit und ein Knopf zum Eintragen. Dort auch: '
+                    'nächste Mahlzeit auf dem Sperrbildschirm, zusätzlich zur Mitteilung.',
+                  ),
             children: [
               ListTile(
                 title: Text(tr('Sperrbildschirm')),

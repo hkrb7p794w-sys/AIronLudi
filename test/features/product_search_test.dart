@@ -67,6 +67,21 @@ void main() {
     per100g: NutrientValues({Nutrient.kcal: 90, Nutrient.protein: 1, Nutrient.carbs: 20, Nutrient.fat: 0.3}),
   );
 
+  testWidgets('Portionsname auf Englisch in der Trefferzeile und bei der Menge', (tester) async {
+    L10n.language = AppLanguage.english;
+    addTearDown(() => L10n.language = AppLanguage.german);
+    final bread = banana.copy()
+      ..name = 'Brot'
+      ..grams = 50
+      ..portion = const Portion('Scheibe', 50);
+    await _open(tester, _skyr(), ProductSearchScreen(picks: [bread], category: MealCategory.lunch));
+    expect(find.textContaining('50 g (Slice)'), findsOneWidget);
+    await tester.tap(find.textContaining('50 g (Slice)'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ChoiceChip, 'Slice (50 g)'), findsOneWidget);
+    expect(find.textContaining('Scheibe'), findsNothing);
+  });
+
   testWidgets('Favorit in den Korb: Name der Mahlzeit bleibt, Rezept verringert den Vorrat', (tester) async {
     final chili = OwnRecipe(
       name: 'Chili',

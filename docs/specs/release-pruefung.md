@@ -59,7 +59,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T2: Worker: Sperren gilt auch für Kommentare, verlängertes Abo zählt sofort, Anbieter haben ein Zeitlimit
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** sonnet
@@ -126,7 +126,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T5: Freunde: jede Person lässt sich sperren und melden, Fehler sind sichtbar
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 202940
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -192,7 +193,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T8: Englische Fassung ohne deutsche Reste
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 274156
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** sonnet
@@ -260,7 +262,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T11: Grundbausteine: Auswahl, Chips, Balken und Abzeichen sind gut zu erkennen
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 210010
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** opus
@@ -405,7 +408,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T17: Widgets, Mitteilungen und Wecker: richtiger Name, richtige Sprache, richtiges Datum
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 390331
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus

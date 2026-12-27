@@ -40,6 +40,34 @@ void main() {
     expect(kotlin.last.values, ['days', 'it.x("k")']);
   });
 
+  test('Widgets: englisches Datum mit Monatsnamen, in den USA mit dem Monat zuerst, Deutsch mit Punkten', () {
+    final swift = File('ios/CoachWidgets/WidgetCore.swift').readAsStringSync();
+    final kotlin = File('android/app/src/main/kotlin/io/github/hkrb7p794w/aironludi/HomeWidgets.kt').readAsStringSync();
+    for (final source in [swift, kotlin]) {
+      expect(source, isNot(contains('%02d/%02d')));
+      expect(source, contains('"%02d.%02d."'));
+      expect(source, contains('"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"'));
+    }
+    expect(swift, contains(r'isAmerican ? "\(month) \(day.day)" : "\(day.day) \(month)"'));
+    expect(swift, contains(r'isAmerican ? "\(dayAndMonth(day)), \(day.year)" : "\(dayAndMonth(day)) \(day.year)"'));
+    expect(swift, contains('Locale.current.region?.identifier == "US"'));
+    expect(kotlin, contains(r'if (isAmerican) "$month ${day.dayOfMonth}" else "${day.dayOfMonth} $month"'));
+    expect(kotlin, contains(r'isAmerican -> "${weekday(day)}, ${dayAndMonth(day)}, ${day.year}"'));
+    expect(kotlin, contains(r'else -> "${weekday(day)}, ${dayAndMonth(day)} ${day.year}"'));
+    expect(kotlin, contains('Locale.getDefault().country == "US"'));
+  });
+
+  test('Dynamic Island: Kalorien und Serie gelten bis zum neuen Tag', () {
+    final source = File('ios/CoachWidgets/MealsLiveActivity.swift').readAsStringSync();
+    final island = source.substring(
+      source.indexOf('dynamicIsland:'),
+      source.indexOf('private struct MealsActivityView'),
+    );
+    final uses = 'context.isStale'.allMatches(island).length;
+    expect(uses, 3);
+    expect('isNewDay(context.state, stale: context.isStale)'.allMatches(island), hasLength(uses));
+  });
+
   test('Siri-Sätze nennen die App wie iOS es erwartet', () {
     final phrases = nativeTextFiles()['ios/Runner/en.lproj/AppShortcuts.strings']!;
     expect(phrases, contains(r'"${amount} Wasser in ${applicationName} eintragen" = "Log ${amount} of water in'));

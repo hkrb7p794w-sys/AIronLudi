@@ -14,7 +14,7 @@ import 'zwo_reader.dart';
 
 /// Workout-Dateien, die AIronQuads liest.
 abstract final class WorkoutFile {
-  static const endings = '.zwo, .erg, .mrc oder .fit';
+  static String get endings => tr('.zwo, .erg, .mrc oder .fit');
 
   static bool matches(String fileName) =>
       ZwoReader.isZwo(fileName) || ErgReader.isErg(fileName) || FitWorkoutReader.isFit(fileName);
