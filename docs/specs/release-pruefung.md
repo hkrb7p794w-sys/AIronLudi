@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-27 (9b4443943a)
+Geprüft: 2026-12-27 (5516f4355c)
 
 ## Ziel
 
@@ -346,6 +346,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Große Schrift: In den Einstellungen „Laufen“ (`discipline_settings.dart`, Bild `93-einst-laufen`) bricht kein Wort in der Mitte um
 - [ ] Personensuche: Scheitert Hinzufügen, Annehmen oder Entsperren, steht der Fehler direkt über dem betroffenen Treffer (`_failureFor` in `social_comments_friends.dart:232`), auch beim zehnten Treffer sichtbar
 - [ ] Dialoge mit Textfeld entsorgen den Controller erst, wenn der Dialog ausgeblendet ist (heute direkt nach `showDialog`: `account_views.dart` `_delete`, `workout_parts.dart`, `users_screen.dart` `_rename`, `fuel_scenario_screen.dart` `_pickDuration`; weitere Stellen suchen). Ein gemeinsamer Weg statt vier eigener; Test: Konto löschen ohne Netz zeigt den Fehler und wirft nichts
+- [ ] Konto: Während „Überall abmelden“ läuft, zeigt die Zeile einen kleinen Kreis; bei großer Schrift (`94-konto`, android-klein) sind Beschriftung „Anzeigename“ und Server-Platzhalter nicht abgeschnitten
 
 **Tests:** `test/ui`: kein `OutlineInputBorder` mehr in `lib/features`; Kontrast des Platzhalters; Lage des Werts. Bilder: `05-ich`, `45-aironquads`, `55-erfassen`, `63-gym-uebungen`, `66-gym-auswahl`, `70-chat`, `81-aufzeichnen`.
 
