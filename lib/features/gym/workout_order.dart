@@ -123,20 +123,21 @@ class ReorderExercisesScreen extends StatelessWidget {
 
 /// Vorschau vor dem Start: Übungen, Sätze und Startwerte ansehen und für heute anpassen. Erst „Training starten“ gibt
 /// die Einheit zurück; Zurück verwirft sie, der Trainingsplan bleibt in jedem Fall unverändert.
-class WorkoutPreviewScreen extends StatefulWidget {
+class WorkoutPreviewScreen extends ConsumerStatefulWidget {
   const WorkoutPreviewScreen({super.key, required this.draft, required this.recovered});
 
   final GymSession draft;
   final bool? recovered;
 
   @override
-  State<WorkoutPreviewScreen> createState() => _WorkoutPreviewScreenState();
+  ConsumerState<WorkoutPreviewScreen> createState() => _WorkoutPreviewScreenState();
 }
 
-class _WorkoutPreviewScreenState extends State<WorkoutPreviewScreen> {
+class _WorkoutPreviewScreenState extends ConsumerState<WorkoutPreviewScreen> {
   @override
   Widget build(BuildContext context) {
     final session = widget.draft;
+    final settings = ref.watch(coachSettingsProvider).gym;
     final exercises = session.exercises;
     final sets = exercises.fold(0, (sum, exercise) => sum + exercise.sets.length);
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
@@ -186,7 +187,7 @@ class _WorkoutPreviewScreenState extends State<WorkoutPreviewScreen> {
         ),
         detail: (exercise) => [
           tr('{0} Sätze', [exercise.sets.length]),
-          if (exercise.sets.firstOrNull case final set?) setValues(set),
+          if (exercise.sets.firstOrNull case final set?) exerciseSetValues(set, of: exercise, settings: settings),
         ].join(' · '),
         onMove: (from, to) => setState(() => WorkoutEdits.move(fromOffsets: {from}, toOffset: to, session: session)),
         onToggleSuperset: (exercise) => setState(() => WorkoutEdits.toggleSuperset(exercise.id, session)),

@@ -131,7 +131,10 @@ class _FocusCardState extends ConsumerState<FocusCard> {
       if (WorkoutFlow.upcoming(FlowPosition(exercise: index, set: set), session) case final next?
           when next.exercise == index)
         Text(
-          tr('Als Nächstes: Satz {0} · {1}', [next.set + 1, setValues(exercise.sets[next.set])]),
+          tr('Als Nächstes: Satz {0} · {1}', [
+            next.set + 1,
+            exerciseSetValues(exercise.sets[next.set], of: exercise, settings: ref.watch(coachSettingsProvider).gym),
+          ]),
           textAlign: TextAlign.center,
           style: AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
@@ -571,15 +574,16 @@ class _SetKindMenu extends StatelessWidget {
 }
 
 /// Vorschau der nächsten Übung: Name, Sätze und Startwerte – mit „Überspringen“, falls sie heute ausfällt.
-class _NextExercisePreview extends StatelessWidget {
+class _NextExercisePreview extends ConsumerWidget {
   const _NextExercisePreview({required this.exercise, required this.gym});
 
   final LoggedExercise exercise;
   final GymController gym;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final open = exercise.sets.where((set) => !set.done).toList();
+    final settings = ref.watch(coachSettingsProvider).gym;
     final theme = Theme.of(context);
     final secondary = AppText.caption(context).copyWith(color: theme.colorScheme.onSurfaceVariant);
     return Container(
@@ -601,7 +605,10 @@ class _NextExercisePreview extends StatelessWidget {
                 ),
                 Text(tr(exercise.name), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.bold)),
                 Text(
-                  tr('{0} Sätze{1}', [open.length, open.isEmpty ? '' : ' · ${setValues(open.first)}']),
+                  tr('{0} Sätze{1}', [
+                    open.length,
+                    open.isEmpty ? '' : ' · ${exerciseSetValues(open.first, of: exercise, settings: settings)}',
+                  ]),
                   style: secondary,
                 ),
               ],

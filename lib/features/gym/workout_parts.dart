@@ -40,6 +40,9 @@ String setValues(LoggedSet set, {bool isTime = false}) => set.weightKg != 0
     ? tr('{0} kg × {1}{2}', [GermanFormat.number(set.weightKg), set.reps, isTime ? ' s' : ''])
     : '${set.reps} ${isTime ? 's' : tr('Wdh.')}';
 
+String exerciseSetValues(LoggedSet set, {required LoggedExercise of, required GymSettings settings}) =>
+    setValues(set, isTime: settings.exercise(of.exerciseID)?.tracking == ExerciseTracking.time);
+
 /// Gym-Einstellungen ändern und speichern.
 void changeGym(CoachSettings settings, void Function(GymSettings gym) change) {
   final gym = settings.gym;
