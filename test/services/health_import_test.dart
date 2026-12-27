@@ -430,6 +430,14 @@ void main() {
       ]);
     });
 
+    test('ältere Daten: nach einer Ablehnung auch nach dem Neustart nicht erneut anfragen', () async {
+      for (var start = 0; start < 2; start++) {
+        final health = FakeHealth()..historyAvailable = true;
+        await PluginHealthSource(health: health, isIOS: false, settings: settings).requestAccess();
+        expect(health.historyRequests, start == 0 ? 1 : 0);
+      }
+    });
+
     test('ältere Daten: einmal je Start anfragen, nur auf Android und nur wenn nötig', () async {
       final health = FakeHealth()..historyAvailable = true;
       final source = PluginHealthSource(health: health, isIOS: false);
@@ -529,6 +537,107 @@ void main() {
     expect(metrics?.vo2Max, 51);
     expect(metrics?.hrvLastNightAverage, isNull);
     expect(PluginHealthSource(health: FakeHealth(), isIOS: true).reportsBasalEnergyAsDailyRate, isFalse);
+  });
+
+  group('Einmaliges Nachlesen nach dem Update', () {
+    final oldStart = DateTime(2026, 10, 20, 18);
+    final oldDay = CalendarDay.fromDate(oldStart);
+    const recentDay = CalendarDay(2026, 11, 12);
+    final oldID = newUuid();
+    final recentID = newUuid();
+    late FakeHealthSource source;
+    late HealthImportService service;
+    late SourceStore store;
+
+    HealthWorkout workout(String uuid, DateTime start, {double? distance, double? heartRate}) => HealthWorkout(
+      uuid: uuid,
+      typeKey: 'running',
+      start: start,
+      end: start.add(const Duration(minutes: 40)),
+      distanceMeters: distance,
+      averageHeartRate: heartRate,
+      sourceName: 'Uhr',
+      sourceBundle: 'com.uhr',
+    );
+
+    Future<List<GarminActivity>> activities() => ActivityRepository(db).all(includeParallel: true);
+
+    setUp(() async {
+      source = FakeHealthSource()
+        ..workoutList = [
+          workout(oldID, oldStart, heartRate: 140),
+          workout(recentID, DateTime(2026, 11, 12, 18), heartRate: 150),
+        ];
+      store = SourceStore(db, settings);
+      service = HealthImportService(
+        source: source,
+        settings: settings,
+        metrics: MetricsRepository(db),
+        activities: ActivityRepository(db),
+        sources: store,
+        reportStore: ActivityReportStore(),
+      )..isEnabled = true;
+      await service.importNow(garminConnected: false, now: now);
+      await settings.remove(HealthImportService.backfilledKey);
+      source
+        ..workoutList = [
+          workout(oldID, oldStart, distance: 8000),
+          workout(recentID, DateTime(2026, 11, 12, 18), distance: 9000),
+        ]
+        ..samples[HealthQuantity.vo2Max] = [sample(oldStart, 50)]
+        ..samples[HealthQuantity.hrv] = [sample(oldStart, 45)];
+    });
+
+    test('ergänzt ältere Tage und Trainings, ohne sie zu verdoppeln, und nur einmal', () async {
+      await service.importNow(garminConnected: false, now: now);
+      final metrics = await MetricsRepository(db).day(oldDay);
+      expect(metrics?.vo2Max, 50);
+      expect(metrics?.hrvLastNightAverage, 45);
+      final stored = await activities();
+      expect(stored.map((activity) => activity.distanceMeters), [8000, 9000]);
+      expect(stored.map((activity) => activity.averageHeartRate), [140, 150]);
+      expect(service.lastResult, contains('0 neue Aktivitäten'));
+
+      source.samples[HealthQuantity.vo2Max] = [sample(oldStart, 60)];
+      await service.importNow(garminConnected: false, now: now);
+      expect((await MetricsRepository(db).day(oldDay))?.vo2Max, 50);
+    });
+
+    test('nicht mehr lesbare ältere Trainings bleiben erhalten', () async {
+      source.workoutList = [source.workoutList.last];
+      await service.importNow(garminConnected: false, now: now);
+      expect(await activities(), hasLength(2));
+      expect((await activities()).last.day, recentDay);
+    });
+
+    test('Trainings ohne Verlauf werden einmal erneut versucht', () async {
+      final id = HealthImport.activityID(recentID);
+      expect(settings.json(HealthImportService.failedRecordingsKey), contains(id));
+      source.samples[HealthQuantity.distanceWalkingRunning] = [sample(DateTime(2026, 11, 12, 18, 5), 9000)];
+      await service.importNow(garminConnected: false, now: now);
+      expect(settings.json(HealthImportService.failedRecordingsKey), isNot(contains(id)));
+      expect(service.lastResult, contains('1 mit Verlauf'));
+    });
+
+    test('nach einem Lesefehler holt der nächste Abruf den vollen Zeitraum nach', () async {
+      source.failing.add(HealthQuantity.vo2Max);
+      await service.importNow(garminConnected: false, now: now);
+      expect((await MetricsRepository(db).day(oldDay))?.vo2Max, isNull);
+      source.failing.clear();
+      await service.importNow(garminConnected: false, now: now);
+      expect((await MetricsRepository(db).day(oldDay))?.vo2Max, 50);
+    });
+  });
+
+  test('fehlende Schreibrechte: Android nennt Training, Strecke und Kalorien', () {
+    expect(
+      WorkoutWriterError.notAuthorizedMessage(isAndroid: true),
+      startsWith('Keine Schreibberechtigung für Training, Strecke und Kalorien. In Health Connect'),
+    );
+    expect(
+      WorkoutWriterError.notAuthorizedMessage(isAndroid: false),
+      startsWith('Keine Schreibberechtigung für Trainings.'),
+    );
   });
 
   test('Hinweis zur HRV passt zur Plattform', () {

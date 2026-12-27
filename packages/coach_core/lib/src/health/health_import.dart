@@ -163,9 +163,8 @@ abstract final class HealthImport {
     }
     for (final list in bySource.values) {
       final phases = list.where((sample) => !sample.isWholeSession).toList();
-      final sessions = list.where((sample) => sample.isWholeSession && !phases.any(sample.overlaps)).toList();
       final nightsWithPhases = _nights(phases, utcOffset);
-      final nightsWithoutPhases = _nights(sessions, utcOffset)
+      final nightsWithoutPhases = _nights(_sessionsWithoutSleepPhases(list, phases), utcOffset)
         ..removeWhere((night, _) => nightsWithPhases.containsKey(night));
       for (final MapEntry(key: night, value: samples) in {...nightsWithPhases, ...nightsWithoutPhases}.entries) {
         byNight.putIfAbsent(night, () => []).addAll(samples);
@@ -217,6 +216,33 @@ abstract final class HealthImport {
         ..sleepEndMinutes = _minutes(_wall(last, utcOffset));
     }
     return result;
+  }
+
+  static List<SleepSample> _sessionsWithoutSleepPhases(List<SleepSample> samples, List<SleepSample> phases) {
+    final asleep = phases.where((phase) => phase.stage.isAsleep).toList();
+    final awake = phases.where((phase) => phase.stage == SleepStage.awake).toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
+    return [
+      for (final session in samples)
+        if (session.isWholeSession && !asleep.any(session.overlaps))
+          ..._splitByAwake(session, awake.where(session.overlaps).toList()),
+    ];
+  }
+
+  static List<SleepSample> _splitByAwake(SleepSample session, List<SleepSample> awake) {
+    final parts = [...awake];
+    var start = session.start;
+    void addAsleep(DateTime end) {
+      if (!end.isAfter(start)) return;
+      parts.add(SleepSample(start: start, end: end, stage: session.stage, source: session.source));
+    }
+
+    for (final phase in awake) {
+      addAsleep(phase.start);
+      if (phase.end.isAfter(start)) start = phase.end;
+    }
+    addAsleep(session.end);
+    return parts;
   }
 
   static Map<CalendarDay, List<SleepSample>> _nights(List<SleepSample> samples, Duration? utcOffset) {

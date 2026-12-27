@@ -278,7 +278,9 @@ final reminderServiceProvider = ChangeNotifierProvider<ReminderService>(
   ),
 );
 
-final healthSourceProvider = Provider<HealthSource>((ref) => PluginHealthSource());
+final healthSourceProvider = Provider<HealthSource>(
+  (ref) => PluginHealthSource(settings: ref.watch(settingsStoreProvider)),
+);
 
 final healthImportServiceProvider = ChangeNotifierProvider<HealthImportService>((ref) {
   final db = ref.watch(databaseProvider);

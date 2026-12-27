@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:coach_core/coach_core.dart';
 import 'package:health/health.dart';
 
+import '../../data/settings/settings_store.dart';
+
 /// Zahlenwerte aus Apple Health bzw. Health Connect.
 enum HealthQuantity {
   steps('Schritte'),
@@ -98,10 +100,13 @@ final class PluginHealthSource implements HealthSource {
   @override
   bool wasLocked = false;
 
-  PluginHealthSource({Health? health, bool? isIOS}) : _health = health ?? Health(), _isIOS = isIOS ?? Platform.isIOS;
+  PluginHealthSource({Health? health, bool? isIOS, this._settings})
+    : _health = health ?? Health(),
+      _isIOS = isIOS ?? Platform.isIOS;
 
   final Health _health;
   final bool _isIOS;
+  final SettingsStore? _settings;
   bool _configured = false;
   bool _askedForHistory = false;
 
@@ -189,10 +194,12 @@ final class PluginHealthSource implements HealthSource {
   }
 
   Future<void> _requestHistoryAccess() async {
-    if (_askedForHistory || !await _health.isHealthDataHistoryAvailable()) return;
+    if (_askedForHistory || (_settings?.boolValue(SettingsKeys.healthHistoryDeclined) ?? false)) return;
+    if (!await _health.isHealthDataHistoryAvailable()) return;
     if (await _health.isHealthDataHistoryAuthorized()) return;
     _askedForHistory = true;
-    await _health.requestHealthDataHistoryAuthorization();
+    if (await _health.requestHealthDataHistoryAuthorization()) return;
+    await _settings?.setBool(SettingsKeys.healthHistoryDeclined, true);
   }
 
   Future<List<HealthDataPoint>> _points(List<HealthDataType> types, DateTime from, DateTime to) async {

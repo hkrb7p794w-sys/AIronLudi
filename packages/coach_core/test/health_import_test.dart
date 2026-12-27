@@ -105,6 +105,30 @@ void main() {
         expect(result?.awakeSleepSeconds, 3600);
       });
 
+      test('mit nur Wachphasen: Teilstücke der Sitzung zählen als Schlaf', () {
+        final result = night([
+          session(date(20, 23), date(21, 7)),
+          phase(date(21, 3), date(21, 3, 10), SleepStage.awake),
+        ]);
+        expect(result?.sleepSeconds, (7 * 60 + 50) * 60);
+        expect(result?.awakeSleepSeconds, 600);
+        expect(result?.sleepStartMinutes, 1380);
+        expect(result?.sleepEndMinutes, 420);
+      });
+
+      test('Wachphasen am Rand und überlappend zählen nicht als Schlaf', () {
+        final result = night([
+          session(date(20, 23), date(21, 7)),
+          phase(date(20, 23), date(20, 23, 30), SleepStage.awake),
+          phase(date(21, 3), date(21, 4), SleepStage.awake),
+          phase(date(21, 3, 15), date(21, 3, 30), SleepStage.awake),
+          phase(date(21, 6, 30), date(21, 7), SleepStage.awake),
+        ]);
+        expect(result?.sleepSeconds, 6 * 3600);
+        expect(result?.sleepStartMinutes, 1410);
+        expect(result?.sleepEndMinutes, 390);
+      });
+
       test('zweite Sitzung derselben Nacht und Quelle zählt neben Phasen nicht', () {
         expect(night([session(date(20, 20), date(20, 21)), ...phases]), night(phases));
       });
