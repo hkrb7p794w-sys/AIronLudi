@@ -129,8 +129,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T5: Freunde: jede Person lässt sich sperren und melden, Fehler sind sichtbar
 
-- **Status:** in Arbeit
-- **Verbrauch:** 728024
+- **Status:** erledigt
+- **Verbrauch:** 749192
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -219,6 +219,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T9: Ernährung erfassen: Barcodes, Mengen, Diktat und Tageswechsel stimmen
 
 - **Status:** in Arbeit
+- **Verbrauch:** 180905
 - **Abhängig von:** T8
 - **UI:** nein
 - **Modell:** sonnet
@@ -243,7 +244,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T10: Ziele und Strecken bleiben genau so gespeichert, wie sie eingegeben sind
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T8
 - **UI:** ja
 - **Modell:** sonnet
