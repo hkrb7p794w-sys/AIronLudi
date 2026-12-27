@@ -286,7 +286,6 @@ class IndoorRideController extends ChangeNotifier {
   double get distanceMeters => _distance;
   List<RideSample> get samples => List.unmodifiable(_samples);
 
-  /// Ergebnis des Rampentests (75 % der besten Minute); `null`, solange keine Minute gefahren ist.
   int? get testFtp => _testFtp;
   RideSummary? get summary => _summary;
 
@@ -678,14 +677,9 @@ class IndoorRideController extends ChangeNotifier {
       _writeLog();
       _reportProgress();
     }
-    if (_kind == RideKind.rampTest) {
-      final recent = [
-        for (final sample in _samples.skip(_samples.length > 10 ? _samples.length - 10 : 0)) sample.cadence,
-      ];
-      if (RampTest.exhausted(elapsed: _elapsed, recentCadence: recent)) {
-        finish();
-        return;
-      }
+    if (_kind == RideKind.rampTest && _rampExhausted) {
+      finish();
+      return;
     }
     _followPulse(heartRate);
     final workoutDone = _workout != null && _elapsed >= _workout!.totalSeconds;

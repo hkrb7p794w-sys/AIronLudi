@@ -483,8 +483,8 @@ class _StartView extends ConsumerWidget {
               title: tr('FTP-Test (Rampe)'),
               caption: tr(
                 'Start bei {0} W, jede Minute {1} W mehr, bis es nicht '
-                'mehr geht',
-                [RampTest.startWatts(ftp), RampTest.stepWatts],
+                'mehr geht (etwa 15 min)',
+                [RampTest.startWatts(ftp), RampTest.stepWattsFor(ftp)],
               ),
               enabled: ready && devices.canHoldPower,
               onTap: () => ride.start(kind: RideKind.rampTest),
