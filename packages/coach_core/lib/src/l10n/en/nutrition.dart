@@ -41,6 +41,9 @@ const nutritionEnglish = <String, String>{
   'Barcode eingeben': 'Enter barcode',
   'Kamera-Scan nicht verfügbar': 'Camera scan not available',
   'Barcode unten eingeben.': 'Enter the barcode below.',
+  'Code nicht lesbar – bitte noch einmal scannen oder die Ziffern eingeben.':
+      'Couldn’t read that code – scan it again or enter the digits.',
+  'Kein gültiger Barcode – bitte alle Ziffern prüfen.': 'Not a valid barcode – please check all the digits.',
   'Tag kopieren nach: {0}': 'Copy day to: {0}',
   '{0} · {1} kcal{2}': '{0} · {1} kcal{2}',
   ' · Verpflegung im Training': ' · training fuel',

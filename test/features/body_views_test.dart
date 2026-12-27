@@ -1,6 +1,7 @@
 // Körpermaße, Supplemente (samt Zeile auf „Heute“) und Atemübung.
 import 'dart:async';
 
+import 'package:aironludi/app/day_change.dart';
 import 'package:aironludi/features/health/breathing_screen.dart';
 import 'package:aironludi/features/nutrition/body_measures_screen.dart';
 import 'package:aironludi/features/nutrition/supplements_screen.dart';
@@ -12,6 +13,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
+
+final class _SetDay extends CurrentDay {
+  _SetDay(this.day);
+
+  final CalendarDay day;
+
+  @override
+  CalendarDay build() => day;
+
+  void show(CalendarDay day) => state = day;
+}
 
 void main() {
   late ProviderContainer container;
@@ -122,5 +134,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('atem:beenden')), findsNothing);
     expect(settings.habits.answer('relaxation', today), isTrue);
+  });
+
+  testWidgets('Supplemente über Mitternacht: „Heute“ rückt mit, ein früherer Tag bleibt', (tester) async {
+    final evening = CalendarDay(2026, 10, 23);
+    await tester.pumpWidget(
+      await tester.runAsync(
+        () => app(onboarded: true, overrides: [currentDayProvider.overrideWith(() => _SetDay(evening))]),
+      ) as Widget,
+    );
+    await tester.pumpAndSettle();
+    container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+    final settings = container.read(coachSettingsProvider);
+    settings.supplements = settings.supplements.saving(Supplement.suggestions.first);
+    final navigator = Navigator.of(tester.element(find.byType(LiquidTabBar)), rootNavigator: true);
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const SupplementsScreen())));
+    await tester.pumpAndSettle();
+    void midnight(CalendarDay day) => (container.read(currentDayProvider.notifier) as _SetDay).show(day);
+    final tile = find.descendant(
+      of: find.byType(SupplementsScreen),
+      matching: find.text(Supplement.suggestions.first.name),
+    );
+    final id = Supplement.suggestions.first.id;
+
+    midnight(evening.adding(1));
+    await tester.pumpAndSettle();
+    expect(find.text('Heute'), findsWidgets);
+    await tester.tap(tile.first);
+    await tester.pumpAndSettle();
+    expect(settings.supplements.isTaken(id, evening.adding(1)), isTrue);
+    expect(settings.supplements.isTaken(id, evening), isFalse);
+
+    await tester.tap(find.byTooltip('Tag davor'));
+    await tester.pumpAndSettle();
+    midnight(evening.adding(2));
+    await tester.pumpAndSettle();
+    expect(find.text(GermanFormat.date(evening)), findsOneWidget);
+    await tester.tap(tile.first);
+    await tester.pumpAndSettle();
+    expect(settings.supplements.isTaken(id, evening), isTrue);
   });
 }
