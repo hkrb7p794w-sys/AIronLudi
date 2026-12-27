@@ -44,9 +44,7 @@ abstract interface class HealthSource {
 
   bool get reportsBasalEnergyAsDailyRate;
 
-  /// Seit dem Zurücksetzen auf ein gesperrtes iPhone gestoßen: Health gibt dann nichts heraus, die leeren Listen heißen
-  /// nicht „keine Daten“.
-  abstract bool wasLocked;
+  abstract bool wasInterrupted;
 
   /// Einmal Berechtigung anfragen (iOS zeigt die Abfrage nur für neue Datentypen).
   Future<void> requestAccess();
@@ -98,7 +96,7 @@ Future<bool> lacksHealthKitEntitlement(
 /// Umsetzung mit dem Paket `health` (HealthKit auf iOS, Health Connect auf Android).
 final class PluginHealthSource implements HealthSource {
   @override
-  bool wasLocked = false;
+  bool wasInterrupted = false;
 
   PluginHealthSource({Health? health, bool? isIOS, this._settings})
     : _health = health ?? Health(),
@@ -209,10 +207,17 @@ final class PluginHealthSource implements HealthSource {
     try {
       return await _health.getHealthDataFromTypes(types: available, startTime: from, endTime: to);
     } on HealthException catch (error) {
-      if (error.errorCode == HealthErrorCode.deviceLocked) wasLocked = true;
+      if (await _isInterruption(error, available)) wasInterrupted = true;
       if (isSilentGap(error)) return const [];
       rethrow;
     }
+  }
+
+  Future<bool> _isInterruption(HealthException error, List<HealthDataType> types) async {
+    if (error.errorCode == HealthErrorCode.deviceLocked) return true;
+    if (_isIOS || error.errorCode != HealthErrorCode.permissionDenied) return false;
+    final reads = [for (final _ in types) HealthDataAccess.READ];
+    return await _health.hasPermissions(types, permissions: reads) ?? false;
   }
 
   /// Seit health 14 melden Lesefehler sich als Ausnahme (vorher eine leere Liste). Zwei Fälle bleiben wie bisher still,

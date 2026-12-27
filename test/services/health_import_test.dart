@@ -19,7 +19,7 @@ import 'health_entitlement_test.dart' show FakeHealth;
 
 final class FakeHealthSource implements HealthSource {
   @override
-  bool wasLocked = false;
+  bool wasInterrupted = false;
 
   /// Gesperrtes iPhone: Jede Abfrage liefert nichts.
   bool locked = false;
@@ -48,7 +48,7 @@ final class FakeHealthSource implements HealthSource {
     required DateTime to,
   }) async {
     if (failing.contains(kind)) throw StateError('kaputt');
-    if (locked) wasLocked = true;
+    if (locked) wasInterrupted = true;
     if (locked) return const [];
     return [
       for (final sample in samples[kind] ?? const <HealthQuantitySample>[])
@@ -79,10 +79,10 @@ final class _AvailableSource implements HealthSource {
   Future<bool> get isAvailable async => true;
 
   @override
-  bool get wasLocked => _source.wasLocked;
+  bool get wasInterrupted => _source.wasInterrupted;
 
   @override
-  set wasLocked(bool value) => _source.wasLocked = value;
+  set wasInterrupted(bool value) => _source.wasInterrupted = value;
 
   @override
   bool get reportsBasalEnergyAsDailyRate => _source.reportsBasalEnergyAsDailyRate;
@@ -520,6 +520,50 @@ void main() {
     expect((await night())?.awakeSleepSeconds, 3600);
   });
 
+  test('Android: App-Wechsel mitten im Import lässt Gespeichertes und Merker stehen, Ablehnung nicht', () async {
+    NumericHealthValue number(num value) => NumericHealthValue(numericValue: value);
+    final health = FakeHealth()
+      ..permitted = true
+      ..points = [
+        _connectPoint(HealthDataType.WEIGHT, yesterday, number(71.5)),
+        _connectPoint(
+          HealthDataType.WORKOUT,
+          yesterday,
+          WorkoutHealthValue(workoutActivityType: HealthWorkoutActivityType.RUNNING, totalDistance: 8000),
+        ),
+        _connectPoint(HealthDataType.HEART_RATE, yesterday, number(140)),
+      ];
+    final service = HealthImportService(
+      source: _AvailableSource(PluginHealthSource(health: health, isIOS: false)),
+      settings: settings,
+      metrics: MetricsRepository(db),
+      activities: ActivityRepository(db),
+      reportStore: ActivityReportStore(),
+    )..isEnabled = true;
+    await service.importNow(garminConnected: false, now: now);
+
+    health.readErrors.addAll({
+      HealthDataType.HEART_RATE: HealthErrorCode.permissionDenied,
+      HealthDataType.WEIGHT: HealthErrorCode.permissionDenied,
+    });
+    final later = now.add(const Duration(hours: 2));
+    await service.importNow(garminConnected: false, now: later);
+    expect((await ActivityRepository(db).all()).single.averageHeartRate, 140);
+    await settings.remove(HealthImportService.backfilledKey);
+    await service.importNow(garminConnected: false, now: later);
+    expect(service.weights.single.kilograms, 71.5);
+    expect((await ActivityRepository(db).all()).single.averageHeartRate, 140);
+    expect(service.lastImport, now);
+    expect(settings.boolValue(HealthImportService.backfilledKey), isFalse);
+    expect(settings.json(HealthImportService.failedRecordingsKey) ?? const <int>[], isEmpty);
+    expect(service.lastProblem, isNull);
+
+    health.permitted = false;
+    await service.importNow(garminConnected: false, now: later);
+    expect(service.lastImport, later);
+    expect(settings.boolValue(HealthImportService.backfilledKey), isTrue);
+  });
+
   test('iOS summiert die Ruhekalorien, VO2max ist das Tagesmittel, HRV fehlt mit Garmin', () async {
     final source = FakeHealthSource()
       ..samples[HealthQuantity.basalEnergy] = [sample(yesterday, 900), sample(yesterday, 800)]
@@ -617,6 +661,24 @@ void main() {
       await service.importNow(garminConnected: false, now: now);
       expect(settings.json(HealthImportService.failedRecordingsKey), isNot(contains(id)));
       expect(service.lastResult, contains('1 mit Verlauf'));
+    });
+
+    test('nach drei Versuchen mit Lesefehlern gilt das Nachlesen als erledigt, Unterbrechungen zählen nicht', () async {
+      source.locked = true;
+      for (var attempt = 0; attempt < 3; attempt++) {
+        await service.importNow(garminConnected: false, now: now);
+      }
+      source
+        ..locked = false
+        ..failing.add(HealthQuantity.vo2Max);
+      for (var attempt = 1; attempt <= 3; attempt++) {
+        expect(settings.boolValue(HealthImportService.backfilledKey), isFalse);
+        await service.importNow(garminConnected: false, now: now);
+      }
+      expect(settings.boolValue(HealthImportService.backfilledKey), isTrue);
+      source.failing.clear();
+      await service.importNow(garminConnected: false, now: now);
+      expect((await MetricsRepository(db).day(oldDay))?.vo2Max, isNull);
     });
 
     test('nach einem Lesefehler holt der nächste Abruf den vollen Zeitraum nach', () async {

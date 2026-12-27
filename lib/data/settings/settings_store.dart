@@ -141,6 +141,7 @@ abstract final class SettingsKeys {
   static const whoopWorkoutsRestored = 'whoop.workoutsRestored';
   static const healthRecordingFailures = 'health.recordingFailures';
   static const healthBackfilled = 'health.backfilled';
+  static const healthBackfillAttempts = 'health.backfillAttempts';
   static const healthHistoryDeclined = 'health.historyDeclined';
   static const gymActiveSession = 'gym.activeSession';
 

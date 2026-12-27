@@ -18,6 +18,7 @@ final class FakeHealth implements Health {
   bool historyAuthorized = false;
   int historyRequests = 0;
   List<HealthDataPoint> points = [];
+  final Map<HealthDataType, HealthErrorCode> readErrors = {};
 
   @override
   Future<void> configure() async {}
@@ -56,10 +57,15 @@ final class FakeHealth implements Health {
     required DateTime endTime,
     List<RecordingMethod> recordingMethodsToFilter = const [],
     int? limit,
-  }) async => [
-    for (final point in points)
-      if (types.contains(point.type)) point,
-  ];
+  }) async {
+    for (final type in types) {
+      if (readErrors[type] case final code?) throw HealthException(type, 'Test', errorCode: code);
+    }
+    return [
+      for (final point in points)
+        if (types.contains(point.type)) point,
+    ];
+  }
 
   @override
   Future<bool?> hasPermissions(List<HealthDataType> types, {List<HealthDataAccess>? permissions}) async => permitted;

@@ -29,7 +29,9 @@ final class HealthImportService extends ChangeNotifier {
   static const weightsKey = SettingsKeys.healthWeights;
   static const failedRecordingsKey = SettingsKeys.healthRecordingFailures;
   static const backfilledKey = SettingsKeys.healthBackfilled;
+  static const backfillAttemptsKey = SettingsKeys.healthBackfillAttempts;
   static const firstImportDays = 120;
+  static const maxBackfillAttempts = 3;
 
   /// Workouts je Import, deren Verlauf nachgeladen wird (der Rest folgt beim nächsten Import).
   static const maxRecordingsPerImport = 8;
@@ -93,7 +95,7 @@ final class HealthImportService extends ChangeNotifier {
         : DateTime(last.year, last.month, last.day - 3, last.hour, last.minute);
     final isBackfill = last != null && !_settings.boolValue(backfilledKey);
     final dayStart = _startOfDay(isBackfill && fullStart.isBefore(regularStart) ? fullStart : regularStart);
-    _source.wasLocked = false;
+    _source.wasInterrupted = false;
     final problems = <String>[];
     try {
       await _source.requestAccess();
@@ -195,7 +197,7 @@ final class HealthImportService extends ChangeNotifier {
       ).where((activity) => allowed?.contains(activity.id) ?? true).toList();
       await _activities.upsertAll([
         for (final activity in fresh)
-          if (known[activity.id] case final stored? when isBackfill)
+          if (known[activity.id] case final stored? when isBackfill || _source.wasInterrupted)
             GarminActivityParser.merged(activity, stored)
           else
             activity,
@@ -216,22 +218,30 @@ final class HealthImportService extends ChangeNotifier {
         for (final sample in samples) (date: sample.start, kilograms: sample.value),
       ]);
       // Gesperrtes iPhone: Health liefert nichts, die bekannten Gewichte bleiben.
-      if (!_source.wasLocked) await _settings.setJson(weightsKey, [for (final entry in entries) entry.toJson()]);
+      if (!_source.wasInterrupted) await _settings.setJson(weightsKey, [for (final entry in entries) entry.toJson()]);
     } on Object {
       problems.add(tr('Gewicht'));
     }
 
-    final isComplete = !_source.wasLocked && problems.isEmpty;
-    if (isBackfill && isComplete) await _settings.remove(failedRecordingsKey);
+    final finishesBackfill = !_source.wasInterrupted && await _finishesBackfill(isBackfill, problems);
+    if (isBackfill && finishesBackfill) await _settings.remove(failedRecordingsKey);
     final detailed = await _detailWorkouts(now);
     // War das iPhone gesperrt, holt der nächste Abruf denselben Zeitraum nach.
-    if (!_source.wasLocked) await _settings.setDate(lastImportKey, now);
-    if (isComplete) await _settings.setBool(backfilledKey, true);
+    if (!_source.wasInterrupted) await _settings.setDate(lastImportKey, now);
+    if (finishesBackfill) await _settings.setBool(backfilledKey, true);
     final buffer = StringBuffer(tr('{0} Tage, {1} neue Aktivitäten aus den Gesundheitsdaten', [daysUpdated, added]));
     if (detailed > 0) buffer.write(tr(', {0} mit Verlauf', [detailed]));
     if (problems.isNotEmpty) buffer.write(tr(' · nicht lesbar: {0}', [problems.join(', ')]));
     lastResult = buffer.toString();
     lastProblem = problems.isEmpty ? null : tr('Nicht lesbar: {0}', [problems.join(', ')]);
+  }
+
+  Future<bool> _finishesBackfill(bool isBackfill, List<String> problems) async {
+    if (problems.isEmpty) return true;
+    if (!isBackfill) return false;
+    final attempts = (_settings.intValue(backfillAttemptsKey) ?? 0) + 1;
+    await _settings.setInt(backfillAttemptsKey, attempts);
+    return attempts >= maxBackfillAttempts;
   }
 
   // Tagesstatistik (wie `HKStatisticsCollectionQuery` mit Tagesintervallen in der Zeitzone des Geräts)
@@ -326,6 +336,7 @@ final class HealthImportService extends ChangeNotifier {
     } on Object {
       return 0;
     }
+    if (_source.wasInterrupted) return 0;
     final byID = <int, HealthWorkout>{};
     for (final workout in workouts) {
       byID.putIfAbsent(HealthImport.activityID(workout.uuid), () => workout);
@@ -345,6 +356,7 @@ final class HealthImportService extends ChangeNotifier {
       } on Object {
         continue;
       }
+      if (_source.wasInterrupted) break;
       // Ohne Puls und ohne Distanz (z. B. von Hand eingetragen) gibt es nichts auszuwerten.
       if (input.heartRate.isEmpty && input.distance.isEmpty) {
         failed.add(activity.id);
