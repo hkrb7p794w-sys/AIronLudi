@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-27 (54e6ce6457)
+Geprüft: 2026-12-27 (9b4443943a)
 
 ## Ziel
 
@@ -108,6 +108,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T4: Netz, Konto und Store-Texte: vier kleine Fehler
 
 - **Status:** in Arbeit
+- **Verbrauch:** 300920
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
@@ -296,7 +297,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T12: Feinschliff der Seiten: nichts doppelt, nichts verrutscht
 
 - **Status:** in Arbeit
-- **Verbrauch:** 274100
+- **Verbrauch:** 478884
 - **Abhängig von:** T11
 - **UI:** ja
 - **Modell:** sonnet
@@ -330,7 +331,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - **UI:** ja
 - **Modell:** sonnet
 - **Umfang:** normal
-- **Dateien:** `test/features/social_views_test.dart`, `lib/ui/components.dart`, `lib/app/theme.dart`, `lib/features/ai/chat_screen.dart`, `lib/features/ai/prompt_library_screen.dart`, `lib/features/ai/coach_import_screen.dart`, `lib/features/social/social_comments_friends.dart`, `lib/features/gym/exercise_browser.dart`, `lib/features/indoor`, `lib/features/record`, `lib/features/nutrition/capture_views.dart`, `lib/features/nutrition/product_search_parts.dart`, `lib/features/settings`, `test/ui`, `lib/features/nutrition/own_foods_screen.dart`, `lib/features/routes`
+- **Dateien:** `lib/features/account/account_views.dart`, `lib/features/gym/workout_parts.dart`, `lib/features/fuel`, `test/features/account_views_test.dart`, `test/features/social_views_test.dart`, `lib/ui/components.dart`, `lib/app/theme.dart`, `lib/features/ai/chat_screen.dart`, `lib/features/ai/prompt_library_screen.dart`, `lib/features/ai/coach_import_screen.dart`, `lib/features/social/social_comments_friends.dart`, `lib/features/gym/exercise_browser.dart`, `lib/features/indoor`, `lib/features/record`, `lib/features/nutrition/capture_views.dart`, `lib/features/nutrition/product_search_parts.dart`, `lib/features/settings`, `test/ui`, `lib/features/nutrition/own_foods_screen.dart`, `lib/features/routes`
 
 **Ziel:** Suchfelder, Textfelder und Zeilen mit Auswahlwert folgen einer Linie, statt teils eckig und teils rund zu sein.
 
@@ -344,6 +345,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Platzhaltertext hat Kontrast ≥ 4,5 : 1 in hell und dunkel
 - [ ] Große Schrift: In den Einstellungen „Laufen“ (`discipline_settings.dart`, Bild `93-einst-laufen`) bricht kein Wort in der Mitte um
 - [ ] Personensuche: Scheitert Hinzufügen, Annehmen oder Entsperren, steht der Fehler direkt über dem betroffenen Treffer (`_failureFor` in `social_comments_friends.dart:232`), auch beim zehnten Treffer sichtbar
+- [ ] Dialoge mit Textfeld entsorgen den Controller erst, wenn der Dialog ausgeblendet ist (heute direkt nach `showDialog`: `account_views.dart` `_delete`, `workout_parts.dart`, `users_screen.dart` `_rename`, `fuel_scenario_screen.dart` `_pickDuration`; weitere Stellen suchen). Ein gemeinsamer Weg statt vier eigener; Test: Konto löschen ohne Netz zeigt den Fehler und wirft nichts
 
 **Tests:** `test/ui`: kein `OutlineInputBorder` mehr in `lib/features`; Kontrast des Platzhalters; Lage des Werts. Bilder: `05-ich`, `45-aironquads`, `55-erfassen`, `63-gym-uebungen`, `66-gym-auswahl`, `70-chat`, `81-aufzeichnen`.
 
