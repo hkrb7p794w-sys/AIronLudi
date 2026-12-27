@@ -18,6 +18,7 @@ import '../../ui/symbols.dart';
 import '../../ui/weekday_picker.dart';
 import '../settings/backup_screen.dart';
 import 'connect_hints.dart';
+import 'improvement_goals_section.dart';
 import 'onboarding_step.dart';
 import 'personalization_widgets.dart';
 import 'schedule_editor.dart';
@@ -114,7 +115,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _isFemale = body.isFemale;
       _diet = known.diet;
     }
-    for (final controller in [_weight, _height, _age, _targetWeight, _weeks, _eventTarget, _runPace]) {
+    for (final controller in [_weight, _height, _age, _targetWeight, _weeks, _eventTarget, _runDistance, _runPace]) {
       controller.addListener(() => setState(() {}));
     }
   }
@@ -277,7 +278,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   bool get _canContinue => switch (_step) {
     OnboardingStep.sports => _draft.sports.isNotEmpty,
-    OnboardingStep.focus => !_eventTargetUnreadable,
+    OnboardingStep.focus => _eventEnabled ? !_eventTargetUnreadable : _improvementGoals.isReadable,
     OnboardingStep.body => _bodyIsValid,
     OnboardingStep.schedule => !_draft.schedule.isEmpty || (_availableDays.isNotEmpty && _draft.sports.isNotEmpty),
     _ => true,
@@ -427,13 +428,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ],
   );
 
-  Widget _field(TextEditingController controller, String label, {TextInputType? keyboard, String? error}) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-    child: TextField(
-      controller: controller,
-      keyboardType: keyboard,
-      decoration: InputDecoration(labelText: label, errorText: error, errorMaxLines: 3),
-    ),
+  ImprovementGoalsSection get _improvementGoals => ImprovementGoalsSection(
+    showsRun: _draft.sports.contains(TrainingSport.run),
+    showsWeight: _draft.weightGoal.losesWeight || _draft.weightGoal.gainsWeight,
+    runDistance: _runDistance,
+    runPace: _runPace,
+    restingHeartRate: _restingHeartRate,
+    targetWeight: _targetWeight,
+    weeks: _weeks,
   );
 
   static const _decimal = TextInputType.numberWithOptions(decimal: true);
@@ -460,7 +462,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         FormSection(
           header: tr('Wettkampf'),
           children: [
-            _field(_eventName, tr('Name (z. B. Stadtlauf)')),
+            OnboardingField(_eventName, tr('Name (z. B. Stadtlauf)')),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: DropdownButtonFormField<EventKind>(
@@ -484,7 +486,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 if (picked != null) setState(() => _eventDate = picked);
               },
             ),
-            _field(
+            OnboardingField(
               _eventTarget,
               tr('Zielzeit (optional, z. B. 1:45:00)'),
               keyboard: _time,
@@ -493,40 +495,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ],
         )
       else
-        FormSection(
-          header: tr('Ziele (alles optional)'),
-          footer: _draft.weightGoal.losesWeight || _draft.weightGoal.gainsWeight
-              ? tr(
-                  'Das Tempo beim Gewicht begrenzt die App auf einen gesunden Bereich, auch wenn der Wunsch schneller '
-                  'wäre.',
-                )
-              : null,
-          children: [
-            if (_draft.sports.contains(TrainingSport.run)) ...[
-              _field(
-                _runDistance,
-                Units.isImperial ? tr('Strecke am Stück in Meilen (z. B. 6)') : tr('Strecke am Stück in km (z. B. 10)'),
-                keyboard: _decimal,
-              ),
-              _field(
-                _runPace,
-                Units.isImperial
-                    ? tr('Wunschtempo in Minuten je Meile (z. B. 9:15)')
-                    : tr('Wunschtempo in min/km (z. B. 5:45)'),
-                keyboard: _time,
-              ),
-            ],
-            _field(_restingHeartRate, tr('Ruhepuls senken auf … bpm'), keyboard: _digits),
-            if (_draft.weightGoal.losesWeight || _draft.weightGoal.gainsWeight) ...[
-              _field(
-                _targetWeight,
-                Units.isImperial ? tr('Zielgewicht in Pfund') : tr('Zielgewicht in kg'),
-                keyboard: _decimal,
-              ),
-              _field(_weeks, tr('In wie vielen Wochen? (optional)'), keyboard: _digits),
-            ],
-          ],
-        ),
+        _improvementGoals,
     ],
   );
 
@@ -555,7 +524,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           header: tr('Aktuell gelaufen'),
           footer: tr('Leer lassen: Dann nutzt die App die Daten deiner Uhr bzw. Gesundheitsdaten der letzten Wochen.'),
           children: [
-            _field(
+            OnboardingField(
               _currentRunKilometers,
               Units.isImperial ? tr('Meilen pro Woche') : tr('Kilometer pro Woche'),
               keyboard: _decimal,
@@ -573,13 +542,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           header: tr('Körperdaten'),
           footer: tr('Daraus berechnet die App deinen Kalorien- und Proteinbedarf. Du kannst alles später ändern.'),
           children: [
-            _field(_weight, Units.isImperial ? tr('Gewicht in Pfund') : tr('Gewicht in kg'), keyboard: _decimal),
-            _field(
+            OnboardingField(
+              _weight,
+              Units.isImperial ? tr('Gewicht in Pfund') : tr('Gewicht in kg'),
+              keyboard: _decimal,
+            ),
+            OnboardingField(
               _height,
               Units.isImperial ? tr('Größe in Zoll (5 Fuß 7 = 67)') : tr('Größe in cm'),
               keyboard: _digits,
             ),
-            _field(_age, tr('Alter'), keyboard: _digits),
+            OnboardingField(_age, tr('Alter'), keyboard: _digits),
             Padding(
               padding: const EdgeInsets.all(16),
               child: SegmentedButton<bool>(

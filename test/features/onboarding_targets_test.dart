@@ -90,6 +90,29 @@ void main() {
     });
   }
 
+  for (final (label, text, hint) in [
+    ('Strecke am Stück in km (z. B. 10)', 'zehn', 'Bitte die Strecke als Zahl angeben.'),
+    ('Wunschtempo in min/km (z. B. 5:45)', '545', 'Bitte die Pace als Minuten:Sekunden angeben.'),
+    ('Zielgewicht in kg', '7o', 'Bitte das Gewicht als Zahl angeben.'),
+  ]) {
+    testWidgets('unlesbare Eingabe in „$label“ meldet das Feld und sperrt „Weiter“', (tester) async {
+      final profile = _profile(EventKind.other)
+        ..event = null
+        ..goal = FitnessGoal.loseWeight;
+      await _edit(tester, profile);
+      await _continue(tester, 3);
+      final field = find.widgetWithText(TextField, label);
+      await tester.enterText(field, text);
+      await tester.pumpAndSettle();
+      expect(find.text(hint), findsOneWidget);
+      expect(tester.widget<FilledButton>(_next).onPressed, isNull);
+      await tester.enterText(field, '');
+      await tester.pumpAndSettle();
+      expect(find.text(hint), findsNothing);
+      expect(tester.widget<FilledButton>(_next).onPressed, isNotNull);
+    });
+  }
+
   for (final system in UnitSystem.values) {
     testWidgets('Profil bearbeiten ohne Änderung rundet nichts (${system.code})', (tester) async {
       addTearDown(() => Units.system = UnitSystem.metric);
