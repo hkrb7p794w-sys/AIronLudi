@@ -14,7 +14,6 @@ final class HealthDayValues {
   final CalendarDay day;
   double? restingHeartRate;
 
-  /// SDNN in ms (Apple), nicht RMSSD (Garmin).
   double? hrvSDNN;
   double? steps;
   double? activeKilocalories;

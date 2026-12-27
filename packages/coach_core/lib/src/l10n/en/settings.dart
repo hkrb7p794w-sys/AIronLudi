@@ -593,7 +593,11 @@ const settingsEnglish = <String, String>{
   'Pause eintragen': 'Add break',
   'Health Connect': 'Health Connect',
   'Apple Health / Apple Watch': 'Apple Health / Apple Watch',
-  'Übernimmt Schlaf mit Phasen, Ruhepuls, Schritte, Kalorien, Atemfrequenz, Sauerstoff, Gewicht und Trainings. Eine verbundene Uhr hat Vorrang: {0} füllt nur Lücken, Trainings, die die Uhr schon kennt, kommen nicht doppelt. Die HRV übernimmt die App nur ohne Uhr, weil sie hier anders gemessen wird (SDNN statt RMSSD).': 'Imports sleep with stages, resting heart rate, steps, calories, respiratory rate, oxygen, weight and workouts. A connected watch takes priority: {0} only fills gaps, and workouts the watch already knows aren’t duplicated. HRV is only imported without a watch because it’s measured differently here (SDNN instead of RMSSD).',
+  'Übernimmt Schlaf mit Phasen, Ruhepuls, Schritte, Kalorien, Atemfrequenz, Sauerstoff, VO2max, Gewicht und Trainings. Eine verbundene Uhr hat Vorrang: {0} füllt nur Lücken, Trainings, die die Uhr schon kennt, kommen nicht doppelt.': 'Imports sleep with stages, resting heart rate, steps, calories, respiratory rate, oxygen, VO2max, weight and workouts. A connected watch takes priority: {0} only fills gaps, and workouts the watch already knows aren’t duplicated.',
+  'Die HRV übernimmt die App nur ohne Uhr, damit sich die Werte zweier Geräte nicht mischen.':
+      'HRV is only imported without a watch so that values from two devices don’t get mixed.',
+  'Die HRV übernimmt die App nur ohne Uhr, weil sie hier anders gemessen wird (SDNN statt RMSSD).':
+      'HRV is only imported without a watch because it’s measured differently here (SDNN instead of RMSSD).',
   'Daten aus Health Connect übernehmen': 'Import data from Health Connect',
   'Daten aus Apple Health übernehmen': 'Import data from Apple Health',
   'Jetzt importieren': 'Import now',

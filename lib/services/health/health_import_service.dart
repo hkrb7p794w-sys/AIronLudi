@@ -72,7 +72,6 @@ final class HealthImportService extends ChangeNotifier {
   static DateTime _startOfDay(DateTime date) => DateTime(date.year, date.month, date.day);
 
   /// Import seit dem letzten Mal (mit drei Tagen Überlappung, weil Schlaf und Werte nachträglich eintreffen).
-  /// [garminConnected]: HRV aus Health nur ohne Garmin (SDNN statt RMSSD, siehe `HealthImport`).
   Future<void> importNow({required bool garminConnected, DateTime? now}) async {
     if (!isEnabled || isImporting || !await isAvailable) return;
     isImporting = true;
@@ -127,11 +126,16 @@ final class HealthImportService extends ChangeNotifier {
 
     await record(HealthQuantity.steps, cumulativeSum, (values, value) => values.steps = value);
     await record(HealthQuantity.activeEnergy, cumulativeSum, (values, value) => values.activeKilocalories = value);
-    await record(HealthQuantity.basalEnergy, cumulativeSum, (values, value) => values.basalKilocalories = value);
+    await record(
+      HealthQuantity.basalEnergy,
+      _source.reportsBasalEnergyAsDailyRate ? average : cumulativeSum,
+      (values, value) => values.basalKilocalories = value,
+    );
     await record(HealthQuantity.restingHeartRate, average, (values, value) => values.restingHeartRate = value);
-    await record(HealthQuantity.hrvSDNN, average, (values, value) => values.hrvSDNN = value);
+    await record(HealthQuantity.hrv, average, (values, value) => values.hrvSDNN = value);
     await record(HealthQuantity.respiratoryRate, average, (values, value) => values.respiratoryRate = value);
     await record(HealthQuantity.oxygenSaturation, average, (values, value) => values.oxygenSaturation = value);
+    await record(HealthQuantity.vo2Max, average, (values, value) => values.vo2Max = value);
     await record(HealthQuantity.oxygenSaturation, minimum, (values, value) => values.oxygenSaturationLowest = value);
 
     final map = <CalendarDay, DailyMetrics>{

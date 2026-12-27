@@ -3,7 +3,7 @@
 "NSBluetoothAlwaysUsageDescription" = "If you wish, AIronLudi connects to a heart rate sensor (chest strap or a watch broadcasting heart rate), your smart trainer, your shift buttons and your own bike sensors (power meter, cadence) – for heart rate, power and shifting in live workouts and AIronQuads.";
 "NSCameraUsageDescription" = "AIronLudi uses the camera for photos of meals and to scan barcodes.";
 "NSHealthShareUsageDescription" = "AIronLudi reads workouts with their data and route, sleep, heart rate, steps, calories, VO2max and weight from Apple Health (e.g. from your Apple Watch) to assess recovery, training and nutrition.";
-"NSHealthUpdateUsageDescription" = "AIronLudi saves your strength workouts to Health, including heart rate if a sensor is connected.";
+"NSHealthUpdateUsageDescription" = "AIronLudi saves your strength workouts, runs, walks and rides to Health, with distance, energy and heart rate depending on the workout.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "AIronLudi only uses your location in the background while you’re recording an activity or using “Follow route”: for your track and to warn you when you leave the route.";
 "NSLocationWhenInUseUsageDescription" = "AIronLudi only uses your location when you ask it to: as the starting point in the route planner, for “Follow route” and when recording runs and rides, even with the screen locked, until you stop. It only leaves your device as the start of a route request.";
 "NSMicrophoneUsageDescription" = "AIronLudi uses the microphone when you dictate a meal.";

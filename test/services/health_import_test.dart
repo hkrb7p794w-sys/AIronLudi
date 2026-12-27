@@ -1,15 +1,21 @@
 // Import aus Apple Health bzw. Health Connect gegen eine nachgebildete Quelle.
+import 'dart:io';
+
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/repositories/metrics_repository.dart';
 import 'package:aironludi/data/repositories/source_store.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
+import 'package:aironludi/features/settings/settings_sections.dart' show healthImportFooter;
 import 'package:aironludi/services/garmin/activity_stores.dart';
 import 'package:aironludi/services/health/health_import_service.dart';
 import 'package:aironludi/services/health/health_source.dart';
+import 'package:aironludi/services/health/health_writer.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:health/health.dart' show HealthDataType, HealthErrorCode, HealthException;
+import 'package:health/health.dart';
+
+import 'health_entitlement_test.dart' show FakeHealth;
 
 final class FakeHealthSource implements HealthSource {
   @override
@@ -23,6 +29,9 @@ final class FakeHealthSource implements HealthSource {
   List<HealthWorkout> workoutList = [];
   final Set<HealthQuantity> failing = {};
   Object? accessError;
+
+  @override
+  bool reportsBasalEnergyAsDailyRate = false;
 
   @override
   Future<bool> get isAvailable async => true;
@@ -60,6 +69,111 @@ final class FakeHealthSource implements HealthSource {
 
 HealthQuantitySample sample(DateTime start, double value, {String source = 'watch'}) =>
     HealthQuantitySample(start: start, end: start.add(const Duration(minutes: 1)), value: value, source: source);
+
+final class _AvailableSource implements HealthSource {
+  _AvailableSource(this._source);
+
+  final HealthSource _source;
+
+  @override
+  Future<bool> get isAvailable async => true;
+
+  @override
+  bool get wasLocked => _source.wasLocked;
+
+  @override
+  set wasLocked(bool value) => _source.wasLocked = value;
+
+  @override
+  bool get reportsBasalEnergyAsDailyRate => _source.reportsBasalEnergyAsDailyRate;
+
+  @override
+  Future<void> requestAccess() => _source.requestAccess();
+
+  @override
+  Future<List<HealthQuantitySample>> quantities(HealthQuantity kind, {required DateTime from, required DateTime to}) =>
+      _source.quantities(kind, from: from, to: to);
+
+  @override
+  Future<List<SleepSample>> sleep({required DateTime from, required DateTime to}) => _source.sleep(from: from, to: to);
+
+  @override
+  Future<List<HealthWorkout>> workouts({required DateTime from, required DateTime to}) =>
+      _source.workouts(from: from, to: to);
+}
+
+const _healthConnectPermissions = {
+  HealthDataType.WORKOUT: 'EXERCISE',
+  HealthDataType.DISTANCE_DELTA: 'DISTANCE',
+  HealthDataType.TOTAL_CALORIES_BURNED: 'TOTAL_CALORIES_BURNED',
+  HealthDataType.ACTIVE_ENERGY_BURNED: 'ACTIVE_CALORIES_BURNED',
+  HealthDataType.BASAL_ENERGY_BURNED: 'BASAL_METABOLIC_RATE',
+  HealthDataType.STEPS: 'STEPS',
+  HealthDataType.HEART_RATE: 'HEART_RATE',
+  HealthDataType.RESTING_HEART_RATE: 'RESTING_HEART_RATE',
+  HealthDataType.HEART_RATE_VARIABILITY_RMSSD: 'HEART_RATE_VARIABILITY',
+  HealthDataType.RESPIRATORY_RATE: 'RESPIRATORY_RATE',
+  HealthDataType.BLOOD_OXYGEN: 'OXYGEN_SATURATION',
+  HealthDataType.VO2_MAX: 'VO2_MAX',
+  HealthDataType.WEIGHT: 'WEIGHT',
+  HealthDataType.SLEEP_ASLEEP: 'SLEEP',
+  HealthDataType.SLEEP_AWAKE: 'SLEEP',
+  HealthDataType.SLEEP_LIGHT: 'SLEEP',
+  HealthDataType.SLEEP_DEEP: 'SLEEP',
+  HealthDataType.SLEEP_REM: 'SLEEP',
+};
+
+Set<String> _permissionsOf(Map<HealthDataType, HealthDataAccess> request) => {
+  for (final MapEntry(key: type, value: access) in request.entries) ...[
+    if (access != HealthDataAccess.WRITE) 'READ_${_healthConnectPermissions[type]}',
+    if (access != HealthDataAccess.READ) 'WRITE_${_healthConnectPermissions[type]}',
+  ],
+};
+
+Set<String> _manifestPermissions() => {
+  for (final match in RegExp(
+    r'<uses-permission android:name="android\.permission\.health\.(\w+)"',
+  ).allMatches(File('android/app/src/main/AndroidManifest.xml').readAsStringSync()))
+    match[1]!,
+};
+
+RideRecording _track(TrackSport? sport) => RideRecording(
+  title: 'Runde',
+  route: true,
+  sport: sport,
+  samples: [
+    for (var second = 1; second <= 60; second++)
+      RideSample(
+        power: 200,
+        speed: 5,
+        distance: second * 5.0,
+        time: DateTime(2026, 11, 12, 18).add(Duration(seconds: second)),
+      ),
+  ],
+);
+
+final _strengthSession = GymSession(
+  workoutKey: null,
+  title: 'Push',
+  start: DateTime(2026, 11, 12, 18),
+  end: DateTime(2026, 11, 12, 19),
+  exercises: const [],
+  heartRate: const HeartRateSummary(averageBpm: 120, maximumBpm: 140, seconds: 60, minutes: [120]),
+);
+
+HealthDataPoint _connectPoint(HealthDataType type, DateTime start, HealthValue value, {String app = 'com.uhr'}) =>
+    HealthDataPoint(
+      uuid: '$type-$start-$app',
+      value: value,
+      type: type,
+      unit: HealthDataUnit.NO_UNIT,
+      dateFrom: start,
+      dateTo: start.add(const Duration(minutes: 30)),
+      sourcePlatform: HealthPlatformType.googleHealthConnect,
+      sourceDeviceId: '',
+      sourceId: '',
+      sourceName: app,
+    );
 
 void main() {
   late CoachDatabase db;
@@ -238,5 +352,178 @@ void main() {
     final converted = PluginHealthSource.uuidOf('hc:12345');
     expect(converted, PluginHealthSource.uuidOf('hc:12345'));
     expect(HealthImport.activityID(converted), isNegative);
+  });
+
+  group('Typen und Rechte je Plattform', () {
+    Future<Set<HealthDataType>> requested({required bool isIOS}) async {
+      final health = FakeHealth();
+      await PluginHealthSource(health: health, isIOS: isIOS).requestAccess();
+      expect(health.requests.single.values, everyElement(HealthDataAccess.READ));
+      return health.requests.single.keys.toSet();
+    }
+
+    test('Android fragt die Typen von Health Connect an', () async {
+      expect(await requested(isIOS: false), _healthConnectPermissions.keys.toSet());
+    });
+
+    test('iOS fragt die bisherigen Typen und VO2max an', () async {
+      expect(await requested(isIOS: true), {
+        HealthDataType.STEPS,
+        HealthDataType.ACTIVE_ENERGY_BURNED,
+        HealthDataType.BASAL_ENERGY_BURNED,
+        HealthDataType.RESTING_HEART_RATE,
+        HealthDataType.HEART_RATE_VARIABILITY_SDNN,
+        HealthDataType.RESPIRATORY_RATE,
+        HealthDataType.BLOOD_OXYGEN,
+        HealthDataType.HEART_RATE,
+        HealthDataType.WEIGHT,
+        HealthDataType.VO2_MAX,
+        HealthDataType.DISTANCE_WALKING_RUNNING,
+        HealthDataType.DISTANCE_CYCLING,
+        HealthDataType.DISTANCE_SWIMMING,
+        HealthDataType.SLEEP_IN_BED,
+        HealthDataType.SLEEP_ASLEEP,
+        HealthDataType.SLEEP_AWAKE,
+        HealthDataType.SLEEP_LIGHT,
+        HealthDataType.SLEEP_DEEP,
+        HealthDataType.SLEEP_REM,
+        HealthDataType.WORKOUT,
+      });
+    });
+
+    test('Manifest und Store-Angaben nennen genau die angefragten Rechte', () async {
+      final health = FakeHealth()..historyAvailable = true;
+      await PluginHealthSource(health: health, isIOS: false).requestAccess();
+      await HealthProbe(health: health, isIOS: false).run();
+      final writer = HealthWorkoutWriter(health: health, isIOS: false);
+      await writer.save(_strengthSession);
+      await writer.saveRide(_track(TrackSport.run));
+      final permissions = {
+        ...health.requests.expand(_permissionsOf),
+        if (health.historyRequests > 0) 'READ_HEALTH_DATA_HISTORY',
+      };
+      expect(_manifestPermissions(), permissions);
+      final listed = RegExp(
+        r'^\| `((?:READ|WRITE)_\w+)` \|',
+        multiLine: true,
+      ).allMatches(File('store/listing/angaben.md').readAsStringSync());
+      expect(listed.map((match) => match[1]).toList()..sort(), permissions.toList()..sort());
+    });
+
+    test('Android: Fahrten und Läufe brauchen Schreibrechte für Training, Strecke und Kalorien', () async {
+      for (final sport in [null, ...TrackSport.values]) {
+        final health = FakeHealth();
+        await HealthWorkoutWriter(health: health, isIOS: false).saveRide(_track(sport));
+        expect(health.requests.map(_permissionsOf), [
+          {'READ_EXERCISE', 'WRITE_EXERCISE', 'WRITE_DISTANCE', 'WRITE_TOTAL_CALORIES_BURNED'},
+        ]);
+        expect(health.writes, 1);
+      }
+    });
+
+    test('iOS fragt vor dem Speichern einer Fahrt wie bisher nur das Training an', () async {
+      final health = FakeHealth();
+      await HealthWorkoutWriter(health: health, isIOS: true).saveRide(_track(null));
+      expect(health.requests, [
+        {HealthDataType.WORKOUT: HealthDataAccess.READ_WRITE},
+      ]);
+    });
+
+    test('ältere Daten: einmal je Start anfragen, nur auf Android und nur wenn nötig', () async {
+      final health = FakeHealth()..historyAvailable = true;
+      final source = PluginHealthSource(health: health, isIOS: false);
+      await source.requestAccess();
+      await source.requestAccess();
+      expect(health.historyRequests, 1);
+
+      final granted = FakeHealth()
+        ..historyAvailable = true
+        ..historyAuthorized = true;
+      await PluginHealthSource(health: granted, isIOS: false).requestAccess();
+      final missing = FakeHealth();
+      await PluginHealthSource(health: missing, isIOS: false).requestAccess();
+      final apple = FakeHealth()..historyAvailable = true;
+      await PluginHealthSource(health: apple, isIOS: true).requestAccess();
+      expect([granted, missing, apple].map((health) => health.historyRequests), everyElement(0));
+    });
+  });
+
+  test('Health Connect: Training mit Strecke, Kalorien und Verlauf, Tageswerte ohne doppelte Quellen', () async {
+    NumericHealthValue number(num value) => NumericHealthValue(numericValue: value);
+    final start = DateTime(2026, 11, 12, 18);
+    final health = FakeHealth()
+      ..points = [
+        _connectPoint(
+          HealthDataType.WORKOUT,
+          start,
+          WorkoutHealthValue(
+            workoutActivityType: HealthWorkoutActivityType.BIKING,
+            totalDistance: 15000,
+            totalEnergyBurned: 420,
+          ),
+        ),
+        _connectPoint(HealthDataType.DISTANCE_DELTA, start, number(15000)),
+        _connectPoint(HealthDataType.DISTANCE_DELTA, start, number(14000), app: 'com.telefon'),
+        _connectPoint(HealthDataType.STEPS, yesterday, number(6000)),
+        _connectPoint(HealthDataType.STEPS, yesterday, number(5000), app: 'com.telefon'),
+        _connectPoint(HealthDataType.HEART_RATE_VARIABILITY_RMSSD, yesterday, number(40)),
+        _connectPoint(HealthDataType.HEART_RATE_VARIABILITY_RMSSD, yesterday, number(50)),
+        _connectPoint(HealthDataType.BASAL_ENERGY_BURNED, yesterday, number(1700)),
+        _connectPoint(HealthDataType.BASAL_ENERGY_BURNED, yesterday, number(1720)),
+      ];
+    final source = PluginHealthSource(health: health, isIOS: false);
+    final service = HealthImportService(
+      source: _AvailableSource(source),
+      settings: settings,
+      metrics: MetricsRepository(db),
+      activities: ActivityRepository(db),
+    )..isEnabled = true;
+    await service.importNow(garminConnected: false, now: now);
+
+    final activity = (await ActivityRepository(db).all()).single;
+    expect(activity.distanceMeters, 15000);
+    expect(activity.calories, 420);
+    final workout = (await source.workouts(from: start, to: now)).single;
+    expect((await service.recordingInput(workout)).distance.single.value, 15000);
+    final metrics = await MetricsRepository(db).day(const CalendarDay(2026, 11, 12));
+    expect(metrics?.steps, 6000);
+    expect(metrics?.hrvLastNightAverage, 45);
+    expect(metrics?.restingKilocalories, 1710);
+  });
+
+  test('iOS summiert die Ruhekalorien, VO2max ist das Tagesmittel, HRV fehlt mit Garmin', () async {
+    final source = FakeHealthSource()
+      ..samples[HealthQuantity.basalEnergy] = [sample(yesterday, 900), sample(yesterday, 800)]
+      ..samples[HealthQuantity.vo2Max] = [sample(yesterday, 50), sample(yesterday, 52)]
+      ..samples[HealthQuantity.hrv] = [sample(yesterday, 45)];
+    final service = HealthImportService(
+      source: source,
+      settings: settings,
+      metrics: MetricsRepository(db),
+      activities: ActivityRepository(db),
+    )..isEnabled = true;
+    await service.importNow(garminConnected: true, now: now);
+    final metrics = await MetricsRepository(db).day(const CalendarDay(2026, 11, 12));
+    expect(metrics?.restingKilocalories, 1700);
+    expect(metrics?.vo2Max, 51);
+    expect(metrics?.hrvLastNightAverage, isNull);
+    expect(PluginHealthSource(health: FakeHealth(), isIOS: true).reportsBasalEnergyAsDailyRate, isFalse);
+  });
+
+  test('Hinweis zur HRV passt zur Plattform', () {
+    expect(healthImportFooter(isAndroid: false), contains('SDNN statt RMSSD'));
+    expect(healthImportFooter(isAndroid: true), isNot(contains('SDNN')));
+    expect(healthImportFooter(isAndroid: true), contains('HRV'));
+  });
+
+  test('iOS-Text zum Schreiben nennt alle gespeicherten Trainings', () {
+    final german = File('ios/Runner/Info.plist').readAsStringSync();
+    for (final word in ['Krafttrainings', 'Läufe', 'Spaziergänge', 'Fahrten', 'Strecke', 'Energie', 'Puls']) {
+      expect(RegExp('speichert deine [^<]*$word').hasMatch(german), isTrue, reason: word);
+    }
+    final english = File('ios/Runner/en.lproj/InfoPlist.strings').readAsStringSync();
+    for (final word in ['strength workouts', 'runs', 'walks', 'rides', 'distance', 'energy', 'heart rate']) {
+      expect(RegExp('saves your [^"]*$word').hasMatch(english), isTrue, reason: word);
+    }
   });
 }
