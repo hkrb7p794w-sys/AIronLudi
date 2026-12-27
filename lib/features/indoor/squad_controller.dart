@@ -326,9 +326,12 @@ class SquadController extends ChangeNotifier {
     if (code == null || _inFlight || busy) return;
     _inFlight = true;
     try {
-      _set(await service.open(code));
+      final squad = await service.open(code);
+      if (_squad?.code != code) return;
+      _set(squad);
       error = null;
     } on Object catch (failure) {
+      if (_squad?.code != code) return;
       error = _message(failure);
     } finally {
       _inFlight = false;

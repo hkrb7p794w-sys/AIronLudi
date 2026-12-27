@@ -356,6 +356,9 @@ class TrainerDevices extends ChangeNotifier {
 
   Future<void> disconnect() async {
     for (final slot in _slots) {
+      slot.openRequest += 1;
+    }
+    for (final slot in _slots) {
       await _close(slot);
       slot.state = TrainerLinkState.disconnected;
     }
@@ -370,6 +373,7 @@ class TrainerDevices extends ChangeNotifier {
   Future<void> forget(TrainerDeviceRole role, {String? id}) async {
     final slots = _slots.where((slot) => slot.role == role && (id == null || _paired(slot)?.id == id)).toList();
     for (final slot in slots) {
+      slot.openRequest += 1;
       await _close(slot);
       slot.state = TrainerLinkState.disconnected;
       slot.lastKeyAt = null;
@@ -499,6 +503,7 @@ class TrainerDevices extends ChangeNotifier {
     _availability = _transport!.availabilityChanges.listen((availability) {
       if (availability == BleAvailability.poweredOff) {
         for (final slot in _slots) {
+          slot.openRequest += 1;
           unawaited(_close(slot));
           slot.state = TrainerLinkState.disconnected;
         }
@@ -515,7 +520,10 @@ class TrainerDevices extends ChangeNotifier {
   /// Verbindet [slot]. [planned]: nach einem gewollten Neustart eines Controllers; der Stand bleibt „verbunden“ (der
   /// Aussetzer dauert ein, zwei Sekunden und soll nicht als Abbruch aussehen), bis das Verbinden scheitert.
   Future<void> _open(_Slot slot, String id, {bool retry = false, bool planned = false}) async {
-    if (!await _ready()) {
+    final request = ++slot.openRequest;
+    final ready = await _ready();
+    if (request != slot.openRequest || _disposed) return;
+    if (!ready) {
       if (planned) {
         slot.state = TrainerLinkState.disconnected;
         _changed();
@@ -523,6 +531,7 @@ class TrainerDevices extends ChangeNotifier {
       return;
     }
     await _close(slot);
+    if (request != slot.openRequest || _disposed) return;
     final generation = slot.generation;
     if (!planned) {
       slot.state = retry ? TrainerLinkState.reconnecting : TrainerLinkState.connecting;

@@ -7,6 +7,7 @@ import 'package:aironludi/services/heart_rate/heart_rate_transport.dart';
 class FakeHeartRateTransport implements HeartRateTransport {
   BleAvailability state = BleAvailability.poweredOn;
   bool permissionGranted = true;
+  Duration? permissionDelay;
 
   /// So viele der nächsten Verbindungsversuche schlagen fehl.
   int failConnects = 0;
@@ -38,7 +39,10 @@ class FakeHeartRateTransport implements HeartRateTransport {
   Stream<BleAvailability> get availabilityChanges => _availability.stream;
 
   @override
-  Future<bool> requestPermissions() async => permissionGranted;
+  Future<bool> requestPermissions() async {
+    if (permissionDelay case final delay?) await Future<void>.delayed(delay);
+    return permissionGranted;
+  }
 
   @override
   Stream<FoundHeartRateSensor> get scanResults => _scan.stream;
@@ -68,6 +72,7 @@ class FakeHeartRateLink implements HeartRateLink {
   final _values = StreamController<List<int>>.broadcast(sync: true);
   final _connection = StreamController<bool>.broadcast(sync: true);
   bool closed = false;
+  Duration? closeDelay;
 
   /// Messung mit 8-Bit-Puls; `contact: false` meldet fehlenden Hautkontakt; [rr] RR-Intervalle in 1/1024 s.
   void beat(int bpm, {bool? contact, List<int> rr = const []}) => _values.add([
@@ -85,5 +90,8 @@ class FakeHeartRateLink implements HeartRateLink {
   Stream<bool> get connection => _connection.stream;
 
   @override
-  Future<void> close() async => closed = true;
+  Future<void> close() async {
+    if (closeDelay case final delay?) await Future<void>.delayed(delay);
+    closed = true;
+  }
 }
