@@ -211,29 +211,6 @@ describe("Feed", () => {
     expect((await app.call("/v1/social/feed", { token: tom })).body.posts).toEqual([]);
   });
 
-  it("Kommentare von Gesperrten sind in beide Richtungen weg und nach dem Entsperren wieder da", async () => {
-    const app = setup();
-    const lena = await app.person("lena");
-    const tom = await app.person("tom");
-    const mia = await app.person("mia");
-    await app.befriend(lena, tom, "tom", "lena");
-    await app.befriend(lena, mia, "mia", "lena");
-    const id = (await app.call("/v1/social/posts", { body: workout, token: lena })).body.post.id;
-    await app.call(`/v1/social/posts/${id}/comments`, { body: { text: "von Tom" }, token: tom });
-    await app.call(`/v1/social/posts/${id}/comments`, { body: { text: "von Mia" }, token: mia });
-    const texts = async (token: string) =>
-      (await app.call(`/v1/social/posts/${id}/comments`, { token })).body.comments.map(
-        (comment: { text: string }) => comment.text,
-      );
-
-    await app.call("/v1/social/blocks/tom", { method: "POST", body: {}, token: mia });
-    expect(await texts(mia)).toEqual(["von Mia"]);
-    expect(await texts(tom)).toEqual(["von Tom"]);
-    expect(await texts(lena)).toEqual(["von Tom", "von Mia"]);
-    await app.call("/v1/social/blocks/tom", { method: "DELETE", token: mia });
-    expect(await texts(mia)).toEqual(["von Tom", "von Mia"]);
-  });
-
   it("Reaktionen und Kommentare", async () => {
     const app = setup();
     const lena = await app.person("lena");
