@@ -10,6 +10,7 @@ import {
   type GenerateRequest,
   type GenerateResult,
   ProviderError,
+  UPSTREAM_TIMEOUT_MS,
   type Usage,
 } from "./types";
 
@@ -73,12 +74,21 @@ async function listModels(env: Env, deps: Deps): Promise<string[]> {
   try {
     const response = await deps.fetch(`${BASE}/models`, {
       headers: { authorization: `Bearer ${env.GROQ_API_KEY ?? ""}` },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     if (!response.ok) return [];
     const body = (await response.json()) as { data?: { id?: string; active?: boolean }[] };
     return (body.data ?? []).filter((m) => m.active !== false && m.id).map((m) => m.id as string);
   } catch {
     return [];
+  }
+}
+
+function parseCompletion(body: string, model: string): ChatCompletion {
+  try {
+    return JSON.parse(body) as ChatCompletion;
+  } catch {
+    throw new ProviderError(`Groq (${model}): Antwort ist kein JSON`, false);
   }
 }
 
@@ -151,7 +161,7 @@ export async function generateWithGroq(
       // Kein Antworttext: `failed_generation` kann die Modellausgabe enthalten.
       throw new ProviderError(`Groq HTTP ${result.status} (${model})`, false);
     }
-    const body = JSON.parse(result.body) as ChatCompletion;
+    const body = parseCompletion(result.body, model);
     const text = body.choices?.[0]?.message?.content?.trim();
     if (!text) throw new ProviderError(`Groq (${model}) hat leeren Text geliefert`, true);
     if (request.json && body.choices?.[0]?.finish_reason === "length") {

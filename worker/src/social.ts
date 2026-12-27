@@ -231,11 +231,19 @@ interface PostRow {
   has_detail: number;
 }
 
+function blockedIdsSql(param: string): string {
+  return `SELECT blocked FROM blocks WHERE blocker = ${param}
+          UNION SELECT blocker FROM blocks WHERE blocked = ${param}`;
+}
+
+const VISIBLE_REACTIONS = `reactions r WHERE r.post_id = p.id AND r.account_id NOT IN (${blockedIdsSql("?1")})`;
+
 const POST_SELECT = `SELECT p.id, p.author, p.kind, p.created_at, p.payload, a.username, a.display_name,
-    (SELECT COUNT(*) FROM reactions r WHERE r.post_id = p.id) AS reactions,
+    (SELECT COUNT(*) FROM ${VISIBLE_REACTIONS}) AS reactions,
     (SELECT emoji FROM reactions r WHERE r.post_id = p.id AND r.account_id = ?1) AS mine,
-    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comments,
-    (SELECT GROUP_CONCAT(emoji, '') FROM (SELECT emoji FROM reactions r WHERE r.post_id = p.id
+    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id
+       AND c.author NOT IN (${blockedIdsSql("?1")})) AS comments,
+    (SELECT GROUP_CONCAT(emoji, '') FROM (SELECT emoji FROM ${VISIBLE_REACTIONS}
        GROUP BY emoji ORDER BY COUNT(*) DESC LIMIT 3)) AS top,
     EXISTS (SELECT 1 FROM post_details d WHERE d.post_id = p.id) AS has_detail
   FROM posts p JOIN accounts a ON a.id = p.author`;
@@ -556,9 +564,9 @@ export async function handleSocial(
       const { results } = await db
         .prepare(
           `SELECT r.emoji, a.username, a.display_name FROM reactions r JOIN accounts a ON a.id = r.account_id
-           WHERE r.post_id = ? ORDER BY r.created_at`,
+           WHERE r.post_id = ?1 AND r.account_id NOT IN (${blockedIdsSql("?2")}) ORDER BY r.created_at`,
         )
-        .bind(target)
+        .bind(target, me.id)
         .all<{ emoji: string; username: string; display_name: string }>();
       return json(200, {
         reactions: results.map((row) => ({
@@ -573,6 +581,7 @@ export async function handleSocial(
         .prepare(
           `SELECT c.id, c.text, c.created_at, c.author, a.username, a.display_name FROM comments c
            JOIN accounts a ON a.id = c.author WHERE c.post_id = ?1
+             AND c.author NOT IN (${blockedIdsSql("?2")})
              AND c.id NOT IN (SELECT item FROM reports WHERE reporter = ?2 AND kind = 'comment')
            ORDER BY c.created_at LIMIT ${MAX_COMMENTS_PER_POST}`,
         )

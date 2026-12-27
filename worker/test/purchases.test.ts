@@ -307,6 +307,37 @@ describe("Stand nachführen", () => {
     expect(calls).toHaveLength(2);
   });
 
+  it("fragt nach dem Ablauf sofort, auch kurz nach der letzten Prüfung", async () => {
+    const { account, link, ask, setApple, advance, calls } = await setup();
+    const lena = await account("lena");
+    setApple({ status: 1, expires: NOW + HOUR / 2 });
+    await link(lena);
+    setApple({ status: 1, expires: NOW + 30 * DAY });
+    advance(HOUR / 2 + 1000);
+    expect((await ask(lena, "daily_note")).status).toBe(200);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("fragt bei einem Ausfall nach dem Ablauf erst nach fünf Minuten erneut, danach stündlich", async () => {
+    const { account, link, ask, setApple, setDown, advance, calls } = await setup();
+    const lena = await account("lena");
+    setApple({ status: 1, expires: NOW + HOUR / 2 });
+    await link(lena);
+    const askedAfter = async (minutes: number) => {
+      advance(minutes * 60 * 1000);
+      await ask(lena, "ping");
+      return calls.length;
+    };
+    setDown(true);
+    expect(await askedAfter(31)).toBe(2);
+    expect(await askedAfter(4)).toBe(2);
+    expect(await askedAfter(1)).toBe(3);
+    setDown(false);
+    expect(await askedAfter(5)).toBe(4);
+    expect(await askedAfter(59)).toBe(4);
+    expect(await askedAfter(1)).toBe(5);
+  });
+
   it("merkt eine Rückerstattung spätestens nach einem Tag", async () => {
     const { account, link, ask, setApple, advance } = await setup();
     const lena = await account("lena");

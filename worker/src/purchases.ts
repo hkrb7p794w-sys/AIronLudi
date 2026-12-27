@@ -252,23 +252,37 @@ export async function planOf(env: Env, db: SqlDatabase, accountId: string, deps:
   let plan: Plan = "free";
   for (const row of results) {
     let expiresAt = row.expires_at;
-    const active = expiresAt > now;
-    const wait = active ? RECHECK_ACTIVE_MS : RECHECK_EXPIRED_MS;
-    const worthIt = active || row.checked_at < expiresAt || now - expiresAt < GIVE_UP_MS;
-    if (worthIt && now - row.checked_at >= wait && storeReady(env, row.store)) {
-      expiresAt = await recheck(env, db, row, wait, deps);
+    if (recheckDue(row, now) && storeReady(env, row.store)) {
+      expiresAt = await recheck(env, db, row, deps);
     }
     if (expiresAt > now) plan = "plus";
   }
   return plan;
 }
 
-async function recheck(env: Env, db: SqlDatabase, row: Row, wait: number, deps: Deps): Promise<number> {
+const unseenSinceExpiry = (row: Row, now: number): boolean =>
+  row.expires_at <= now && row.checked_at < row.expires_at;
+
+function recheckDue(row: Row, now: number): boolean {
+  if (row.expires_at > now) return now - row.checked_at >= RECHECK_ACTIVE_MS;
+  const givenUp = now - row.expires_at >= GIVE_UP_MS;
+  if (!unseenSinceExpiry(row, now)) return !givenUp && now - row.checked_at >= RECHECK_EXPIRED_MS;
+  const failedAt = -row.checked_at;
+  return failedAt <= 0 || (!givenUp && now - failedAt >= RETRY_MS);
+}
+
+function claimMark(row: Row, now: number): number {
+  if (unseenSinceExpiry(row, now)) return -now;
+  const wait = row.expires_at > now ? RECHECK_ACTIVE_MS : RECHECK_EXPIRED_MS;
+  return now - wait + RETRY_MS;
+}
+
+async function recheck(env: Env, db: SqlDatabase, row: Row, deps: Deps): Promise<number> {
   const now = deps.now();
   // Zuerst vormerken: Von mehreren gleichzeitigen Anfragen fragt nur eine nach.
   const claimed = await db
     .prepare("UPDATE purchases SET checked_at = ? WHERE store = ? AND id = ? AND checked_at = ?")
-    .bind(now - wait + RETRY_MS, row.store, row.id, row.checked_at)
+    .bind(claimMark(row, now), row.store, row.id, row.checked_at)
     .run();
   if (!claimed.meta?.changes) return row.expires_at;
   try {

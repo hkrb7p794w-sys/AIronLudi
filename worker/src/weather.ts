@@ -12,7 +12,7 @@
  * je Rasterzelle höchstens eine Anfrage an Open-Meteo je 30 Minuten (Cache).
  */
 
-import type { Deps } from "./types";
+import { type Deps, UPSTREAM_TIMEOUT_MS } from "./types";
 
 /** Ausschnitt der Cache-API (`caches.default`); Tests ersetzen ihn. */
 export interface WeatherCache {
@@ -154,7 +154,10 @@ export async function handleWeather(request: Request, context: WeatherContext): 
   const points = gridPoints(place.lat, place.lon);
   let response: Response;
   try {
-    response = await context.deps.fetch(openMeteoUrl(points), { headers: { accept: "application/json" } });
+    response = await context.deps.fetch(openMeteoUrl(points), {
+      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
   } catch {
     return json(502, { error: "Wetterdienst nicht erreichbar", code: "upstream" });
   }

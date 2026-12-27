@@ -12,7 +12,7 @@
 
 import { type PageLanguage, page } from "./pages";
 import { readLimited } from "./tasks-util";
-import type { Deps, Env } from "./types";
+import { type Deps, type Env, UPSTREAM_TIMEOUT_MS } from "./types";
 
 export const WHOOP_AUTHORIZE_URL = "https://api.prod.whoop.com/oauth/oauth2/auth";
 export const WHOOP_TOKEN_URL = "https://api.prod.whoop.com/oauth/oauth2/token";
@@ -142,16 +142,18 @@ export async function handleWhoop(request: Request, env: Env, deps: Deps): Promi
   }
 
   let response: Response;
+  let text: string;
   try {
     response = await deps.fetch(WHOOP_TOKEN_URL, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
       body: form.toString(),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
+    text = await response.text();
   } catch {
     return json(502, { error: "WHOOP nicht erreichbar", code: "whoop_unreachable" });
   }
-  const text = await response.text();
   let payload: Record<string, unknown> = {};
   try {
     const parsed: unknown = JSON.parse(text);
