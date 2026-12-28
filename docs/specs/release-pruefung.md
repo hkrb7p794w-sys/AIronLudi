@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-27 (1a4d7c2db0)
+Geprüft: 2026-12-28 (87ab657302)
 
 ## Ziel
 
@@ -328,7 +328,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T13: Formulare: Eingabefelder und Auswahlzeilen sehen überall gleich aus
 
 - **Status:** in Arbeit
-- **Verbrauch:** 243101
+- **Verbrauch:** 816160
 - **Abhängig von:** T11, T9, T5
 - **UI:** ja
 - **Modell:** sonnet
@@ -407,7 +407,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - **UI:** ja
 - **Modell:** sonnet
 - **Umfang:** normal
-- **Dateien:** `lib/features/social/social_views.dart`, `lib/features/gym/gym_session_edit_screen.dart`, `lib/features/gym/gym_controller_queries.dart`, `test/features/gym_library_test.dart`, `test/features/gym_controller_test.dart`, `lib/features/plan/my_week_screens.dart`, `lib/features/activities/activity_detail_screen.dart`, `lib/features/gym/gym_history_screens.dart`, `lib/features/health/breathing_screen.dart`, `lib/features/routes/route_draw_screen.dart`, `lib/features/gear/gear_screen.dart`, `lib/features/training/training_controller.dart`, `packages/coach_core/lib/src/l10n/en/training.dart`, `test/features/plan_screen_test.dart`, `test/features/activities_screen_test.dart`, `test/features/habits_review_test.dart`, `test/features/route_planner_screen_test.dart`, `test/features/gear_power_test.dart`
+- **Dateien:** `lib/features/record/record_ready_view.dart`, `lib/features/activities/activities_screen.dart`, `lib/features/activities/activity_views.dart`, `lib/features/gym/exercise_browser.dart`, `lib/features/social/social_views.dart`, `lib/features/gym/gym_session_edit_screen.dart`, `lib/features/gym/gym_controller_queries.dart`, `test/features/gym_library_test.dart`, `test/features/gym_controller_test.dart`, `lib/features/plan/my_week_screens.dart`, `lib/features/activities/activity_detail_screen.dart`, `lib/features/gym/gym_history_screens.dart`, `lib/features/health/breathing_screen.dart`, `lib/features/routes/route_draw_screen.dart`, `lib/features/gear/gear_screen.dart`, `lib/features/training/training_controller.dart`, `packages/coach_core/lib/src/l10n/en/training.dart`, `test/features/plan_screen_test.dart`, `test/features/activities_screen_test.dart`, `test/features/habits_review_test.dart`, `test/features/route_planner_screen_test.dart`, `test/features/gear_power_test.dart`
 
 **Ziel:** Eingaben gehen weder doppelt noch verloren, und Fehler beim Laden sind sichtbar.
 
@@ -424,6 +424,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Fitnessalter auf Englisch mit englischer Einheit
 - [ ] Halteübungen stehen auch in geteilten Einheiten (`social_views.dart:514`) und beim Berichtigen (`gym_session_edit_screen.dart:256`) in Sekunden, Unterstützung mit Gewicht (`exerciseSetValues`)
 - [ ] Läuft ein Haltesatz, meint die Live-Aktivität denselben Satz wie die Fokus-Karte (`currentPosition` in `gym_controller_queries.dart`), auch nach eingefügten Aufwärmsätzen
+- [ ] Kein Wortbruch auf kleinem Android: „bestimmen“ in der Standortmeldung (`record_ready_view.dart`) bei Schrift 1,3, Titel wie „Sonntagsrunde“ im Verlauf bei 1,3, „Bankdrücken“ in der Übungsliste bei 2,0; gemessen mit `widestWordWidth`/`WholeWordsText`, nicht nach Schriftfaktor
 
 **Tests:** Je Kriterium ein Test. Bilder: `80-aktivitaet`, `84-gym-verlauf`, `99-atemuebung`.
 
