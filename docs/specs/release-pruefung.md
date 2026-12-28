@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-28 (802fe3b9d2)
+Geprüft: 2026-12-28 (cb7456ee86)
 
 ## Ziel
 
@@ -355,7 +355,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T14: US-Maße beim Trinken und ein erreichbarer Startknopf ohne Abo
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 684227
 - **Abhängig von:** T9, T12, T17
 - **UI:** ja
 - **Modell:** opus
@@ -402,7 +403,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T16: Aktivitäten, Nachtragen, Atmen, Route und Räder: nichts geht verloren, nichts zählt doppelt
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 465411
 - **Abhängig von:** T12
 - **UI:** ja
 - **Modell:** sonnet
@@ -458,7 +460,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T18: KI: Fehler bleiben Fehler und neue Empfehlungen werden gezählt
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 554195
 - **Abhängig von:** T13
 - **UI:** ja
 - **Modell:** sonnet
@@ -608,3 +611,24 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] `store/README.md` und `docs/einrichtung.md` beschreiben Installation und Grenzen (Health, Kauf und Anmeldung erst mit TestFlight, höchstens drei Apps mit kostenloser Apple-ID, beide Apps melden dieselben Link-Schemata an)
 
 **Tests:** Dart: Test-Store, Schalter, Sperre bei falscher Kombination. Worker: Quelle mit und ohne zweite App, falscher Schlüssel liefert 404. `store_build_test.dart`: `STORE_TEST` in `store.json` wird abgelehnt; die Liste erlaubter Zusatzangaben ist `ENGLISH` und `STORE_TEST`.
+
+### T24: Fehlermeldungen ohne technischen Rohtext
+
+- **Status:** offen
+- **Abhängig von:** T14, T16, T18, T21, T22
+- **UI:** ja
+- **Modell:** sonnet
+- **Umfang:** normal
+- **Dateien:** `lib/ui/error_text.dart`, `lib/app/app_model.dart`, `lib/features`, `lib/services`, `lib/data`, `packages/coach_core/lib/src/l10n/en`, `test/ui`, `test/features`, `test/services`, `test/data`
+
+**Ziel:** Kein Fehlerhinweis zeigt technische Ausnahmen, Datenbankbefehle, Serveradressen oder persönliche Werte. Er sagt, was passiert ist und was man tun kann.
+
+**Kontext:** T18 legt `userErrorText(Object error, String fallback)` in `lib/ui/error_text.dart` an. Viele weitere Stellen zeigen noch `'$error'` oder `tr('… {0}', [error])` (Suche nach `$error`, `$failure`, `[error]`), unter anderem `backup_screen.dart`, `app_model.dart`, `nutrition_controller.dart`, `ride_export.dart`, `health_import_service.dart`, `recipe_controller.dart`, `social_views.dart`; dazu der Standardzweig in `http_transport.dart`. `SqliteException.toString()` hängt bei schreibenden Befehlen die Werte an.
+
+**Akzeptanzkriterien:**
+
+- [ ] Alle angezeigten Fehlertexte laufen über `userErrorText` oder einen für Menschen geschriebenen Text der eigenen Fehlerklassen; Fehlerberichte und Protokolle dürfen den Rohtext nur behalten, wenn er weder an den Server noch auf den Schirm geht
+- [ ] Verständliche Meldungen, die es heute schon gibt (keine Verbindung, Sitzung abgelaufen, Kontingent erreicht), bleiben wortgleich
+- [ ] Ein Test durchsucht `lib` nach neuen Anzeigen von Rohtext und schlägt dort fehl, mit kurzer begründeter Ausnahmeliste
+
+**Tests:** `userErrorText` je bekannter Klasse und für Unbekanntes; der Suchtest; je ein Screen-Test für Sicherung, Ernährung und Rezepte mit `SqliteException`.
