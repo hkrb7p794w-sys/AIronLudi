@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:aironludi/app/edition.dart';
+import 'package:aironludi/features/routes/address_field.dart';
 import 'package:aironludi/features/routes/offline_map_card.dart';
 import 'package:aironludi/features/routes/route_detail_screen.dart';
 import 'package:aironludi/features/routes/route_draw_screen.dart';
 import 'package:aironludi/features/routes/route_for_slot.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
+import 'package:aironludi/features/routes/route_planner_controller.dart';
 import 'package:aironludi/features/routes/route_planner_screen.dart';
 import 'package:aironludi/features/routes/routes_screen.dart';
 import 'package:aironludi/features/settings/discipline_settings.dart';
@@ -156,6 +158,26 @@ void main() {
       expect(find.text('Gut begehbare Wege'), shown);
     });
   }
+
+  testWidgets('Planer ohne Ortssuche: sagt es und nimmt Koordinaten', (tester) async {
+    final container = await start(tester, released: const MapServices(route: true));
+    await push(tester, const RoutePlannerScreen());
+    expect(find.text('Start: Standort nutzen oder Karte lange drücken.'), findsOneWidget);
+    expect(find.text('Favorit oder Koordinaten'), findsOneWidget);
+    final field = find.descendant(of: find.byType(AddressField), matching: find.byType(TextField)).first;
+    await tester.enterText(field, 'Am Markt 5');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('Die Adresssuche ist nicht verfügbar.'), findsOneWidget);
+    await tester.enterText(field, '52.52, 13.405');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.textContaining('Die Adresssuche ist nicht verfügbar.'), findsNothing);
+    expect(container.read(routePlannerControllerProvider).start, _start);
+  });
 
   testWidgets('Zeichnen ohne Routenberechnung verbindet Punkte direkt und fragt keinen Router', (tester) async {
     final container = await start(tester);

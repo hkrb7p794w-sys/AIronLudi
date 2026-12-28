@@ -266,9 +266,11 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
       var saved = await store.importPoints(route.points, title: route.name);
       message = tr('„{0}“ liegt jetzt unter AIronQuads › Strecke fahren.', [saved.title]);
       if (saved.heights == RouteHeights.none) {
-        final canFill = ref.read(mapServicesProvider).height;
+        final released = await ref.read(confirmedMapServicesProvider)();
         try {
-          if (canFill) saved = await store.fillHeights(saved, ref.read(routingBackendProvider).elevations);
+          if (released?.height ?? true) {
+            saved = await store.fillHeights(saved, ref.read(routingBackendProvider).elevations);
+          }
         } on Object {
           message = tr(
             '„{0}“ liegt unter AIronQuads › Strecke fahren, noch ohne Höhen. Dort lassen sie sich '

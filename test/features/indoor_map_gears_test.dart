@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../app_test.dart' show app;
 import '../support/fake_heart_rate_transport.dart';
 import '../support/fake_trainer_transport.dart';
+import '../support/map_attribution.dart';
 
 /// Rückmeldung vom 16.12.2026: Karte im Vollbild, und der schwerste Gang darf schwerer sein.
 void main() {
@@ -70,6 +71,7 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
     expect(find.byType(IndoorMapFullscreen), findsOneWidget);
+    expectReadableAttribution(tester);
     expect(find.text('Leistung'), findsOneWidget);
     expect(find.text('Steigung'), findsOneWidget);
     expect(find.text('Noch'), findsOneWidget);

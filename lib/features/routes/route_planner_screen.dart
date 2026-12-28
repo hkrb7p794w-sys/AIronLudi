@@ -278,14 +278,15 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                   onTap: c.planning ? null : _tapMap,
                   onLongPress: c.planning ? null : _longPressMap,
                   myLocation: c.myLocation,
-                  routingSource: current?.engine,
+                  showsAttribution: false,
                 ),
                 Positioned(
+                  left: 60,
                   right: 8,
-                  bottom: 30,
-                  child: Column(
-                    spacing: 8,
-                    children: [
+                  bottom: 8,
+                  child: MapControls(
+                    routingSource: current?.engine,
+                    buttons: [
                       const MapStyleButton(),
                       LocateMeButton(
                         map: _map,
@@ -717,7 +718,12 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
 
   String get _hint {
     final c = ref.read(routePlannerControllerProvider);
-    if (c.start == null) return tr('Start: Adresse eingeben, Standort nutzen oder Karte lange drücken.');
+    final places = ref.read(mapServicesProvider).places;
+    if (c.start == null) {
+      return places
+          ? tr('Start: Adresse eingeben, Standort nutzen oder Karte lange drücken.')
+          : tr('Start: Standort nutzen oder Karte lange drücken.');
+    }
     if (c.editingPins) {
       return c.pin == PinTarget.destination
           ? tr('Tippe auf die Karte für das neue Ziel.')
@@ -725,7 +731,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
     }
     if (c.pinsLocked) return tr('Antippen: Vollbild · lange drücken verschiebt den Start.');
     if (c.shape == RouteShape.toDestination && (c.destination == null || c.pin == PinTarget.destination)) {
-      return tr('Ziel: Adresse eingeben oder Karte lange drücken.');
+      return places ? tr('Ziel: Adresse eingeben oder Karte lange drücken.') : tr('Ziel: Karte lange drücken.');
     }
     return tr('Antippen: Vollbild · lange drücken verschiebt den Start.');
   }

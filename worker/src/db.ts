@@ -68,6 +68,7 @@ const SCHEMA = [
     expires_at INTEGER NOT NULL
   )`,
   "CREATE INDEX IF NOT EXISTS ai_quota_expires ON ai_quota(expires_at)",
+  "CREATE TABLE IF NOT EXISTS daily_salts (day TEXT PRIMARY KEY, salt TEXT NOT NULL)",
   // Abos der Store-Ausgabe (purchases.ts): ein Kauf gehört zu genau einem Konto.
   `CREATE TABLE IF NOT EXISTS purchases (
     store TEXT NOT NULL,

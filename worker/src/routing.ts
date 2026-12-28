@@ -4,8 +4,9 @@
  *   POST /v1/routing/<route|height|surface|directions|places|features>
  *
  * Ohne Anmeldung, weil ein Konto in der Store-Ausgabe freiwillig ist und Routen auch ohne gehen. Der Schutz hängt
- * deshalb nicht am Konto: Grenze je Anschluss und Minute (Binding `LIMIT_MAPS`), Tagesdeckel für alle zusammen in D1
- * (Einrichtung ohne D1 gilt als aus), feste Liste von Vorgängen, und jede Anfrage wird aus geprüften Werten neu gebaut.
+ * deshalb nicht am Konto: Grenze je Anschluss und Minute (Binding `LIMIT_MAPS`), Tagesdeckel je Anschluss (nur als Hash
+ * mit täglich neuem Zufallswert) und für alle zusammen in D1 (Einrichtung ohne D1 gilt als aus), feste Liste von
+ * Vorgängen, und jede Anfrage wird aus geprüften Werten neu gebaut.
  * Die Adressen kommen nur aus der Umgebung, Weiterleitungen des Anbieters werden nicht befolgt. Der Zwischenspeicher
  * kennt nur den Hash der Anfrage, protokolliert werden nur Vorgang und Status.
  */
@@ -13,7 +14,7 @@
 import { ensureSchema, type SqlDatabase } from "./db";
 import { networkOf } from "./guard";
 import type { MapsCache } from "./maps";
-import { takeDaily } from "./quota";
+import { takeDaily, takeDailyOfNetwork } from "./quota";
 import { type Checked, invalid, parseRequest, tidyAnswer } from "./routing-formats";
 import { readLimited } from "./tasks-util";
 import type { Deps, Env } from "./types";
@@ -90,6 +91,8 @@ export const OPERATIONS = Object.keys(SERVICES) as Operation[];
 
 export const DEFAULT_DAILY_LIMITS: Record<Group, number> = { routing: 5_000, places: 2_000, features: 2_000 };
 
+export const DEFAULT_NETWORK_SHARE_PERCENT = 10;
+
 const EXHAUSTED: Record<Group, string> = {
   routing: "Die Routenberechnung ist heute ausgelastet. Morgen geht es weiter.",
   places: "Die Ortssuche ist heute ausgelastet. Morgen geht es weiter.",
@@ -122,6 +125,12 @@ function dailyLimit(env: Env, group: Group): number {
     features: env.MAPS_FEATURES_DAILY_LIMIT,
   }[group]?.trim();
   return value && /^\d{1,9}$/.test(value) ? Number(value) : DEFAULT_DAILY_LIMITS[group];
+}
+
+function networkLimit(env: Env, group: Group): number {
+  const value = env.MAPS_NETWORK_SHARE_PERCENT?.trim() ?? "";
+  const percent = /^\d{1,3}$/.test(value) ? Math.min(Number(value), 100) : DEFAULT_NETWORK_SHARE_PERCENT;
+  return Math.ceil((dailyLimit(env, group) * percent) / 100);
 }
 
 function secretOf(env: Env, group: Group): string {
@@ -189,8 +198,7 @@ export function providerNames(env: Env): string[] {
   );
 }
 
-async function overMinuteLimit(request: Request, env: Env): Promise<boolean> {
-  const network = networkOf(request.headers.get("cf-connecting-ip") ?? "");
+async function overMinuteLimit(network: string, env: Env): Promise<boolean> {
   if (!env.LIMIT_MAPS || !network) return false;
   try {
     return !(await env.LIMIT_MAPS.limit({ key: `maps:${network}` })).success;
@@ -265,6 +273,14 @@ async function ask(
   return { response: json(answer.found ? 200 : 400, answer.text), keep: answer.found };
 }
 
+async function remembered(store: MapsCache, key: Request): Promise<string | null> {
+  try {
+    return (await (await store.match(key))?.text()) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function handleRouting(request: Request, context: RoutingContext): Promise<Response> {
   const { env, deps, cache } = context;
   const name = new URL(request.url).pathname.slice("/v1/routing/".length);
@@ -274,7 +290,8 @@ export async function handleRouting(request: Request, context: RoutingContext): 
   const target = targetOf(env, operation);
   if (!target)
     return json(503, { error: "Dieser Kartendienst ist nicht eingerichtet.", code: "not_configured" });
-  if (await overMinuteLimit(request, env))
+  const network = networkOf(request.headers.get("cf-connecting-ip") ?? "");
+  if (await overMinuteLimit(network, env))
     return json(429, { error: "Zu viele Anfragen. Bitte warte eine Minute.", code: "rate_limited" });
 
   const service = SERVICES[operation];
@@ -285,19 +302,36 @@ export async function handleRouting(request: Request, context: RoutingContext): 
 
   const store = env.MAPS_CACHE?.trim() === "off" ? undefined : cache;
   const cacheKey = await cacheKeyOf(operation, target.template, checked);
-  const cached = await store?.match(cacheKey);
-  if (cached) return json(200, await cached.text());
+  const cached = store && (await remembered(store, cacheKey));
+  if (cached) return json(200, cached);
 
   const db = env.DB as unknown as SqlDatabase;
   await ensureSchema(db);
-  if (!(await takeDaily(db, `maps:${service.group}`, dailyLimit(env, service.group), deps.now())))
+  const now = deps.now();
+  if (
+    network &&
+    !(await takeDailyOfNetwork(
+      db,
+      `maps-net:${service.group}`,
+      network,
+      networkLimit(env, service.group),
+      now,
+    ))
+  )
+    return json(429, {
+      error: "Von deinem Anschluss kamen heute sehr viele Kartenanfragen. Morgen geht es weiter.",
+      code: "maps_quota",
+    });
+  if (!(await takeDaily(db, `maps:${service.group}`, dailyLimit(env, service.group), now)))
     return json(429, { error: EXHAUSTED[service.group], code: "maps_quota" });
 
   const { response, keep } = await ask(operation, target, checked, context);
   if (keep && store) {
     const copy = new Response(response.clone().body, response);
     copy.headers.set("cache-control", `public, max-age=${service.cacheSeconds}`);
-    await store.put(cacheKey, copy);
+    await store
+      .put(cacheKey, copy)
+      .catch(() => deps.log(`[routing] ${operation}: nicht zwischengespeichert`));
   }
   return response;
 }

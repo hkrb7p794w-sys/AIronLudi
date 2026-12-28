@@ -2510,10 +2510,42 @@ void main() {
         },
       );
       expect(WorkerRoutingFormat.area(center, 3000, {RoutePreference.paved}, discipline: RouteDiscipline.run), isNull);
-      final pois = WorkerRoutingFormat.pois(const [center, GeoPoint(52.54, 13.5)], {PoiKind.water});
+      final pois = WorkerRoutingFormat.pois(const [center, GeoPoint(52.54, 13.5)], {PoiKind.water}).single;
       expect(pois['kinds'], ['water']);
       expect(pois['box'], [closeTo(52.518, 1e-9), closeTo(13.403, 1e-9), closeTo(52.542, 1e-9), closeTo(13.502, 1e-9)]);
       expect(MapOperation.route.path, 'v1/routing/route');
+    });
+
+    test('Lange Strecke: Punkte unterwegs in mehreren Kästen, sehr lange als Fehler', () {
+      const start = GeoPoint(52.52, 13.405);
+      final far = Geo.destination(start, 180, 500000);
+      final boxes = [
+        for (final body in WorkerRoutingFormat.pois([start, far], {PoiKind.water})) body['box']! as List<double>,
+      ];
+      expect(boxes.length, inInclusiveRange(3, WorkerRoutingFormat.maxBoxes));
+      for (final box in boxes) {
+        expect(box[2] - box[0], lessThan(2));
+        expect(box[3] - box[1], lessThan(2));
+      }
+      expect(boxes.first[2], greaterThan(start.latitude));
+      expect(boxes.last[0], lessThan(far.latitude));
+      for (var index = 1; index < boxes.length; index++) {
+        expect(boxes[index][2], greaterThan(boxes[index - 1][0]));
+      }
+      expect(
+        () => WorkerRoutingFormat.pois([start, Geo.destination(start, 180, 1500000)], {PoiKind.water}),
+        throwsA(isA<RoutingUnavailable>()),
+      );
+    });
+
+    test('Mehr Wegpunkte als der Router annimmt: Teile schließen aneinander an', () {
+      final points = [for (var step = 0; step < 16; step++) GeoPoint(52 + step / 100, 13)];
+      final parts = WorkerRoutingFormat.routeParts(points);
+      expect(parts.map((part) => part.length), [10, 7]);
+      expect(parts.first.last, parts.last.first);
+      expect(parts.last.last, points.last);
+      expect(WorkerRoutingFormat.routeParts(points.sublist(0, 10)), hasLength(1));
+      expect(WorkerRoutingFormat.routeParts(points.sublist(0, 2)), hasLength(1));
     });
 
     test('Name des Anbieters kommt vom Server', () {

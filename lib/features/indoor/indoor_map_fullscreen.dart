@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/providers.dart';
 import '../../ui/liquid.dart';
 import '../../ui/wide_layout.dart';
+import '../routes/route_parts.dart';
 import 'indoor_map_3d.dart';
 import 'indoor_power_band.dart';
 import 'indoor_providers.dart';
@@ -67,7 +68,7 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
       icon: const Icon(Icons.fullscreen_exit),
       onPressed: () => Navigator.of(context).pop(),
     );
-    final attribution = [if (ref.watch(map3dProvider).shown) const Map3dAttribution()];
+    final attribution = [ref.watch(map3dProvider).shown ? const Map3dAttribution() : osmAttribution()];
 
     /// Hochformat: unten die wichtigsten Werte, so hoch wie nötig (die Spalte füllt sonst die ganze Höhe).
     List<Widget> portrait() => [

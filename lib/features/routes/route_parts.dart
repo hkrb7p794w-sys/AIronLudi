@@ -163,17 +163,39 @@ String tileAttribution(WidgetRef ref, {bool street = false}) {
 Widget osmAttribution({String? routingSource, bool street = false}) =>
     _Attribution(routingSource: routingSource, street: street);
 
+class MapControls extends StatelessWidget {
+  const MapControls({super.key, required this.buttons, this.routingSource, this.street = true});
+
+  final List<Widget> buttons;
+  final String? routingSource;
+  final bool street;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Expanded(
+        child: IgnorePointer(
+          child: _Attribution(routingSource: routingSource, street: street, alignment: Alignment.bottomLeft),
+        ),
+      ),
+      Column(mainAxisSize: MainAxisSize.min, spacing: 10, children: buttons),
+    ],
+  );
+}
+
 class _Attribution extends ConsumerWidget {
-  const _Attribution({this.routingSource, this.street = false});
+  const _Attribution({this.routingSource, this.street = false, this.alignment = Alignment.bottomRight});
 
   final String? routingSource;
   final bool street;
+  final Alignment alignment;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tiles = tileAttribution(ref, street: street);
     return Align(
-      alignment: Alignment.bottomRight,
+      alignment: alignment,
       child: Padding(
         padding: const EdgeInsets.all(6),
         child: LiquidSurface(
@@ -185,9 +207,7 @@ class _Attribution extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             child: Text(
               routingSource == null ? tiles : '$tiles · $routingSource',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
+              textAlign: alignment == Alignment.bottomRight ? TextAlign.end : TextAlign.start,
               style: AppText.caption(context),
             ),
           ),
@@ -215,6 +235,7 @@ class PlannerMap extends StatelessWidget {
     this.myLocation,
     this.routingSource,
     this.street = true,
+    this.showsAttribution = true,
   });
 
   final MapController controller;
@@ -238,6 +259,7 @@ class PlannerMap extends StatelessWidget {
 
   /// Straßenkarte; aus bei „Route folgen“, weil Offline-Karten die bisherigen Kacheln speichern.
   final bool street;
+  final bool showsAttribution;
 
   /// Mitte Deutschlands, solange kein Start bekannt ist.
   static const fallbackCenter = LatLng(51.1657, 10.4515);
@@ -311,7 +333,7 @@ class PlannerMap extends StatelessWidget {
                     ),
                 ],
               ),
-              osmAttribution(routingSource: routingSource, street: street),
+              if (showsAttribution) osmAttribution(routingSource: routingSource, street: street),
             ],
           ),
         ),
@@ -433,16 +455,17 @@ class _FullscreenRouteMapState extends State<FullscreenRouteMap> {
                 for (final route in _routes) ...Geo.thin(route.points, 200),
                 if (_routes.isEmpty) ...[?_start, ?_destination],
               ],
-              routingSource: current?.engine,
+              showsAttribution: false,
               myLocation: _myLocation,
             ),
           ),
           Positioned(
+            left: 12,
             right: 12,
             bottom: padding.bottom + (_routes.length > 1 ? 84 : 24),
-            child: Column(
-              spacing: 8,
-              children: [
+            child: MapControls(
+              routingSource: current?.engine,
+              buttons: [
                 const MapStyleButton(),
                 LocateMeButton(map: _map, onLocated: (point) => setState(() => _myLocation = point)),
               ],

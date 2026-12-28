@@ -45,6 +45,18 @@ final mapServicesProvider = Provider<MapServices>((ref) {
   return ref.watch(releasedMapServicesProvider).value ?? MapServices.none;
 });
 
+final confirmedMapServicesProvider = Provider<Future<MapServices?> Function()>(
+  (ref) => () async {
+    if (ref.read(publicMapServicesProvider)) return MapServices.all;
+    if (ref.read(releasedMapServicesProvider).value case final released?) return released;
+    try {
+      return await ref.read(workerRoutingProvider).services();
+    } on Object {
+      return null;
+    }
+  },
+);
+
 /// Routen, Gebiete und Planer-Einstellungen des aktiven Benutzers (je Benutzer ein eigener Container).
 final routeStoreProvider = ChangeNotifierProvider<RouteStore>(
   (ref) => RouteStore(
@@ -137,7 +149,8 @@ final routeDirectionsSourceProvider = Provider<RouteDirectionsSource>((ref) {
 
 /// Abbiegehinweise für „Route folgen“: aus dem Straßennetz, ohne Netz aus der Form der Linie (scheitert nie).
 final routeDirectionsProvider = FutureProvider.autoDispose.family<RouteDirections, PlannedRoute>((ref, route) async {
-  if (!ref.watch(mapServicesProvider).directions) return ManeuverDetector.fromGeometry(route.points);
+  final released = await ref.watch(confirmedMapServicesProvider)();
+  if (released?.directions != true) return ManeuverDetector.fromGeometry(route.points);
   try {
     return await ref.read(routeDirectionsSourceProvider).directions(route.points, discipline: route.discipline);
   } on Object {

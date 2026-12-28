@@ -27,7 +27,8 @@ Future<(SavedIndoorRoute, String)> completeRouteImport(
     unawaited(shareOwnRoutes(ref));
     return (saved, tr('„{0}“ gespeichert', [saved.title]));
   }
-  if (!ref.read(mapServicesProvider).height) {
+  final released = await ref.read(confirmedMapServicesProvider)();
+  if (released != null && !released.height) {
     unawaited(shareOwnRoutes(ref));
     return (saved, tr('„{0}“ gespeichert. Die Datei hat keine Höhen, deshalb ist die Strecke flach.', [saved.title]));
   }

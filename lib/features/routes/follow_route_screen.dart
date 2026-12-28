@@ -216,7 +216,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
               rounded: false,
               initialPoints: Geo.thin(route.points, 200),
               myLocation: _position,
-              routingSource: route.engine.isEmpty ? null : route.engine,
+              showsAttribution: false,
               street: false,
             ),
           ),
@@ -314,7 +314,11 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
               mainAxisSize: MainAxisSize.min,
               spacing: 10,
               children: [
-                LocateMeButton(map: _map, onLocated: (point) => setState(() => _position = point)),
+                MapControls(
+                  routingSource: route.engine.isEmpty ? null : route.engine,
+                  street: false,
+                  buttons: [LocateMeButton(map: _map, onLocated: (point) => setState(() => _position = point))],
+                ),
                 LiquidCard(
                   strong: true,
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),

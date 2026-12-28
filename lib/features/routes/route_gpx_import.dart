@@ -30,6 +30,7 @@ class RouteGpxImportTile extends ConsumerStatefulWidget {
 class _RouteGpxImportTileState extends ConsumerState<RouteGpxImportTile> {
   bool _busy = false;
   String? _error;
+  bool _heightsMissing = false;
 
   Future<void> _import() async {
     setState(() {
@@ -50,9 +51,9 @@ class _RouteGpxImportTileState extends ConsumerState<RouteGpxImportTile> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              ref.read(mapServicesProvider).height
-                  ? tr('Gespeichert, aber ohne Höhenmeter: Der Höhendienst war nicht erreichbar.')
-                  : tr('Gespeichert, aber ohne Höhenmeter: Die Datei enthält keine Höhen.'),
+              _heightsMissing
+                  ? tr('Gespeichert, aber ohne Höhenmeter: Die Datei enthält keine Höhen.')
+                  : tr('Gespeichert, aber ohne Höhenmeter: Der Höhendienst war nicht erreichbar.'),
             ),
           ),
         );
@@ -74,9 +75,13 @@ class _RouteGpxImportTileState extends ConsumerState<RouteGpxImportTile> {
 
   Future<PlannedRoute> _build(GpxTrack track, RouteDiscipline discipline, String name) async {
     var points = track.points;
-    if (ref.read(mapServicesProvider).height && RouteTerrain.needsTerrain(points)) {
+    if (RouteTerrain.needsTerrain(points)) {
+      final released = await ref.read(confirmedMapServicesProvider)();
+      _heightsMissing = released != null && !released.height;
       try {
-        points = await RouteHeightRefresh.refine(points, ref.read(routingBackendProvider).elevations);
+        if (!_heightsMissing) {
+          points = await RouteHeightRefresh.refine(points, ref.read(routingBackendProvider).elevations);
+        }
       } on Object {
         // Ohne Höhen weiter: Distanz und Verlauf stimmen trotzdem.
       }

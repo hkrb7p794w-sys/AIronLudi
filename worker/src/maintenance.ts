@@ -10,6 +10,7 @@ import type { SqlDatabase } from "./db";
 import { REPORT_KEEP_MS } from "./reports";
 import { POST_TTL_MS } from "./social";
 import { statisticsCleanup } from "./statistics";
+import { usageDay } from "./usage";
 
 const DAY_MS = 24 * 3600 * 1000;
 const SCORE_KEEP_MS = 84 * DAY_MS;
@@ -61,6 +62,7 @@ export async function cleanUp(db: SqlDatabase, now: number): Promise<void> {
     remove("watch_codes WHERE expires_at < ?", now),
     remove("owned_keys WHERE expires_at < ?", now),
     remove("ai_quota WHERE expires_at < ?", now),
+    remove("daily_salts WHERE day < ?", usageDay(now)),
     remove("posts WHERE created_at < ?", now - POST_TTL_MS),
     remove("squads WHERE expires_at < ?", now),
     remove("scores WHERE updated_at < ?", now - SCORE_KEEP_MS),

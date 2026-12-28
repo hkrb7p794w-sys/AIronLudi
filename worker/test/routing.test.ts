@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { SqlDatabase } from "../src/db";
+import { sha256Hex } from "../src/accounts";
+import { ensureSchema, type SqlDatabase } from "../src/db";
 import { handle } from "../src/index";
+import { cleanUp } from "../src/maintenance";
 import type { MapsCache } from "../src/maps";
+import { takeDailyOfNetwork } from "../src/quota";
 import { OPERATIONS, type Operation } from "../src/routing";
-import { polylinePoints } from "../src/routing-formats";
+import { invalid, parseRequest, polylinePoints } from "../src/routing-formats";
 import type { Deps, Env } from "../src/types";
+import appRequests from "./fixtures/app-routing-requests.json";
 import { env, jsonResponse, textResponse } from "./helpers";
 import { memoryDatabase } from "./sqlite";
 
@@ -320,5 +324,64 @@ describe("Routenberechnung für die Store-Ausgabe", () => {
     expect(polylinePoints(LINE, 1)).toBeNull();
     expect(polylinePoints("_", 10)).toBeNull();
     expect(polylinePoints("", 10)).toBe(0);
+  });
+
+  it("nimmt jede Anfrage an, die die App schickt", () => {
+    expect(new Set(appRequests.map(({ operation }) => operation))).toEqual(new Set(OPERATIONS));
+    for (const { operation, body } of appRequests) {
+      expect(parseRequest(operation as Operation, JSON.stringify(body)), JSON.stringify(body)).not.toBe(
+        invalid,
+      );
+    }
+  });
+
+  it("lässt einen Anschluss nicht den Tagesdeckel aller leeren", async () => {
+    const settings = configured({ MAPS_ROUTING_DAILY_LIMIT: "20" });
+    const deps = upstream(routeAnswer);
+    const from = async (address: string) => {
+      const request = post("route", route);
+      request.headers.set("cf-connecting-ip", address);
+      const response = await handle(request, settings, deps);
+      return { status: response.status, body: (await response.json()) as { code?: string; error?: string } };
+    };
+    expect((await from("203.0.113.7")).status).toBe(200);
+    expect((await from("203.0.113.7")).status).toBe(200);
+    const over = await from("203.0.113.7");
+    expect(over.status).toBe(429);
+    expect(over.body.code).toBe("maps_quota");
+    expect(over.body.error).toContain("Von deinem Anschluss");
+    expect((await from("203.0.113.8")).status).toBe(200);
+    expect(deps.sent).toHaveLength(3);
+  });
+
+  it("merkt sich den Anschluss nur als täglich wechselnden Prüfwert und räumt ihn weg", async () => {
+    const db = memoryDatabase();
+    await ensureSchema(db);
+    const day = 24 * 3600 * 1000;
+    const network = "203.0.113.7";
+    for (const now of [day, 2 * day]) await takeDailyOfNetwork(db, "maps-net:routing", network, 5, now);
+    const buckets = db.raw
+      .prepare("SELECT bucket FROM ai_quota")
+      .all()
+      .map(({ bucket }) => String(bucket));
+    const hashes = buckets.map((bucket) => bucket.split(":").at(-1));
+    expect(new Set(hashes).size).toBe(2);
+    expect(hashes).not.toContain(await sha256Hex(network));
+    expect(JSON.stringify([buckets, db.raw.prepare("SELECT * FROM daily_salts").all()])).not.toContain(
+      network,
+    );
+    await cleanUp(db, 4 * day);
+    for (const table of ["ai_quota", "daily_salts"])
+      expect(db.raw.prepare(`SELECT * FROM ${table}`).all()).toHaveLength(0);
+  });
+
+  it("liefert die Antwort auch bei kaputtem Zwischenspeicher", async () => {
+    const failing = async () => {
+      throw new Error("Cache kaputt");
+    };
+    const deps = upstream(routeAnswer);
+    const answer = await send("route", route, configured(), deps, { match: failing, put: failing });
+    expect(answer.status).toBe(200);
+    expect(answer.body.trip.legs).toHaveLength(1);
   });
 });

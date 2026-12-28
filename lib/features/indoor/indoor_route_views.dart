@@ -39,10 +39,12 @@ class IndoorRouteMap extends StatefulWidget {
     this.friends = const [],
     this.height = 220,
     this.radius = LiquidRadii.card,
+    this.attribution = true,
   });
 
   final IndoorRoute route;
   final double? distance;
+  final bool attribution;
 
   /// Freunde im Squad.
   final List<RouteFriend> friends;
@@ -245,7 +247,7 @@ class _IndoorRouteMapState extends State<IndoorRouteMap> with SingleTickerProvid
                   if (here != null) Marker(point: here, width: 34, height: 34, child: const _RiderArrow()),
                 ],
               ),
-              osmAttribution(),
+              if (widget.attribution) osmAttribution(),
             ],
           ),
         ),

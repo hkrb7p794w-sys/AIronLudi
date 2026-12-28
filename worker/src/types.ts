@@ -124,6 +124,7 @@ export interface Env {
   MAPS_ROUTING_DAILY_LIMIT?: string;
   MAPS_PLACES_DAILY_LIMIT?: string;
   MAPS_FEATURES_DAILY_LIMIT?: string;
+  MAPS_NETWORK_SHARE_PERCENT?: string;
   MAPS_CACHE?: string;
   MAPS_STORE_RELEASED?: string;
 }

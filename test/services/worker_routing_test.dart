@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:aironludi/app/edition.dart';
@@ -148,7 +149,7 @@ void main() {
     return container;
   }
 
-  WorkerRouting worker() => WorkerRouting(ai, gate: RateGate(Duration.zero));
+  WorkerRouting worker() => WorkerRouting(ai, interval: Duration.zero);
 
   test('Store: jede Kartenanfrage geht ohne Anmeldung an den eigenen Server', () async {
     final container = containerFor(AppEdition.store);
@@ -243,4 +244,108 @@ void main() {
     expect((await places.search('52.52, 13.40')).single.point.latitude, 52.52);
     expect(requests, hasLength(1));
   });
+
+  test('gezeichneter Strich mit 16 Punkten geht in Teilen hinaus und kommt als eine Strecke zurück', () async {
+    handler = (request) {
+      final body = jsonDecode(utf8.decode(request.body!)) as Map<String, Object?>;
+      final locations = (body['locations']! as List<Object?>).cast<Map<String, Object?>>();
+      if (locations.length > 10) return (400, {'error': 'Ungültige Anfrage', 'code': 'bad_request'});
+      final points = [for (final place in locations) GeoPoint(place['lat']! as double, place['lon']! as double)];
+      return (
+        200,
+        {
+          'engine': 'Kartenanbieter',
+          'trip': {
+            'legs': [
+              {'shape': Geo.encodePolyline(points)},
+            ],
+            'summary': {'length': 1},
+          },
+        },
+      );
+    };
+    final points = [for (var step = 0; step < 16; step++) GeoPoint(52 + step / 100, 13)];
+    final path = await WorkerRoutingEngine(worker())
+        .route(points, discipline: RouteDiscipline.run, variant: RouteVariant.balanced);
+    expect(requests, hasLength(2));
+    expect(path.points, points);
+    expect(path.distanceMeters, 2000);
+  });
+
+  test('abgelehnte Route zählt als „kein Weg“, damit die Luftlinie bleibt', () async {
+    handler = (_) => (400, {'error': 'Ungültige Anfrage', 'code': 'bad_request'});
+    await expectLater(
+      WorkerRoutingEngine(worker())
+          .route(const [_start, _end], discipline: RouteDiscipline.run, variant: RouteVariant.balanced),
+      throwsA(isA<NoRouteFound>()),
+    );
+  });
+
+  test('hängende Wegdaten halten Route, Ortssuche und Abbiegehinweise nicht auf', () async {
+    final hanging = Completer<HttpResponse>();
+    final asked = <String>[];
+    final slow = AIClient(
+      secrets: Secrets.memory({}),
+      settings: settings,
+      transport: _AsyncTransport((request) {
+        asked.add(request.url.path);
+        if (request.url.path.endsWith('features')) return hanging.future;
+        return Future.value(HttpResponse(200, utf8.encode(jsonEncode(_answer(request)))));
+      }),
+    );
+    final shared = WorkerRouting(slow, interval: Duration.zero);
+    const points = [_start, _end];
+    final waiting = WorkerPoiSource(shared).pois(points, kinds: {PoiKind.water});
+    await pumpEventQueue();
+    expect(asked, ['/v1/routing/features']);
+    const limit = Duration(seconds: 5);
+    await WorkerRoutingEngine(shared)
+        .route(points, discipline: RouteDiscipline.run, variant: RouteVariant.balanced)
+        .timeout(limit);
+    await WorkerPlaceSearch(shared).search('Am Markt').timeout(limit);
+    await WorkerDirectionsSource(shared).directions(points, discipline: RouteDiscipline.run).timeout(limit);
+    hanging.complete(HttpResponse(200, utf8.encode('{"elements": []}')));
+    expect(await waiting, isEmpty);
+  });
+
+  test('Abbiegehinweise als erste Aktion warten auf die Freigabe; ohne Server aus der Linie', () async {
+    final route = PlannedRoute(
+      id: 'r',
+      username: 'anna',
+      name: 'Runde',
+      request: const RouteRequest(
+        discipline: RouteDiscipline.run,
+        shape: RouteShape.drawn,
+        start: _start,
+        distanceMeters: 1200,
+      ),
+      variant: RouteVariant.balanced,
+      points: const [_start, _end],
+      engine: '',
+      createdAt: DateTime.utc(2026, 12, 22),
+    );
+    Future<RouteDirections> first() async {
+      final container = containerFor(AppEdition.store);
+      final subscription = container.listen(routeDirectionsProvider(route), (_, _) {});
+      final directions = await container.read(routeDirectionsProvider(route).future);
+      subscription.close();
+      return directions;
+    }
+
+    expect((await first()).fromStreetData, isTrue);
+    handler = (_) => (503, {'error': 'gestört'});
+    expect((await first()).fromStreetData, isFalse);
+  });
+}
+
+final class _AsyncTransport implements HttpTransport {
+  _AsyncTransport(this._send);
+
+  final Future<HttpResponse> Function(HttpRequest request) _send;
+
+  @override
+  Future<HttpResponse> send(HttpRequest request) => _send(request);
+
+  @override
+  void close() {}
 }

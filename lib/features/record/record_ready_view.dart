@@ -71,11 +71,7 @@ class _RecordReadyViewState extends ConsumerState<RecordReadyView> {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (context) => _RouteSheet(
-        routes: routes,
-        canPlan: ref.read(mapServicesProvider).route,
-        selected: ref.read(recordProvider).route,
-      ),
+      builder: (context) => _RouteSheet(routes: routes, selected: ref.read(recordProvider).route),
     );
     if (picked == null || !mounted) return;
     if (picked.plan) {
@@ -362,15 +358,14 @@ class _GoalTile extends StatelessWidget {
   );
 }
 
-class _RouteSheet extends StatelessWidget {
-  const _RouteSheet({required this.routes, required this.canPlan, required this.selected});
+class _RouteSheet extends ConsumerWidget {
+  const _RouteSheet({required this.routes, required this.selected});
 
   final List<PlannedRoute> routes;
-  final bool canPlan;
   final PlannedRoute? selected;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
+  Widget build(BuildContext context, WidgetRef ref) => SafeArea(
     child: ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
       child: ListView(
@@ -393,7 +388,7 @@ class _RouteSheet extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.add_location_alt_outlined),
             title: Text(
-              !canPlan
+              !ref.watch(mapServicesProvider).route
                   ? tr('Route laden oder zeichnen')
                   : routes.isEmpty
                   ? tr('Noch keine Route – jetzt planen')

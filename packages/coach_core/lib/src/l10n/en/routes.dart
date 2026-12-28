@@ -518,6 +518,11 @@ const routesEnglish = <String, String>{
   'Gespeichert, aber ohne Höhenmeter: Die Datei enthält keine Höhen.':
       'Saved, but without ascent: the file has no elevation data.',
   'Schwierigkeit': 'Difficulty',
+  'Favorit oder Koordinaten': 'Favourite or coordinates',
+  'Die Adresssuche ist nicht verfügbar. Nimm einen Favoriten, Koordinaten oder einen Pin auf der Karte.':
+      'Address search isn’t available. Use a favourite, coordinates or a pin on the map.',
+  'Start: Standort nutzen oder Karte lange drücken.': 'Start: use your location or long-press the map.',
+  'Ziel: Karte lange drücken.': 'Destination: long-press the map.',
   'Schwierigkeit {0}. Kondition {1}: {2}. {3}': 'Difficulty {0}. Fitness {1}: {2}. {3}',
   'Die Route wird vom bisherigen Ende geradeaus bis zu dieser Adresse verlängert.':
       'The route is extended in a straight line from its current end to this address.',

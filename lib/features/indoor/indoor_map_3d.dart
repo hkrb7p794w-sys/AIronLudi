@@ -108,7 +108,6 @@ class IndoorRideMap extends ConsumerWidget {
   final double height;
   final double radius;
 
-  /// Quellenangabe auf der 3D-Karte; im Vollbild steht sie über den Werten.
   final bool attribution;
 
   @override
@@ -121,6 +120,7 @@ class IndoorRideMap extends ConsumerWidget {
         friends: friends,
         height: height,
         radius: radius,
+        attribution: attribution,
       );
     }
     final dark = Theme.of(context).brightness == Brightness.dark;

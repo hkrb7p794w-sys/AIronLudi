@@ -6,13 +6,13 @@ import '../ai/ai_client.dart';
 import 'routing_service.dart';
 
 final class WorkerRouting {
-  WorkerRouting(this._ai, {String server = '', RateGate? gate})
+  WorkerRouting(this._ai, {String server = '', Duration interval = const Duration(milliseconds: 700)})
     : _server = server.isEmpty ? null : server,
-      _gate = gate ?? RateGate(const Duration(milliseconds: 700));
+      _gates = {for (final group in MapGroup.values) group: RateGate(interval)};
 
   final AIClient _ai;
   final String? _server;
-  final RateGate _gate;
+  final Map<MapGroup, RateGate> _gates;
 
   Future<MapServices> services() async => MapServices.fromHealth(
     _decode(
@@ -30,7 +30,7 @@ final class WorkerRouting {
     MapOperation operation,
     Map<String, Object?> body, {
     Duration timeout = const Duration(seconds: 40),
-  }) => _gate.run(() async {
+  }) => _gates[operation.group]!.run(() async {
     try {
       return _decode(
         await _ai.send(
@@ -43,10 +43,11 @@ final class WorkerRouting {
         ),
       );
     } on AIHttpError catch (error) {
-      if (error.code == 'no_route') throw NoRouteFound(error.message);
+      final refused = operation == MapOperation.route && error.code == 'bad_request';
+      if (error.code == 'no_route' || refused) throw NoRouteFound(error.message);
       if (error.code != 'rate_limited') throw RoutingUnavailable(error.message, saysWhatToDo: true);
       const pause = Duration(seconds: 20);
-      _gate.backOff(pause);
+      _gates[operation.group]!.backOff(pause);
       throw RoutingUnavailable(error.message, retryAfter: pause, saysWhatToDo: true);
     } on AIClientError catch (error) {
       throw RoutingUnavailable(error.message, saysWhatToDo: true);
@@ -95,19 +96,30 @@ final class WorkerRoutingEngine implements RoutingEngine {
     double? elevationGain,
     double? distanceMeters,
     Set<RoutePreference> preferences = const {},
-  }) async => ValhallaFormat.parseRoute(
-    await _worker.ask(
-      MapOperation.route,
-      ValhallaFormat.routeBody(
-        waypoints,
-        discipline: discipline,
-        variant: variant,
-        elevationGain: elevationGain,
-        distanceMeters: distanceMeters,
-        preferences: preferences,
-      ),
-    ),
-  );
+  }) async {
+    final parts = [
+      for (final part in WorkerRoutingFormat.routeParts(waypoints))
+        ValhallaFormat.parseRoute(
+          await _worker.ask(
+            MapOperation.route,
+            ValhallaFormat.routeBody(
+              part,
+              discipline: discipline,
+              variant: variant,
+              elevationGain: elevationGain,
+              distanceMeters: distanceMeters,
+              preferences: preferences,
+            ),
+          ),
+        ),
+    ];
+    if (parts.length == 1) return parts.single;
+    return RoutedPath(
+      points: [...parts.first.points, for (final part in parts.skip(1)) ...part.points.skip(1)],
+      distanceMeters: parts.fold(0, (sum, part) => sum + part.distanceMeters),
+      engine: parts.first.engine,
+    );
+  }
 
   @override
   Future<List<double?>> elevations(List<GeoPoint> points) async => ValhallaFormat.parseHeight(
@@ -177,12 +189,13 @@ final class WorkerPoiSource implements RoutePoiSource {
   @override
   Future<List<RoutePoi>> pois(List<GeoPoint> route, {required Set<PoiKind> kinds}) async {
     if (route.length < 2 || kinds.isEmpty) return const [];
-    final body = WorkerRoutingFormat.pois(route, kinds);
-    final found = await _known.of(
-      jsonEncode(body),
-      () async => PoiFormat.parse(await _worker.ask(MapOperation.features, body)),
-    );
-    return PoiFormat.along(route, found);
+    final found = <RoutePoi>{};
+    for (final body in WorkerRoutingFormat.pois(route, kinds)) {
+      found.addAll(
+        await _known.of(jsonEncode(body), () async => PoiFormat.parse(await _worker.ask(MapOperation.features, body))),
+      );
+    }
+    return PoiFormat.along(route, found.toList());
   }
 }
 
