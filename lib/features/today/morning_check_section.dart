@@ -177,7 +177,7 @@ class _SleepStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = tr('Schlafdauer');
-    final value = MorningCheck.durationText(minutes);
+    final value = MorningReport.durationText(minutes * 60);
     final style = Theme.of(context).textTheme.titleMedium;
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -194,7 +194,7 @@ class _SleepStepper extends StatelessWidget {
             ),
             Flexible(
               child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: textWidth(context, MorningCheck.durationText(645), style)),
+                constraints: BoxConstraints(minWidth: textWidth(context, MorningReport.durationText(645 * 60), style)),
                 child: Semantics(
                   container: true,
                   liveRegion: true,

@@ -1057,17 +1057,25 @@ final class WidgetSnapshot {
   }
 
   /// Gesundheitswerte aus dem Morning Report; Body Battery zusätzlich als Zahl für den Ring.
-  static List<WidgetHealth> healthFrom(MorningReport report, {required double? bodyBattery}) => [
-    for (final metric in HealthMetric.values)
-      if (report.items.firstWhereOrNull((item) => item.metric == metric.reportMetric) case final item?)
-        WidgetHealth(
-          metric: metric,
-          value: item.value,
-          gauge: metric == HealthMetric.bodyBattery && item.status != MorningStatus.missing ? bodyBattery : null,
-          status: item.status,
-          note: item.note,
-        ),
-  ];
+  static List<WidgetHealth> healthFrom(MorningReport report, {required double? bodyBattery, MorningReport? fallback}) =>
+      [
+        for (final metric in HealthMetric.values)
+          if (_item(report, metric, fallback: fallback) case final item?)
+            WidgetHealth(
+              metric: metric,
+              value: item.value,
+              gauge: metric == HealthMetric.bodyBattery && item.status != MorningStatus.missing ? bodyBattery : null,
+              status: item.status,
+              note: item.note,
+            ),
+      ];
+
+  static MorningItem? _item(MorningReport report, HealthMetric metric, {required MorningReport? fallback}) {
+    MorningItem? find(MorningReport? report) =>
+        report?.items.firstWhereOrNull((item) => item.metric == metric.reportMetric);
+    final item = find(report);
+    return item != null && item.status != MorningStatus.missing ? item : find(fallback) ?? item;
+  }
 
   /// Ernährung des Tages aus Zielen und Summen; Wasser zählt mit, die letzte Mahlzeit ohne reines Wasser.
   static WidgetNutrition nutritionFrom({

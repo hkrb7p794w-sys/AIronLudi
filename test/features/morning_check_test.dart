@@ -8,10 +8,13 @@ import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/coach_settings.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/ai/ai_controller.dart';
+import 'package:aironludi/features/ai/coach_exchange.dart';
 import 'package:aironludi/features/ai/coach_facts.dart';
 import 'package:aironludi/features/endurance/endurance_controller.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/features/gym/gym_screen.dart';
+import 'package:aironludi/features/health/morning_report_views.dart';
 import 'package:aironludi/features/indoor/workout_library_screen.dart';
 import 'package:aironludi/features/today/morning_check_section.dart';
 import 'package:aironludi/services/garmin/garmin_client.dart';
@@ -257,6 +260,117 @@ void main() {
     await _tap(tester, tab('Training'));
     expect(pausedLoad, findsOneWidget);
     expect(await tester.runAsync(() => container.read(metricsRepositoryProvider).all()), isEmpty);
+  });
+
+  MorningCheckLog exhausted(CalendarDay day) =>
+      const MorningCheckLog().saving(MorningCheck(day: day, sleepMinutes: 270, feeling: MorningFeeling.exhausted));
+
+  testWidgets('Morgenbericht, KI-Regeln und Export für die externe KI enthalten die Eingabe', (tester) async {
+    final container = await _open(tester);
+    final settings = container.read(coachSettingsProvider);
+    final today = CalendarDay.today();
+    settings.morningChecks = exhausted(today);
+    await _settle(tester);
+    final report = MorningReportBuilder.make(
+      settings: settings,
+      days: const [],
+      activities: const [],
+      gym: const [],
+      focus: null,
+    );
+    expect((report.dataDay, report.level), (today, RecoveryLevel.pause));
+
+    final controller = AIController(store: container.read(settingsStoreProvider), schedule: null);
+    addTearDown(controller.dispose);
+    controller.refreshRules(
+      settings: settings,
+      sync: container.read(garminSyncServiceProvider),
+      data: (metrics: const [], activities: const [], meals: const [], gym: const [], weights: const []),
+    );
+    expect(settings.insights.map((insight) => insight.title), contains(RecoveryLevel.pause.label));
+    expect(controller.missing, isNot(contains('Keine Schlafdaten der letzten 7 Tage')));
+
+    for (final (privacy, text) in [
+      (PrivacyMode.reduced, 'eigene Angabe, nicht gemessen: sehr kurzer Schlaf, Befinden „Erschöpft“'),
+      (PrivacyMode.full, 'eigene Angabe, nicht gemessen: 4,5 h Schlaf, Befinden „Erschöpft“'),
+    ]) {
+      settings.privacy = privacy;
+      late WidgetRef ref;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: Consumer(
+            builder: (_, value, _) {
+              ref = value;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      final input = await tester.runAsync(() => loadExportInput(ref));
+      final export = DataExport.markdown(
+        input!,
+        from: today,
+        to: today,
+        categories: ExportCategory.values.toSet(),
+        withImportFormat: true,
+      );
+      expect(export, contains(text));
+      expect(export, isNot(contains('4 h 30 min')));
+    }
+  });
+
+  testWidgets('Ernährung: Die KI-Auswertung bekommt die Ampel aus der Eingabe', (tester) async {
+    final worker = FakeHttpTransport((_) => HttpResponse(200, utf8.encode('{"output": {}, "model": "test"}')));
+    final container = await _open(
+      tester,
+      size: const Size(390, 6000),
+      overrides: [workerTransportProvider.overrideWithValue(worker)],
+      prepare: (container) async {
+        await container.read(settingsStoreProvider).setString(SettingsKeys.workerURL, 'https://coach-ai.example.dev');
+        await container.read(secretsProvider).set(SecretKey.aiAppToken, 'app-token');
+        final settings = container.read(coachSettingsProvider)..morningChecks = exhausted(CalendarDay.today());
+        settings.nutrition = NutritionSettings()
+          ..weightKilograms = 74
+          ..heightCentimeters = 180
+          ..age = 34
+          ..isFemale = false;
+      },
+    );
+    await _tap(tester, find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Ernährung')));
+    await _tap(tester, find.text('Woche und Auswertung'));
+    await _tap(tester, find.text('Ernährung und Training auswerten').last);
+    final bodies = [
+      for (final request in worker.requests) JsonValue(jsonDecode(utf8.decode(request.body ?? utf8.encode('{}')))),
+    ];
+    final review = bodies.singleWhere((body) => body['task']?.stringValue == 'nutrition_review');
+    expect(review['input']?['recovery']?.stringValue, 'Ruhetag oder sehr locker');
+    expect(container.read(coachSettingsProvider).morningChecks.checks, hasLength(1));
+  });
+
+  testWidgets('Ziele: Ruhepuls von gestern bleibt nach dem Speichern stehen', (tester) async {
+    final container = await _open(
+      tester,
+      size: const Size(390, 6000),
+      measured: DailyMetrics(CalendarDay.today().adding(-1))
+        ..restingHeartRate = 52
+        ..sleepSeconds = 7 * 3600,
+      prepare: (container) async => container.read(coachSettingsProvider).profile = UserProfile(
+        mode: ProfileMode.personal,
+        onboardingDone: true,
+        targets: const ImprovementTargets(restingHeartRate: 48),
+      ),
+    );
+    final heartRate = find.text('52 bpm → 48 bpm');
+    final week = find.text('Diese Woche, Ziele und Verlauf');
+    await _tap(tester, week);
+    expect(heartRate, findsOneWidget);
+    Navigator.of(tester.element(heartRate)).pop();
+    await _settle(tester);
+    await _tap(tester, find.text('Speichern'));
+    expect(container.read(coachSettingsProvider).morningChecks.checks, hasLength(1));
+    await _tap(tester, week);
+    expect(heartRate, findsOneWidget);
   });
 
   testWidgets('320 pt mit doppelter Schrift: Stufen ohne Umbruch, groß genug, Auswahl angesagt', (tester) async {

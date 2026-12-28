@@ -1,6 +1,7 @@
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../health/body_battery.dart';
+import '../health/morning_report.dart';
 import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
@@ -36,13 +37,18 @@ final class MorningCheck {
   final int sleepMinutes;
   final MorningFeeling feeling;
 
-  String summary({required bool includesSleep}) =>
-      includesSleep ? tr('{0} Schlaf · {1}', [durationText(sleepMinutes), feeling.label]) : feeling.label;
+  String summary({required bool includesSleep}) => includesSleep
+      ? tr('{0} Schlaf · {1}', [MorningReport.durationText(sleepMinutes * 60), feeling.label])
+      : feeling.label;
 
   String reason({required bool includesSleep}) => tr('Deine Angabe: {0}', [summary(includesSleep: includesSleep)]);
 
-  static String durationText(int minutes) =>
-      minutes >= 60 ? tr('{0} h {1} min', [minutes ~/ 60, minutes % 60]) : tr('{0} min', [minutes]);
+  static bool isReason(String reason) => [
+    _reasonText,
+    ?L10n.english(_reasonText),
+  ].any((text) => reason.startsWith(text.substring(0, text.indexOf('{0}'))));
+
+  static const _reasonText = 'Deine Angabe: {0}';
 
   static int stepped(num minutes) => ((minutes / stepMinutes).round() * stepMinutes).clamp(0, maximumMinutes);
 
@@ -52,7 +58,7 @@ final class MorningCheck {
     if (json is! Map) return null;
     final (rawDay, minutes, feeling) = (json['day'], json['sleepMinutes'], MorningFeeling.fromRaw(json['feeling']));
     final day = rawDay is String ? CalendarDay.tryParse(rawDay) : null;
-    if (day == null || minutes is! int || minutes < 0 || minutes > maximumMinutes || feeling == null) return null;
+    if (day == null || minutes is! int || feeling == null || stepped(minutes) != minutes) return null;
     return MorningCheck(day: day, sleepMinutes: minutes, feeling: feeling);
   }
 
@@ -122,12 +128,13 @@ final class MorningCheckLog {
   static MorningCheckLog? fromJson(Object? json) {
     if (json is! Map) return null;
     final (rawChecks, rawHidden) = (json['checks'], json['hiddenOn']);
-    return MorningCheckLog(
-      checks: [
-        if (rawChecks is List)
-          for (final item in rawChecks) ?MorningCheck.fromJson(item),
-      ]..sort((a, b) => a.day.compareTo(b.day)),
-      hiddenOn: rawHidden is String ? CalendarDay.tryParse(rawHidden) : null,
+    final read = [
+      if (rawChecks is List)
+        for (final item in rawChecks) ?MorningCheck.fromJson(item),
+    ]..sort((a, b) => a.day.compareTo(b.day));
+    return read.fold<MorningCheckLog>(
+      MorningCheckLog(hiddenOn: rawHidden is String ? CalendarDay.tryParse(rawHidden) : null),
+      (log, check) => log.saving(check),
     );
   }
 }
@@ -135,12 +142,24 @@ final class MorningCheckLog {
 extension MorningCheckMetrics on DailyMetrics {
   String? get reportedReason => morningCheck?.reason(includesSleep: sleepIsReported);
 
-  String? reportedContext({required bool includesNumbers}) {
+  bool get hasMeasuredRecovery =>
+      (sleepSeconds != null && !sleepIsReported) ||
+      trainingReadiness != null ||
+      restingHeartRate != null ||
+      hrvLastNightAverage != null ||
+      (hrvStatus != null && hrvStatus!.toUpperCase() != 'NONE') ||
+      BodyBatteryAnalysis.wakeValue(this) != null;
+
+  bool get reportLowersLevel =>
+      morningCheck != null &&
+      (morningCheck!.feeling.level != RecoveryLevel.normal || (sleepIsReported && (sleepSeconds ?? 0) < 6 * 3600));
+
+  String? reportedContext({required bool includesNumbers, bool includesSleep = true, bool includesFeeling = true}) {
     final check = morningCheck;
     if (check == null) return null;
     final feeling = L10n.inGerman(() => check.feeling.label);
     final hours = check.sleepMinutes / 60;
-    final sleep = !sleepIsReported
+    final sleep = !sleepIsReported || !includesSleep
         ? null
         : includesNumbers
         ? '${GermanFormat.decimal(hours)} h Schlaf'
@@ -149,6 +168,7 @@ extension MorningCheckMetrics on DailyMetrics {
         : hours < 6
         ? 'kurzer Schlaf'
         : null;
-    return 'eigene Angabe, nicht gemessen: ${[?sleep, 'Befinden „$feeling“'].join(', ')}';
+    final parts = [?sleep, if (includesFeeling) 'Befinden „$feeling“'];
+    return parts.isEmpty ? null : 'eigene Angabe, nicht gemessen: ${parts.join(', ')}';
   }
 }

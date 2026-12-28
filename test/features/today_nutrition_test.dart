@@ -1,7 +1,6 @@
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/repositories/meal_repository.dart';
 import 'package:aironludi/data/storage.dart';
-import 'package:aironludi/features/nutrition/nutrition_controller.dart';
 import 'package:aironludi/features/today/today_nutrition.dart';
 import 'package:aironludi/features/today/today_screen.dart';
 import 'package:aironludi/services/providers.dart';
@@ -60,8 +59,8 @@ StoredMeal _meal(int daysAgo, String name, double kilocalories, {String hint = '
   final day = CalendarDay.today().adding(-daysAgo);
   return StoredMeal(
     day: day,
-    createdAt: DateTime(day.year, day.month, day.day, DateTime.now().hour, DateTime.now().minute),
-    category: category ?? NutritionController.category(DateTime.now()),
+    createdAt: DateTime(day.year, day.month, day.day, 12),
+    category: category ?? MealCategory.lunch,
     title: name,
     hint: hint,
     items: [_food(name, kilocalories)],
@@ -102,7 +101,7 @@ Future<ProviderContainer> _start(
         onboarded: true,
         overrides: [
           if (repository != null) mealRepositoryProvider.overrideWithValue(repository),
-          if (clock != null) todayNutritionClockProvider.overrideWithValue(clock),
+          todayNutritionClockProvider.overrideWithValue(clock ?? () => _todayAt(12, 0)),
         ],
       ),
     ) as Widget,

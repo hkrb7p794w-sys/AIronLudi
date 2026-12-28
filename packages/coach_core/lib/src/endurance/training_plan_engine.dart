@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
+import '../coach/morning_check.dart';
 import '../coach/recommendation.dart';
 import '../coach/recovery_level.dart';
 import '../garmin/daily_metrics.dart';
@@ -639,7 +640,12 @@ abstract final class TrainingPlanEngine {
     // 5. Erholungswerte von heute.
     final recovery = recoveryToday(metrics, today: today);
     if (recovery != null && recovery.level != RecoveryLevel.normal) {
-      final why = recovery.reasons.take(2).join(', ');
+      final report = metrics.firstWhere((entry) => entry.day == today);
+      final isReported = report.reportLowersLevel;
+      final why = [
+        ...recovery.reasons.where((reason) => reason != report.reportedReason).take(2),
+        if (isReported) tr('deine Angabe „{0}“', [report.morningCheck!.summary(includesSleep: report.sleepIsReported)]),
+      ].join(', ');
       for (final slot in upcoming) {
         if (slot.day != today) continue;
         final current = work[slot.id]!;
@@ -650,6 +656,7 @@ abstract final class TrainingPlanEngine {
             0,
             cause: AdjustmentCause.recovery,
             reason: tr('Ruhetag statt {0}: {1}.', [slot.baseline.type.label, why]),
+            sharedNote: isReported ? tr('Ruhetag statt {0} wegen deiner Tagesform.', [slot.baseline.type.label]) : null,
           );
         } else if (current.type.isHard) {
           work[slot.id] = _Working(
@@ -657,6 +664,9 @@ abstract final class TrainingPlanEngine {
             math.min(current.minutes, 60),
             cause: AdjustmentCause.recovery,
             reason: tr('Locker in Zone 2 statt {0}: {1}.', [current.type.label, why]),
+            sharedNote: isReported
+                ? tr('Locker in Zone 2 statt {0} wegen deiner Tagesform.', [current.type.label])
+                : null,
           );
         } else if (current.type == EnduranceWorkoutType.long) {
           work[slot.id] = _Working(
@@ -664,6 +674,7 @@ abstract final class TrainingPlanEngine {
             (current.minutes * 2 / 3).round(),
             cause: AdjustmentCause.recovery,
             reason: tr('Um ein Drittel kürzer und locker: {0}.', [why]),
+            sharedNote: isReported ? tr('Um ein Drittel kürzer und locker wegen deiner Tagesform.') : null,
           );
         }
       }
@@ -684,9 +695,12 @@ abstract final class TrainingPlanEngine {
               thresholds: thresholds,
               phase: slot.phase,
               event: event,
-              note: working.reason ?? '',
+              note: working.sharedNote ?? working.reason ?? '',
             );
-      if (updated.sameContent(slot.current)) continue;
+      if (updated.sameContent(slot.current)) {
+        if (working.sharedNote != null) _updateReason(next.adjustments, slot.id, working.reason!);
+        continue;
+      }
       changes.add(
         PlanAdjustmentEntry(
           at: now,
@@ -709,6 +723,21 @@ abstract final class TrainingPlanEngine {
     }
     next.lastAdapted = today;
     return AdaptationResult(next, changes);
+  }
+
+  static void _updateReason(List<PlanAdjustmentEntry> adjustments, String slotID, String reason) {
+    final index = adjustments.lastIndexWhere((entry) => entry.slotID == slotID);
+    if (index < 0 || adjustments[index].cause != AdjustmentCause.recovery) return;
+    final entry = adjustments[index];
+    adjustments[index] = PlanAdjustmentEntry(
+      at: entry.at,
+      slotID: slotID,
+      day: entry.day,
+      cause: entry.cause,
+      reason: reason,
+      before: entry.before,
+      after: entry.after,
+    );
   }
 
   /// Ampel aus den Werten von heute (HRV-Status, Readiness, Ruhepuls gegen den 7-Tage-Schnitt, Schlaf) und der Body
@@ -745,10 +774,11 @@ abstract final class TrainingPlanEngine {
 }
 
 final class _Working {
-  const _Working(this.type, this.minutes, {this.cause, this.reason});
+  const _Working(this.type, this.minutes, {this.cause, this.reason, this.sharedNote});
 
   final EnduranceWorkoutType type;
   final int minutes;
   final AdjustmentCause? cause;
   final String? reason;
+  final String? sharedNote;
 }

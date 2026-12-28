@@ -534,10 +534,13 @@ final class MorningReport {
       MorningMetric.recovery,
       parts.isEmpty ? evaluated.label : parts.join(' · '),
       status,
-      metrics?.reportedReason ??
-          (evaluated.level == RecoveryLevel.normal
-              ? tr('Erholungswerte unauffällig.')
-              : tr('Erholung: {0}.', [evaluated.label.toLowerCase()])),
+      [
+        if (evaluated.level != RecoveryLevel.normal)
+          tr('Erholung: {0}.', [evaluated.label.toLowerCase()])
+        else if (metrics?.reportedReason == null || metrics!.hasMeasuredRecovery)
+          tr('Erholungswerte unauffällig.'),
+        ?metrics?.reportedReason,
+      ].join(' '),
     );
   }
 

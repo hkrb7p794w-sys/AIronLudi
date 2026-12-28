@@ -27,6 +27,7 @@ abstract final class MorningReportBuilder {
     required List<GymItem> gym,
     required TodayFocus? focus,
     DateTime? now,
+    bool usesMorningCheck = true,
   }) {
     final today = CalendarDay.fromDate(now ?? DateTime.now());
     final sessions = [
@@ -36,7 +37,7 @@ abstract final class MorningReportBuilder {
     ];
     final form = FitnessForm.seriesUntil(activities, gym: gym, today: today);
     return MorningReport.make(
-      days: settings.morningChecks.applyTo(days, today: today),
+      days: usesMorningCheck ? settings.morningChecks.applyTo(days, today: today) : days,
       today: today,
       sleep: settings.sleep,
       goal: settings.profile.goal,

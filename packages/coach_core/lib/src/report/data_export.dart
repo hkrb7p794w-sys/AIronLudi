@@ -198,6 +198,7 @@ abstract final class DataExport {
         ),
       );
     }
+    lines.addAll(CoachExport.reported(input, _reported(input, from: from, to: to, categories: categories)));
     if (categories.contains(ExportCategory.endurance)) lines.addAll(CoachExport.activities(data.endurance));
     if (categories.contains(ExportCategory.gym)) lines.addAll(CoachExport.gym(data.gym));
     if (categories.contains(ExportCategory.nutrition)) lines.addAll(CoachExport.meals(data.meals));
@@ -295,6 +296,9 @@ abstract final class DataExport {
             'spo2': value(day.spo2Average),
           },
       ];
+    }
+    if (_reported(input, from: from, to: to, categories: categories) case final context?) {
+      root['eigene_angabe'] = {'datum': input.reportedToday!.day.iso, 'text': context};
     }
     if (categories.contains(ExportCategory.endurance)) {
       root['ausdauer'] = [
@@ -577,8 +581,32 @@ abstract final class DataExport {
           ],
       ],
     );
+    if (_reported(input, from: from, to: to, categories: categories) case final context?) {
+      final rows = [
+        ['datum', 'angabe'],
+        [input.reportedToday!.day.iso, context],
+      ];
+      files.add(
+        ExportFile(
+          name: '${AppTerms.filePrefix}-eigene-angabe-${from.iso}-bis-${to.iso}.csv',
+          content: '${rows.map((row) => row.map(csvCell).join(',')).join('\n')}\n',
+        ),
+      );
+    }
     return files;
   }
+
+  static String? _reported(
+    CoachExportInput input, {
+    required CalendarDay from,
+    required CalendarDay to,
+    required Set<ExportCategory> categories,
+  }) => input.reported(
+    from: from,
+    to: to,
+    includesSleep: categories.contains(ExportCategory.sleep),
+    includesFeeling: categories.contains(ExportCategory.recovery),
+  );
 
   /// Wie viele Einträge je Kategorie im Zeitraum vorhanden sind (für die Auswahl in der App).
   static Map<ExportCategory, int> counts(CoachExportInput input, {required CalendarDay from, required CalendarDay to}) {

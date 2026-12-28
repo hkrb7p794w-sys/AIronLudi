@@ -438,16 +438,16 @@ class _PersonalGoalSection extends ConsumerWidget {
             Icons.favorite,
             tr('Ruhepuls'),
             tr('{0} → {1} bpm', [
-              snapshot.metrics?.restingHeartRate == null
+              snapshot.measured?.restingHeartRate == null
                   ? '–'
-                  : tr('{0} bpm', [snapshot.metrics!.restingHeartRate!.round()]),
+                  : tr('{0} bpm', [snapshot.measured!.restingHeartRate!.round()]),
               target,
             ]),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
-              GoalRules.restingHeartRateOutlook(current: snapshot.metrics?.restingHeartRate, target: target),
+              GoalRules.restingHeartRateOutlook(current: snapshot.measured?.restingHeartRate, target: target),
               style: AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ),

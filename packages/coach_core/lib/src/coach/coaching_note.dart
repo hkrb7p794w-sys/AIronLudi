@@ -153,7 +153,7 @@ abstract final class CoachingNote {
 
   static List<String> neutralReasons(Recommendation recommendation, DailyMetrics? metrics) => [
     for (final reason in recommendation.reasons)
-      if (_starts(reason, 'Deine Angabe'))
+      if (MorningCheck.isReason(reason))
         metrics?.reportedContext(includesNumbers: false) ?? 'eigene Angabe, nicht gemessen'
       else if (_starts(reason, 'HRV 7-Tage-Schnitt') && reason.contains(' ms'))
         'HRV 7-Tage-Schnitt unter deinem üblichen Bereich'

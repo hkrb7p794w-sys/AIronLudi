@@ -213,7 +213,7 @@ abstract final class RecoveryEvaluator {
   }
 
   static HrvTrend? hrvTrendFor(DailyMetrics metrics, List<DailyMetrics> days) =>
-      metrics.morningCheck != null && metrics.hrvLastNightAverage == null ? null : HrvTrend.of(days, day: metrics.day);
+      metrics.morningCheck != null && !metrics.hasMeasuredRecovery ? null : HrvTrend.of(days, day: metrics.day);
 
   static TodayState todayFromActivities({
     required List<DailyMetrics> days,

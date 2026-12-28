@@ -58,6 +58,7 @@ SeasonExchange? seasonExchange(WidgetRef ref, {Set<String> done = const {}}) {
 
 Future<CoachExportInput> loadExportInput(WidgetRef ref) async {
   final settings = ref.read(coachSettingsProvider);
+  final today = CalendarDay.today();
   final model = ref.read(appModelProvider);
   final reports = ref.read(garminSyncServiceProvider).reportStore;
   final season = seasonExchange(ref);
@@ -96,6 +97,11 @@ Future<CoachExportInput> loadExportInput(WidgetRef ref) async {
     insights: settings.insights,
     season: season,
     now: DateTime.now(),
+    reportedToday: settings.morningChecks
+        .applyTo(metrics, today: today)
+        .where((day) => day.day == today && day.morningCheck != null)
+        .firstOrNull,
+    includesReportedNumbers: settings.privacy == PrivacyMode.full,
   );
 }
 

@@ -177,6 +177,37 @@ void main() {
     expect(vitals.sleep?.value, '7,5 h');
   });
 
+  test('Morgen-Check: Ruhepuls und HRV von gestern bleiben im Stand stehen', () async {
+    final host = DirectoryWidgetHost(folder);
+    await MetricsRepository(db).merge(
+      DailyMetrics(today.adding(-1))
+        ..restingHeartRate = 52
+        ..hrvLastNightAverage = 61
+        ..sleepSeconds = 7 * 3600,
+    );
+    Future<(double?, List<String?>)> published() async {
+      await publisher(host).publish(now: now);
+      final snapshot = (await WidgetStore(host).loadSnapshot())!;
+      return (
+        snapshot.vitals?.hrv,
+        [
+          for (final item in snapshot.health)
+            if ({HealthMetric.restingHeartRate, HealthMetric.hrv}.contains(item.metric)) item.value,
+        ],
+      );
+    }
+
+    final before = await published();
+    expect(before.$1, 61);
+    expect(before.$2, hasLength(2));
+    CoachSettings(store).morningChecks = const MorningCheckLog().saving(
+      MorningCheck(day: today, sleepMinutes: 450, feeling: MorningFeeling.good),
+    );
+    final after = await published();
+    expect(after.$1, 61);
+    expect(after.$2, before.$2);
+  });
+
   test('Ampel der Widgets rechnet die Form über denselben Zeitraum wie die Screens', () async {
     final activities = [
       for (var offset = 0; offset < 175; offset++)

@@ -15,6 +15,8 @@ TodayState _state(MorningCheckLog log, [List<DailyMetrics> days = const []]) => 
 );
 
 void main() {
+  const reason = 'Deine Angabe: 4 h 30 min Schlaf · Müde';
+
   test('Stufen des Gefühls: 1 Pause, 2 locker, 3 bis 5 stufen nicht herab; die Begründung nennt die Angabe', () {
     for (final (feeling, level, label) in [
       (MorningFeeling.exhausted, RecoveryLevel.pause, 'Erschöpft'),
@@ -126,10 +128,19 @@ void main() {
           {'day': 'x', 'sleepMinutes': 400, 'feeling': 'good'},
           {'day': _today.iso, 'sleepMinutes': 400, 'feeling': 'unbekannt'},
           {'day': _today.iso, 'sleepMinutes': 400, 'feeling': 'good'},
+          {'day': _today.iso, 'sleepMinutes': 975, 'feeling': 'good'},
+          {'day': _today.iso, 'sleepMinutes': 420, 'feeling': 'good'},
         ],
       })?.checks,
       hasLength(1),
     );
+    final long = {
+      'checks': [
+        for (var offset = 0; offset < 90; offset++)
+          {'day': _today.adding(-offset).iso, 'sleepMinutes': 420, 'feeling': 'good'},
+      ],
+    };
+    expect(MorningCheckLog.fromJson(long)?.checks, hasLength(60));
     expect(jsonEncode(_state(log).metrics!.toJson()), isNot(contains('feeling')));
   });
 
@@ -199,5 +210,191 @@ void main() {
         TrainingPlanEngine.recoveryToday(log.applyTo(const [], today: _today), today: _today);
     expect(recovery(const MorningCheckLog()), isNull);
     expect(recovery(_log(feeling: MorningFeeling.exhausted))?.level, RecoveryLevel.pause);
+  });
+
+  List<DailyMetrics> lowHrvHistory() => [
+    for (var offset = 1; offset <= 40; offset++)
+      DailyMetrics(_today.adding(-offset))..hrvLastNightAverage = offset <= 7 ? 30 : 60 + offset % 3,
+  ];
+
+  test('Gemessener Schlaf von heute und HRV-Trend unter der Basis: „Topfit“ hebt die Ampel nicht an', () {
+    final days = [DailyMetrics(_today)..sleepSeconds = 8 * 3600, ...lowHrvHistory()];
+    expect(_state(const MorningCheckLog(), days).level, RecoveryLevel.locker);
+    expect(_state(_log(feeling: MorningFeeling.fresh), days).level, RecoveryLevel.locker);
+  });
+
+  test('Mit verwertbaren Messwerten von heute ist die Ampel mit Eingabe nie besser als ohne', () {
+    var compared = 0;
+    for (final history in [
+      const <DailyMetrics>[],
+      lowHrvHistory(),
+      [for (var offset = 1; offset <= 7; offset++) DailyMetrics(_today.adding(-offset))..restingHeartRate = 50],
+    ]) {
+      for (final sleep in [null, 4.5, 5.5, 8.0]) {
+        for (final readiness in [null, 20.0, 40.0, 80.0]) {
+          for (final status in [null, 'LOW', 'BALANCED']) {
+            for (final heartRate in [null, 50.0, 60.0]) {
+              for (final hrv in [null, 30.0]) {
+                final measured = DailyMetrics(_today)
+                  ..sleepSeconds = sleep == null ? null : sleep * 3600
+                  ..trainingReadiness = readiness
+                  ..hrvStatus = status
+                  ..restingHeartRate = heartRate
+                  ..hrvLastNightAverage = hrv;
+                final days = [measured, ...history];
+                final average = history.firstOrNull?.restingHeartRate;
+                if (!RecoveryEvaluator.hasInputs(measured, restingHeartRate7DayAverage: average)) continue;
+                final without = _state(const MorningCheckLog(), days).level!;
+                for (final feeling in MorningFeeling.values) {
+                  for (final minutes in [240, 330, 480]) {
+                    final level = _state(_log(minutes: minutes, feeling: feeling), days).level!;
+                    expect(
+                      level.index >= without.index,
+                      isTrue,
+                      reason: '$measured $feeling $minutes: $without → $level',
+                    );
+                    compared++;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(compared, greaterThan(5000));
+  });
+
+  test('Morgenbericht: Das Urteil bleibt neben der Eingabe stehen', () {
+    MorningItem recovery(MorningCheckLog log, [List<DailyMetrics> days = const []]) => MorningReport.make(
+      days: log.applyTo(days, today: _today),
+      today: _today,
+      sleep: SleepSettings(),
+    ).items.singleWhere((item) => item.metric == MorningMetric.recovery);
+    final poor = [
+      DailyMetrics(_today)
+        ..trainingReadiness = 20
+        ..restingHeartRate = 50,
+    ];
+    final verdict = recovery(const MorningCheckLog(), poor).note;
+    final item = recovery(_log(feeling: MorningFeeling.fresh), poor);
+    expect((item.value, item.status), ('Bereitschaft 20', MorningStatus.attention));
+    expect(item.note, '$verdict Deine Angabe: 8 h 0 min Schlaf · Topfit');
+    expect(recovery(_log()).note, 'Deine Angabe: 8 h 0 min Schlaf · Gut');
+  });
+
+  test('Ausdauerplan: genaue Angabe nur im Verlauf der App, Notiz und Exporte bleiben neutral', () {
+    final now = DateTime(2026, 12, 28, 8);
+    final plan = TrainingPlanEngine.generate(
+      TrainingPlanRequest(
+        username: 'anna',
+        mode: PlanningMode.period,
+        sports: const [EnduranceSport.run],
+        start: _today,
+        weeklyMinutes: 300,
+        days: Weekday.values,
+        longDay: Weekday.sunday,
+        weeks: 8,
+        thresholds: const AthleteThresholds(runThresholdPace: 280),
+      ),
+      now: now,
+      id: 'M1',
+    );
+    final hard = plan.slots.firstWhere((slot) => slot.baseline.type.isHard);
+    AdaptationResult adapt(EndurancePlan from, MorningFeeling feeling, {double? readiness}) => TrainingPlanEngine.adapt(
+      from,
+      activities: const [],
+      metrics: const MorningCheckLog().saving(MorningCheck(day: hard.day, sleepMinutes: 480, feeling: feeling)).applyTo(
+        [if (readiness != null) DailyMetrics(hard.day)..trainingReadiness = readiness],
+        today: hard.day,
+      ),
+      today: hard.day,
+      now: now,
+    );
+    final easy = adapt(plan, MorningFeeling.tired, readiness: 40);
+    final workout = easy.plan.slot(hard.id)!.current;
+    expect(
+      easy.changes.single.reason,
+      endsWith('Trainingsbereitschaft 40 (niedrig), deine Angabe „8 h 0 min Schlaf · Müde“.'),
+    );
+    expect(workout.note, 'Locker in Zone 2 statt ${hard.baseline.type.label} wegen deiner Tagesform.');
+    final exports = [jsonEncode(GarminEnduranceWorkout.payload(workout)), ...WorkoutExport.summary(workout)].join();
+    for (final private in ['Müde', 'Schlaf', 'Angabe']) {
+      expect(exports, isNot(contains(private)));
+    }
+
+    final rest = adapt(plan, MorningFeeling.exhausted);
+    expect(rest.changes.single.reason, endsWith(': deine Angabe „8 h 0 min Schlaf · Erschöpft“.'));
+    expect(rest.plan.slot(hard.id)!.current.note, endsWith('wegen deiner Tagesform.'));
+
+    final edited = adapt(easy.plan, MorningFeeling.tired);
+    expect(edited.changes, isEmpty);
+    expect(edited.plan.adjustments.last.reason, endsWith(': deine Angabe „8 h 0 min Schlaf · Müde“.'));
+
+    final measured = adapt(plan, MorningFeeling.good, readiness: 40).plan.slot(hard.id)!.current.note;
+    expect(measured, endsWith(': Trainingsbereitschaft 40 (niedrig).'));
+  });
+
+  test('Export für die externe KI: eigene Angabe von heute, „reduziert“ ohne Zahlen, nur gewählte Bereiche', () {
+    final reported = _log(minutes: 270, feeling: MorningFeeling.tired).applyTo(const [], today: _today).single;
+    final now = DateTime(2026, 12, 28, 8);
+    CoachExportInput input({required bool numbers}) => CoachExportInput(
+      profile: UserProfile(mode: ProfileMode.personal),
+      schedule: WeekSchedule(),
+      routines: [],
+      custom: [],
+      equipment: Equipment.gym,
+      metrics: [],
+      activities: [],
+      gym: [],
+      meals: [],
+      weights: [],
+      insights: [
+        Insight(
+          topic: InsightTopic.recovery,
+          subject: 'tagesform',
+          title: 'Locker',
+          text: 'Heute ruhig.',
+          direction: InsightDirection.less,
+          origin: InsightOrigin.rules,
+          created: now,
+          validUntil: now.add(const Duration(hours: 9)),
+          basis: const ['Your entry: 4 h 30 min sleep · Tired', reason, 'Trainingsbereitschaft 40 (niedrig)'],
+        ),
+      ],
+      now: now,
+      reportedToday: reported,
+      includesReportedNumbers: numbers,
+    );
+    List<String> exports({required bool numbers, Set<ExportCategory>? categories, CalendarDay to = _today}) {
+      final chosen = categories ?? ExportCategory.values.toSet();
+      final data = input(numbers: numbers);
+      final from = _today.adding(-6);
+      return [
+        DataExport.markdown(data, from: from, to: to, categories: chosen, withImportFormat: true),
+        DataExport.json(data, from: from, to: to, categories: chosen),
+        DataExport.csv(data, from: from, to: to, categories: chosen).map((file) => file.content).join(),
+      ];
+    }
+
+    for (final text in exports(numbers: true)) {
+      expect(text, contains('eigene Angabe, nicht gemessen: 4,5 h Schlaf, Befinden „Müde“'));
+      expect(text, isNot(contains('4 h 30')));
+    }
+    expect(exports(numbers: true).first, contains('Belege: Trainingsbereitschaft 40 (niedrig)'));
+    for (final text in exports(numbers: false)) {
+      expect(text, contains('eigene Angabe, nicht gemessen: sehr kurzer Schlaf, Befinden „Müde“'));
+      expect(text, isNot(contains('4,5')));
+    }
+    for (final text in exports(numbers: true, categories: {ExportCategory.sleep})) {
+      expect(text, contains('nicht gemessen: 4,5 h Schlaf'));
+      expect(text, isNot(contains('Befinden')));
+    }
+    for (final text in [
+      ...exports(numbers: true, categories: {ExportCategory.gym}),
+      ...exports(numbers: true, to: _today.adding(-1)),
+    ]) {
+      expect(text, isNot(contains('eigene Angabe, nicht gemessen')));
+    }
   });
 }
