@@ -815,9 +815,9 @@ struct TileValue {
   var active: Bool
   var route: AppRoute
 
-  func titled(_ title: String) -> TileValue {
+  func showing(_ value: String) -> TileValue {
     var copy = self
-    copy.title = title
+    copy.value = value
     return copy
   }
 }
@@ -835,7 +835,7 @@ struct TileCell: View {
     if tile == .addWater, WidgetStore.isAvailable {
       let fluidOunces = display.snapshot.showsFluidOunces
       Button(intent: AddWaterIntent(milliliters: fluidOunces ? 237 : 250)) {
-        TileView(value: fluidOunces ? value.titled("+8 fl oz") : value, size: size)
+        TileView(value: fluidOunces ? value.showing("+8 fl oz") : value, size: size)
       }
         .buttonStyle(.plain)
         .accessibilityLabel(

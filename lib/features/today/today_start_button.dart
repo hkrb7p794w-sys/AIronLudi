@@ -11,7 +11,7 @@ import '../subscription/plus_views.dart';
 void startFromToday(BuildContext context, UnitStart start) {
   final settings = ProviderScope.containerOf(context, listen: false).read(coachSettingsProvider);
   start.start(context);
-  if (start.place case final place?) settings.lastBikePlace = place.name;
+  if (start.place case final place? when !start.locked) settings.lastBikePlace = place.name;
 }
 
 class TodayStartButton extends StatelessWidget {

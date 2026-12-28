@@ -187,6 +187,7 @@ class WaterSheet extends StatelessWidget {
                 padding: const EdgeInsets.all(12),
                 child: Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
                     for (final amount in Hydration.amounts)
                       ActionChip(

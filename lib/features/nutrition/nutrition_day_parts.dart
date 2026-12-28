@@ -87,7 +87,7 @@ class _DayStripState extends State<_DayStrip> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(Weekday.of(day).short, style: AppText.caption(context)),
+                              _WeekdayLabel(Weekday.of(day)),
                               Text(
                                 '${day.day}',
                                 style: TextStyle(
@@ -113,6 +113,25 @@ class _DayStripState extends State<_DayStrip> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _WeekdayLabel extends StatelessWidget {
+  const _WeekdayLabel(this.weekday);
+
+  final Weekday weekday;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppText.caption(context);
+    final allNames = Weekday.values.map((day) => day.short).join(' ');
+    return LayoutBuilder(
+      builder: (context, constraints) => Text(
+        weekday.short,
+        style: style,
+        textScaler: WholeWordsText.scalerFor(context, allNames, style, constraints.maxWidth),
       ),
     );
   }
@@ -482,7 +501,7 @@ class _WaterSection extends StatelessWidget {
         onTap: onOpen,
         leading: const Icon(Icons.water_drop, color: AppPalette.cyan),
         title: Text(
-          tr(Units.isImperial ? 'Wasser {0} / {1} fl\u00a0oz' : 'Wasser {0} / {1} l', [
+          tr(Units.isImperial ? 'Wasser {0} / {1}\u00a0fl\u00a0oz' : 'Wasser {0} / {1} l', [
             _amount(water.total),
             _amount(target),
           ]),

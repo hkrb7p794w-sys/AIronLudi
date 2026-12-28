@@ -371,12 +371,15 @@ void main() {
     });
 
     testWidgets('Heute: der kleine Knopf mit Schloss zeigt, was AIronQuads kann', (tester) async {
-      await rideToday(tester);
+      final container = await rideToday(tester);
+      container.read(coachSettingsProvider).lastBikePlace = 'outdoor';
+      await tester.pumpAndSettle();
       await tester.ensureVisible(startLabels(TextButton));
       await tester.pumpAndSettle();
       await tester.tap(startLabels(TextButton));
       await tester.pumpAndSettle();
       expect(find.text('Im Abo enthalten, noch in der Beta.'), findsOneWidget);
+      expect(container.read(coachSettingsProvider).lastBikePlace, 'outdoor');
     });
 
     testWidgets('Heute in der privaten App: AIronQuads bleibt der große Knopf, ohne Schloss', (tester) async {

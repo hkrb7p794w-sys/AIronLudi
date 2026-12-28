@@ -267,9 +267,13 @@ void main() {
     expect(core, contains('public var waterInFluidOunces: Bool?'));
     expect(kotlin, contains('optBoolean("waterInFluidOunces", false)'));
     expect(swift, contains('AddWaterIntent(milliliters: fluidOunces ? 237 : 250)'));
-    expect(swift, contains('fluidOunces ? value.titled("+8 fl oz") : value'));
+    expect(swift, contains('fluidOunces ? value.showing("+8 fl oz") : value'));
     expect(kotlin, contains('showsFluidOunces(WidgetData.snapshot(context))) 237.0 else 250.0'));
     expect('if (display.fluidOunces) "+8 fl oz" else "+ '.allMatches(kotlin), hasLength(2));
+    expect(kotlin, contains('if (fluidOunces && key == ADD_WATER) tr("Wasser +8 fl oz (Knopf)") else name'));
+    expect(kotlin, contains('WidgetTiles.optionsFor(WidgetData.showsFluidOunces(WidgetData.snapshot(this)))'));
+    expect('tileOptions'.allMatches(kotlin), hasLength(3));
+    expect('WidgetTiles.options.'.allMatches(kotlin), isEmpty);
     for (final source in [swift, kotlin]) {
       expect(source, contains('${Units.millilitersPerFluidOunce}'));
     }

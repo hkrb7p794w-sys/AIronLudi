@@ -57,6 +57,7 @@ const nativeEnglish = <String, String>{
   'Wettkampf (Countdown)': 'Race (countdown)',
   'Tagesampel (Empfehlung)': 'Daily readiness (recommendation)',
   'Wasser +250 ml (Knopf)': 'Water +250 ml (button)',
+  'Wasser +8 fl oz (Knopf)': 'Water +8 fl oz (button)',
   'Leer (ausblenden)': 'Empty (hide)',
   'Aktiv': 'Active',
   'Ø Puls': 'Avg HR',

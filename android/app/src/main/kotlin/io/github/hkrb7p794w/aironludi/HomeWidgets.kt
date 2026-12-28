@@ -466,6 +466,10 @@ object WidgetTiles {
         "hidden" to tr("Leer (ausblenden)"),
     )
 
+    fun optionsFor(fluidOunces: Boolean) = options.map { (key, name) ->
+        key to if (fluidOunces && key == ADD_WATER) tr("Wasser +8 fl oz (Knopf)") else name
+    }
+
     fun title(key: String) = when (key) {
         "training" -> "Training"
         "gym" -> "Gym"
@@ -1645,10 +1649,12 @@ class WidgetConfigActivity : Activity() {
         finish()
     }
 
+    private val tileOptions get() = WidgetTiles.optionsFor(WidgetData.showsFluidOunces(WidgetData.snapshot(this)))
+
     private fun summary(entry: ConfigEntry): String = when (entry) {
         is ConfigEntry.Tile -> {
             val current = WidgetSettings.string(this, widgetID, entry.key, entry.default)
-            "${entry.label}: ${WidgetTiles.options.toMap()[current] ?: current}"
+            "${entry.label}: ${tileOptions.toMap()[current] ?: current}"
         }
         is ConfigEntry.Choice -> {
             val current = WidgetSettings.string(this, widgetID, entry.key, entry.default)
@@ -1668,7 +1674,7 @@ class WidgetConfigActivity : Activity() {
                 dialog.dismiss()
                 when (val entry = entries[which]) {
                     is ConfigEntry.Tile ->
-                        choose(entry.label, entry.key, entry.default, WidgetTiles.options) { menu(title, entries) }
+                        choose(entry.label, entry.key, entry.default, tileOptions) { menu(title, entries) }
                     is ConfigEntry.Choice ->
                         choose(entry.label, entry.key, entry.default, entry.options) { menu(title, entries) }
                     is ConfigEntry.Toggle -> {
