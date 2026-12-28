@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 
+import '../analysis/activity_feed.dart';
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
@@ -207,10 +208,11 @@ abstract final class RecoveryEvaluator {
   static TodayState todayFromActivities({
     required List<DailyMetrics> days,
     required List<GarminActivity> activities,
+    List<GymItem> gym = const [],
     required CalendarDay today,
   }) => RecoveryEvaluator.today(
     days: days,
-    form: FitnessForm.seriesUntil(activities, today: today),
+    form: FitnessForm.seriesUntil(activities, gym: gym, today: today),
     today: today,
   );
 

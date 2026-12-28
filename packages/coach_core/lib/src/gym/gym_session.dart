@@ -8,6 +8,7 @@ import '../util/enum_codec.dart';
 import '../util/swift_date.dart';
 import 'active_session_state.dart';
 import 'exercise_catalog.dart';
+import 'exercise_library.dart';
 import 'workout_names.dart';
 
 /// Art eines Satzes. Aufwärmsätze zählen nicht für Volumen, Bestleistungen und Progression.
@@ -324,8 +325,10 @@ final class GymSession {
   int get doneSetCount => exercises.fold(0, (sum, exercise) => sum + exercise.doneSets.length);
 
   /// Bewegte Last (Gewicht × Wiederholungen) in kg.
-  double get volumeKg =>
-      exercises.expand((exercise) => exercise.doneSets).fold(0, (sum, set) => sum + set.loadKg * set.reps);
+  double get volumeKg => exercises
+      .where((exercise) => ExerciseLibrary.info(exercise.exerciseID)?.tracking != ExerciseTracking.time)
+      .expand((exercise) => exercise.doneSets)
+      .fold(0, (sum, set) => sum + set.loadKg * set.reps);
 
   GymSession copy() => GymSession(
     id: id,

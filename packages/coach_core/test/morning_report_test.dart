@@ -239,7 +239,7 @@ void main() {
       expect(report.level, isNull);
       expect(report.headline, 'Zu wenig Daten für eine Einschätzung');
       expect(report.recommendation, contains('Gefühl'));
-      expect(report.missing, containsAll(['Schlafdauer', 'Body Battery']));
+      expect(report.missing, containsAll(['Schlafdauer', 'HRV', 'Trainingsbelastung']));
       expect(report.items.every((item) => item.status == MorningStatus.missing), isTrue);
       expect(report.sleepAdvice, isNull);
     });

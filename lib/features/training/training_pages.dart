@@ -12,6 +12,7 @@ import '../../ui/dates.dart';
 import '../../ui/sport_style.dart';
 import '../../ui/tokens.dart';
 import '../../ui/zoomable_chart.dart';
+import '../health/value_sources.dart';
 import 'training_controller.dart';
 
 part 'training_trend_pages.dart';
@@ -83,6 +84,7 @@ class RecoveryScreen extends StatelessWidget {
             children: [
               if (controller.recovery.isEmpty && controller.tiles.isEmpty)
                 FormSection(
+                  footer: healthSourcesText,
                   children: [
                     ListTile(
                       title: Text(
@@ -96,13 +98,15 @@ class RecoveryScreen extends StatelessWidget {
               if (controller.tiles.isNotEmpty)
                 FormSection(
                   header: tr('Werte von heute'),
-                  footer: AppTerms.pick(
-                    tr(
-                      'Trainingsbereitschaft, Trainingsstatus und Endurance Score liefern nur Uhren mit diesen Werten '
-                      '(Garmin-Konto in den Einstellungen).',
-                    ),
-                    null,
-                  ),
+                  footer: controller.hasReadinessValues
+                      ? AppTerms.pick(
+                          tr(
+                            'Trainingsbereitschaft, Trainingsstatus und Endurance Score liefern nur Uhren mit diesen Werten '
+                            '(Garmin-Konto in den Einstellungen).',
+                          ),
+                          null,
+                        )
+                      : null,
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(10),
@@ -411,7 +415,7 @@ class _CoachZoneSection extends StatelessWidget {
         else ...[
           StackingTile(
             title: Text(
-              zones.source,
+              zones.source.replaceAll(' %', '\u00A0%'),
               style: AppText.caption(context)
                   .copyWith(color: zones.isApproximate ? AppColors.of(context).caution : secondary),
             ),
@@ -460,25 +464,41 @@ class _ZoneBand extends StatelessWidget {
           ),
         ),
       ),
-      Row(
-        spacing: 2,
-        children: [
-          for (final zone in zones)
-            Expanded(
-              child: Column(
-                children: [
-                  Text(zone.name, style: AppText.caption(context).copyWith(fontWeight: FontWeight.bold)),
-                  FittedBox(
-                    child: Text(
-                      zone.rangeText,
-                      style: AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      if (hasLargeText(context))
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Wrap(
+            spacing: 16,
+            runSpacing: 4,
+            children: [
+              for (final (index, zone) in zones.indexed)
+                _Legend(
+                  color: _zoneColors[math.min(index, _zoneColors.length - 1)],
+                  label: '${zone.name} ${zone.rangeText}',
+                ),
+            ],
+          ),
+        )
+      else
+        Row(
+          spacing: 4,
+          children: [
+            for (final zone in zones)
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(zone.name, style: AppText.caption(context).copyWith(fontWeight: FontWeight.bold)),
+                    FittedBox(
+                      child: Text(
+                        zone.rangeText,
+                        style: AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-        ],
-      ),
+          ],
+        ),
     ],
   );
 }

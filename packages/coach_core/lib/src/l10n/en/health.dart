@@ -56,8 +56,14 @@ const healthEnglish = <String, String>{
   '{0} Fragen offen': '{0} questions open',
   'Noch keine Werte': 'No data yet',
   'Alle Widgets ausgeblendet': 'All widgets hidden',
-  'Verbinde in den Einstellungen eine Datenquelle (Uhr, WHOOP oder {0}) und ziehe nach unten zum Abrufen.':
-      'Connect a data source in the settings (watch, WHOOP or {0}) and pull down to fetch.',
+  'Verbinde die Quelle in den Einstellungen und ziehe nach unten zum Abrufen.':
+      'Connect the source in the settings and pull down to fetch.',
+  'Werte kommen von Garmin, WHOOP oder aus {0}, wenn deine Uhr dort hineinschreibt.':
+      'Values come from Garmin, WHOOP or {0} if your watch writes to it.',
+  'Werte kommen aus {0}, wenn deine Uhr dort hineinschreibt.': 'Values come from {0} if your watch writes to it.',
+  'Ohne Uhr: Trainings aufzeichnen oder nachtragen und die HRV mit einem Pulsgurt messen.':
+      'Without a watch: record workouts or add them by hand, and measure HRV with a chest strap.',
+  'Ohne Uhr misst die App keinen Schlaf. Trainings aufzeichnen oder nachtragen und die HRV mit einem Pulsgurt messen geht trotzdem.': 'Without a watch, the app can’t measure sleep. You can still record workouts or add them by hand and measure HRV with a chest strap.',
   'Tippe auf „Anpassen“, um Widgets einzublenden oder hinzuzufügen.': 'Tap “Adjust” to show or add widgets.',
   'Ohne Daten in den letzten 30 Tagen (ausgeblendet): {0}': 'No data in the last 30 days (hidden): {0}',
   '{0}–{1} bpm': '{0}–{1} bpm',
@@ -148,6 +154,8 @@ const healthEnglish = <String, String>{
       'No data for today yet – showing the most recent night. Pull down to fetch.',
   'Werte der Nacht': 'Overnight values',
   'Eingeordnet gegen deinen üblichen Bereich der letzten 30 Tage (ab 7 Tagen mit Werten), HRV gegen den Normalbereich deiner Uhr. Stress vom Vortag.': 'Compared with your usual range over the last 30 days (after 7 days with data), HRV with your watch’s normal range. Stress from the day before.',
+  'Eingeordnet gegen deinen üblichen Bereich der letzten 30 Tage (ab 7 Tagen mit Werten).':
+      'Compared with your usual range over the last 30 days (after 7 days with data).',
   'HRV mit Pulssender messen': 'Measure HRV with a heart rate sensor',
   'Heute geplant': 'Planned today',
   'Keine Einheit geplant.': 'No session planned.',
@@ -155,6 +163,9 @@ const healthEnglish = <String, String>{
   'Ab 3 Nächten mit Schlafdaten berechnet der Schlaf-Coach deine Schlafenszeit.':
       'After 3 nights with sleep data, the sleep coach works out your bedtime.',
   'Fehlt heute': 'Missing today',
+  'Fehlende Werte werden nicht geschätzt.': 'Missing values are not estimated.',
+  'Fehlende Werte werden nicht geschätzt. Nur von Uhren mit diesen Werten: {0}.':
+      'Missing values are not estimated. Only from watches with these values: {0}.',
   'Fehlende Werte werden nicht geschätzt. {0}, Stress und Trainingsbereitschaft liefern nur Uhren mit diesen Werten.':
       'Missing values are not estimated. {0}, stress and training readiness only come from watches with these values.',
   'Wecker für {0} Uhr gestellt.': 'Alarm set for {0}.',

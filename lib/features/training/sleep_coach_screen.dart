@@ -13,6 +13,7 @@ import '../../services/reminders/bedtime_reminder.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
+import '../health/value_sources.dart';
 
 /// Schlaf-Coach: Bedarf für heute Nacht, Schlafenszeit, Verlauf der letzten zwei Wochen, Hinweise und Einstellungen
 /// (Port von `SleepCoachView`).
@@ -141,6 +142,7 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
             ),
           ] else
             FormSection(
+              footer: sleepSourcesText,
               children: [
                 ListTile(
                   title: Text(

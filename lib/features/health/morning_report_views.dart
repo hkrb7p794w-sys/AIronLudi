@@ -13,6 +13,7 @@ import '../../ui/tokens.dart';
 import '../today/today_controller.dart';
 import '../training/sleep_coach_screen.dart';
 import 'hrv_measurement_screen.dart';
+import 'value_sources.dart';
 import 'wake_alarm_section.dart';
 
 /// Baut den Morning Report aus den Tageswerten, dem Schlaf-Coach und den Einheiten von heute (Port von
@@ -22,6 +23,7 @@ abstract final class MorningReportBuilder {
     required CoachSettings settings,
     required List<DailyMetrics> days,
     required List<GarminActivity> activities,
+    required List<GymItem> gym,
     required TodayFocus? focus,
     DateTime? now,
   }) {
@@ -31,7 +33,7 @@ abstract final class MorningReportBuilder {
         if (item.sport != null && item.status != SessionStatus.done)
           MorningSession(id: item.id, title: item.title, target: item.target, demanding: item.demanding),
     ];
-    final form = FitnessForm.seriesUntil(activities, today: today);
+    final form = FitnessForm.seriesUntil(activities, gym: gym, today: today);
     return MorningReport.make(
       days: days,
       today: today,
@@ -240,6 +242,7 @@ class MorningReportScreen extends ConsumerStatefulWidget {
 class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
   List<DailyMetrics> _days = const [];
   List<GarminActivity> _activities = const [];
+  List<GymItem> _gym = const [];
   TodayFocus? _computedFocus;
 
   @override
@@ -256,19 +259,20 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
       ref.read(gymRepositoryProvider).all(),
     ).wait;
     if (!mounted) return;
+    final sessions = [for (final record in results.$3) record.session];
+    final gym = [for (final session in sessions) GymItem.fromSession(session)];
     TodayFocus? focus;
     if (widget.focus == null) {
       final controller = TodayController(
         store: ref.read(settingsStoreProvider),
         schedule: ref.read(seasonScheduleProvider),
       );
-      final sessions = [for (final record in results.$3) record.session];
       controller.update(
         days: results.$1,
         activities: results.$2,
         settings: ref.read(coachSettingsProvider),
         gymDays: [for (final session in sessions) session.day],
-        gym: [for (final session in sessions) GymItem.fromSession(session)],
+        gym: gym,
       );
       focus = controller.snapshot?.focus;
       controller.dispose();
@@ -276,8 +280,26 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
     setState(() {
       _days = results.$1;
       _activities = results.$2;
+      _gym = gym;
       _computedFocus = focus;
     });
+  }
+
+  String _missingFooter(WatchValues watch) {
+    if (watch.bodyBattery && watch.stress && watch.readiness) {
+      return tr(
+        'Fehlende Werte werden nicht geschätzt. {0}, Stress und Trainingsbereitschaft liefern nur Uhren mit diesen Werten.',
+        [AppTerms.bodyBattery],
+      );
+    }
+    final names = [
+      if (watch.bodyBattery) AppTerms.bodyBattery,
+      if (watch.stress) tr('Stress'),
+      if (watch.readiness) tr('Trainingsbereitschaft'),
+    ];
+    return names.isEmpty
+        ? tr('Fehlende Werte werden nicht geschätzt.')
+        : tr('Fehlende Werte werden nicht geschätzt. Nur von Uhren mit diesen Werten: {0}.', [names.join(', ')]);
   }
 
   @override
@@ -288,8 +310,10 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
       settings: settings,
       days: _days,
       activities: _activities,
+      gym: _gym,
       focus: widget.focus ?? _computedFocus,
     );
+    final watch = WatchValues.recent(_days, today: report.day);
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final paired = ref.watch(heartRateMonitorProvider.select((monitor) => monitor.paired != null));
     return Scaffold(
@@ -308,6 +332,8 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
                       'Für heute liegen noch keine Werte vor – gezeigt wird die letzte Nacht davor. Ziehe zum Abrufen '
                       'nach unten.',
                     )
+                  : report.dataDay == null
+                  ? healthSourcesText
                   : null,
               children: [
                 Padding(
@@ -334,10 +360,12 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
             ),
             FormSection(
               header: tr('Werte der Nacht'),
-              footer: tr(
-                'Eingeordnet gegen deinen üblichen Bereich der letzten 30 Tage (ab 7 Tagen mit Werten), HRV gegen '
-                'den Normalbereich deiner Uhr. Stress vom Vortag.',
-              ),
+              footer: watch.stress
+                  ? tr(
+                      'Eingeordnet gegen deinen üblichen Bereich der letzten 30 Tage (ab 7 Tagen mit Werten), HRV gegen '
+                      'den Normalbereich deiner Uhr. Stress vom Vortag.',
+                    )
+                  : tr('Eingeordnet gegen deinen üblichen Bereich der letzten 30 Tage (ab 7 Tagen mit Werten).'),
               children: [
                 for (final item in report.items) MorningReportRow(item: item),
                 // Mit Pulssender: HRV selbst messen (Verbesserung 23), z. B. ohne Uhr mit nächtlicher HRV.
@@ -401,10 +429,7 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
             if (report.missing.isNotEmpty)
               FormSection(
                 header: tr('Fehlt heute'),
-                footer: tr(
-                  'Fehlende Werte werden nicht geschätzt. {0}, Stress und Trainingsbereitschaft liefern nur Uhren mit diesen Werten.',
-                  [AppTerms.bodyBattery],
-                ),
+                footer: _missingFooter(watch),
                 children: [
                   ListTile(
                     title: Text(report.missing.join(', '), style: TextStyle(color: secondary)),

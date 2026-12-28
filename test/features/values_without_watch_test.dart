@@ -1,0 +1,204 @@
+import 'dart:async';
+
+import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/health/health_screen.dart';
+import 'package:aironludi/features/health/morning_report_views.dart';
+import 'package:aironludi/features/training/sleep_coach_screen.dart';
+import 'package:aironludi/features/training/training_controller.dart';
+import 'package:aironludi/features/training/training_pages.dart';
+import 'package:aironludi/features/training/training_screen.dart';
+import 'package:aironludi/ui/liquid.dart';
+import 'package:aironludi/ui/platform_names.dart';
+import 'package:coach_core/coach_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+import '../app_test.dart' show app;
+
+const _estimated = 'Aus Dauer und Intensität deiner Trainings geschätzt.';
+const _today = CalendarDay(2026, 11, 29);
+
+GarminActivity _run(CalendarDay day, int id, {double? load}) => GarminActivity(id)
+  ..typeKey = 'running'
+  ..name = 'Lauf'
+  ..startLocal = '${day.iso} 07:00:00'
+  ..durationSeconds = 3600
+  ..trainingLoad = load;
+
+List<GarminActivity> _runs(CalendarDay today, {required bool measured}) => [
+  for (var offset = 0; offset < 60; offset += 2)
+    _run(today.adding(-offset), measured ? offset + 1 : -offset - 1, load: measured ? 60 : null),
+];
+
+Future<void> _open(
+  WidgetTester tester,
+  Widget screen, {
+  List<DailyMetrics> days = const [],
+  List<GarminActivity> activities = const [],
+  List<GymSession> gym = const [],
+}) async {
+  tester.view.physicalSize = const Size(1170, 15000);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+  await tester.pumpAndSettle();
+  final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+  for (final day in days) {
+    unawaited(container.read(metricsRepositoryProvider).merge(day));
+  }
+  unawaited(container.read(activityRepositoryProvider).upsertAll(activities));
+  for (final session in gym) {
+    unawaited(container.read(gymRepositoryProvider).save(session));
+  }
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+  await tester.pump();
+  unawaited(
+    Navigator.of(tester.element(find.byType(LiquidTabBar))).push(MaterialPageRoute<void>(builder: (_) => screen)),
+  );
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pump(WidgetTester tester, Widget screen) async {
+  tester.view.physicalSize = const Size(1170, 9000);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: screen));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(() => initializeDateFormatting('de_DE'));
+
+  setUp(() {
+    healthStoreNameOverride = 'Apple Health';
+    addTearDown(() {
+      healthStoreNameOverride = null;
+      AppTerms.edition = AppEdition.build;
+    });
+  });
+
+  testWidgets('Fitness & Form nennt eine geschätzte Grundlage, eine gemessene nicht', (tester) async {
+    for (final measured in [true, false]) {
+      final points = FitnessForm.seriesUntil(_runs(_today, measured: measured), today: _today);
+      await _pump(tester, FitnessFormScreen(points: points));
+      expect(find.text(_estimated), measured ? findsNothing : findsOneWidget);
+      expect(find.text('HEUTE'), findsOneWidget);
+    }
+  });
+
+  testWidgets('Trends: Rat der Tagesampel nur bei gemessener Belastung', (tester) async {
+    final today = CalendarDay.today();
+    for (final measured in [true, false]) {
+      await _pump(
+        tester,
+        TrendsScreen(
+          activities: _runs(today, measured: measured),
+          gym: const [],
+        ),
+      );
+      expect(find.textContaining('rät die Tagesampel'), measured ? findsOneWidget : findsNothing);
+      expect(find.textContaining(_estimated), measured ? findsNothing : findsOneWidget);
+    }
+  });
+
+  for (final edition in AppEdition.values) {
+    testWidgets('Leere Zustände nennen die Wege zu Werten (${edition.name})', (tester) async {
+      AppTerms.edition = edition;
+      Future<void> expectSources(Widget screen) async {
+        await _open(tester, screen);
+        final sources = find.textContaining('Apple Health, wenn deine Uhr dort hineinschreibt');
+        expect(sources, findsOneWidget, reason: '$screen');
+        final text = tester.widget<Text>(sources).data!;
+        for (final way in ['aufzeichnen', 'Pulsgurt', 'nachtragen']) {
+          expect(text, contains(way), reason: '$screen');
+        }
+        expect(text.contains('Garmin'), edition == AppEdition.private);
+        await tester.pumpWidget(const SizedBox());
+      }
+
+      await expectSources(const FitnessFormScreen(points: []));
+      await expectSources(const HealthScreen());
+      await expectSources(RecoveryScreen(controller: TrainingController(), onRefresh: () async {}));
+      await expectSources(const SleepCoachScreen());
+      await expectSources(const MorningReportScreen());
+    });
+  }
+
+  testWidgets('Gesundheit und Morgenbericht ohne Uhr: nichts von Energiereserve, Stress und Bereitschaft', (
+    tester,
+  ) async {
+    AppTerms.edition = AppEdition.store;
+    final today = CalendarDay.today();
+    final days = [
+      for (var offset = 0; offset < 10; offset++)
+        DailyMetrics(today.adding(-offset))
+          ..sleepSeconds = 7.5 * 3600
+          ..restingHeartRate = 50,
+    ];
+    void expectNoWatchValues() {
+      for (final name in ['Energiereserve', 'Stress', 'Trainingsbereitschaft', 'Regenerationszeit']) {
+        expect(find.textContaining(name), findsNothing, reason: name);
+      }
+    }
+
+    await _open(tester, const HealthScreen(), days: days, activities: [_run(today, -1)]);
+    expectNoWatchValues();
+    expect(find.textContaining('Ohne Daten in den letzten 30 Tagen'), findsOneWidget);
+    expect(find.text('Trainingsbelastung'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    await _open(tester, const MorningReportScreen(), days: days);
+    expectNoWatchValues();
+    expect(find.text('FEHLT HEUTE'), findsOneWidget);
+    expect(find.text('Fehlende Werte werden nicht geschätzt.'), findsOneWidget);
+  });
+
+  testWidgets('Morgenbericht mit allen Werten der Uhr behält seine Texte', (tester) async {
+    final today = CalendarDay.today();
+    await _open(
+      tester,
+      const MorningReportScreen(),
+      days: [
+        for (var offset = 0; offset < 10; offset++)
+          DailyMetrics(today.adding(-offset))
+            ..sleepSeconds = 7.5 * 3600
+            ..bodyBatteryAtWake = offset == 0 ? null : 70
+            ..stressAverage = 30
+            ..trainingReadiness = 60,
+      ],
+    );
+    expect(find.text('Body Battery'), findsOneWidget);
+    expect(find.text('Keine Body Battery (nicht jede Uhr misst sie)'), findsOneWidget);
+    expect(find.textContaining('Stress vom Vortag.'), findsOneWidget);
+    expect(
+      find.text(
+        'Fehlende Werte werden nicht geschätzt. Body Battery, Stress und Trainingsbereitschaft liefern nur Uhren mit '
+        'diesen Werten.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Auswertungen nur mit Gym-Einheiten der App: Form und Belastung aus deren Minuten', (tester) async {
+    final today = CalendarDay.today();
+    DateTime at(int daysAgo, int hour) => DateTime(today.year, today.month, today.day - daysAgo, hour);
+    final gym = [
+      for (var offset = 0; offset < 60; offset += 3)
+        GymSession(workoutKey: null, title: 'Push', start: at(offset, 0), end: at(offset, 1), exercises: []),
+    ];
+    await _open(tester, const TrainingScreen(section: TrainingSection.history), gym: gym);
+    expect(find.text('Morgenbericht und Schlaf'), findsOneWidget);
+    expect(find.textContaining('Uhr oder Schätzung'), findsOneWidget);
+    await tester.tap(find.text('Fitness & Form'));
+    await tester.pumpAndSettle();
+    expect(find.text('HEUTE'), findsOneWidget);
+    expect(find.text(_estimated), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    await _open(tester, const HealthScreen(), gym: gym);
+    expect(find.text('Trainingsbelastung'), findsOneWidget);
+  });
+}

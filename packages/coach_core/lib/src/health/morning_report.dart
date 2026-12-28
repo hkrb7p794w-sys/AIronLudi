@@ -14,6 +14,7 @@ import '../profile/user_profile.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import 'body_battery.dart';
+import 'health_dashboard.dart';
 import 'personal_norm.dart';
 
 /// Einordnung eines Werts im Morgenbericht.
@@ -144,8 +145,9 @@ final class MorningReport {
     // Stress des Vortags: der heutige Tagesschnitt ist am Morgen noch nicht aussagekräftig.
     final yesterday = reference.adding(-1);
     final stressDay = lastWhere((metrics) => metrics.day == yesterday);
-    items
-      ..add(
+    final watch = WatchValues.recent(sorted, today: today);
+    items.addAll([
+      if (watch.stress)
         stress(
           stressDay?.stressAverage,
           sleepStress: metrics?.sleepStress,
@@ -155,13 +157,12 @@ final class MorningReport {
             field: (metrics) => metrics.stressAverage,
           ),
         ),
-      )
-      ..add(
+      if (watch.bodyBattery)
         bodyBattery(
           metrics == null ? null : BodyBatteryAnalysis.wakeValue(metrics),
           norm: norm(BodyBatteryAnalysis.wakeValue),
         ),
-      );
+    ]);
     final restingAverage = RecoveryEvaluator.average(
       (metrics) => metrics.restingHeartRate,
       sorted,

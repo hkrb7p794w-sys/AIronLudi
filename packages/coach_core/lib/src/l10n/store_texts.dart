@@ -160,10 +160,6 @@ const storeTexts = <String, ({String de, String en})>{
             'meta-analyses work best.',
       ),
   // Datenquellen
-  'Verbinde in den Einstellungen eine Datenquelle (Uhr, WHOOP oder {0}) und ziehe nach unten zum Abrufen.': (
-    de: 'Verbinde in den Einstellungen {0} und ziehe nach unten zum Abrufen.',
-    en: 'Connect {0} in the settings and pull down to refresh.',
-  ),
   'Verbinde in den Einstellungen eine Datenquelle – deine Uhr, WHOOP oder {0} –, damit die App deine Erholung einordnen kann.':
       (
         de: 'Verbinde in den Einstellungen {0}, damit die App deine Erholung einordnen kann.',

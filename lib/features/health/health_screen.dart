@@ -13,7 +13,6 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
-import '../../ui/platform_names.dart';
 import '../../ui/tokens.dart';
 import '../today/now_views.dart';
 import '../training/sleep_coach_screen.dart';
@@ -22,6 +21,7 @@ import 'body_battery_screen.dart';
 import 'breathing_screen.dart';
 import 'mobility_screen.dart';
 import 'morning_report_views.dart';
+import 'value_sources.dart';
 
 /// Daten für die Widgets: Tageswerte plus Ersatzquellen (Wägungen, Belastung aus den eigenen Aktivitäten).
 final class HealthData {
@@ -29,6 +29,7 @@ final class HealthData {
     required this.days,
     required List<WeightEntry> weights,
     required List<GarminActivity> activities,
+    required List<GymItem> gym,
     required this.today,
   }) : extra = {
          HealthWidget.weight: [
@@ -36,7 +37,7 @@ final class HealthData {
          ],
          // Ohne Garmin-Konto: Tagesbelastung aus den eigenen Aktivitäten (gleiche Grundlage wie „Fitness & Form“).
          HealthWidget.trainingLoad: [
-           for (final point in FitnessForm.seriesUntil(activities, today: today))
+           for (final point in FitnessForm.seriesUntil(activities, gym: gym, today: today))
              if (point.load > 0) DayValue(day: point.day, value: point.load.roundToDouble()),
          ],
        };
@@ -103,6 +104,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
 
   List<DailyMetrics> _days = const [];
   List<GarminActivity> _activities = const [];
+  List<GymItem> _gym = const [];
 
   @override
   void initState() {
@@ -115,11 +117,13 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
     final results = await (
       ref.read(metricsRepositoryProvider).range(from: today.adding(-400), to: today),
       ref.read(activityRepositoryProvider).all(),
+      ref.read(gymRepositoryProvider).sessions(),
     ).wait;
     if (!mounted) return;
     setState(() {
       _days = [...results.$1]..sort((a, b) => a.day.compareTo(b.day));
       _activities = results.$2;
+      _gym = [for (final session in results.$3) GymItem.fromSession(session)];
     });
   }
 
@@ -145,13 +149,19 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
     final settings = ref.watch(coachSettingsProvider);
     final model = ref.watch(appModelProvider);
     final today = CalendarDay.today();
-    final data = HealthData(days: _days, weights: model.allWeights, activities: _activities, today: today);
+    final data = HealthData(days: _days, weights: model.allWeights, activities: _activities, gym: _gym, today: today);
     final available = data.available;
     final visible = settings.healthDashboard.visible(available);
-    final report = MorningReportBuilder.make(settings: settings, days: _days, activities: _activities, focus: null);
+    final report = MorningReportBuilder.make(
+      settings: settings,
+      days: _days,
+      activities: _activities,
+      gym: _gym,
+      focus: null,
+    );
     final missing = [
       for (final entry in settings.healthDashboard.entries)
-        if (!entry.hidden && !available.contains(entry.kind)) entry,
+        if (!entry.hidden && !entry.kind.isWatchOnly && !available.contains(entry.kind)) entry,
     ];
     final theme = Theme.of(context);
     final secondary = theme.colorScheme.onSurfaceVariant;
@@ -217,11 +227,8 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
                     ),
                     Text(
                       available.isEmpty
-                          ? tr(
-                              'Verbinde in den Einstellungen eine Datenquelle (Uhr, WHOOP oder {0}) und '
-                              'ziehe nach unten zum Abrufen.',
-                              [healthStoreName],
-                            )
+                          ? '$healthSourcesText '
+                                '${tr('Verbinde die Quelle in den Einstellungen und ziehe nach unten zum Abrufen.')}'
                           : tr('Tippe auf „Anpassen“, um Widgets einzublenden oder hinzuzufügen.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: secondary),

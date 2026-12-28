@@ -44,6 +44,7 @@ final class TrainingController extends ChangeNotifier {
   CalendarDay today = CalendarDay.today();
   List<TrendCard> recovery = const [];
   List<TrainingTile> tiles = const [];
+  bool hasReadinessValues = false;
   DailyMetrics? sleepStages;
   List<WeekVolume> weeks = const [];
   MetricTrend? vo2Run;
@@ -106,6 +107,7 @@ final class TrainingController extends ChangeNotifier {
     final vo2 = runVO2.lastOrNull?.value ?? profile?.vo2MaxRunning;
     tiles = tilesFor(latest: latest, vo2Max: vo2, vo2MaxBike: bikeVO2.lastOrNull?.value ?? profile?.vo2MaxCycling);
 
+    hasReadinessValues = WatchValues.recent(sorted, today: today).readiness;
     this.analyses = analyses;
     restingHeartRate = found(lastWhere((metrics) => metrics.restingHeartRate != null))?.restingHeartRate;
     weeks = WeekVolume.history(activities, today: today, weeks: 12);

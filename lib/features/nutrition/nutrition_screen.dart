@@ -101,6 +101,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
   List<StoredFood> _foods = const [];
   List<GarminActivity> _activities = const [];
   List<DailyMetrics> _days = const [];
+  List<GymItem> _gym = const [];
   MealDraft? _openDraft;
 
   @override
@@ -248,13 +249,15 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
       meals.foods(),
       ref.read(activityRepositoryProvider).all(),
       ref.read(metricsRepositoryProvider).range(from: today.adding(-120), to: today),
+      ref.read(gymRepositoryProvider).sessions(),
     ).wait;
     if (!mounted) return;
     _meals = results.$1;
     _foods = results.$2;
     _activities = results.$3;
     _days = results.$4;
-    final form = FitnessForm.seriesUntil(_activities, today: today);
+    _gym = [for (final session in results.$5) GymItem.fromSession(session)];
+    final form = FitnessForm.seriesUntil(_activities, gym: _gym, today: today);
     _controller.update(
       meals: _meals,
       activities: _activities,
@@ -290,7 +293,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
   String get _recoveryText {
     final state = RecoveryEvaluator.today(
       days: _days,
-      form: FitnessForm.seriesUntil(_activities, today: _controller.day),
+      form: FitnessForm.seriesUntil(_activities, gym: _gym, today: _controller.day),
       today: _controller.day,
     );
     return state.isKnown ? state.recommendation.label : tr('keine Daten');

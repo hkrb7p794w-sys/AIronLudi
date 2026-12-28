@@ -24,7 +24,7 @@ class _TrendsScreenState extends State<TrendsScreen> {
       today: today,
       weeks: _weeks,
     );
-    final form = FitnessForm.seriesUntil(widget.activities, today: today);
+    final form = FitnessForm.seriesUntil(widget.activities, gym: widget.gym, today: today);
     final efficiency = TrainingTrends.aerobicEfficiency(widget.activities);
     final secondary = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final sports = [
@@ -148,10 +148,12 @@ class _TrendsScreenState extends State<TrendsScreen> {
           ),
           FormSection(
             header: tr('Form'),
-            footer: tr(
-              'Fitness minus Ermüdung (Belastung über 42 bzw. 7 Tage). Unter −30 % der Fitness rät die Tagesampel '
-              'zu lockerem Training.',
-            ),
+            footer: FitnessForm.isMostlyEstimated(form)
+                ? '${tr('Fitness minus Ermüdung (Belastung über 42 bzw. 7 Tage).')} $_estimatedNote'
+                : tr(
+                    'Fitness minus Ermüdung (Belastung über 42 bzw. 7 Tage). Unter −30 % der Fitness rät die Tagesampel '
+                    'zu lockerem Training.',
+                  ),
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
@@ -164,9 +166,11 @@ class _TrendsScreenState extends State<TrendsScreen> {
                         marksToday: true,
                       )
                     : Text(
-                        tr('Die Form-Kurve braucht Trainingsbelastung der Uhr aus mindestens {0} Tagen.', [
-                          FitnessForm.warmUpDays,
-                        ]),
+                        tr(
+                          'Die Form-Kurve braucht Belastung aus mindestens {0} Tagen, von der Uhr oder aus Dauer '
+                          'und Intensität geschätzt.',
+                          [FitnessForm.warmUpDays],
+                        ),
                         style: secondary,
                       ),
               ),
@@ -205,7 +209,8 @@ class _TrendsScreenState extends State<TrendsScreen> {
 
 // Fitness & Form
 
-/// Fitness, Ermüdung und Form aus der Trainingsbelastung der Uhr mit Einordnung (Port von `FitnessFormPage`).
+String get _estimatedNote => tr('Aus Dauer und Intensität deiner Trainings geschätzt.');
+
 class FitnessFormScreen extends StatelessWidget {
   const FitnessFormScreen({super.key, required this.points});
 
@@ -241,12 +246,13 @@ class FitnessFormScreen extends StatelessWidget {
             )
           else
             FormSection(
+              footer: trainingSourcesText,
               children: [
                 ListTile(
                   title: Text(
                     tr(
-                      'Für eine aussagekräftige Kurve braucht die App Trainingsbelastung aus mindestens '
-                      '{0} Tagen. Die Uhr liefert sie zu jeder aufgezeichneten Aktivität.',
+                      'Für eine aussagekräftige Kurve braucht die App Belastung aus mindestens {0} Tagen, von der Uhr oder '
+                      'aus Dauer und Intensität geschätzt.',
                       [FitnessForm.warmUpDays],
                     ),
                     style: secondary,
@@ -257,6 +263,7 @@ class FitnessFormScreen extends StatelessWidget {
           if (recent.isNotEmpty)
             FormSection(
               header: tr('Letzte 90 Tage'),
+              footer: FitnessForm.isMostlyEstimated(points) ? _estimatedNote : null,
               children: [
                 Semantics(
                   label: tr('Fitness, Ermüdung und Form der letzten 90 Tage'),
@@ -319,8 +326,8 @@ class FitnessFormScreen extends StatelessWidget {
                 title: Text(
                   tr(
                     'Fitness ist der Schnitt deiner Belastung über 42 Tage, Ermüdung über 7 Tage. Form ist die Differenz: '
-                    'positiv, wenn du erholter bist, als dein Training gewohnt ist. Nur Aktivitäten mit Belastungswert der '
-                    'Uhr zählen.',
+                    'positiv, wenn du erholter bist, als dein Training gewohnt ist. Es zählt der Belastungswert '
+                    'der Uhr; fehlt er, schätzt die App ihn aus Dauer und Intensität.',
                   ),
                   style: AppText.footnote(context).copyWith(color: secondary.color),
                 ),

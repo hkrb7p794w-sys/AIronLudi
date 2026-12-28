@@ -44,11 +44,13 @@ abstract final class CoachFacts {
     required List<DailyMetrics> metrics,
     required List<GarminActivity> activities,
     required List<StoredMeal> meals,
-    required List<CalendarDay> gymDays,
-    List<GymSession> gym = const [],
+    required List<GymSession> gym,
+    bool includesGymDetails = true,
     DateTime? now,
   }) {
     final today = CalendarDay.fromDate(now ?? DateTime.now());
+    final gymItems = [for (final session in gym) GymItem.fromSession(session)];
+    final form = FitnessForm.seriesUntil(activities, gym: gymItems, today: today);
     final facts = ChatFacts(profile: settings.coachingProfile, privacy: settings.privacy)
       ..withholdsWeightTargets = settings.nutrition.weightTargetsWithheld;
     if (snapshot != null) {
@@ -91,11 +93,7 @@ abstract final class CoachFacts {
       settings: settings,
       profile: sync.profile,
       hasGarminData: metrics.isNotEmpty,
-      recovery: RecoveryEvaluator.today(
-        days: metrics,
-        form: FitnessForm.seriesUntil(activities, today: today),
-        today: today,
-      ).level,
+      recovery: RecoveryEvaluator.today(days: metrics, form: form, today: today).level,
     );
     final todaysMeals = [
       for (final meal in meals)
@@ -113,7 +111,7 @@ abstract final class CoachFacts {
         ];
     }
     facts
-      ..gymSessions = gym
+      ..gymSessions = includesGymDetails ? gym : const []
       ..insights = settings.insights
       ..activities = [
         for (final activity in activities)
@@ -136,14 +134,14 @@ abstract final class CoachFacts {
       });
     }
     facts.weightTrend = WeightTrend.trend(WeightTrend.merged(weights), today: today);
-    final form = FitnessForm.seriesUntil(activities, today: today);
     if (FitnessForm.isReliable(form)) {
       if (form.lastOrNull?.formPercent case final percent?) facts.formZone = FormZone.of(percent);
     }
     facts.weekHighlights = WeeklyReport.lastWeek(
       activities: activities,
       days: metrics,
-      gymDays: gymDays,
+      gymDays: [for (final session in gym) session.day],
+      gym: gymItems,
       today: today,
     ).highlights;
     return facts;
@@ -170,7 +168,8 @@ abstract final class CoachFacts {
       metrics: metrics,
       activities: activities,
       meals: meals,
-      gymDays: [for (final session in gym) session.day],
+      gym: gym,
+      includesGymDetails: false,
       now: now,
     );
     final lines = [

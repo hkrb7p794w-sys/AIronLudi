@@ -156,8 +156,6 @@ const activitiesEnglish = <String, String>{
       'No heart rate – intensity only estimated from the session\'s name.',
   'Keine Zeit in Zonen – die Intensitätsverteilung zählt diese Einheit nicht mit.':
       'No time in zones – this session is not counted in the intensity distribution.',
-  'Apple Health liefert keine Trainingsbelastung – Fitness & Form schätzen sie nicht.':
-      'Apple Health provides no training load – fitness & form don\'t estimate it.',
   'Keine Trainingsbelastung von der Uhr – zählt nicht für Fitness & Form.':
       'No training load from the watch – not counted for fitness & form.',
   'Herzfrequenz am Handgelenk ist im Wasser ungenau – Schwimmen gilt nie automatisch als hart.':

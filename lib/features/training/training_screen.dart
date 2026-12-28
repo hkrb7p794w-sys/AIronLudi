@@ -247,12 +247,14 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
       weeks: 1,
     ).fold<int>(0, (sum, entry) => sum + entry.minutes);
     final sleep = SleepCoach.report(days: _days, settings: settings.sleep, goal: settings.profile.goal, today: today);
-    final form = FitnessForm.seriesUntil(_activities, today: today);
+    final showsBattery = WatchValues.recent(_days, today: today).bodyBattery;
+    final form = FitnessForm.seriesUntil(_activities, gym: gym, today: today);
     final formPercent = form.lastOrNull?.formPercent;
     final report = WeeklyReport.lastWeek(
       activities: _activities,
       days: _days,
       gymDays: [for (final record in _gym) record.session.day],
+      gym: gym,
       today: today,
     );
     final recovery = controller.recovery.firstOrNull;
@@ -363,7 +365,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     color: AppPalette.pink,
                     caption: switch (BodyBatteryAnalysis.summary(days: _days, today: today).current) {
                       final current? => tr('{0} {1} · Morgenbericht', [AppTerms.bodyBattery, current.toInt()]),
-                      null => tr('Morgenbericht, {0}, Schlaf', [AppTerms.bodyBattery]),
+                      null when showsBattery => tr('Morgenbericht, {0}, Schlaf', [AppTerms.bodyBattery]),
+                      null => tr('Morgenbericht und Schlaf'),
                     },
                     onTap: () => _open((_) => const HealthScreen()),
                   ),
@@ -388,7 +391,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       final current? => '${AppTerms.pick('BB ', '')}${current.toInt()}',
                       null => '',
                     },
-                    caption: tr('{0} jetzt', [AppTerms.bodyBattery]),
+                    caption: showsBattery ? tr('{0} jetzt', [AppTerms.bodyBattery]) : tr('Morgenbericht und Schlaf'),
                     onTap: () => _open((_) => const HealthScreen()),
                   ),
                   _HubRow(
@@ -432,7 +435,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     symbol: 'chart.line.uptrend.xyaxis',
                     color: AppColors.of(context).info,
                     value: formPercent == null ? '–' : FormZone.of(formPercent).label,
-                    caption: tr('Belastung der Uhr'),
+                    caption: tr('Uhr oder Schätzung'),
                     onTap: () => _open((_) => FitnessFormScreen(points: form)),
                   ),
                   _HubRow(

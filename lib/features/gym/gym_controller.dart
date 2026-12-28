@@ -151,7 +151,11 @@ final class GymController extends ChangeNotifier {
     // Dieselbe Ampel wie unter „Heute“.
     final state = RecoveryEvaluator.today(
       days: days,
-      form: FitnessForm.seriesUntil(activities, today: today),
+      form: FitnessForm.seriesUntil(
+        activities,
+        gym: [for (final session in sessions) GymItem.fromSession(session)],
+        today: today,
+      ),
       today: today,
     );
     recovered = state.level == null ? null : state.level == RecoveryLevel.normal;

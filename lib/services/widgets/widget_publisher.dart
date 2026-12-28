@@ -171,13 +171,14 @@ final class WidgetPublisher {
     final active = gym.active;
     final running = active != null && gym.sessionState(now: current).countsAsTrained;
     final gymDays = [for (final session in sessions) session.day, if (running) active.day];
+    final gymItems = [for (final session in sessions) GymItem.fromSession(session)];
     final controller = TodayController(store: settingsStore, schedule: schedule)
       ..update(
         days: days,
         activities: recentActivities,
         settings: settings,
         gymDays: gymDays,
-        gym: [for (final session in sessions) GymItem.fromSession(session)],
+        gym: gymItems,
         // Wie im Reiter: Einheiten des Ausdauerplans gehören dazu.
         enduranceToday: endurancePlan?.call()?.slotsOn(today) ?? const [],
         now: current,
@@ -189,6 +190,7 @@ final class WidgetPublisher {
       settings: settings,
       days: days,
       activities: recentActivities,
+      gym: gymItems,
       focus: focus,
       now: current,
     );
