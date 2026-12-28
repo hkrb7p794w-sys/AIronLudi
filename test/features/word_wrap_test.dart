@@ -12,6 +12,7 @@ import 'package:aironludi/features/record/record_ready_view.dart';
 import 'package:aironludi/features/record/record_screen.dart';
 import 'package:aironludi/features/settings/users_screen.dart';
 import 'package:aironludi/services/routing/location_source.dart';
+import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -99,8 +100,8 @@ void main() {
       Scaffold(
         body: ListView(
           children: [
-            LiquidSurface(
-              child: FeedRow(entry: entry, onTap: () {}),
+            FormSection(
+              children: [FeedRow(entry: entry, onTap: () {})],
             ),
           ],
         ),
