@@ -48,7 +48,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
 
   /// Ansagen an (Knopf oben); Hinweise stehen immer da.
   bool _voiceOn = true;
-  late final RideVoice _voice = ref.read(rideVoiceProvider);
+  late final RideVoice _voice;
   final _watch = Stopwatch();
   Timer? _ticker;
   GeoPoint? _position;
@@ -64,7 +64,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
 
   /// Gemerkt, weil `ref` im `dispose` nicht mehr benutzt werden darf.
   late final Future<void> Function(bool on) _screenAwake = ref.read(screenAwakeProvider);
-  late final NotificationCenterBridge? _notifications = ref.read(notificationCenterProvider);
+  late final NotificationCenterBridge? _notifications;
   late final CoachSettings _settings = ref.read(coachSettingsProvider);
 
   static const _alertID = 'coach.route.follow';
@@ -72,6 +72,8 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
   @override
   void initState() {
     super.initState();
+    _voice = ref.read(rideVoiceProvider);
+    _notifications = ref.read(notificationCenterProvider);
     WidgetsBinding.instance.addObserver(this);
     // Für Warnungen bei gesperrtem Bildschirm einmal nach Mitteilungen fragen.
     final reminders = _settings.reminders;

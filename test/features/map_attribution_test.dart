@@ -43,7 +43,6 @@ void main() {
   setUpAll(() => initializeDateFormatting('de_DE'));
 
   Future<void> open(WidgetTester tester, AppEdition edition, double textScale, Widget screen) async {
-    final location = FakeLocation();
     OsmTiles.cacheDisabled = true;
     AppTerms.edition = edition;
     addTearDown(() => AppTerms.edition = AppEdition.private);
@@ -61,7 +60,7 @@ void main() {
           appStoreProvider.overrideWith((ref) => FakeStore()),
           releasedMapServicesProvider.overrideWith((ref) async => MapServices.all),
           routingBackendProvider.overrideWithValue(FakeRouting()),
-          locationSourceProvider.overrideWithValue(location),
+          locationSourceProvider.overrideWithValue(FakeLocation()),
           weatherSourceProvider.overrideWithValue(FakeWeather()),
           routeDirectionsProvider.overrideWith((ref, route) async => RouteDirections.empty),
           routeSurfaceProvider.overrideWith((ref, route) async => RouteSurface.empty),
@@ -77,7 +76,6 @@ void main() {
       Navigator.of(tester.element(find.byType(LiquidTabBar))).push(MaterialPageRoute<void>(builder: (_) => screen)),
     );
     for (var i = 0; i < 6; i++) {
-      location.positions.add(_start);
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
       await tester.pump(const Duration(milliseconds: 150));
     }
