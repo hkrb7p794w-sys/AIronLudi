@@ -105,6 +105,34 @@ void main() {
       );
     });
 
+    test('Halteübungen sind gekennzeichnet, auch eigene; alte Beiträge ohne Kennzeichen', () {
+      final custom = ExerciseInfo.custom(
+        name: 'Wandsitz',
+        group: MuscleGroup.legs,
+        equipment: Equipment.bodyweight,
+        tracking: ExerciseTracking.time,
+      );
+      final session = GymSession(
+        workoutKey: null,
+        title: 'Halten',
+        start: DateTime(2026, 10, 1, 12),
+        exercises: [
+          for (final (id, name) in [(custom.id, 'Wandsitz'), ('bankdruecken', 'Bankdrücken')])
+            LoggedExercise(
+              exerciseID: id,
+              name: name,
+              group: MuscleGroup.legs,
+              sets: [LoggedSet(reps: 45, weightKg: 0)],
+            ),
+        ],
+      );
+      final detail = WorkoutDetail.gymDetail(session, custom: [custom]);
+      final read = WorkoutDetail.fromJson(jsonDecode(jsonEncode(detail.toJson())))!;
+      expect([for (final exercise in read.exercises) exercise.timed], [true, false]);
+      final old = SharedExercise.fromJson({'name': 'Plank', 'sets': <Object?>[]})!;
+      expect(old.timed, isNull);
+    });
+
     test('ohne Details bleibt der Beitrag wie bisher', () {
       final share = WorkoutShare.activity(_run());
       expect(share.toJson().containsKey('detail'), isFalse);

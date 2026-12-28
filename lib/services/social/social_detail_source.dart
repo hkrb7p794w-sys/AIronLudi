@@ -10,7 +10,12 @@ final class SocialDetailSource {
 
   final ActivityReportStore _reports;
 
-  Future<WorkoutDetail> activity(GarminActivity activity, {GymSession? gym, FitActivity? fit}) async {
+  Future<WorkoutDetail> activity(
+    GarminActivity activity, {
+    GymSession? gym,
+    FitActivity? fit,
+    List<ExerciseInfo> custom = const [],
+  }) async {
     var recording = fit;
     if (recording == null) {
       if (_reports.cachedFile(activity.id) case final data?) {
@@ -21,6 +26,12 @@ final class SocialDetailSource {
         }
       }
     }
-    return WorkoutDetail.activityDetail(activity, report: _reports.report(activity.id), fit: recording, gym: gym);
+    return WorkoutDetail.activityDetail(
+      activity,
+      report: _reports.report(activity.id),
+      fit: recording,
+      gym: gym,
+      custom: custom,
+    );
   }
 }

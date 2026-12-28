@@ -91,10 +91,11 @@ final class SocialAutoShare {
   /// Alle Werte: Aufzeichnung (mit den Sätzen der App, wenn beides dieselbe Einheit ist) bzw. nur die Sätze.
   Future<WorkoutDetail?> _detail(GarminActivity? activity, GymSession? session) async {
     try {
+      final custom = _settings.read(SettingsKeys.gym, GymSettings.fromJson, GymSettings()).customExercises;
       if (activity != null) {
-        return await _details.activity(activity, gym: session);
+        return await _details.activity(activity, gym: session, custom: custom);
       }
-      return session == null ? null : WorkoutDetail.gymDetail(session);
+      return session == null ? null : WorkoutDetail.gymDetail(session, custom: custom);
     } on Object {
       return null;
     }

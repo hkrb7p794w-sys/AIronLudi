@@ -198,7 +198,7 @@ final class TrainingController extends ChangeNotifier {
       ('SpO2', text(metrics?.spo2Average, '%')),
       (tr('VO2max Laufen'), text(vo2Max, '', 1)),
       (tr('VO2max Rad'), text(vo2MaxBike, '', 1)),
-      (tr('Fitnessalter'), text(metrics?.fitnessAge, 'J.', 1)),
+      (tr('Fitnessalter'), text(metrics?.fitnessAge, tr('J.'), 1)),
       (tr('Schritte'), text(metrics?.steps)),
       (tr('Ruhekalorien'), text(metrics?.restingKilocalories, 'kcal')),
       (tr('Puls tief / hoch'), heart),

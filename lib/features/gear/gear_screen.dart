@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import 'gear_edit_screen.dart';
 
@@ -32,6 +33,7 @@ class GearScreen extends ConsumerStatefulWidget {
 
 class _GearScreenState extends ConsumerState<GearScreen> {
   List<GarminActivity>? _activities;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -40,11 +42,13 @@ class _GearScreenState extends ConsumerState<GearScreen> {
   }
 
   Future<void> _load() async {
-    List<GarminActivity> activities;
+    setState(() => _failed = false);
+    final List<GarminActivity> activities;
     try {
       activities = await ref.read(activityRepositoryProvider).all();
     } on Object {
-      activities = const [];
+      if (mounted) setState(() => _failed = true);
+      return;
     }
     if (mounted) setState(() => _activities = activities);
   }
@@ -82,7 +86,23 @@ class _GearScreenState extends ConsumerState<GearScreen> {
     if (activities == null) {
       return Scaffold(
         appBar: AppBar(title: Text(tr('Schuhe & Räder'))),
-        body: const Center(child: CircularProgressIndicator()),
+        body: _failed
+            ? ListView(
+                children: [
+                  FormSection(
+                    children: [
+                      ErrorNotice(
+                        title: tr('Kilometer nicht geladen'),
+                        message: tr(
+                          'Die Aktivitäten ließen sich nicht lesen. Deine Schuhe und Räder sind gespeichert.',
+                        ),
+                        onRetry: () => unawaited(_load()),
+                      ),
+                    ],
+                  ),
+                ],
+              )
+            : const Center(child: CircularProgressIndicator()),
       );
     }
     final kilometers = gear.kilometers(activities);
@@ -91,9 +111,13 @@ class _GearScreenState extends ConsumerState<GearScreen> {
       kilometers: kilometers[item.id] ?? 0,
       onTap: () => _edit(item.kind, item: item, bikeID: item.bikeID),
     );
+    final retiredBikes = {
+      for (final item in gear.items)
+        if (item.kind == GearKind.bike && !item.isActive) item.id,
+    };
     final retired = [
       for (final item in gear.items)
-        if (!item.isActive) item,
+        if (!item.isActive || retiredBikes.contains(item.bikeID)) item,
     ];
     return Scaffold(
       appBar: AppBar(title: Text(tr('Schuhe & Räder'))),

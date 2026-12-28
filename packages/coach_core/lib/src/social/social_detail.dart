@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../analysis/activity_report.dart';
 import '../fit/fit_decoder.dart';
 import '../garmin/garmin_activity.dart';
+import '../gym/exercise_library.dart';
 import '../gym/gym_session.dart';
 import '../routes/geo.dart';
 import '../util/enum_codec.dart';
@@ -42,13 +43,15 @@ final class SharedSet {
 
 /// Übung einer geteilten Krafteinheit mit ihren Sätzen.
 final class SharedExercise {
-  const SharedExercise({required this.name, required this.sets});
+  const SharedExercise({required this.name, required this.sets, this.timed});
 
   final String name;
   final List<SharedSet> sets;
+  final bool? timed;
 
   Map<String, Object?> toJson() => {
     'name': name,
+    'timed': ?timed,
     'sets': [for (final set in sets) set.toJson()],
   };
 
@@ -56,7 +59,8 @@ final class SharedExercise {
     if (json is! Map || json['name'] is! String) return null;
     final sets = json['sets'] is List ? (json['sets'] as List).map(SharedSet.fromJson).nonNulls.toList() : null;
     if (sets == null) return null;
-    return SharedExercise(name: json['name'] as String, sets: sets);
+    final timed = json['timed'];
+    return SharedExercise(name: json['name'] as String, sets: sets, timed: timed is bool ? timed : null);
   }
 }
 
@@ -95,21 +99,24 @@ final class WorkoutDetail {
     ActivityReport? report,
     FitActivity? fit,
     GymSession? gym,
+    List<ExerciseInfo> custom = const [],
   }) => WorkoutDetail(
     activity: activity.copy()..externalID = null,
     report: report,
     route: fit == null ? const [] : privateRoute(_points(fit)),
-    exercises: gym == null ? const [] : gymExercises(gym),
+    exercises: gym == null ? const [] : gymExercises(gym, custom: custom),
   ).fitted();
 
   /// Krafteinheit der App: alle abgehakten Sätze.
-  static WorkoutDetail gymDetail(GymSession session) => WorkoutDetail(exercises: gymExercises(session)).fitted();
+  static WorkoutDetail gymDetail(GymSession session, {List<ExerciseInfo> custom = const []}) =>
+      WorkoutDetail(exercises: gymExercises(session, custom: custom)).fitted();
 
-  static List<SharedExercise> gymExercises(GymSession session) => [
+  static List<SharedExercise> gymExercises(GymSession session, {List<ExerciseInfo> custom = const []}) => [
     for (final exercise in session.exercises)
       if (exercise.loggedSets.isNotEmpty)
         SharedExercise(
           name: textPrefix(exercise.name, 60),
+          timed: ExerciseLibrary.info(exercise.exerciseID, custom: custom)?.tracking == ExerciseTracking.time,
           sets: [
             for (final set in exercise.loggedSets.take(maxSets))
               SharedSet(reps: set.reps, weightKg: set.weightKg, kind: set.kind, rir: set.rir),

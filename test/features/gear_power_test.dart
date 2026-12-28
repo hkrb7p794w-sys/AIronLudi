@@ -1,15 +1,20 @@
 // Schuhe & Räder (anlegen, Hinweis, wechseln, Zuordnung) und die Rad-Leistungskurve.
 import 'dart:async';
 
+import 'package:aironludi/data/db/database.dart';
+import 'package:aironludi/data/repositories/metrics_repository.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/activities/activity_detail_screen.dart';
 import 'package:aironludi/features/gear/gear_screen.dart';
 import 'package:aironludi/features/training/power_curve_screen.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
@@ -25,13 +30,13 @@ Future<void> _settle(WidgetTester tester) async {
 void main() {
   late ProviderContainer container;
 
-  Future<void> start(WidgetTester tester, {double textScale = 1}) async {
+  Future<void> start(WidgetTester tester, {double textScale = 1, List<Override> overrides = const []}) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true, overrides: overrides)) as Widget);
     await tester.pumpAndSettle();
     container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
   }
@@ -134,4 +139,30 @@ void main() {
       await tester.scrollUntilVisible(find.text('5 min: 239 W'), 200, scrollable: find.byType(Scrollable).first);
     });
   }
+
+  testWidgets('Schuhe & Räder: Ladefehler mit „Erneut versuchen“, Teile abgelegter Räder unter „Abgelegt“', (
+    tester,
+  ) async {
+    final database = CoachDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    await start(tester, overrides: [activityRepositoryProvider.overrideWithValue(ActivityRepository(database))]);
+    container.read(coachSettingsProvider).gear = GearLibrary(
+      items: [
+        GearItem(id: 'rad', name: 'Altes Rad', kind: GearKind.bike, start: today, end: today),
+        GearItem(id: 'kette', name: 'Kette vom alten Rad', kind: GearKind.chain, start: today, bikeID: 'rad'),
+      ],
+    );
+    await tester.runAsync(() => database.customStatement('ALTER TABLE activity_records RENAME TO weg'));
+    await push(tester, const GearScreen());
+    expect(find.text('Kilometer nicht geladen'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    await tester.runAsync(() => database.customStatement('ALTER TABLE weg RENAME TO activity_records'));
+    await tester.tap(find.text('Erneut versuchen'));
+    await _settle(tester);
+    expect(find.text('Kilometer nicht geladen'), findsNothing);
+    final retired = find.ancestor(of: find.text('ABGELEGT'), matching: find.byType(FormSection));
+    expect(find.descendant(of: retired, matching: find.text('Kette vom alten Rad')), findsOneWidget);
+    expect(find.descendant(of: retired, matching: find.text('Altes Rad')), findsOneWidget);
+  });
 }

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/repositories/gym_repository.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
+import 'package:aironludi/features/gym/active_workout_screen.dart';
 import 'package:aironludi/features/gym/gym_controller.dart';
 import 'package:aironludi/services/gym/rest_alarm.dart';
 import 'package:aironludi/services/health/health_writer.dart';
@@ -599,6 +600,30 @@ void main() {
       expect(gym.hold, isNull);
       gym.stopHold(now: now.add(const Duration(seconds: 50)));
       expect(gym.active!.exercises.first.sets.where((set) => set.done), hasLength(1));
+      gym.dispose();
+    });
+
+    test('Haltesatz nach Aufwärmsätzen: Live-Aktivität und Fokus-Karte meinen denselben Satz', () {
+      final gym = benchPress();
+      final exercise = gym.active!.exercises.first;
+      for (var set = 0; set < 3; set++) {
+        gym.setWeight(80, set: set, of: exercise.id);
+      }
+      final held = exercise.sets.first;
+      gym
+        ..startHold(set: 0, of: exercise.id, now: now)
+        ..insertWarmUp(exercise.id, level: null);
+      final session = gym.active!;
+      final position = session.exercises.first.sets.indexWhere((set) => set.id == held.id);
+      expect(position, greaterThan(0));
+      gym.complete(set: position + 1, of: exercise.id, now: now);
+      final focused = focusTarget(session, gym.focusExerciseID, holding: gym.holding)!;
+      expect(focused.set, position);
+      expect(gym.currentPosition!.set, position);
+      expect(gym.liveState(now: now)!.setNumber, position + 1);
+      gym.completeCurrent(now: now);
+      expect(gym.active!.exercises.first.sets[position].done, isTrue);
+      expect(gym.hold, isNull);
       gym.dispose();
     });
   });

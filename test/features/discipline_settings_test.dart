@@ -8,6 +8,7 @@ import 'package:aironludi/features/settings/diagnostics_screens.dart';
 import 'package:aironludi/features/settings/discipline_settings.dart';
 import 'package:aironludi/services/gym/rest_alarm.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:aironludi/ui/sport_style.dart';
 import 'package:coach_core/coach_core.dart';
@@ -139,7 +140,7 @@ void main() {
     await tester.tap(find.text('eigenen Wert setzen').first);
     await tester.pumpAndSettle();
     expect(settings.heartRate.maxHeartRate, 195);
-    expect(find.text('HFmax 195 bpm'), findsOneWidget);
+    expect(find.text('HFmax 195\u00a0bpm'), findsOneWidget);
     await tester.tap(find.text('Auto'));
     await tester.pumpAndSettle();
     expect(settings.heartRate.maxHeartRate, isNull);
@@ -201,5 +202,20 @@ void main() {
     await tester.tap(find.text('Apple Health prüfen'));
     await tester.pumpAndSettle();
     expect(find.text(HealthAccessDiagnosis.missingEntitlement.title), findsOneWidget);
+  });
+
+  testWidgets('Laufen: „Start der Runden“ ist eine Menüzeile, „bpm“ bleibt bei der Zahl', (tester) async {
+    await start(tester, const Scaffold(body: SingleChildScrollView(child: RunRouteSettingsSection())));
+    expect(find.widgetWithText(MenuPickerTile<String>, 'Start der Runden'), findsOneWidget);
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+  });
+
+  testWidgets('Ruhepuls und HFmax: kein Umbruch zwischen Zahl und „bpm“', (tester) async {
+    final container = await start(tester, const EnduranceSettingsScreen(sport: TrainingSport.run));
+    container.read(coachSettingsProvider).profile = UserProfile(mode: ProfileMode.season, onboardingDone: true);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('eigenen Wert setzen').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('\u00a0bpm'), findsOneWidget);
   });
 }

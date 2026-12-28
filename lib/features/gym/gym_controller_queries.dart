@@ -216,10 +216,16 @@ extension GymControllerQueries on GymController {
       GymStats.recentPerformances(exerciseID, sessions: sessions, limit: limit);
 
   /// Nächster offener Satz wie auf der Fokus-Karte.
-  FlowPosition? get currentPosition => switch (active) {
-    final session? => WorkoutFlow.current(session, preferring: focusExerciseID),
-    null => null,
-  };
+  FlowPosition? get currentPosition {
+    final session = active;
+    if (session == null) return null;
+    final position = WorkoutFlow.current(session, preferring: focusExerciseID);
+    final held = holding;
+    if (position == null || held == null) return position;
+    final exercise = session.exercises[position.exercise];
+    if (exercise.id != held.exercise || exercise.sets[held.set].done) return position;
+    return FlowPosition(exercise: position.exercise, set: held.set);
+  }
 
   /// Stand der Live-Aktivität (Port von `GymViewModel.liveState`). Keine Live-Aktivität, solange nur geöffnet und noch
   /// kein Satz gemacht ist.

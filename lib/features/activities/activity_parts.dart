@@ -149,6 +149,9 @@ class FeedRow extends StatelessWidget {
   /// Zusätzlicher Wert hinter den Kennzahlen (z. B. „Strain 8,9“ auf „Heute“).
   final String? extra;
 
+  static const _dateGap = 4.0;
+  static const _titleStyle = TextStyle(fontWeight: FontWeight.w600);
+
   @override
   Widget build(BuildContext context) {
     final sport = SessionMatcher.sport(entry.sport);
@@ -176,21 +179,44 @@ class FeedRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 3,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        // Zwei Zeilen: Namen wie „Intervalle 6 × 800 m“ passen so auch bei großer Schrift.
-                        child: Text(
-                          entry.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      if (!largeText) ...[const SizedBox(width: 4), date],
-                    ],
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final dateWidth = textWidth(context, formatDay(entry.day), AppText.caption(context));
+                      final dateBelow =
+                          largeText ||
+                          widestWordWidth(context, entry.title, _titleStyle) + _dateGap + dateWidth + 1 >
+                              constraints.maxWidth;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 3,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                // Zwei Zeilen: Namen wie „Intervalle 6 × 800 m“ passen so auch bei großer Schrift.
+                                child: Text(
+                                  entry.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  textScaler: dateBelow
+                                      ? WholeWordsText.scalerFor(
+                                          context,
+                                          entry.title,
+                                          _titleStyle,
+                                          constraints.maxWidth,
+                                        )
+                                      : null,
+                                  style: _titleStyle,
+                                ),
+                              ),
+                              if (!dateBelow) ...[const SizedBox(width: _dateGap), date],
+                            ],
+                          ),
+                          if (dateBelow) date,
+                        ],
+                      );
+                    },
                   ),
-                  if (largeText) date,
                   if (entry.values.isNotEmpty || extra != null)
                     Text(
                       [...entry.values, ?extra].join(' · '),

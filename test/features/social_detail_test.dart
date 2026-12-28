@@ -209,4 +209,29 @@ void main() {
     expect(detail.activity!.averageHeartRate, 152);
     expect(detail.report!.laps, hasLength(8));
   });
+
+  testWidgets('Geteilte Einheit: Haltezeit in Sekunden, Unterstützung mit Gewicht', (tester) async {
+    await _open(
+      tester,
+      const Scaffold(
+        body: Column(
+          children: [
+            SharedExercisesSection(
+              exercise: SharedExercise(name: 'Plank (Unterarmstütz)', sets: [SharedSet(reps: 60, weightKg: 0)]),
+            ),
+            SharedExercisesSection(
+              exercise: SharedExercise(name: 'Klimmzug', sets: [SharedSet(reps: 8, weightKg: -20)]),
+            ),
+            SharedExercisesSection(
+              exercise: SharedExercise(name: 'Wandsitz', timed: true, sets: [SharedSet(reps: 45, weightKg: 0)]),
+            ),
+          ],
+        ),
+      ),
+      () async => null,
+    );
+    expect(find.text('60 s'), findsOneWidget);
+    expect(find.text('-20 kg × 8'), findsOneWidget);
+    expect(find.text('45 s'), findsOneWidget);
+  });
 }

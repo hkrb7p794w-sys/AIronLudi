@@ -696,7 +696,7 @@ class HeartRateRow extends StatelessWidget {
     builder: (context, constraints) {
       final theme = Theme.of(context);
       final current = value;
-      final name = current == null ? title : '$title $current bpm';
+      final name = current == null ? title : '$title $current\u00a0bpm';
       final words = math.max(
         widestWordWidth(context, name, theme.textTheme.bodyLarge),
         current == null ? widestWordWidth(context, tr('automatisch'), theme.textTheme.bodyMedium) : 0.0,
@@ -773,13 +773,13 @@ class RunRouteSettingsSection extends ConsumerWidget {
               onChanged: (selection) => unawaited(change((runs) => runs.preferences = {...selection})),
             ),
           ),
-          _Choice<String>(
-            label: tr('Start der Runden'),
+          MenuPickerTile<String>(
+            title: tr('Start der Runden'),
             value: chosen?.id ?? '',
-            items: {
-              '': tr('Automatisch (Favorit „Zuhause“, sonst Standort)'),
-              for (final place in favorites) place.id: place.name,
-            },
+            values: ['', for (final place in favorites) place.id],
+            label: (id) => id.isEmpty
+                ? tr('Automatisch (Favorit „Zuhause“, sonst Standort)')
+                : favorites.firstWhere((place) => place.id == id).name,
             onChanged: (id) => unawaited(change((runs) => runs.startFavoriteID = id.isEmpty ? null : id)),
           ),
         ],

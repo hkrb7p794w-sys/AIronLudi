@@ -21,6 +21,7 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
   };
   late int _minutes = widget.minutes;
   int _effort = 5;
+  bool _saving = false;
   final _name = TextEditingController();
 
   @override
@@ -55,6 +56,8 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
     final activity = ManualActivity.make(
       sport: _sport,
       start: _start.isAfter(DateTime.now()) ? DateTime.now() : _start,
@@ -62,8 +65,15 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
       effort: _effort,
       name: _name.text.trim(),
     );
-    await ref.read(activityRepositoryProvider).upsert(activity);
-    if (mounted) Navigator.of(context).pop(true);
+    try {
+      await ref.read(activityRepositoryProvider).upsert(activity);
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Speichern fehlgeschlagen: {0}', [error]))));
+      return;
+    }
+    if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop(true);
   }
 
   @override
@@ -74,7 +84,7 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
         title: Text(tr('Training nachtragen')),
         leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop(false)),
         leadingWidth: 100,
-        actions: [TextButton(onPressed: _save, child: CompactText(tr('Sichern')))],
+        actions: [TextButton(onPressed: _saving ? null : _save, child: CompactText(tr('Sichern')))],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),

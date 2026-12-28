@@ -703,8 +703,10 @@ double textWidth(BuildContext context, String text, TextStyle? style, {TextScale
   return width;
 }
 
+final _wordBreak = RegExp(r' |(?<=\p{L}-)(?=\p{L})', unicode: true);
+
 double widestWordWidth(BuildContext context, String text, TextStyle? style, {TextScaler? scaler}) =>
-    text.split(' ').map((word) => textWidth(context, word, style, scaler: scaler)).reduce(math.max);
+    text.split(_wordBreak).map((word) => textWidth(context, word, style, scaler: scaler)).reduce(math.max);
 
 class WholeWordsText extends StatelessWidget {
   const WholeWordsText(this.text, {super.key, this.style});

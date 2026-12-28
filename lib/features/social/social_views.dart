@@ -17,6 +17,7 @@ import '../account/account_views.dart';
 import '../activities/activity_detail_screen.dart';
 import '../game/game_views.dart';
 import '../game/trophy_views.dart';
+import '../gym/workout_parts.dart' show setValues;
 import '../nutrition/meal_share_views.dart';
 import 'report_views.dart';
 
@@ -517,30 +518,37 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
 }
 
 /// Sätze einer geteilten Übung wie in der eigenen Einheit (`SessionDetailScreen`).
-class SharedExercisesSection extends StatelessWidget {
+class SharedExercisesSection extends ConsumerWidget {
   const SharedExercisesSection({super.key, required this.exercise});
 
   final SharedExercise exercise;
 
   @override
-  Widget build(BuildContext context) => FormSection(
-    header: tr(exercise.name),
-    children: [
-      for (final (index, set) in exercise.sets.indexed)
-        LabeledRow(
-          label: set.kind == SetKind.working
-              ? tr('Satz {0}', [index + 1])
-              : tr('Satz {0} · {1}', [index + 1, set.kind.label]),
-          value: [
-            if (set.weightKg > 0)
-              Units.text('${GermanFormat.number(set.weightKg)} kg × ${set.reps}')
-            else
-              tr('{0} Wdh.', [set.reps]),
-            if (set.rir case final rir?) 'RIR $rir',
-          ].join(' · '),
-        ),
-    ],
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final custom = ref.watch(coachSettingsProvider).gym.customExercises;
+    final isTime =
+        exercise.timed ??
+        [...custom, ...ExerciseLibrary.all].where((info) => info.name == exercise.name).firstOrNull?.tracking ==
+            ExerciseTracking.time;
+    return FormSection(
+      header: tr(exercise.name),
+      children: [
+        for (final (index, set) in exercise.sets.indexed)
+          LabeledRow(
+            label: set.kind == SetKind.working
+                ? tr('Satz {0}', [index + 1])
+                : tr('Satz {0} · {1}', [index + 1, set.kind.label]),
+            value: [
+              setValues(
+                LoggedSet(reps: set.reps, weightKg: set.weightKg),
+                isTime: isTime,
+              ),
+              if (set.rir case final rir?) 'RIR $rir',
+            ].join(' · '),
+          ),
+      ],
+    );
+  }
 }
 
 /// Reaktionen und Kommentare unter einem Beitrag (Port von `ReactionBar`).
