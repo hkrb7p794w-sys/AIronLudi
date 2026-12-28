@@ -11,21 +11,24 @@ Abständen nach, holt die Werte vor allem anderen und zeigt, wie die Aktualisier
 
 ## Entscheidungen
 
-- **Was gilt als frisch?** Ein Morgen ist fertig, sobald für heute ein gemessener Schlafwert vorliegt (Annahme). Eine eigene
-  Angabe aus dem Morgen-Check zählt nicht als gemessen.
-- **Wie oft morgens nachfassen?** Frühestens alle 30 Minuten bis vier Stunden nach der Aufstehzeit, danach wieder alle zwei
-  Stunden (Annahme). iOS entscheidet weiter selbst, wann es wirklich läuft.
+- **Was gilt als frisch?** Die Nacht ist da, sobald der gespeicherte Tageswert von heute `sleepSeconds` hat (Annahme). Eine
+  eigene Angabe aus dem Morgen-Check zählt nicht, sie kommt erst beim Lesen dazu.
+- **Wie oft morgens nachfassen?** Frühestens alle 30 Minuten. Kein Nachfassen liegt später als vier Stunden nach der
+  Aufstehzeit, danach gelten wieder zwei Stunden (Annahme). iOS entscheidet weiter selbst, wann es wirklich läuft.
 - **Garantie unter iOS:** Zur festen Uhrzeit läuft nur der Kurzbefehl „Daten aktualisieren“ aus einer Automation. Die App
   kann sie nicht selbst anlegen, sie darf also nur darauf hinweisen. Das wird ehrlich so gesagt.
 - **Wann erscheint der Hinweis auf „Heute“?** Nur unter iOS, wenn eine Uhr oder Apple Health verbunden ist, an mindestens drei der letzten sieben Tage der
   erste Stand mit der Nacht erst durch das Öffnen der App kam und der Kurzbefehl in den letzten sieben Tagen nicht lief.
   „Nicht mehr zeigen“ gilt dauerhaft (Annahme).
-- **Store:** Apple Health weckt die App dort bei neuen Schlaf- und Ruhepulswerten. In der privaten App fehlt die Berechtigung
-  dafür mit kostenloser Apple-ID, deshalb bekommt sie sie nicht.
+- **Android:** Die Widgets zeichnen sich nach jedem Hintergrundlauf sofort neu, nicht erst im 30-Minuten-Takt. Das hebt den
+  Ausschluss in der Spec „release-pruefung“ auf.
+- **Reihenfolge:** Neue Werte und Widgets kommen vor wartenden Fotos. Das kehrt die bisherige Entscheidung um, weil ein Foto
+  die knappe Zeit unter iOS aufbrauchen kann. Der Kurzbefehl bearbeitet weiter keine Fotos.
 
 ## Nicht im Umfang
 
 - Push-Nachrichten vom Server, Ortsbesuche als Auslöser, Abruf bei Garmin direkt aus der Widget-Erweiterung
+- Aufwecken durch neue Werte in Apple Health (nur Store): erst mit Entwicklerkonto und TestFlight prüfbar
 - Neue Widgets oder ein anderes Aussehen der Widgets
 
 ## Technischer Kontext
@@ -49,99 +52,123 @@ Abständen nach, holt die Werte vor allem anderen und zeigt, wie die Aktualisier
 - **Umfang:** normal
 - **Dateien:** `packages/coach_core/lib/src/app/background_refresh_plan.dart`, `packages/coach_core/lib/src/app/morning_refresh_log.dart`, `packages/coach_core/lib/coach_core.dart`, `packages/coach_core/test`
 
-**Ziel:** Die Logik entscheidet, wann der nächste Abruf frühestens laufen soll und ob der Hinweis auf die Automation nötig
-ist.
+**Ziel:** Die Logik entscheidet, wann der nächste Abruf frühestens laufen soll und ob der Hinweis auf die Automation nötig ist.
 
-**Kontext:** `BackgroundRefreshPlan.delay` bekommt den Parameter `hasLastNight` (bool). Neu ist `MorningRefreshLog`
-(unveränderlich, `toJson`/`fromJson`, höchstens 14 Tage) mit einem Eintrag je Tag: `RefreshOrigin.background`, `.shortcut`
-oder `.app`, dazu `recording(day, origin)` (der erste Eintrag des Tages bleibt) und
-`suggestsAutomation({required CalendarDay today, required DateTime? lastShortcut, required DateTime now})`.
+**Kontext:** `BackgroundRefreshPlan` bekommt `next({required DateTime now, required SleepSettings sleep, required bool hasLastNight, required bool hasSource})`
+mit dem Zeitpunkt des nächsten Abrufs für beide Systeme; `delay` und `nextMorning` bauen darauf auf oder bleiben. Neu ist
+`MorningRefreshLog` (unveränderlich, JSON, höchstens 14 Tage) mit einem `RefreshOrigin` je Tag (`background`, `shortcut`, `app`),
+`recording(day, origin)` (der erste Eintrag des Tages bleibt) und
+`suggestsAutomation({required CalendarDay today, required DateTime? lastShortcut, required DateTime now, required bool hasSource})`.
 
 **Akzeptanzkriterien:**
 
-- [ ] Aufstehzeit 6:30, jetzt 6:55, keine Nacht: 30 Minuten. Mit Nacht: 2 Stunden.
-- [ ] Zwischen Aufstehzeit und Aufstehzeit plus 20 Minuten bleibt der nächste Abruf der Morgenabruf.
-- [ ] Ab vier Stunden nach der Aufstehzeit gilt auch ohne Nacht wieder der Abstand von 2 Stunden.
-- [ ] Freie Tage und gestellter Wecker zählen wie bisher über `SleepSettings.wakeMinutesOn`.
-- [ ] `suggestsAutomation` ist wahr bei drei Tagen `.app` in den letzten sieben Tagen einschließlich heute und ohne Kurzbefehl in den letzten sieben Tagen, sonst falsch; Tage in der Zukunft zählen nicht.
+- [ ] Aufstehzeit 6:30: Vor 6:50 ist der nächste Abruf 6:50, auch wenn die Nacht schon da ist.
+- [ ] Ab 6:50 (einschließlich) ohne Nacht: jetzt plus 30 Minuten, solange dieser Zeitpunkt nicht nach 10:30 liegt, sonst jetzt plus zwei Stunden. Mit Nacht oder ohne Quelle: zwei Stunden.
+- [ ] Abends und nachts gilt weiter der nächste Morgen, freie Tage und gestellter Wecker über `SleepSettings.wakeMinutesOn`.
+- [ ] `suggestsAutomation` ist wahr mit Quelle, drei Tagen `app` unter den letzten sieben Tagen einschließlich heute und ohne Kurzbefehl in den letzten sieben Tagen, sonst falsch. Tage in der Zukunft zählen nicht.
 - [ ] Unlesbares JSON ergibt ein leeres Protokoll.
 
-**Tests:** Vorhandene Tests zum Plan ergänzen, neue Datei für das Protokoll: alle Fälle oben, dazu die Nacht der Zeitumstellung.
+**Tests:** vorhandene Tests zum Plan ergänzen, neue Datei für das Protokoll; alle Grenzen oben, dazu die Zeitumstellung.
 
-### T2: Der Hintergrundabruf holt morgens zuerst die Nacht und zeichnet die Widgets neu
+### T2: Die Nacht steht in den Widgets, bevor der Rest geladen ist
 
 - **Status:** offen
-- **Abhängig von:** T1
+- **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
 - **Umfang:** normal
-- **Dateien:** `lib/services/background`, `lib/services/widgets`, `lib/data/settings/settings_store.dart`, `lib/app/app_model.dart`, `lib/app/bootstrap.dart`, `test/services`, `test/app`
+- **Dateien:** `lib/services/background`, `lib/services/widgets`, `lib/services/garmin`, `lib/services/whoop`, `lib/services/health`, `lib/app/app_model.dart`, `lib/app/bootstrap.dart`, `test/services`, `test/app`
 
-**Ziel:** Jeder Lauf im Hintergrund bringt neue Werte so früh wie möglich in die Widgets und plant sich morgens nach, bis die Nacht da ist.
+**Ziel:** Jeder Lauf im Hintergrund bringt neue Werte so früh wie möglich in die Widgets, auch wenn iOS ihn danach abbricht.
 
-**Kontext:** Unter iOS hat ein Abruf rund 30 Sekunden. Heute werden zuerst wartende Fotos per KI ausgewertet, das kann die
-Zeit aufbrauchen. Android nutzt `morningTask` als einmalige Arbeit; aus ihr selbst heraus bräche `replace` sie ab
-(`ExistingWorkPolicy.append` oder eine zweite Kennung). Der neue Schlüssel `background.lastShortcutRun` hält den letzten Lauf des
-Kurzbefehls fest, `background.morningLog` das Protokoll aus T1. Beide sind Gerätezustand und gehören nicht in `AppBackup`.
+**Kontext:** iOS gibt einem Lauf rund 30 Sekunden. `syncNow` holt nacheinander Garmin ganz, WHOOP und Health; die Tageswerte liegen
+schon früh vor (`lib/services/garmin/garmin_sync_service.dart`), danach folgen Aktivitäten und Details. `syncNow` meldet nach den
+Tageswerten jeder Quelle zurück, der Hintergrundlauf versorgt dann die Widgets. `run` baut Container und Plattform heute selbst:
+Beides wird einsetzbar, damit Tests unter Linux laufen (neue Datei `test/services/background_refresh_test.dart`).
 
 **Akzeptanzkriterien:**
 
-- [ ] Reihenfolge eines Laufs: abrufen, Widgets versorgen, danach Fotos und Wochenanalyse. Hat ein Foto etwas eingetragen, werden die Widgets danach erneut versorgt.
+- [ ] Bricht der Lauf bei den Aktivitäten ab, steht die Nacht schon im Stand der Widgets.
+- [ ] Reihenfolge: abrufen, Widgets, danach Fotos und Wochenanalyse. Hat ein Foto etwas eingetragen, werden die Widgets erneut versorgt; das gilt auch für den eigenen Foto-Lauf (`runMeals`).
 - [ ] Scheitert der Abruf, werden die Widgets trotzdem versorgt und die Fotos trotzdem bearbeitet.
-- [ ] Fehlt nach dem Lauf der gemessene Schlaf von heute, plant iOS mit 30 Minuten und Android stellt eine weitere Morgenaufgabe in 30 Minuten, höchstens bis vier Stunden nach der Aufstehzeit.
-- [ ] Ohne verbundene Quelle gibt es kein Nachfassen.
-- [ ] Der Abstand nach Fehlern (`SyncLedger`) bleibt gültig; ein morgendliches Nachfassen umgeht ihn nicht.
-- [ ] Das Protokoll merkt je Tag, wodurch die Nacht zuerst in die App kam: Hintergrund, Kurzbefehl oder Öffnen der App.
-- [ ] Demo und nicht eingerichtete App rufen weiter nichts ab.
+- [ ] Der Kurzbefehl bearbeitet weiter weder Fotos noch Wochenanalyse.
+- [ ] Bei geöffneter App ändert sich nichts Sichtbares; Demo und nicht eingerichtete App rufen nichts ab.
 
-**Tests:** Vorhandene Tests zum Hintergrundabruf ergänzen: Reihenfolge, Fehler im Abruf, Nachfassen mit und ohne Nacht, Protokoll je Auslöser.
+**Tests:** Reihenfolge, Abbruch bei den Aktivitäten, Fehler im Abruf, Foto-Lauf, Demo.
 
-### T3: Die App zeigt, ob die Widgets morgens von selbst frisch werden, und hilft beim Einrichten
+### T3: Morgens fasst die App unter iOS und Android nach
 
 - **Status:** offen
-- **Abhängig von:** T2
+- **Abhängig von:** T1, T2
+- **UI:** nein
+- **Modell:** opus
+- **Umfang:** normal
+- **Dateien:** `lib/services/background`, `lib/data/settings/settings_store.dart`, `lib/app`, `test/services`, `test/app`
+
+**Ziel:** Fehlt die Nacht noch, läuft der nächste Versuch nach 30 Minuten, und die App merkt sich, wodurch die Nacht zuerst ankam.
+
+**Kontext:** `schedule` wird auch beim Verlassen der App aufgerufen (`lib/app/root_shell.dart`) und ersetzt unter Android die Morgenaufgabe;
+es ermittelt deshalb selbst, ob die Nacht da ist, und nutzt `BackgroundRefreshPlan.next`. `workmanager_apple` stellt vor dem Dart-Lauf
+den nächsten Termin auf zwei Stunden: Der eigene Termin wird deshalb schon vor dem Abruf gestellt und danach berichtigt. Unter Android darf die
+Morgenaufgabe sich nicht selbst abbrechen (zweite Kennung oder anhängen). Neue Schlüssel je Benutzer, nicht in der Sicherung:
+`background.lastShortcutRun`, `background.morningLog`.
+
+**Akzeptanzkriterien:**
+
+- [ ] Endet der Lauf vorzeitig, steht der nächste Termin trotzdem auf 30 Minuten, solange die Nacht fehlt.
+- [ ] Verlassen der App oder ein regelmäßiger Lauf am Morgen löscht ein anstehendes Nachfassen nicht.
+- [ ] Der Abstand nach Fehlern (`SyncLedger`) bleibt gültig, ein Nachfassen umgeht ihn nicht.
+- [ ] Protokolliert wird nur, wenn die Nacht vor dem Abruf fehlte und danach da ist: Hintergrund, Kurzbefehl oder Öffnen der App.
+- [ ] `lastShortcutRun` steht nach jedem Lauf des Kurzbefehls, auch ohne neue Werte.
+
+**Tests:** Planung für beide Systeme mit und ohne Nacht, vorzeitiges Ende, Verlassen der App am Morgen, Protokoll je Auslöser.
+
+### T4: Die App zeigt, ob die Widgets morgens von selbst frisch werden, und hilft beim Einrichten
+
+- **Status:** offen
+- **Abhängig von:** T3
 - **UI:** ja
 - **Modell:** sonnet
 - **Umfang:** normal
-- **Dateien:** `lib/features/settings/background_refresh_screen.dart`, `lib/features/today`, `packages/coach_core/lib/src/l10n/en`, `test/features`, `test/screenshots`
+- **Dateien:** `lib/features/settings/background_refresh_screen.dart`, `lib/features/today`, `lib/data/settings/settings_store.dart`, `packages/coach_core/lib/src/l10n/en`, `docs/anleitung.md`, `test/features`, `test/screenshots`
 
-**Ziel:** Wer unter iOS morgens alte Widgets sieht, bekommt auf „Heute“ einmal den Weg gezeigt, und die Einstellungen zeigen, ob die Automation läuft.
+**Ziel:** Wer unter iOS morgens alte Widgets sieht, bekommt auf „Heute“ den Weg gezeigt, und die Einstellungen zeigen, ob die Automation läuft.
 
-**Kontext:** Vorbild für die Karte ist der Hinweis auf eine alte Datensicherung auf „Heute“. Der Prüfstand braucht das neue Bild
-„heute-widgets-hinweis“ und ein Bild der Seite „Morgens aktualisieren“, falls keines da ist.
+**Kontext:** Vorbild für die Karte ist der Hinweis auf eine alte Datensicherung auf „Heute“. Die Seite fragt heute `Platform.isIOS`; für Prüfstand und
+Tests wird daraus `defaultTargetPlatform`. Neue Bilder: „heute-widgets-hinweis“ (Protokoll über `Shot.overrides` vorbelegt) und „widgets-morgens“ (Anleitung).
+„Nicht mehr zeigen“ steht unter `background.automationHintHidden`, je Benutzer, nicht in der Sicherung.
 
 **Akzeptanzkriterien:**
 
-- [ ] Karte „Widgets schon morgens aktuell“ mit einem Satz, dem Knopf „Einrichten“ (öffnet die Anleitung) und „Nicht mehr zeigen“, nur wenn `suggestsAutomation` wahr ist und die App unter iOS läuft.
-- [ ] Unter Datenquellen steht „Kurzbefehl zuletzt“ mit relativer Zeit oder „noch nie“ (nur iOS).
-- [ ] Der Satz verspricht nichts Falsches: iOS bestimmt selbst, wann die App im Hintergrund abruft, zur festen Uhrzeit geht es mit der Automation.
-- [ ] Die Anleitung empfiehlt zwei Tageszeiten: eine halbe Stunde nach der Aufstehzeit und eine Stunde später.
+- [ ] Karte „Widgets schon morgens aktuell“ mit einem Satz, dem Knopf „Einrichten“ (öffnet die Anleitung) und „Nicht mehr zeigen“, nur unter iOS, mit verbundener Uhr oder Apple Health und wenn `suggestsAutomation` wahr ist.
+- [ ] Unter Datenquellen steht unter iOS „Kurzbefehl zuletzt“ mit relativer Zeit oder „noch nie“.
+- [ ] Der Satz verspricht nichts Falsches: iOS bestimmt selbst, wann die App im Hintergrund abruft; zur festen Uhrzeit geht es mit der Automation.
+- [ ] Schritt 2 der Anleitung nennt zwei Tageszeiten: Aufstehzeit plus 30 und plus 90 Minuten. Die Kachel „Zweite Tageszeit“ entfällt. Für freie Tage bleibt der bisherige Zusatz mit einer Uhrzeit.
+- [ ] Der Text für Android nennt das Nachfassen am Morgen.
 - [ ] Doppelt große Schrift ohne Abschneiden, Tap-Flächen ab 44 pt, Englisch vollständig.
 
-**Tests:** Karte sichtbar und nicht sichtbar (Android, Kurzbefehl lief, ausgeblendet), Knopf öffnet die Anleitung, Zeile in den Einstellungen.
+**Tests:** Karte sichtbar und nicht sichtbar (Android, ohne Quelle, Kurzbefehl lief, ausgeblendet), Knopf öffnet die Anleitung, neue Zeile; der vorhandene Test zu „noch nie“ wird angepasst.
 
-### T4: Store: Apple Health aktualisiert die Widgets bei neuen Werten
+### T5: Android zeichnet die Widgets nach jedem Hintergrundlauf neu
 
 - **Status:** offen
-- **Abhängig von:** T2
+- **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
 - **Umfang:** normal
-- **Dateien:** `ios/Runner`, `tool/store_build.dart`, `test/tool`, `test/app`
+- **Dateien:** `android/app/src/main`, `packages/widget_refresh`, `pubspec.yaml`, `pubspec.lock`, `lib/services/widgets/widget_store.dart`, `test/services`
 
-**Ziel:** In der Store-Ausgabe weckt iOS die App, wenn neue Schlaf- oder Ruhepulswerte in Apple Health stehen, und die Widgets werden versorgt.
+**Ziel:** Neue Werte aus dem Hintergrund stehen unter Android sofort in den Widgets.
 
-**Kontext:** Nötig sind `HKObserverQuery` und `enableBackgroundDelivery` beim Start in `AppDelegate` und die Berechtigung
-`com.apple.developer.healthkit.background-delivery`, die nur `tool/store_build.dart` einträgt. Der Lauf nutzt
-dieselbe Engine ohne Oberfläche wie `ShortcutRefresh`, mit dem Auslöser `schedule`. Vor dem Code die Apple-Dokumentation zu beiden Aufrufen lesen.
-Swift wird erst in der CI übersetzt.
+**Kontext:** Den Kanal `aironludi/widgets` meldet nur die `MainActivity` an, im Hintergrund fehlt er; die Widgets zeichnen dann erst im 30-Minuten-Takt
+(`docs/decisions.md`). Vorschlag: ein kleines eigenes Flutter-Plugin im Repo, das jede Engine beim Anmelden der Plugins bekommt und
+`APPWIDGET_UPDATE` an die Widgets der App schickt. Führt ein einfacherer Weg zum selben Ergebnis, ist er vorzuziehen. Zuerst die Dokumentation zu Flutter-Plugins lesen.
 
 **Akzeptanzkriterien:**
 
-- [ ] Die private App enthält weder die Berechtigung noch einen Aufruf, der ohne sie scheitert; ihr `Runner.entitlements` bleibt unverändert.
-- [ ] Beobachtet wird erst, wenn die Person Health in der App eingeschaltet hat, nie mit einer eigenen Abfrage der Berechtigung.
-- [ ] Höchstens ein Lauf je 15 Minuten; der Abschluss-Rückruf der Beobachtung wird immer aufgerufen, auch bei Fehlern.
-- [ ] Ist die App offen, passiert nichts.
-- [ ] Ohne Health läuft alles wie bisher.
+- [ ] `reloadWidgets` wirkt unter Android auch ohne `MainActivity`; mit offener App bleibt alles wie bisher.
+- [ ] Nur die eigenen Widgets werden angesprochen, auch in der Store-Ausgabe mit anderer Kennung.
+- [ ] iOS bleibt unverändert, dort lädt der Hintergrundlauf die Widgets schon neu.
+- [ ] Ohne native Gegenseite passiert nichts.
 
-**Tests:** `store_build`-Test: Die Berechtigung steht nur in der Store-Fassung. Dazu der iOS-Build in der CI.
+**Tests:** Dart-Seite des Kanals mit und ohne Gegenseite; Android-Build in der CI.
