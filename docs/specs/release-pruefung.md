@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-28 (2b1d5bb10e)
+Geprüft: 2026-12-28 (1591d41f19)
 
 ## Ziel
 
@@ -328,7 +328,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T13: Formulare: Eingabefelder und Auswahlzeilen sehen überall gleich aus
 
 - **Status:** in Arbeit
-- **Verbrauch:** 816160
+- **Verbrauch:** 857893
 - **Abhängig von:** T11, T9, T5
 - **UI:** ja
 - **Modell:** sonnet
@@ -425,6 +425,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Halteübungen stehen auch in geteilten Einheiten (`social_views.dart:514`) und beim Berichtigen (`gym_session_edit_screen.dart:256`) in Sekunden, Unterstützung mit Gewicht (`exerciseSetValues`)
 - [ ] Läuft ein Haltesatz, meint die Live-Aktivität denselben Satz wie die Fokus-Karte (`currentPosition` in `gym_controller_queries.dart`), auch nach eingefügten Aufwärmsätzen
 - [ ] Kein Wortbruch auf kleinem Android: „bestimmen“ in der Standortmeldung (`record_ready_view.dart`) bei Schrift 1,3, Titel wie „Sonntagsrunde“ im Verlauf bei 1,3, „Bankdrücken“ in der Übungsliste bei 2,0; gemessen mit `widestWordWidth`/`WholeWordsText`, nicht nach Schriftfaktor
+- [ ] Verlauf: Nach dem Wechsel zu „Freunde“ und zurück passen Suchfeld und Filter zusammen (Suchtext steht wieder im Feld); heute ist das Feld leer, der Filter wirkt aber weiter
 
 **Tests:** Je Kriterium ein Test. Bilder: `80-aktivitaet`, `84-gym-verlauf`, `99-atemuebung`.
 
