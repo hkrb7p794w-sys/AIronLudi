@@ -11,6 +11,7 @@ import '../../services/providers.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../ui/components.dart';
 import '../../ui/liquid.dart';
+import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
 import '../endurance/endurance_controller.dart';
 import 'address_field.dart';
@@ -54,7 +55,10 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
   bool _moving = false;
 
   /// Neue Abschnitte auf Wegen (Standard) oder als Luftlinie – für Stellen, die OSM nicht als begehbar kennt.
-  bool _followPaths = true;
+  bool _wantsPaths = true;
+
+  MapServices get _maps => ref.read(mapServicesProvider);
+  bool get _followPaths => _wantsPaths && _maps.route;
 
   @override
   void initState() {
@@ -117,7 +121,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
         action: SnackBarAction(label: tr('Luftlinie'), onPressed: () => _addDirect(waypoints.skip(1).toList())),
       );
     } on RoutingUnavailable catch (error) {
-      _say(tr('{0} Bitte gleich noch einmal versuchen.', [error.message]));
+      _say(error.saysWhatToDo ? error.message : tr('{0} Bitte gleich noch einmal versuchen.', [error.message]));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -420,7 +424,9 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
                 child: Text(
                   _route.isEmpty
                       ? tr('Die Adresse wird zum Start der Route.')
-                      : tr('Die Route wird vom bisherigen Ende auf Wegen bis zu dieser Adresse verlängert.'),
+                      : _followPaths
+                      ? tr('Die Route wird vom bisherigen Ende auf Wegen bis zu dieser Adresse verlängert.')
+                      : tr('Die Route wird vom bisherigen Ende geradeaus bis zu dieser Adresse verlängert.'),
                   style: LiquidText.label(context),
                 ),
               ),
@@ -460,23 +466,28 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => StatefulBuilder(
         builder: (context, setSheet) => SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 14,
               children: [
-                Text(tr('Sportart und Umgebung'), style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  _maps.route ? tr('Sportart und Umgebung') : tr('Sportart'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
                 SegmentedButton<RouteDiscipline>(
                   showSelectedIcon: false,
+                  style: SegmentedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.s)),
                   segments: [
                     for (final discipline in RouteDiscipline.values)
                       ButtonSegment(
                         value: discipline,
-                        label: Text(discipline.label, textAlign: TextAlign.center),
+                        label: SegmentLabel(discipline == RouteDiscipline.walk ? tr('Gehen') : discipline.label),
                       ),
                   ],
                   selected: {_discipline},
@@ -485,18 +496,20 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
                     setSheet(() {});
                   },
                 ),
-                PreferenceChips(
-                  discipline: _discipline,
-                  selected: _preferences,
-                  onChanged: (selection) {
-                    setState(() => _preferences = selection);
-                    setSheet(() {});
-                  },
-                ),
-                Text(
-                  tr('Gilt für die nächsten Abschnitte. Bereits gezeichnete bleiben, wie sie sind.'),
-                  style: LiquidText.label(context),
-                ),
+                if (_maps.route) ...[
+                  PreferenceChips(
+                    discipline: _discipline,
+                    selected: _preferences,
+                    onChanged: (selection) {
+                      setState(() => _preferences = selection);
+                      setSheet(() {});
+                    },
+                  ),
+                  Text(
+                    tr('Gilt für die nächsten Abschnitte. Bereits gezeichnete bleiben, wie sie sind.'),
+                    style: LiquidText.label(context),
+                  ),
+                ],
               ],
             ),
           ),
@@ -509,6 +522,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
   Widget build(BuildContext context) => _guardBack(_page(context));
 
   Widget _page(BuildContext context) {
+    final maps = ref.watch(mapServicesProvider);
     final points = _route.points;
     final stats = _route.stats;
     final duration = RouteDuration.estimate(
@@ -521,31 +535,37 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
     final drawing = _tool == DrawTool.freehand;
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('Frei planen')),
+        title: Text(maps.route ? tr('Frei planen') : tr('Route zeichnen')),
         actions: [
+          if (maps.places)
+            IconButton(
+              tooltip: tr('Adresse suchen'),
+              onPressed: _busy ? null : () => unawaited(_searchAddress()),
+              icon: const Icon(Icons.search),
+            ),
           IconButton(
-            tooltip: tr('Adresse suchen'),
-            onPressed: _busy ? null : () => unawaited(_searchAddress()),
-            icon: const Icon(Icons.search),
-          ),
-          IconButton(
-            tooltip: tr('Sportart und Umgebung'),
+            tooltip: maps.route ? tr('Sportart und Umgebung') : tr('Sportart'),
             onPressed: _settings,
-            icon: Icon(PreferenceChips.icon(_preferences.firstOrNull ?? RoutePreference.nature)),
+            icon: Icon(
+              maps.route
+                  ? PreferenceChips.icon(_preferences.firstOrNull ?? RoutePreference.nature)
+                  : AppSymbols.of(_discipline.symbol),
+            ),
           ),
         ],
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, 4, LiquidSpacing.page, 10),
-            child: PlannerModeSwitch(
-              automatic: false,
-              onChanged: (automatic) {
-                if (automatic) unawaited(_switchToAutomatic());
-              },
+          if (maps.route)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, 4, LiquidSpacing.page, 10),
+              child: PlannerModeSwitch(
+                automatic: false,
+                onChanged: (automatic) {
+                  if (automatic) unawaited(_switchToAutomatic());
+                },
+              ),
             ),
-          ),
           Expanded(
             child: Stack(
               children: [
@@ -626,7 +646,6 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
                           ],
                         ),
                         MyLocationLayer(point: _myLocation),
-                        osmAttribution(routingSource: _engine, street: true),
                       ],
                     ),
                   ),
@@ -640,90 +659,81 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
                       onPanEnd: _strokeEnd,
                     ),
                   ),
-                Positioned(
-                  top: 10,
-                  left: 10,
-                  right: 10,
-                  child: Column(
-                    spacing: 8,
-                    children: [
-                      _ToolSwitch(tool: _tool, onChanged: (tool) => setState(() => _tool = tool)),
-                      IgnorePointer(
-                        child: LiquidSwitcher(
-                          child: _Hint(
-                            key: ValueKey('${_tool.name}${_route.isEmpty}$_busy$_selected$_moving$_followPaths'),
-                            text: _busy
-                                ? tr('Wird auf Wege gelegt …')
-                                : !_followPaths && !_route.isEmpty && _selected == null && !_moving
-                                ? tr(
-                                    'Luftlinie: Neue Punkte werden direkt verbunden – für Stellen, die die Karte nicht '
-                                    'als Weg kennt (z. B. eine wieder offene Brücke).',
-                                  )
-                                : _moving
-                                ? tr('Tippe auf die neue Position des Punkts.')
-                                : _selected != null
+                Positioned.fill(
+                  child: _DrawOverlay(
+                    tools: _ToolSwitch(tool: _tool, onChanged: (tool) => setState(() => _tool = tool)),
+                    hint: _Hint(
+                      key: ValueKey('${_tool.name}${_route.isEmpty}$_busy$_selected$_moving$_followPaths'),
+                      text: _busy
+                          ? tr('Wird auf Wege gelegt …')
+                          : maps.route && !_followPaths && !_route.isEmpty && _selected == null && !_moving
+                          ? tr(
+                              'Luftlinie: Neue Punkte werden direkt verbunden – für Stellen, die die Karte nicht '
+                              'als Weg kennt (z. B. eine wieder offene Brücke).',
+                            )
+                          : _moving
+                          ? tr('Tippe auf die neue Position des Punkts.')
+                          : _selected != null
+                          ? (maps.route
                                 ? tr('Punkt gewählt: verschieben, löschen oder den Abschnitt bis hier als Luftlinie.')
-                                : _route.isEmpty
-                                ? (drawing
-                                      ? tr('Zeichne mit dem Finger los – der Anfang wird zum Start.')
-                                      : tr('Tippe den Start an oder suche eine Adresse (Lupe).'))
-                                : (drawing
+                                : tr('Punkt gewählt: verschieben oder löschen.'))
+                          : _route.isEmpty
+                          ? (drawing
+                                ? tr('Zeichne mit dem Finger los – der Anfang wird zum Start.')
+                                : maps.places
+                                ? tr('Tippe den Start an oder suche eine Adresse (Lupe).')
+                                : tr('Tippe den Start auf der Karte an.'))
+                          : (drawing
+                                ? (maps.route
                                       ? tr('Weiterzeichnen: Die Linie wird auf echte Wege gelegt.')
-                                      : tr(
-                                          'Nächsten Punkt antippen · Punkt antippen zum Bearbeiten · lange auf die Linie '
-                                          'drücken fügt einen Punkt ein.',
-                                        )),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  left: LiquidSpacing.page,
-                  right: LiquidSpacing.page,
-                  bottom: LiquidSpacing.page + MediaQuery.paddingOf(context).bottom,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 10,
-                    children: [
+                                      : tr('Weiterzeichnen: Die Linie geht am Ende weiter.'))
+                                : tr(
+                                    'Nächsten Punkt antippen · Punkt antippen zum Bearbeiten · lange auf die Linie '
+                                    'drücken fügt einen Punkt ein.',
+                                  )),
+                    ),
+                    routingSource: _engine,
+                    mapButtons: [
                       const MapStyleButton(),
                       LocateMeButton(map: _map, onLocated: (point) => setState(() => _myLocation = point)),
-                      if (_selected case final index? when index < _route.waypoints.length)
-                        _EditBar(
-                          label: index == 0
-                              ? tr('Start')
-                              : index == _route.waypoints.length - 1
-                              ? tr('Ziel')
-                              : tr('Punkt {0}', [index]),
-                          moving: _moving,
-                          direct: index == 0 ? null : _route.parts[index - 1].direct,
-                          onToggleDirect: _busy || index == 0 ? null : _toggleSelectedDirect,
-                          onMove: _busy ? null : () => setState(() => _moving = !_moving),
-                          onDelete: _busy ? null : _deleteSelected,
-                          onDone: () => setState(() {
-                            _selected = null;
-                            _moving = false;
-                          }),
-                        ),
-                      _TelemetryBar(
-                        distance: stats.distanceMeters,
-                        ascent: stats.hasElevation ? stats.ascentMeters : null,
-                        duration: duration,
-                        pendingMeters: _stroke.length > 1 ? Geo.length(_stroke) : null,
-                        busy: _busy,
-                        surroundings:
-                            '${_discipline.label} · ${RoutePreference.describe(_preferences)}'
-                            '${_route.directMeters > 0 ? tr(' · {0} Luftlinie', [RouteFormat.distance(_route.directMeters)]) : ''}',
-                        followPaths: _followPaths,
-                        onToggleFollow: _busy ? null : () => setState(() => _followPaths = !_followPaths),
-                        onUndo: _busy || _route.isEmpty ? null : _undo,
-                        onClose: _busy || !_route.canClose ? null : () => unawaited(_close()),
-                        onReset: _busy || _route.isEmpty ? null : () => unawaited(_reset()),
-                        onSave: _busy || points.length < 2 ? null : () => unawaited(_save()),
-                      ),
                     ],
+                    editBar: switch (_selected) {
+                      final index? when index < _route.waypoints.length => _EditBar(
+                        label: index == 0
+                            ? tr('Start')
+                            : index == _route.waypoints.length - 1
+                            ? tr('Ziel')
+                            : tr('Punkt {0}', [index]),
+                        moving: _moving,
+                        direct: index == 0 || !maps.route ? null : _route.parts[index - 1].direct,
+                        onToggleDirect: _busy || index == 0 ? null : _toggleSelectedDirect,
+                        onMove: _busy ? null : () => setState(() => _moving = !_moving),
+                        onDelete: _busy ? null : _deleteSelected,
+                        onDone: () => setState(() {
+                          _selected = null;
+                          _moving = false;
+                        }),
+                      ),
+                      _ => null,
+                    },
+                    values: _TelemetryBar(
+                      distance: stats.distanceMeters,
+                      showsAscent: maps.height || stats.hasElevation,
+                      ascent: stats.hasElevation ? stats.ascentMeters : null,
+                      duration: duration,
+                      pendingMeters: _stroke.length > 1 ? Geo.length(_stroke) : null,
+                      busy: _busy,
+                      surroundings:
+                          '${_discipline.label}${maps.route ? ' · ${RoutePreference.describe(_preferences)}' : ''}'
+                          '${maps.route && _route.directMeters > 0 ? tr(' · {0} Luftlinie', [RouteFormat.distance(_route.directMeters)]) : ''}',
+                      followPaths: _followPaths,
+                      showsFollow: maps.route,
+                      onToggleFollow: _busy ? null : () => setState(() => _wantsPaths = !_wantsPaths),
+                      onUndo: _busy || _route.isEmpty ? null : _undo,
+                      onClose: _busy || !_route.canClose ? null : () => unawaited(_close()),
+                      onReset: _busy || _route.isEmpty ? null : () => unawaited(_reset()),
+                      onSave: _busy || points.length < 2 ? null : () => unawaited(_save()),
+                    ),
                   ),
                 ),
               ],

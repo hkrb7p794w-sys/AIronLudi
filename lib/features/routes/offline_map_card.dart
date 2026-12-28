@@ -32,6 +32,8 @@ class OfflineMapCard extends ConsumerWidget {
     final error = store.error(route.id);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final muted = AppText.footnote(context).copyWith(color: AppColors.muted(context));
+    final usable = ref.watch(publicMapServicesProvider) || worker.value != null;
+    if (!usable && entry == null && download == null) return const SizedBox.shrink();
 
     void save() {
       final tiles = worker.value;
@@ -136,14 +138,17 @@ class OfflineMapCard extends ConsumerWidget {
         ),
       };
     }
-    return LiquidCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: LiquidSpacing.s,
-        children: [
-          Text(tr('OFFLINE-KARTE'), style: LiquidText.sectionHeader(context)),
-          body,
-        ],
+    return Padding(
+      padding: const EdgeInsets.only(top: LiquidSpacing.m),
+      child: LiquidCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: LiquidSpacing.s,
+          children: [
+            Text(tr('OFFLINE-KARTE'), style: LiquidText.sectionHeader(context)),
+            body,
+          ],
+        ),
       ),
     );
   }

@@ -143,6 +143,18 @@ abstract final class OverpassFormat {
   /// einer Menge von Wegen (`around.w`) rechnet der Server so langsam, dass die Abfrage abbricht (gemessen am
   /// 5.12.2026: über 90 s statt 6 s). Null, wenn im Umkreis kein Gewässer liegt.
   static String? shoreQuery(List<List<GeoPoint>> water, GeoPoint center, double radiusMeters) {
+    final lines = shoreLines(water, center, radiusMeters);
+    if (lines.isEmpty) return null;
+    String coordinates(List<GeoPoint> line) =>
+        [for (final point in line) '${point.latitude.toStringAsFixed(5)},${point.longitude.toStringAsFixed(5)}']
+            .join(',');
+    final near = [for (final line in lines) 'node(around:$shoreReach,${coordinates(line)});'].join();
+    return '$settings($near)->.s;'
+        'way["highway"~"^($waterPaths)\$"][!"bridge"]["service"!~"^(parking_aisle|driveway)\$"](bn.s)->.ws;'
+        'node.s(w.ws);out skel $maxResults;';
+  }
+
+  static List<List<GeoPoint>> shoreLines(List<List<GeoPoint>> water, GeoPoint center, double radiusMeters) {
     final radius = radiusMeters.clamp(500, maxRadius) + 150;
     // Nur die Teile im Umkreis, das nächste Ufer zuerst. Vorher verdichtet: Ein gerader Kanal hat nach dem
     // Vereinfachen oft nur Punkte kilometerweit links und rechts – er läuft trotzdem am Start vorbei.
@@ -165,7 +177,6 @@ abstract final class OverpassFormat {
       }
       close();
     }
-    if (runs.isEmpty) return null;
     runs.sort((a, b) => a.$1.compareTo(b.$1));
     final lines = <List<GeoPoint>>[];
     var meters = 0.0;
@@ -177,13 +188,7 @@ abstract final class OverpassFormat {
       meters += Geo.length(line);
       points += line.length;
     }
-    String coordinates(List<GeoPoint> line) =>
-        [for (final point in line) '${point.latitude.toStringAsFixed(5)},${point.longitude.toStringAsFixed(5)}']
-            .join(',');
-    final near = [for (final line in lines) 'node(around:$shoreReach,${coordinates(line)});'].join();
-    return '$settings($near)->.s;'
-        'way["highway"~"^($waterPaths)\$"][!"bridge"]["service"!~"^(parking_aisle|driveway)\$"](bn.s)->.ws;'
-        'node.s(w.ws);out skel $maxResults;';
+    return lines;
   }
 
   /// Zwischenpunkte, sodass kein Abschnitt länger als [maxGap] Meter ist.
@@ -217,9 +222,11 @@ abstract final class OverpassFormat {
     if (!preferences.contains(RoutePreference.water)) return first;
     final shore = shoreQuery(first.water, center, radiusMeters);
     if (shore == null) return first;
-    final second = await ask(shore);
-    return RouteFeatures([...second.attractors, ...first.attractors], water: first.water, forest: first.forest);
+    return withShore(first, await ask(shore));
   }
+
+  static RouteFeatures withShore(RouteFeatures first, RouteFeatures shore) =>
+      RouteFeatures([...shore.attractors, ...first.attractors], water: first.water, forest: first.forest);
 
   /// Seen und Teiche zählen erst ab dieser Uferlänge als „am Wasser“ – die meisten Teiche sind in OSM nicht als solche
   /// gekennzeichnet, und an einem Teich vorbei ist kein Lauf am Wasser.

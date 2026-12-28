@@ -56,7 +56,7 @@ export function nutrientLimit(key: string): number {
 }
 
 /** Liest den Body höchstens bis `maxBytes`. `null`, wenn er größer ist; dann wird gar nicht erst geparst. */
-export async function readLimited(request: Request, maxBytes: number): Promise<string | null> {
+export async function readLimited(request: Request | Response, maxBytes: number): Promise<string | null> {
   if (Number(request.headers.get("content-length") ?? "0") > maxBytes) return null;
   if (!request.body) return "";
   const reader = request.body.getReader();

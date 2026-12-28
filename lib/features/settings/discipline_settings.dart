@@ -742,6 +742,7 @@ class RunRouteSettingsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(mapServicesProvider).route) return const SizedBox.shrink();
     final store = ref.watch(routeStoreProvider);
     final runs = store.runSuggestions;
     final favorites = store.favorites;

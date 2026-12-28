@@ -115,6 +115,10 @@ final class PlannedRoute {
   /// Bis zu diesem Tag gespeicherte Routen verloren beim Vereinfachen Hügel auf geraden Straßen.
   static final refinedSince = DateTime.utc(2026, 12, 23);
 
+  bool get isFromGpx => request.shape == RouteShape.drawn && engine.isEmpty && heightsRefined;
+
+  String get originLabel => isFromGpx ? 'GPX' : request.shape.label;
+
   /// Höhenmeter womöglich zu niedrig, weil früher gespeichert und noch nicht neu berechnet ([withHeights]).
   bool get hasCoarseHeights => !heightsRefined && createdAt.isBefore(refinedSince);
 

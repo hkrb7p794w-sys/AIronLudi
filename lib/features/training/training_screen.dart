@@ -351,7 +351,9 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     value: routeToday == null ? null : RouteFormat.distance(routeToday.stats.distanceMeters),
                     caption: routeToday == null
                         ? (routeStore.settings.explorationEnabled
-                              ? tr('{0} Gebiete · Routen planen', [routeStore.exploration.territories.length])
+                              ? (ref.watch(mapServicesProvider).route
+                                    ? tr('{0} Gebiete · Routen planen', [routeStore.exploration.territories.length])
+                                    : tr('{0} Gebiete', [routeStore.exploration.territories.length]))
                               : tr('Laufen & Rad'))
                         : tr('Route heute'),
                     onTap: () => _open((_) => const RoutesScreen()),

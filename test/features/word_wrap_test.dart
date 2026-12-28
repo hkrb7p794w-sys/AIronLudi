@@ -135,6 +135,24 @@ void main() {
     });
   }
 
+  for (final language in AppLanguage.values) {
+    for (final scale in [1.0, 1.3, 2.0]) {
+      testWidgets('„Frei planen“: Sportartwahl ohne Wortbruch, ${language.name}, Schrift $scale', (tester) async {
+        OsmTiles.cacheDisabled = true;
+        await _show(tester, const RouteDrawScreen(), scale: scale);
+        L10n.language = language;
+        addTearDown(() => L10n.language = AppLanguage.german);
+        await tester.tap(find.byTooltip('Sportart und Umgebung'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        final choice = find.byType(SegmentedButton<RouteDiscipline>);
+        expect(find.descendant(of: choice, matching: find.text(tr('Gehen'))), findsOneWidget);
+        expect(_brokenWords(tester, find.byType(BottomSheet)), isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   for (final scale in [1.3, 2.0]) {
     testWidgets('„Frei planen“: Die Werte bleiben bei Schrift $scale ganz', (tester) async {
       OsmTiles.cacheDisabled = true;

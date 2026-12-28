@@ -73,14 +73,20 @@ final class WorkerTiles {
   static const attribution = '© MapTiler © OpenStreetMap-Mitwirkende';
 
   /// Fragt den Worker (`/v1/health`, ohne Anmeldung), ob Kacheln eingerichtet sind; sonst `null`.
-  static Future<WorkerTiles?> probe(AIClient ai) async {
+  static Future<WorkerTiles?> probe(AIClient ai, {bool forStore = false}) async {
     final base = AIClient.normalizedURL(ai.workerURL);
     final token = ai.sessionToken ?? ai.appToken;
     if (base == null || token == null) return null;
     try {
       final body = await ai.send('v1/health', method: 'GET', auth: AIAuth.none, timeout: const Duration(seconds: 8));
       final health = jsonDecode(utf8.decode(body));
-      if (health case {'maps': {'tiles': true}}) return WorkerTiles(base: base, token: token);
+      final released = forStore
+          ? MapServices.fromHealth(health).tiles
+          : switch (health) {
+              {'maps': {'tiles': true}} => true,
+              _ => false,
+            };
+      if (released) return WorkerTiles(base: base, token: token);
     } on Object {
       // Worker nicht erreichbar: OSM-Kacheln.
     }

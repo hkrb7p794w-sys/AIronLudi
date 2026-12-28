@@ -24,14 +24,14 @@ async function hash(text: string): Promise<string> {
 }
 
 /** Anschluss für die Zählung: bei IPv6 das ganze /64-Netz, sonst wäre die Grenze mit einer neuen Adresse umgangen. */
-export function networkOf(address: string): string {
+export function networkOf(address: string, groups = 4): string {
   if (!address.includes(":")) return address;
   const [head = "", tail] = address.toLowerCase().split("::");
   const start = head ? head.split(":") : [];
   const end = tail ? tail.split(":") : [];
   const missing = tail === undefined ? 0 : Math.max(8 - start.length - end.length, 0);
   return [...start, ...Array(missing).fill("0"), ...end]
-    .slice(0, 4)
+    .slice(0, groups)
     .map((part) => part.replace(/^0+(?=.)/, ""))
     .join(":");
 }

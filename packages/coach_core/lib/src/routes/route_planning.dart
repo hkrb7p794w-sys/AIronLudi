@@ -62,7 +62,7 @@ enum RouteShape implements RawEnum {
   direction('direction', 'Richtung'),
 
   /// Frei gezeichnet bzw. aus angetippten Wegpunkten (Modus „Frei planen“).
-  drawn('drawn', 'Frei geplant');
+  drawn('drawn', 'Gezeichnet');
 
   const RouteShape(this.rawValue, this._label);
 

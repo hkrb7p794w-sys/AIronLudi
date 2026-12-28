@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,6 +20,10 @@ final widgetHostProvider = Provider<WidgetHost>((ref) => ChannelWidgetHost());
 final liveActivityHostProvider = Provider<LiveActivityHost>((ref) => ChannelLiveActivityHost());
 
 final widgetStoreProvider = Provider<WidgetStore>((ref) => WidgetStore(ref.watch(widgetHostProvider)));
+
+void publishWidgetsAfterLifecycle(Ref ref) => scheduleMicrotask(() {
+  if (ref.mounted) unawaited(ref.read(widgetPublisherProvider).publish());
+});
 
 final Provider<WidgetPublisher> widgetPublisherProvider = Provider<WidgetPublisher>((ref) {
   final sync = ref.watch(garminSyncServiceProvider);

@@ -39,10 +39,14 @@ class IndoorRouteMap extends StatefulWidget {
     this.friends = const [],
     this.height = 220,
     this.radius = LiquidRadii.card,
+    this.attribution = true,
+    this.covered = EdgeInsets.zero,
   });
 
   final IndoorRoute route;
   final double? distance;
+  final bool attribution;
+  final EdgeInsets covered;
 
   /// Freunde im Squad.
   final List<RouteFriend> friends;
@@ -57,7 +61,6 @@ class IndoorRouteMap extends StatefulWidget {
   /// Zoomstufe beim Fahren (etwa 500 m Straße im Bild).
   static const rideZoom = 16.0;
 
-  /// Der Fahrer steht so weit unter der Mitte (Anteil der Höhe): mehr Strecke voraus im Bild.
   static const riderBelowCenter = 0.22;
 
   @override
@@ -98,6 +101,7 @@ class _IndoorRouteMapState extends State<IndoorRouteMap> with SingleTickerProvid
   void didUpdateWidget(IndoorRouteMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.route, widget.route)) _line = _thinned(widget.route);
+    if (widget.covered != oldWidget.covered || widget.height != oldWidget.height) _place();
     final distance = widget.distance;
     if (distance == null || distance == oldWidget.distance) return;
     final target = RideCamera.at(widget.route, distance);
@@ -116,6 +120,11 @@ class _IndoorRouteMapState extends State<IndoorRouteMap> with SingleTickerProvid
     _motion.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  double get _riderOffset {
+    final free = widget.height - widget.covered.vertical;
+    return widget.covered.top + free * (0.5 + IndoorRouteMap.riderBelowCenter) - widget.height / 2;
   }
 
   void _animate() {
@@ -142,11 +151,7 @@ class _IndoorRouteMapState extends State<IndoorRouteMap> with SingleTickerProvid
     try {
       _controller
         ..rotate(-shown.bearing)
-        ..move(
-          LatLng(shown.latitude, shown.longitude),
-          _controller.camera.zoom,
-          offset: Offset(0, widget.height * IndoorRouteMap.riderBelowCenter),
-        );
+        ..move(LatLng(shown.latitude, shown.longitude), _controller.camera.zoom, offset: Offset(0, _riderOffset));
     } on Object {
       // Karte noch nicht bereit; beim nächsten Wert erneut.
     }
@@ -245,7 +250,7 @@ class _IndoorRouteMapState extends State<IndoorRouteMap> with SingleTickerProvid
                   if (here != null) Marker(point: here, width: 34, height: 34, child: const _RiderArrow()),
                 ],
               ),
-              osmAttribution(),
+              if (widget.attribution) osmAttribution(),
             ],
           ),
         ),

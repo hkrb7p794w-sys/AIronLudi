@@ -228,14 +228,17 @@ class _Pin extends StatelessWidget {
   );
 }
 
+bool showsHeights(WidgetRef ref, PlannedRoute route) =>
+    ref.watch(mapServicesProvider).height || route.stats.hasElevation;
+
 /// Kennzahlen einer Route: Distanz, Anstieg, Abstieg, geschätzte Dauer.
-class RouteStatsRow extends StatelessWidget {
+class RouteStatsRow extends ConsumerWidget {
   const RouteStatsRow({super.key, required this.route});
 
   final PlannedRoute route;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final stats = route.stats;
     final elevationKnown = stats.hasElevation;
     return Wrap(
@@ -243,16 +246,18 @@ class RouteStatsRow extends StatelessWidget {
       runSpacing: LiquidSpacing.m,
       children: [
         LiquidMetric(value: RouteFormat.distance(stats.distanceMeters), label: tr('Distanz')),
-        LiquidMetric(
-          value: elevationKnown ? '↑ ${stats.ascentMeters.round()}' : '–',
-          unit: elevationKnown ? 'hm' : null,
-          label: tr('Anstieg'),
-        ),
-        LiquidMetric(
-          value: elevationKnown ? '↓ ${stats.descentMeters.round()}' : '–',
-          unit: elevationKnown ? 'hm' : null,
-          label: tr('Abstieg'),
-        ),
+        if (showsHeights(ref, route)) ...[
+          LiquidMetric(
+            value: elevationKnown ? '↑ ${stats.ascentMeters.round()}' : '–',
+            unit: elevationKnown ? 'hm' : null,
+            label: tr('Anstieg'),
+          ),
+          LiquidMetric(
+            value: elevationKnown ? '↓ ${stats.descentMeters.round()}' : '–',
+            unit: elevationKnown ? 'hm' : null,
+            label: tr('Abstieg'),
+          ),
+        ],
         LiquidMetric(value: RouteFormat.duration(route.duration), label: tr('geschätzt')),
       ],
     );

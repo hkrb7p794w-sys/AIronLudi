@@ -35,7 +35,7 @@ NUTRITION WITHOUT THE HASSLE
 TRAINING THAT GROWS WITH YOU
 • Strength: exercises with 3D animation, last time’s values, rest timer
 • Record runs, walks and rides with GPS and voice prompts
-• Plan routes and follow them
+• Load GPX routes and follow them
 
 WITH FRIENDS
 • Trophies for milestones in every discipline

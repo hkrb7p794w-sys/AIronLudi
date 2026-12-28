@@ -9,6 +9,8 @@
 @Tags(['screenshots'])
 library;
 
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:aironludi/app/app.dart';
@@ -38,7 +40,9 @@ import 'package:aironludi/features/health/health_screen.dart';
 import 'package:aironludi/features/health/hrv_measurement_screen.dart';
 import 'package:aironludi/features/health/mobility_screen.dart';
 import 'package:aironludi/features/health/morning_report_views.dart';
+import 'package:aironludi/features/indoor/indoor_map_fullscreen.dart';
 import 'package:aironludi/features/indoor/indoor_providers.dart';
+import 'package:aironludi/features/indoor/indoor_ride_controller.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/indoor/indoor_settings_screen.dart';
 import 'package:aironludi/features/indoor/trainer_devices_screen.dart';
@@ -51,7 +55,12 @@ import 'package:aironludi/features/nutrition/supplements_screen.dart';
 import 'package:aironludi/features/onboarding/notices_screen.dart';
 import 'package:aironludi/features/onboarding/onboarding_screen.dart';
 import 'package:aironludi/features/record/record_screen.dart';
+import 'package:aironludi/features/routes/follow_route_screen.dart';
+import 'package:aironludi/features/routes/route_detail_screen.dart';
+import 'package:aironludi/features/routes/route_draw_screen.dart';
+import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/features/routes/route_planner_screen.dart';
+import 'package:aironludi/features/routes/routes_screen.dart';
 import 'package:aironludi/features/settings/backup_screen.dart';
 import 'package:aironludi/features/settings/data_sources_screen.dart';
 import 'package:aironludi/features/settings/discipline_settings.dart';
@@ -69,8 +78,13 @@ import 'package:aironludi/features/today/today_dashboard_editor.dart';
 import 'package:aironludi/features/today/today_screen.dart';
 import 'package:aironludi/features/training/period_review_screen.dart';
 import 'package:aironludi/features/training/training_screen.dart';
+import 'package:aironludi/services/ai/ai_client.dart';
+import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/routing/routing_providers.dart';
+import 'package:aironludi/services/routing/worker_routing.dart';
 import 'package:aironludi/services/store/subscription_service.dart';
+import 'package:aironludi/services/trainer/ride_voice.dart';
 import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
@@ -79,6 +93,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -86,6 +101,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import '../features/route_planner_screen_test.dart'
+    show FakeDirections, FakeLocation, FakePois, FakeRouting, FakeSurface, FakeWeather;
 import '../support/fake_heart_rate_transport.dart';
 import '../support/fake_store.dart';
 import '../support/fake_trainer_transport.dart';
@@ -120,6 +137,35 @@ const _folder = _store
     : _english
     ? 'build/screenshots-en'
     : 'docs/roast/screenshots';
+
+late FakeLocation _location;
+
+List<Override> _released(MapServices services) => [
+  releasedMapServicesProvider.overrideWith((ref) async => services),
+  routingBackendProvider.overrideWithValue(FakeRouting()),
+  routeSurfaceSourceProvider.overrideWithValue(FakeSurface()),
+  routeDirectionsSourceProvider.overrideWithValue(FakeDirections()),
+  routePoiSourceProvider.overrideWithValue(FakePois()),
+  weatherSourceProvider.overrideWithValue(FakeWeather()),
+  workerTilesProvider.overrideWith((ref) async => null),
+  streetTilesProvider.overrideWith((ref) async => null),
+];
+
+PlannedRoute _demoRoute(String username) => PlannedRoute(
+  id: 'demo',
+  username: username,
+  name: 'Runde am See',
+  request: const RouteRequest(
+    discipline: RouteDiscipline.run,
+    shape: RouteShape.drawn,
+    start: GeoPoint(52.52, 13.405),
+    distanceMeters: 3300,
+  ),
+  variant: RouteVariant.balanced,
+  points: const [GeoPoint(52.52, 13.405), GeoPoint(52.53, 13.41), GeoPoint(52.52, 13.42), GeoPoint(52.52, 13.405)],
+  engine: '',
+  createdAt: DateTime.utc(2026, 12, 22),
+);
 
 final class Device {
   const Device(this.name, this.size, this.ratio, this.platform);
@@ -201,7 +247,17 @@ Future<void> loadFonts() async {
   }
 }
 
-Future<(Widget, ProviderContainer)> demoApp({required bool onboarded, List<Override> overrides = const []}) async {
+final _everythingReleased = jsonEncode({
+  'maps': {
+    'store': {for (final operation in MapOperation.values) operation.name: true},
+  },
+});
+
+Future<(Widget, ProviderContainer)> demoApp({
+  required bool onboarded,
+  bool subscribed = false,
+  List<Override> overrides = const [],
+}) async {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockStreamHandler(
     const EventChannel('com.llfbandit.app_links/events'),
     MockStreamHandler.inline(onListen: (_, _) {}),
@@ -219,7 +275,19 @@ Future<(Widget, ProviderContainer)> demoApp({required bool onboarded, List<Overr
       preferencesProvider.overrideWithValue(preferences),
       appStorageProvider.overrideWithValue(storage),
       midnightTimerProvider.overrideWithValue(false),
-      if (_store) appStoreProvider.overrideWithValue(FakeStore()),
+      if (_store) ...[
+        appStoreProvider.overrideWithValue(FakeStore()..active = subscribed),
+        workerRoutingProvider.overrideWith(
+          (ref) => WorkerRouting(
+            AIClient(
+              secrets: Secrets.memory({}),
+              settings: ref.watch(settingsStoreProvider),
+              transport: FakeHttpTransport((_) => HttpResponse(200, utf8.encode(_everythingReleased))),
+            ),
+            server: 'https://w.example',
+          ),
+        ),
+      ],
       ...overrides,
     ],
   );
@@ -242,7 +310,7 @@ Future<(Widget, ProviderContainer)> demoApp({required bool onboarded, List<Overr
 
 /// Ein Screen des Prüfstands: [open] führt von der Startansicht dorthin (Reiter wählen, Knopf tippen, Seite öffnen).
 final class Shot {
-  const Shot(this.name, this.open, {this.long = false, this.overrides});
+  const Shot(this.name, this.open, {this.long = false, this.overrides, this.close, this.subscribed = false});
 
   final String name;
   final Future<void> Function(WidgetTester tester) open;
@@ -251,6 +319,8 @@ final class Shot {
   final bool long;
 
   final List<Override> Function()? overrides;
+  final Future<void> Function(WidgetTester tester)? close;
+  final bool subscribed;
 }
 
 /// Layoutfehler (Überlauf u. Ä.) je Bild; das Bild entsteht trotzdem, mit den gelb-schwarzen Streifen.
@@ -633,6 +703,104 @@ final shots = <Shot>[
     await tab(t, 'Training');
     await push(t, find.byType(TrainingScreen), const RoutePlannerScreen());
   }),
+  for (final (suffix, released) in [('mit-planer', MapServices.all), ('ohne-planer', MapServices.none)]) ...[
+    Shot('44-routen-$suffix', (t) async {
+      await tab(t, 'Training');
+      await push(t, find.byType(TrainingScreen), const RoutesScreen());
+    }, overrides: () => _released(released)),
+    Shot('44-zeichnen-$suffix', (t) async {
+      await tab(t, 'Training');
+      await push(t, find.byType(TrainingScreen), const RouteDrawScreen(start: GeoPoint(52.52, 13.405)));
+      await t.tapAt(t.getCenter(find.byType(FlutterMap)) + const Offset(40, -30));
+      await settle(t);
+    }, overrides: () => _released(released)),
+    Shot(
+      '44-route-$suffix',
+      (t) async {
+        await tab(t, 'Training');
+        final store = ProviderScope.containerOf(t.element(find.byType(TrainingScreen))).read(routeStoreProvider);
+        final route = _demoRoute(store.username);
+        await t.runAsync(() async {
+          unawaited(store.save(route));
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        });
+        await push(t, find.byType(TrainingScreen), RouteDetailScreen(routeID: route.id));
+      },
+      long: true,
+      overrides: () => _released(released),
+    ),
+    Shot('44-sportart-$suffix', (t) async {
+      await tab(t, 'Training');
+      await push(t, find.byType(TrainingScreen), const RouteDrawScreen(start: GeoPoint(52.52, 13.405)));
+      await t.tap(find.byTooltip(tr(released.route || !_store ? 'Sportart und Umgebung' : 'Sportart')));
+      await settle(t);
+    }, overrides: () => _released(released)),
+  ],
+  Shot('44-gewaehlter-punkt', (t) async {
+    await tab(t, 'Training');
+    await push(t, find.byType(TrainingScreen), const RouteDrawScreen(start: GeoPoint(52.52, 13.405)));
+    for (var tap = 0; tap < 2; tap++) {
+      await t.tapAt(t.getCenter(find.byType(FlutterMap)) + const Offset(40, -30));
+      await settle(t);
+    }
+  }, overrides: () => _released(MapServices.all)),
+  Shot(
+    '44-folgen',
+    (t) async {
+      await tab(t, 'Training');
+      await push(t, find.byType(TrainingScreen), FollowRouteScreen(route: _demoRoute('demo')));
+      _location.positions.add(const GeoPoint(52.52, 13.405));
+      await settle(t);
+    },
+    overrides: () => [
+      ..._released(MapServices.all),
+      locationSourceProvider.overrideWithValue(_location = FakeLocation()),
+      rideVoiceProvider.overrideWithValue(FakeRideVoice()),
+      screenAwakeProvider.overrideWithValue((_) async {}),
+    ],
+  ),
+  Shot('44-karte-vollbild', (t) async {
+    await tab(t, 'Training');
+    final route = _demoRoute('demo');
+    await push(
+      t,
+      find.byType(TrainingScreen),
+      FullscreenRouteMap(start: route.points.first, routes: [route], title: route.name),
+    );
+  }, overrides: () => _released(MapServices.all)),
+  Shot(
+    '45-fahrt-vollbild',
+    (t) async {
+      final container = ProviderScope.containerOf(t.element(find.byType(LiquidTabBar)));
+      if (_store) await t.runAsync(() => container.read(subscriptionProvider).restore());
+      await _pairTrainer(t);
+      await tab(t, 'Training');
+      await push(t, find.byType(TrainingScreen), const IndoorScreen());
+      container.read(indoorRideProvider)
+        ..setAutoPause(false)
+        ..start(
+          kind: RideKind.route,
+          route: IndoorRoute.fromPoints(const [
+            GeoPoint(50, 8),
+            GeoPoint(50.01, 8),
+            GeoPoint(50.02, 8),
+          ], title: 'Hausrunde'),
+        );
+      await settle(t, frames: 20);
+      await push(t, find.byType(IndoorScreen), const IndoorMapFullscreen());
+    },
+    subscribed: true,
+    close: (t) async {
+      ProviderScope.containerOf(t.element(find.byType(LiquidTabBar))).read(indoorRideProvider).finish();
+      await settle(t);
+    },
+    overrides: () => [
+      ..._fakeBluetooth(),
+      ..._released(MapServices.all),
+      rideVoiceProvider.overrideWithValue(FakeRideVoice()),
+      screenAwakeProvider.overrideWithValue((_) async {}),
+    ],
+  ),
   Shot(
     '45-aironquads',
     (t) async {
@@ -1030,7 +1198,11 @@ void main() {
             tester.platformDispatcher.textScaleFactorTestValue = look == Look.grossschrift ? _large / 100 : 1.0;
             try {
               final (widget, _) = (await tester.runAsync(
-                () => demoApp(onboarded: true, overrides: shot.overrides?.call() ?? const []),
+                () => demoApp(
+                  onboarded: true,
+                  subscribed: shot.subscribed,
+                  overrides: shot.overrides?.call() ?? const [],
+                ),
               ))!;
               await tester.pumpWidget(widget);
               await settle(tester, frames: 20);
@@ -1039,6 +1211,7 @@ void main() {
               _collectTruncated(tester);
               _collectGerman();
               await expectLater(find.byKey(_shot), matchesGoldenFile(_path(device, look, '${shot.name}$suffix')));
+              await shot.close?.call(tester);
             } on Object catch (error) {
               failures.add('${device.name}/${look.name}/${shot.name}$suffix: $error');
               rethrow;

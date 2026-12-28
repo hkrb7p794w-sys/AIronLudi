@@ -98,6 +98,17 @@ class _AddressFieldState extends ConsumerState<AddressField> {
 
   Future<void> _search(String text, {required bool typing}) async {
     _timer?.cancel();
+    if (!ref.read(mapServicesProvider).places && GeocodingFormat.coordinates(text) == null) {
+      final known = ref.read(routeStoreProvider).favoritesMatching(text).isNotEmpty;
+      setState(
+        () => _problem = known || typing
+            ? null
+            : tr(
+                'Die Adresssuche ist nicht verfügbar. Nimm einen Favoriten, Koordinaten oder einen Pin auf der Karte.',
+              ),
+      );
+      return;
+    }
     final generation = ++_generation;
     setState(() {
       _searching = true;
@@ -229,7 +240,7 @@ class _AddressFieldState extends ConsumerState<AddressField> {
             keyboardType: TextInputType.streetAddress,
             onChanged: _changed,
             onSubmitted: (text) => unawaited(_search(text, typing: false)),
-            hint: widget.hint,
+            hint: ref.watch(mapServicesProvider).places ? widget.hint : tr('Favorit oder Koordinaten'),
             hintMaxLines: 2,
             prefixIcon: Icon(widget.icon, color: widget.color),
             suffix: Row(

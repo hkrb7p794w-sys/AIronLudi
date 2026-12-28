@@ -219,7 +219,7 @@ final Provider<RideLiveActivity> rideLiveActivityProvider = Provider<RideLiveAct
     enabled: () =>
         !store.contains(SettingsKeys.trainerLiveActivity) || store.boolValue(SettingsKeys.trainerLiveActivity),
     maxHeartRate: () => ref.read(maxHeartRateProvider).value?.value,
-    onShownChanged: () => unawaited(ref.read(widgetPublisherProvider).publish()),
+    onShownChanged: () => publishWidgetsAfterLifecycle(ref),
   );
   ref.onDispose(live.detach);
   return live;

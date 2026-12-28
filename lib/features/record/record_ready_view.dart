@@ -358,14 +358,14 @@ class _GoalTile extends StatelessWidget {
   );
 }
 
-class _RouteSheet extends StatelessWidget {
+class _RouteSheet extends ConsumerWidget {
   const _RouteSheet({required this.routes, required this.selected});
 
   final List<PlannedRoute> routes;
   final PlannedRoute? selected;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
+  Widget build(BuildContext context, WidgetRef ref) => SafeArea(
     child: ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
       child: ListView(
@@ -387,7 +387,13 @@ class _RouteSheet extends StatelessWidget {
             ),
           ListTile(
             leading: const Icon(Icons.add_location_alt_outlined),
-            title: Text(routes.isEmpty ? tr('Noch keine Route – jetzt planen') : tr('Neue Route planen')),
+            title: Text(
+              !ref.watch(mapServicesProvider).route
+                  ? tr('Route laden oder zeichnen')
+                  : routes.isEmpty
+                  ? tr('Noch keine Route – jetzt planen')
+                  : tr('Neue Route planen'),
+            ),
             onTap: () => Navigator.of(context).pop((route: null, plan: true)),
           ),
         ],

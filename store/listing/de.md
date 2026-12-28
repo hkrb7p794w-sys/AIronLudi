@@ -36,7 +36,7 @@ ERNÄHRUNG OHNE AUFWAND
 TRAINING, DAS MITWÄCHST
 • Kraft: Übungen mit 3D-Animation, Werte vom letzten Mal, Pausentimer
 • Laufen, Gehen und Radfahren mit GPS und Ansagen aufzeichnen
-• Routen planen und ihnen folgen
+• GPX-Strecken laden und ihnen folgen
 
 MIT FREUNDEN
 • Trophäen für Meilensteine in jeder Disziplin

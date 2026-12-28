@@ -181,11 +181,14 @@ class _ExplorationScreenState extends ConsumerState<ExplorationScreen> {
                       ],
                     ),
                     MyLocationLayer(point: _myLocation),
-                    osmAttribution(),
                     Positioned(
+                      left: 8,
                       right: 8,
-                      bottom: 30,
-                      child: LocateMeButton(map: _map, onLocated: (point) => setState(() => _myLocation = point)),
+                      bottom: 8,
+                      child: MapControls(
+                        street: false,
+                        buttons: [LocateMeButton(map: _map, onLocated: (point) => setState(() => _myLocation = point))],
+                      ),
                     ),
                   ],
                 ),

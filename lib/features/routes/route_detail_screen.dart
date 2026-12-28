@@ -97,7 +97,7 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
                   children: [
                     AppChip(text: route.discipline.label, color: variantColor(route.variant)),
                     AppChip(
-                      text: route.request.shape == RouteShape.drawn ? RouteShape.drawn.label : route.headline,
+                      text: route.request.shape == RouteShape.drawn ? route.originLabel : route.headline,
                       color: Theme.of(context).colorScheme.secondary,
                     ),
                     if (route.request.preferences.isNotEmpty)
@@ -108,7 +108,7 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
                   ],
                 ),
                 RouteStatsRow(route: route),
-                ElevationProfileChart(route: route),
+                if (showsHeights(ref, route)) ElevationProfileChart(route: route),
                 if (ref.watch(routePoisProvider(route)).value case final pois? when pois.isNotEmpty)
                   Row(
                     spacing: 8,
@@ -122,7 +122,6 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
           ),
           const SizedBox(height: LiquidSpacing.m),
           RouteSurfaceCard(route: route),
-          const SizedBox(height: LiquidSpacing.m),
           OfflineMapCard(route: route),
           if (!route.isCompleted) ...[
             const SizedBox(height: LiquidSpacing.m),
@@ -267,8 +266,11 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
       var saved = await store.importPoints(route.points, title: route.name);
       message = tr('„{0}“ liegt jetzt unter AIronQuads › Strecke fahren.', [saved.title]);
       if (saved.heights == RouteHeights.none) {
+        final released = await ref.read(confirmedMapServicesProvider)();
         try {
-          saved = await store.fillHeights(saved, ref.read(routingBackendProvider).elevations);
+          if (released?.height ?? true) {
+            saved = await store.fillHeights(saved, ref.read(routingBackendProvider).elevations);
+          }
         } on Object {
           message = tr(
             '„{0}“ liegt unter AIronQuads › Strecke fahren, noch ohne Höhen. Dort lassen sie sich '

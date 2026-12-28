@@ -1,7 +1,10 @@
 // GPX-Dateien von außen (Wunsch vom 14.12.2026): Tippen auf die heruntergeladene Datei bzw. „Teilen › AIronLudi“
 // speichert die Strecke – mit dem Namen des zuletzt gewählten Rennens – und öffnet ihre Vorschau.
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/ai/coach_exchange.dart';
@@ -10,10 +13,13 @@ import 'package:aironludi/features/indoor/indoor_ride_controller.dart';
 import 'package:aironludi/features/indoor/indoor_route_detail_screen.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
+import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/files/incoming_files.dart';
+import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/routing/route_weather_service.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
+import 'package:aironludi/services/routing/worker_routing.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -95,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<ProviderContainer> open(WidgetTester tester) async {
+  Future<ProviderContainer> open(WidgetTester tester, {HttpResponse? health}) async {
     transport = FakeTrainerTransport()..services['T1'] = {Ftms.service};
     store = MemoryIndoorRouteStore();
     terrain = _Terrain();
@@ -112,6 +118,20 @@ void main() {
           routingBackendProvider.overrideWithValue(terrain),
           weatherSourceProvider.overrideWithValue(_Weather()),
           incomingFilesProvider.overrideWithValue(files),
+          if (health != null) ...[
+            publicMapServicesProvider.overrideWithValue(false),
+            releasedMapServicesProvider.overrideWith((ref) => Completer<MapServices>().future),
+            workerRoutingProvider.overrideWith(
+              (ref) => WorkerRouting(
+                AIClient(
+                  secrets: Secrets.memory({}),
+                  settings: ref.watch(settingsStoreProvider),
+                  transport: FakeHttpTransport((_) => health),
+                ),
+                server: 'https://w.example',
+              ),
+            ),
+          ],
         ],
       ),
     ) as UncontrolledProviderScope;
@@ -154,6 +174,21 @@ void main() {
     expect(find.byType(IndoorScreen), findsOneWidget);
     expect(find.byType(IndoorRouteDetailScreen), findsNothing);
   });
+
+  final answers = {
+    'freigegeben': (200, '{"maps": {"store": {"height": true}}}', 1, 'Höhen aus dem Geländemodell'),
+    'nicht erreichbar': (503, '{}', 1, 'Höhen aus dem Geländemodell'),
+    'nicht freigegeben': (200, '{"maps": {"store": {}}}', 0, 'gespeichert. Die Datei hat keine Höhen'),
+  };
+  for (final MapEntry(key: name, value: (status, body, calls, message)) in answers.entries) {
+    testWidgets('Store, Datei wartet schon beim Start, Höhendienst $name', (tester) async {
+      files.waiting.add(copy('runde.gpx', _gpx('Hausrunde', 20)));
+      await open(tester, health: HttpResponse(status, utf8.encode(body)));
+
+      expect(terrain.calls, calls);
+      expect(find.textContaining(message), findsOneWidget);
+    });
+  }
 
   testWidgets('Schon beim Start wartend, kaputte Datei daneben: Fehler mit Hinweis, gute Datei gespeichert', (
     tester,

@@ -7,6 +7,7 @@ void main() {
     edition.canRestartLockedController,
     edition.hasRaceCatalog,
     edition.usesPublicOsmTiles,
+    edition.usesPublicMapServices,
     edition.hasGroceryOffers,
     edition.hasSeasonPlan,
     edition.hasDeviceUsers,

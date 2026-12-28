@@ -1100,6 +1100,29 @@ void main() {
       expect(FreehandStroke.waypoints([berlin, Geo.destination(berlin, 0, 50)]).length, 2);
     });
 
+    test('Herkunft: gezeichnet oder aus einer GPX-Datei, auch nach dem Speichern', () {
+      PlannedRoute route({required String engine, required bool imported}) => PlannedRoute(
+        id: 'r',
+        username: 'anna',
+        name: 'Runde',
+        request: const RouteRequest(
+          discipline: RouteDiscipline.run,
+          shape: RouteShape.drawn,
+          start: berlin,
+          distanceMeters: 1000,
+        ),
+        variant: RouteVariant.balanced,
+        points: [berlin, Geo.destination(berlin, 0, 1000)],
+        engine: engine,
+        createdAt: DateTime.utc(2026, 12, 28),
+        heightsRefined: imported,
+      );
+      String label(PlannedRoute route) => PlannedRoute.fromJson(route.toJson(), username: 'anna')!.originLabel;
+      expect(label(route(engine: '', imported: false)), 'Gezeichnet');
+      expect(label(route(engine: 'Valhalla', imported: true)), 'Gezeichnet');
+      expect(label(route(engine: '', imported: true)), 'GPX');
+    });
+
     test('Frei geplante Route: Abschnitte, Rückgängig, Rundweg schließen', () {
       final route = DrawnRoute();
       expect(route.isEmpty, isTrue);
@@ -2470,5 +2493,96 @@ void main() {
     );
     final restored = RoutePlannerSettings.fromJson(jsonDecode(jsonEncode(settings.toJson())))!;
     expect(restored.toJson(), settings.toJson());
+  });
+
+  group('Kartendienste über den eigenen Server', () {
+    test('Freigaben aus /v1/health: nur ausdrücklich Freigegebenes, sonst nichts', () {
+      final some = MapServices.fromHealth({
+        'maps': {
+          'tiles': true,
+          'roundTrip': true,
+          'store': {'route': true, 'height': 'true', 'tiles': false},
+        },
+      });
+      expect(some.route, isTrue);
+      expect([some.height, some.surface, some.tiles, some.roundTrip], everyElement(isFalse));
+      for (final health in [
+        null,
+        {'ok': true},
+        {
+          'maps': {'tiles': true},
+        },
+      ]) {
+        final none = MapServices.fromHealth(health);
+        expect([none.route, none.places, none.features, none.tiles], everyElement(isFalse));
+      }
+    });
+
+    test('Anfragen tragen nur Werte, keine Abfragesprache', () {
+      const center = GeoPoint(52.52, 13.405);
+      expect(
+        WorkerRoutingFormat.area(center, 3000, {
+          RoutePreference.nature,
+          RoutePreference.paved,
+        }, discipline: RouteDiscipline.run),
+        {
+          'kind': 'area',
+          'center': [52.52, 13.405],
+          'radius': 3000,
+          'wishes': ['nature'],
+        },
+      );
+      expect(WorkerRoutingFormat.area(center, 3000, {RoutePreference.paved}, discipline: RouteDiscipline.run), isNull);
+      final pois = WorkerRoutingFormat.pois(const [center, GeoPoint(52.54, 13.5)], {PoiKind.water}).single;
+      expect(pois['kinds'], ['water']);
+      expect(pois['box'], [closeTo(52.518, 1e-9), closeTo(13.403, 1e-9), closeTo(52.542, 1e-9), closeTo(13.502, 1e-9)]);
+      expect(MapOperation.route.path, 'v1/routing/route');
+    });
+
+    test('Lange Strecke: Punkte unterwegs in mehreren Kästen, sehr lange als Fehler', () {
+      const start = GeoPoint(52.52, 13.405);
+      final far = Geo.destination(start, 180, 500000);
+      final boxes = [
+        for (final body in WorkerRoutingFormat.pois([start, far], {PoiKind.water})) body['box']! as List<double>,
+      ];
+      expect(boxes.length, inInclusiveRange(3, WorkerRoutingFormat.maxBoxes));
+      for (final box in boxes) {
+        expect(box[2] - box[0], lessThan(2));
+        expect(box[3] - box[1], lessThan(2));
+      }
+      expect(boxes.first[2], greaterThan(start.latitude));
+      expect(boxes.last[0], lessThan(far.latitude));
+      for (var index = 1; index < boxes.length; index++) {
+        expect(boxes[index][2], greaterThan(boxes[index - 1][0]));
+      }
+      expect(
+        () => WorkerRoutingFormat.pois([start, Geo.destination(start, 180, 1500000)], {PoiKind.water}),
+        throwsA(isA<RoutingUnavailable>()),
+      );
+    });
+
+    test('Mehr Wegpunkte als der Router annimmt: Teile schließen aneinander an', () {
+      final points = [for (var step = 0; step < 16; step++) GeoPoint(52 + step / 100, 13)];
+      final parts = WorkerRoutingFormat.routeParts(points);
+      expect(parts.map((part) => part.length), [10, 7]);
+      expect(parts.first.last, parts.last.first);
+      expect(parts.last.last, points.last);
+      expect(WorkerRoutingFormat.routeParts(points.sublist(0, 10)), hasLength(1));
+      expect(WorkerRoutingFormat.routeParts(points.sublist(0, 2)), hasLength(1));
+    });
+
+    test('Name des Anbieters kommt vom Server', () {
+      final json = {
+        'trip': {
+          'legs': [
+            {
+              'shape': Geo.encodePolyline(const [GeoPoint(52.52, 13.405), GeoPoint(52.53, 13.41)]),
+            },
+          ],
+        },
+      };
+      expect(ValhallaFormat.parseRoute(json).engine, ValhallaFormat.engineName);
+      expect(ValhallaFormat.parseRoute({...json, 'engine': 'Anbieter'}).engine, 'Anbieter');
+    });
   });
 }

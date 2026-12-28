@@ -77,6 +77,23 @@ jobs:
       STORE_URL_ANDROID: ${{ vars.STORE_URL_ANDROID }}
       AI_OPEN_DAILY_LIMIT: ${{ vars.AI_OPEN_DAILY_LIMIT }}
       AI_OPEN_TOTAL_DAILY_LIMIT: ${{ vars.AI_OPEN_TOTAL_DAILY_LIMIT }}
+      MAPS_ROUTE_URL: ${{ vars.MAPS_ROUTE_URL }}
+      MAPS_HEIGHT_URL: ${{ vars.MAPS_HEIGHT_URL }}
+      MAPS_SURFACE_URL: ${{ vars.MAPS_SURFACE_URL }}
+      MAPS_DIRECTIONS_URL: ${{ vars.MAPS_DIRECTIONS_URL }}
+      MAPS_PLACES_URL: ${{ vars.MAPS_PLACES_URL }}
+      MAPS_FEATURES_URL: ${{ vars.MAPS_FEATURES_URL }}
+      MAPS_KEY_HEADER: ${{ vars.MAPS_KEY_HEADER }}
+      MAPS_ROUTING_NAME: ${{ vars.MAPS_ROUTING_NAME }}
+      MAPS_ROUTING_DAILY_LIMIT: ${{ vars.MAPS_ROUTING_DAILY_LIMIT }}
+      MAPS_PLACES_DAILY_LIMIT: ${{ vars.MAPS_PLACES_DAILY_LIMIT }}
+      MAPS_FEATURES_DAILY_LIMIT: ${{ vars.MAPS_FEATURES_DAILY_LIMIT }}
+      MAPS_NETWORK_SHARE_PERCENT: ${{ vars.MAPS_NETWORK_SHARE_PERCENT }}
+      MAPS_CACHE: ${{ vars.MAPS_CACHE }}
+      MAPS_STORE_RELEASED: ${{ vars.MAPS_STORE_RELEASED }}
+      MAPS_ROUTING_KEY: ${{ secrets.MAPS_ROUTING_KEY }}
+      MAPS_PLACES_KEY: ${{ secrets.MAPS_PLACES_KEY }}
+      MAPS_FEATURES_KEY: ${{ secrets.MAPS_FEATURES_KEY }}
     steps:
       - name: Secrets prüfen
         id: secrets
@@ -145,6 +162,9 @@ jobs:
           fi
           # Notschalter der Store-Ausgabe (docs/betrieb.md).
           for name in STORE_MIN_BUILD STORE_URL_IOS STORE_URL_ANDROID AI_OPEN_DAILY_LIMIT AI_OPEN_TOTAL_DAILY_LIMIT; do
+            [ -n "${!name}" ] && names="$names"$'\n'"$name"
+          done
+          for name in "${!MAPS_@}"; do
             [ -n "${!name}" ] && names="$names"$'\n'"$name"
           done
           { echo "names<<EOF"; echo "$names"; echo "EOF"; } >> "$GITHUB_OUTPUT"
