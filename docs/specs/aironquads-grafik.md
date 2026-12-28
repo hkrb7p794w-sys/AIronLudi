@@ -1,7 +1,7 @@
 # Spec: Wesentlich bessere Grafik der 3D-Fahrt in AIronQuads
 
 Stand: 2026-12-28
-Geprüft: 2026-12-28 (5e492c3676)
+Geprüft: 2026-12-28 (809211c92a)
 
 ## Ziel
 
@@ -50,13 +50,19 @@ eine Filmstufe. Ablauf, Bedienung und Kamera bleiben, und die Fahrt bleibt auf d
 - **Regeln für WebGL:** In Texturen wird nur in `before` und `after` gerechnet, nie aus einem eigenen `requestAnimationFrame`. Wer über
   mehrere Bilder rechnet, ruft `map.triggerRepaint()`, denn im Stand kommt sonst kein Bild. `setRenderTarget(null)` stellt das
   Ansichtsfenster auf die Größe beim Anlegen des Renderers; `world.js` setzt es deshalb je Bild neu.
+- **Hinweise aus T1:** `scene.environment` entsteht erst mit `stage.needEnvironment()`; danach hellt es in three r188 auch jedes
+  `MeshLambertMaterial` auf, Lichtstärken also abstimmen. Der Haken `style` ändert den Stil direkt, ein Rückgabewert zählt nicht. Die
+  Kamera hat keine Drehung in der View-Matrix: `scene.fog`, `-mvPosition.z`, Sprites und `sizeAttenuation` rechnen falsch, Entfernungen über
+  `uniforms.eye` bestimmen. Schattenrichtung und -länge liefert `stage.shadow()`. `drop()` räumt einen ausgefallenen Baustein auf.
+  `arrange` bekommt auch `widths`, `own` und `mask`. Streckenbilder und Kacheln des Prüfstands: `~/.cache/aironquads-tiles`.
 - **Kamera:** Neigung 78°, 36,87° Sichtfeld, Horizont bei etwa 39 % von oben.
 
 ## Tickets
 
 ### T1: Fundament mit Bausteinen, Prüfstand und unverändertem Bild
 
-- **Status:** offen
+- **Status:** erledigt
+- **Verbrauch:** 1238116
 - **Abhängig von:** –
 - **UI:** ja
 - **Modell:** sonnet
