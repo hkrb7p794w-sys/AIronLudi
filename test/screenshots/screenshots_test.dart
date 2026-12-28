@@ -727,7 +727,6 @@ final shots = <Shot>[
       final container = ProviderScope.containerOf(t.element(find.byType(LiquidTabBar)));
       if (_store) await t.runAsync(() => container.read(subscriptionProvider).restore());
       await _pairTrainer(t);
-      await t.runAsync(() => container.read(settingsStoreProvider).setBool(SettingsKeys.trainerLiveActivity, false));
       await tab(t, 'Training');
       await push(t, find.byType(TrainingScreen), const IndoorScreen());
       container.read(indoorRideProvider)

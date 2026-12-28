@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:aironludi/app/edition.dart';
 import 'package:aironludi/features/routes/exploration_screen.dart';
 import 'package:aironludi/features/routes/follow_route_screen.dart';
+import 'package:aironludi/features/routes/my_location.dart';
 import 'package:aironludi/features/routes/route_draw_screen.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/features/routes/route_planner_screen.dart';
@@ -136,6 +137,15 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         expect(find.byType(ManeuverBanner), findsOneWidget);
         expectReadableAttribution(tester);
+        await tester.pump();
+        final ownPosition = find
+            .descendant(of: find.byType(MyLocationLayer), matching: find.byType(DecoratedBox))
+            .first;
+        expectInFreeArea(tester, ownPosition, above: find.byType(ManeuverBanner));
+        await tester.tap(find.byTooltip('Mein Standort'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expectInFreeArea(tester, ownPosition, above: find.byType(ManeuverBanner));
         for (final metric in find.byType(LiquidMetric).evaluate()) {
           expectWholeLines(tester, find.byWidget(metric.widget));
         }

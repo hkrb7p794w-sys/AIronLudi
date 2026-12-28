@@ -24,7 +24,7 @@ class _MapHint extends StatelessWidget {
 }
 
 /// Vorschläge: Auswahl als Glaskarten, darunter Kennzahlen, Höhenprofil und Aktionen der gewählten Route.
-class _Results extends StatelessWidget {
+class _Results extends ConsumerWidget {
   const _Results({
     super.key,
     required this.routes,
@@ -47,7 +47,7 @@ class _Results extends StatelessWidget {
   final ValueChanged<PlannedRoute> onAssign;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final route = routes[selected.clamp(0, routes.length - 1)];
     final isSaved = saved.contains(route.id);
     return LiquidAppear(
@@ -97,7 +97,7 @@ class _Results extends StatelessWidget {
                       ]),
                       color: variantColor(route.variant),
                     ),
-                  ElevationProfileChart(route: route),
+                  if (showsHeights(ref, route)) ElevationProfileChart(route: route),
                   if (!route.request.withinTolerance(route.stats.distanceMeters))
                     Text(
                       route.request.shape == RouteShape.toDestination &&

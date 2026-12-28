@@ -20,9 +20,10 @@ typedef RideMetric = ({String value, String? unit, String label});
 
 /// Kennzahlen in zwei Spalten (bleibt bei großer Schrift lesbar).
 class RideMetricGrid extends StatelessWidget {
-  const RideMetricGrid({super.key, required this.metrics});
+  const RideMetricGrid({super.key, required this.metrics, this.fitted = false});
 
   final List<RideMetric> metrics;
+  final bool fitted;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +45,12 @@ class RideMetricGrid extends StatelessWidget {
                         container: true,
                         label: Units.text('${metric.label}: ${metric.value} ${metric.unit ?? ''}').trim(),
                         excludeSemantics: true,
-                        child: LiquidMetric(value: metric.value, unit: metric.unit, label: metric.label, fitted: true),
+                        child: LiquidMetric(
+                          value: metric.value,
+                          unit: metric.unit,
+                          label: metric.label,
+                          fitted: fitted,
+                        ),
                       ),
                     ),
                   ),

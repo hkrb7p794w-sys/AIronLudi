@@ -42,6 +42,17 @@ void expectReadableAttribution(WidgetTester tester) {
   }
 }
 
+void expectInFreeArea(WidgetTester tester, Finder marker, {required Finder above, double ahead = 0}) {
+  final rect = tester.getRect(marker);
+  final top = tester.getRect(above).bottom;
+  expect(rect.top - top, greaterThanOrEqualTo(ahead), reason: '$rect zu nah an der Leiste bis $top');
+  for (final card in find.byType(LiquidCard).evaluate()) {
+    final box = card.renderObject! as RenderBox;
+    final covered = box.localToGlobal(Offset.zero) & box.size;
+    expect(rect.overlaps(covered), isFalse, reason: '$rect liegt hinter $covered');
+  }
+}
+
 void expectWholeLines(WidgetTester tester, Finder within) {
   final texts = find.descendant(of: within, matching: find.byType(RichText));
   for (final paragraph in tester.renderObjectList<RenderParagraph>(texts)) {

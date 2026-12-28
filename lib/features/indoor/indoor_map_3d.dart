@@ -83,6 +83,7 @@ class IndoorRideMap extends ConsumerWidget {
     required this.height,
     this.radius = LiquidRadii.card,
     this.attribution = true,
+    this.covered = EdgeInsets.zero,
   });
 
   final IndoorRoute route;
@@ -96,6 +97,7 @@ class IndoorRideMap extends ConsumerWidget {
   final double radius;
 
   final bool attribution;
+  final EdgeInsets covered;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -108,6 +110,7 @@ class IndoorRideMap extends ConsumerWidget {
         height: height,
         radius: radius,
         attribution: attribution,
+        covered: covered,
       );
     }
     final dark = Theme.of(context).brightness == Brightness.dark;

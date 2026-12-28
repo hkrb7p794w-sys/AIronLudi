@@ -29,6 +29,30 @@ import 'route_planner_screen_test.dart' show FakeRouting, FakeWeather;
 
 const _start = GeoPoint(52.52, 13.405);
 
+final class _FlatRouting implements RoutingBackend {
+  final _routing = FakeRouting();
+
+  @override
+  Future<RoutedPath> route(
+    List<GeoPoint> waypoints, {
+    required RouteDiscipline discipline,
+    required RouteVariant variant,
+    double? elevationGain,
+    double? distanceMeters,
+    Set<RoutePreference> preferences = const {},
+  }) async {
+    final path = await _routing.route(waypoints, discipline: discipline, variant: variant);
+    return RoutedPath(
+      points: [for (final point in path.points) GeoPoint(point.latitude, point.longitude)],
+      distanceMeters: path.distanceMeters,
+      engine: path.engine,
+    );
+  }
+
+  @override
+  Future<List<double?>> elevations(List<GeoPoint> points) async => [for (final _ in points) null];
+}
+
 void main() {
   setUpAll(() => initializeDateFormatting('de_DE'));
 
@@ -38,6 +62,7 @@ void main() {
     MapServices released = MapServices.none,
     WorkerTiles? tiles,
     Future<MapServices> Function()? services,
+    RoutingBackend? routing,
   }) async {
     OsmTiles.cacheDisabled = true;
     AppTerms.edition = edition;
@@ -52,7 +77,7 @@ void main() {
           editionProvider.overrideWithValue(edition),
           appStoreProvider.overrideWith((ref) => FakeStore()),
           releasedMapServicesProvider.overrideWith((ref) => services?.call() ?? Future.value(released)),
-          routingBackendProvider.overrideWithValue(FakeRouting()),
+          routingBackendProvider.overrideWithValue(routing ?? FakeRouting()),
           weatherSourceProvider.overrideWithValue(FakeWeather()),
           routeDirectionsProvider.overrideWith((ref, route) async => RouteDirections.empty),
           routeSurfaceProvider.overrideWith((ref, route) async => RouteSurface.empty),
@@ -175,6 +200,26 @@ void main() {
     expect(find.text('Start: Adresse eingeben, Standort nutzen oder Karte lange drücken.'), findsOneWidget);
     expect(find.text('Start: Standort nutzen oder Karte lange drücken.'), findsNothing);
   });
+
+  for (final height in [false, true]) {
+    testWidgets('Planer: Höhendiagramm ${height ? 'mit' : 'nicht ohne'} Höhendienst', (tester) async {
+      final container = await start(
+        tester,
+        released: MapServices(route: true, height: height),
+        routing: _FlatRouting(),
+      );
+      await push(tester, const RoutePlannerScreen());
+      container.read(routePlannerControllerProvider).placePin(_start);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Routen vorschlagen'));
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(find.text('Neu würfeln'), findsOneWidget);
+      expect(find.byType(ElevationProfileChart), height ? findsOneWidget : findsNothing);
+    });
+  }
 
   testWidgets('Planer ohne Ortssuche: sagt es und nimmt Koordinaten', (tester) async {
     final container = await start(tester, released: const MapServices(route: true));

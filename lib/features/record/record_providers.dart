@@ -86,7 +86,7 @@ final Provider<RecordLiveActivity> recordLiveProvider = Provider<RecordLiveActiv
     host: ref.watch(liveActivityHostProvider),
     maxHeartRate: () => ref.read(maxHeartRateProvider).value?.value,
     clock: ref.watch(recordClockProvider),
-    onShownChanged: () => unawaited(ref.read(widgetPublisherProvider).publish()),
+    onShownChanged: () => publishWidgetsAfterLifecycle(ref),
   ),
 );
 

@@ -12,6 +12,7 @@ import '../../services/providers.dart';
 import '../../services/routing/location_source.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../services/trainer/ride_voice.dart';
+import '../../ui/covered_insets.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import 'my_location.dart';
@@ -54,6 +55,10 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
   GeoPoint? _position;
   FollowState? _state;
   bool _followCamera = true;
+  final _area = GlobalKey();
+  final _header = GlobalKey();
+  final _values = GlobalKey();
+  var _covered = EdgeInsets.zero;
   String? _problem;
 
   /// Bildschirm anlassen (kostet Akku); sonst läuft die Ortung bei gesperrtem Bildschirm weiter.
@@ -169,14 +174,28 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
       _state = state;
       _problem = null;
     });
-    if (_followCamera) {
-      try {
-        _map.move(latLng(position), _map.camera.zoom < 15 ? 16 : _map.camera.zoom);
-      } on Object {
-        // Karte noch nicht bereit.
-      }
+    if (_followCamera) _centerOnPosition();
+  }
+
+  Offset get _freeCenter => Offset(0, (_covered.top - _covered.bottom) / 2);
+
+  void _centerOnPosition() {
+    final position = _position;
+    if (position == null) return;
+    try {
+      _map.move(latLng(position), _map.camera.zoom < 15 ? 16 : _map.camera.zoom, offset: _freeCenter);
+    } on Object {
+      return;
     }
   }
+
+  void _measure() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    final covered = coveredInsets(_area, above: _header, below: _values);
+    if (covered == _covered) return;
+    _covered = covered;
+    if (_followCamera) _centerOnPosition();
+  });
 
   @override
   void dispose() {
@@ -199,6 +218,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
 
   @override
   Widget build(BuildContext context) {
+    _measure();
     final route = widget.route;
     final state = _state;
     final color = variantColor(route.variant);
@@ -206,6 +226,7 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
     final offRoute = state?.isOffRoute ?? false;
     return Scaffold(
       body: Stack(
+        key: _area,
         children: [
           Positioned.fill(
             child: PlannerMap(
@@ -228,94 +249,105 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
               child: Column(
                 spacing: 10,
                 children: [
-                  Row(
+                  Column(
+                    key: _header,
                     spacing: 10,
                     children: [
-                      LiquidSurface(
-                        radius: LiquidRadii.pill,
-                        strong: true,
-                        child: IconButton(
-                          tooltip: tr('Beenden'),
-                          icon: const Icon(Icons.stop_circle_outlined),
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                      ),
-                      Expanded(
-                        child: LiquidSurface(
-                          radius: LiquidRadii.pill,
-                          strong: true,
-                          tint: offRoute ? AppColors.of(context).alert : null,
-                          shadow: false,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                            child: MediaQuery.withClampedTextScaling(
-                              maxScaleFactor: 1.3,
-                              child: Text(
-                                _problem ??
-                                    (state == null
-                                        ? tr('Standort wird gesucht …')
-                                        : state.arrived
-                                        ? tr('Geschafft – Ziel erreicht!')
-                                        : offRoute
-                                        ? tr('Abseits der Route ({0})', [Units.shortDistance(state.offRouteMeters)])
-                                        : tr('Auf der Route')),
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                style: AppText.callout(context).copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: offRoute ? AppColors.of(context).alert : null,
+                      Row(
+                        spacing: 10,
+                        children: [
+                          LiquidSurface(
+                            radius: LiquidRadii.pill,
+                            strong: true,
+                            child: IconButton(
+                              tooltip: tr('Beenden'),
+                              icon: const Icon(Icons.stop_circle_outlined),
+                              onPressed: () => Navigator.of(context).pop(),
+                            ),
+                          ),
+                          Expanded(
+                            child: LiquidSurface(
+                              radius: LiquidRadii.pill,
+                              strong: true,
+                              tint: offRoute ? AppColors.of(context).alert : null,
+                              shadow: false,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                                child: MediaQuery.withClampedTextScaling(
+                                  maxScaleFactor: 1.3,
+                                  child: Text(
+                                    _problem ??
+                                        (state == null
+                                            ? tr('Standort wird gesucht …')
+                                            : state.arrived
+                                            ? tr('Geschafft – Ziel erreicht!')
+                                            : offRoute
+                                            ? tr('Abseits der Route ({0})', [Units.shortDistance(state.offRouteMeters)])
+                                            : tr('Auf der Route')),
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    style: AppText.callout(context).copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: offRoute ? AppColors.of(context).alert : null,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
+                          LiquidSurface(
+                            radius: LiquidRadii.pill,
+                            strong: true,
+                            child: IconButton(
+                              tooltip: _voiceOn ? tr('Ansagen aus') : tr('Ansagen an'),
+                              isSelected: _voiceOn,
+                              icon: const Icon(Icons.volume_off_outlined),
+                              selectedIcon: const Icon(Icons.volume_up),
+                              onPressed: () => _setVoiceOn(!_voiceOn),
+                            ),
+                          ),
+                          LiquidSurface(
+                            radius: LiquidRadii.pill,
+                            strong: true,
+                            child: IconButton(
+                              tooltip: _keepScreenOn ? tr('Bildschirm darf ausgehen') : tr('Bildschirm anlassen'),
+                              isSelected: _keepScreenOn,
+                              icon: const Icon(Icons.light_mode_outlined),
+                              selectedIcon: const Icon(Icons.light_mode),
+                              onPressed: () => _setKeepScreenOn(!_keepScreenOn),
+                            ),
+                          ),
+                          LiquidSurface(
+                            radius: LiquidRadii.pill,
+                            strong: true,
+                            child: IconButton(
+                              tooltip: _followCamera ? tr('Karte frei bewegen') : tr('Karte mitführen'),
+                              isSelected: _followCamera,
+                              icon: const Icon(Icons.navigation_outlined),
+                              selectedIcon: const Icon(Icons.navigation),
+                              onPressed: () => setState(() => _followCamera = !_followCamera),
+                            ),
+                          ),
+                        ],
                       ),
-                      LiquidSurface(
-                        radius: LiquidRadii.pill,
-                        strong: true,
-                        child: IconButton(
-                          tooltip: _voiceOn ? tr('Ansagen aus') : tr('Ansagen an'),
-                          isSelected: _voiceOn,
-                          icon: const Icon(Icons.volume_off_outlined),
-                          selectedIcon: const Icon(Icons.volume_up),
-                          onPressed: () => _setVoiceOn(!_voiceOn),
-                        ),
-                      ),
-                      LiquidSurface(
-                        radius: LiquidRadii.pill,
-                        strong: true,
-                        child: IconButton(
-                          tooltip: _keepScreenOn ? tr('Bildschirm darf ausgehen') : tr('Bildschirm anlassen'),
-                          isSelected: _keepScreenOn,
-                          icon: const Icon(Icons.light_mode_outlined),
-                          selectedIcon: const Icon(Icons.light_mode),
-                          onPressed: () => _setKeepScreenOn(!_keepScreenOn),
-                        ),
-                      ),
-                      LiquidSurface(
-                        radius: LiquidRadii.pill,
-                        strong: true,
-                        child: IconButton(
-                          tooltip: _followCamera ? tr('Karte frei bewegen') : tr('Karte mitführen'),
-                          isSelected: _followCamera,
-                          icon: const Icon(Icons.navigation_outlined),
-                          selectedIcon: const Icon(Icons.navigation),
-                          onPressed: () => setState(() => _followCamera = !_followCamera),
-                        ),
-                      ),
+                      if (_guidance case final guidance? when state != null && !state.arrived && !offRoute)
+                        ManeuverBanner(guidance: guidance),
                     ],
                   ),
-                  if (_guidance case final guidance? when state != null && !state.arrived && !offRoute)
-                    ManeuverBanner(guidance: guidance),
                   Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.end,
                       crossAxisAlignment: CrossAxisAlignment.end,
                       spacing: 10,
                       children: [
-                        LocateMeButton(map: _map, onLocated: (point) => setState(() => _position = point)),
+                        LocateMeButton(
+                          map: _map,
+                          offset: () => _freeCenter,
+                          onLocated: (point) => setState(() => _position = point),
+                        ),
                         Flexible(
                           child: LiquidCard(
+                            key: _values,
                             strong: true,
                             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                             child: SingleChildScrollView(

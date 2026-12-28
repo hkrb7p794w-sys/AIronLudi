@@ -6,6 +6,7 @@ import 'package:aironludi/features/indoor/indoor_map_fullscreen.dart';
 import 'package:aironludi/features/indoor/indoor_providers.dart';
 import 'package:aironludi/features/indoor/indoor_ride_controller.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
+import 'package:aironludi/features/indoor/indoor_summary_view.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
@@ -116,6 +117,12 @@ void main() {
       for (final metric in find.byType(LiquidMetric).evaluate()) {
         expectWholeLines(tester, find.byWidget(metric.widget));
       }
+      expectInFreeArea(
+        tester,
+        find.descendant(of: find.byType(IndoorMapFullscreen), matching: find.byIcon(Icons.navigation)),
+        above: find.byKey(const ValueKey('quads:karte-schliessen')),
+        ahead: 60,
+      );
       await tester.tap(find.byTooltip('Vollbild beenden'));
       await tester.pumpAndSettle();
       expect(find.byType(IndoorMapFullscreen), findsNothing);
@@ -123,6 +130,25 @@ void main() {
       await tester.pumpAndSettle();
     });
   }
+
+  testWidgets('Kennzahlen brechen lange Beschriftungen um, nur im Vollbild stehen sie einzeilig', (tester) async {
+    Future<double> labelHeight({required bool fitted}) async {
+      const metric = (value: '250', unit: 'W', label: 'Durchschnittliche Leistung in der Runde');
+      final grid = fitted
+          ? const RideMetricGrid(metrics: [metric, metric], fitted: true)
+          : const RideMetricGrid(metrics: [metric, metric]);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(child: SizedBox(width: 300, child: grid)),
+          ),
+        ),
+      );
+      return tester.getSize(find.text(metric.label).first).height;
+    }
+
+    expect(await labelHeight(fitted: false), greaterThan(1.5 * await labelHeight(fitted: true)));
+  });
 
   testWidgets('Querformat auf dem Tablet: Karte und Werte nebeneinander, im Vollbild links alle Werte', (tester) async {
     final container = await open(tester);
