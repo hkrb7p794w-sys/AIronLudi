@@ -512,221 +512,217 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
     );
     final color = variantColor(RouteVariant.balanced);
     final drawing = _tool == DrawTool.freehand;
-    return _guardBack(
-      Scaffold(
-        appBar: AppBar(
-          title: Text(tr('Frei planen')),
-          actions: [
-            IconButton(
-              tooltip: tr('Adresse suchen'),
-              onPressed: _busy ? null : () => unawaited(_searchAddress()),
-              icon: const Icon(Icons.search),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(tr('Frei planen')),
+        actions: [
+          IconButton(
+            tooltip: tr('Adresse suchen'),
+            onPressed: _busy ? null : () => unawaited(_searchAddress()),
+            icon: const Icon(Icons.search),
+          ),
+          IconButton(
+            tooltip: tr('Sportart und Umgebung'),
+            onPressed: _settings,
+            icon: Icon(PreferenceChips.icon(_preferences.firstOrNull ?? RoutePreference.nature)),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, 4, LiquidSpacing.page, 10),
+            child: PlannerModeSwitch(
+              automatic: false,
+              onChanged: (automatic) {
+                if (automatic) unawaited(_switchToAutomatic());
+              },
             ),
-            IconButton(
-              tooltip: tr('Sportart und Umgebung'),
-              onPressed: _settings,
-              icon: Icon(PreferenceChips.icon(_preferences.firstOrNull ?? RoutePreference.nature)),
-            ),
-          ],
-        ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, 4, LiquidSpacing.page, 10),
-              child: PlannerModeSwitch(
-                automatic: false,
-                onChanged: (automatic) {
-                  if (automatic) unawaited(_switchToAutomatic());
-                },
-              ),
-            ),
-            Expanded(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: Semantics(
-                      label: drawing
-                          ? tr('Karte: mit dem Finger eine Linie zeichnen')
-                          : tr('Karte: Wegpunkte antippen'),
-                      child: FlutterMap(
-                        mapController: _map,
-                        options: MapOptions(
-                          initialCenter: _route.start == null ? PlannerMap.fallbackCenter : latLng(_route.start!),
-                          initialZoom: _route.start == null ? 5.5 : 14,
-                          onTap: (_, point) => _tap(geoPoint(point)),
-                          onLongPress: (_, point) => _longPress(geoPoint(point)),
-                          // Beim Zeichnen steht die Karte still; Doppeltippen setzt keine zwei Punkte.
-                          interactionOptions: InteractionOptions(
-                            flags: drawing
-                                ? InteractiveFlag.none
-                                : InteractiveFlag.all & ~InteractiveFlag.rotate & ~InteractiveFlag.doubleTapZoom,
-                          ),
+          ),
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Semantics(
+                    label: drawing ? tr('Karte: mit dem Finger eine Linie zeichnen') : tr('Karte: Wegpunkte antippen'),
+                    child: FlutterMap(
+                      mapController: _map,
+                      options: MapOptions(
+                        initialCenter: _route.start == null ? PlannerMap.fallbackCenter : latLng(_route.start!),
+                        initialZoom: _route.start == null ? 5.5 : 14,
+                        onTap: (_, point) => _tap(geoPoint(point)),
+                        onLongPress: (_, point) => _longPress(geoPoint(point)),
+                        // Beim Zeichnen steht die Karte still; Doppeltippen setzt keine zwei Punkte.
+                        interactionOptions: InteractionOptions(
+                          flags: drawing
+                              ? InteractiveFlag.none
+                              : InteractiveFlag.all & ~InteractiveFlag.rotate & ~InteractiveFlag.doubleTapZoom,
                         ),
-                        children: [
-                          const StreetTiles(),
-                          PolylineLayer(
-                            polylines: [
-                              // Je Abschnitt eine Linie; Luftlinien gestrichelt.
-                              for (final (index, line) in _route.segments.indexed)
-                                if (line.length > 1)
-                                  Polyline(
-                                    points: [for (final point in line) latLng(point)],
-                                    color: color,
-                                    strokeWidth: 5,
-                                    borderColor: AppPalette.onColor.withValues(alpha: 0.85),
-                                    borderStrokeWidth: 1.5,
-                                    pattern: _route.parts[index].direct
-                                        ? StrokePattern.dashed(segments: const [12, 8])
-                                        : const StrokePattern.solid(),
-                                  ),
-                              if (_stroke.length > 1)
+                      ),
+                      children: [
+                        const StreetTiles(),
+                        PolylineLayer(
+                          polylines: [
+                            // Je Abschnitt eine Linie; Luftlinien gestrichelt.
+                            for (final (index, line) in _route.segments.indexed)
+                              if (line.length > 1)
                                 Polyline(
-                                  points: [for (final point in _stroke) latLng(point)],
-                                  color: color.withValues(alpha: 0.5),
-                                  strokeWidth: 4,
-                                  pattern: StrokePattern.dashed(segments: const [10, 8]),
+                                  points: [for (final point in line) latLng(point)],
+                                  color: color,
+                                  strokeWidth: 5,
+                                  borderColor: AppPalette.onColor.withValues(alpha: 0.85),
+                                  borderStrokeWidth: 1.5,
+                                  pattern: _route.parts[index].direct
+                                      ? StrokePattern.dashed(segments: const [12, 8])
+                                      : const StrokePattern.solid(),
                                 ),
-                            ],
-                          ),
-                          if (points.length > 1) DirectionArrows(points: points, color: color),
-                          if (points.length > 1) KilometerMarkers(points: points, color: color),
-                          MarkerLayer(
-                            markers: [
-                              // Wegpunkte zum Bearbeiten (Start und Ziel haben eigene Symbole).
-                              for (final (index, waypoint) in _route.waypoints.indexed)
-                                if (index > 0 && (index < _route.waypoints.length - 1 || _route.isClosed))
-                                  Marker(
-                                    point: latLng(waypoint),
-                                    width: index == _selected ? 30 : 20,
-                                    height: index == _selected ? 30 : 20,
-                                    child: _Handle(color: color, selected: index == _selected),
-                                  ),
-                              if (_route.end case final end? when _route.hasSegments && !_route.isClosed)
-                                Marker(
-                                  point: latLng(end),
-                                  child: _Dot(
-                                    color: AppColors.of(context).alert,
-                                    icon: Icons.sports_score,
-                                    selected: _selected == _route.waypoints.length - 1,
-                                  ),
-                                ),
-                              if (_route.start case final start?)
-                                Marker(
-                                  point: latLng(start),
-                                  child: _Dot(
-                                    color: AppColors.of(context).good,
-                                    icon: Icons.flag,
-                                    selected: _selected == 0,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          MyLocationLayer(point: _myLocation),
-                          osmAttribution(routingSource: _engine, street: true),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (drawing)
-                    Positioned.fill(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onPanStart: _strokeStart,
-                        onPanUpdate: _strokeUpdate,
-                        onPanEnd: _strokeEnd,
-                      ),
-                    ),
-                  Positioned(
-                    top: 10,
-                    left: 10,
-                    right: 10,
-                    child: Column(
-                      spacing: 8,
-                      children: [
-                        _ToolSwitch(tool: _tool, onChanged: (tool) => setState(() => _tool = tool)),
-                        IgnorePointer(
-                          child: LiquidSwitcher(
-                            child: _Hint(
-                              key: ValueKey('${_tool.name}${_route.isEmpty}$_busy$_selected$_moving$_followPaths'),
-                              text: _busy
-                                  ? tr('Wird auf Wege gelegt …')
-                                  : !_followPaths && !_route.isEmpty && _selected == null && !_moving
-                                  ? tr(
-                                      'Luftlinie: Neue Punkte werden direkt verbunden – für Stellen, die die Karte nicht '
-                                      'als Weg kennt (z. B. eine wieder offene Brücke).',
-                                    )
-                                  : _moving
-                                  ? tr('Tippe auf die neue Position des Punkts.')
-                                  : _selected != null
-                                  ? tr('Punkt gewählt: verschieben, löschen oder den Abschnitt bis hier als Luftlinie.')
-                                  : _route.isEmpty
-                                  ? (drawing
-                                        ? tr('Zeichne mit dem Finger los – der Anfang wird zum Start.')
-                                        : tr('Tippe den Start an oder suche eine Adresse (Lupe).'))
-                                  : (drawing
-                                        ? tr('Weiterzeichnen: Die Linie wird auf echte Wege gelegt.')
-                                        : tr(
-                                            'Nächsten Punkt antippen · Punkt antippen zum Bearbeiten · lange auf die Linie '
-                                            'drücken fügt einen Punkt ein.',
-                                          )),
-                            ),
-                          ),
+                            if (_stroke.length > 1)
+                              Polyline(
+                                points: [for (final point in _stroke) latLng(point)],
+                                color: color.withValues(alpha: 0.5),
+                                strokeWidth: 4,
+                                pattern: StrokePattern.dashed(segments: const [10, 8]),
+                              ),
+                          ],
                         ),
+                        if (points.length > 1) DirectionArrows(points: points, color: color),
+                        if (points.length > 1) KilometerMarkers(points: points, color: color),
+                        MarkerLayer(
+                          markers: [
+                            // Wegpunkte zum Bearbeiten (Start und Ziel haben eigene Symbole).
+                            for (final (index, waypoint) in _route.waypoints.indexed)
+                              if (index > 0 && (index < _route.waypoints.length - 1 || _route.isClosed))
+                                Marker(
+                                  point: latLng(waypoint),
+                                  width: index == _selected ? 30 : 20,
+                                  height: index == _selected ? 30 : 20,
+                                  child: _Handle(color: color, selected: index == _selected),
+                                ),
+                            if (_route.end case final end? when _route.hasSegments && !_route.isClosed)
+                              Marker(
+                                point: latLng(end),
+                                child: _Dot(
+                                  color: AppColors.of(context).alert,
+                                  icon: Icons.sports_score,
+                                  selected: _selected == _route.waypoints.length - 1,
+                                ),
+                              ),
+                            if (_route.start case final start?)
+                              Marker(
+                                point: latLng(start),
+                                child: _Dot(
+                                  color: AppColors.of(context).good,
+                                  icon: Icons.flag,
+                                  selected: _selected == 0,
+                                ),
+                              ),
+                          ],
+                        ),
+                        MyLocationLayer(point: _myLocation),
+                        osmAttribution(routingSource: _engine, street: true),
                       ],
                     ),
                   ),
-                  Positioned(
-                    left: LiquidSpacing.page,
-                    right: LiquidSpacing.page,
-                    bottom: LiquidSpacing.page + MediaQuery.paddingOf(context).bottom,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 10,
-                      children: [
-                        const MapStyleButton(),
-                        LocateMeButton(map: _map, onLocated: (point) => setState(() => _myLocation = point)),
-                        if (_selected case final index? when index < _route.waypoints.length)
-                          _EditBar(
-                            label: index == 0
-                                ? tr('Start')
-                                : index == _route.waypoints.length - 1
-                                ? tr('Ziel')
-                                : tr('Punkt {0}', [index]),
-                            moving: _moving,
-                            direct: index == 0 ? null : _route.parts[index - 1].direct,
-                            onToggleDirect: _busy || index == 0 ? null : _toggleSelectedDirect,
-                            onMove: _busy ? null : () => setState(() => _moving = !_moving),
-                            onDelete: _busy ? null : _deleteSelected,
-                            onDone: () => setState(() {
-                              _selected = null;
-                              _moving = false;
-                            }),
-                          ),
-                        _TelemetryBar(
-                          distance: stats.distanceMeters,
-                          ascent: stats.hasElevation ? stats.ascentMeters : null,
-                          duration: duration,
-                          pendingMeters: _stroke.length > 1 ? Geo.length(_stroke) : null,
-                          busy: _busy,
-                          surroundings:
-                              '${_discipline.label} · ${RoutePreference.describe(_preferences)}'
-                              '${_route.directMeters > 0 ? tr(' · {0} Luftlinie', [RouteFormat.distance(_route.directMeters)]) : ''}',
-                          followPaths: _followPaths,
-                          onToggleFollow: _busy ? null : () => setState(() => _followPaths = !_followPaths),
-                          onUndo: _busy || _route.isEmpty ? null : _undo,
-                          onClose: _busy || !_route.canClose ? null : () => unawaited(_close()),
-                          onReset: _busy || _route.isEmpty ? null : () => unawaited(_reset()),
-                          onSave: _busy || points.length < 2 ? null : () => unawaited(_save()),
-                        ),
-                      ],
+                ),
+                if (drawing)
+                  Positioned.fill(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onPanStart: _strokeStart,
+                      onPanUpdate: _strokeUpdate,
+                      onPanEnd: _strokeEnd,
                     ),
                   ),
-                ],
-              ),
+                Positioned(
+                  top: 10,
+                  left: 10,
+                  right: 10,
+                  child: Column(
+                    spacing: 8,
+                    children: [
+                      _ToolSwitch(tool: _tool, onChanged: (tool) => setState(() => _tool = tool)),
+                      IgnorePointer(
+                        child: LiquidSwitcher(
+                          child: _Hint(
+                            key: ValueKey('${_tool.name}${_route.isEmpty}$_busy$_selected$_moving$_followPaths'),
+                            text: _busy
+                                ? tr('Wird auf Wege gelegt …')
+                                : !_followPaths && !_route.isEmpty && _selected == null && !_moving
+                                ? tr(
+                                    'Luftlinie: Neue Punkte werden direkt verbunden – für Stellen, die die Karte nicht '
+                                    'als Weg kennt (z. B. eine wieder offene Brücke).',
+                                  )
+                                : _moving
+                                ? tr('Tippe auf die neue Position des Punkts.')
+                                : _selected != null
+                                ? tr('Punkt gewählt: verschieben, löschen oder den Abschnitt bis hier als Luftlinie.')
+                                : _route.isEmpty
+                                ? (drawing
+                                      ? tr('Zeichne mit dem Finger los – der Anfang wird zum Start.')
+                                      : tr('Tippe den Start an oder suche eine Adresse (Lupe).'))
+                                : (drawing
+                                      ? tr('Weiterzeichnen: Die Linie wird auf echte Wege gelegt.')
+                                      : tr(
+                                          'Nächsten Punkt antippen · Punkt antippen zum Bearbeiten · lange auf die Linie '
+                                          'drücken fügt einen Punkt ein.',
+                                        )),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  left: LiquidSpacing.page,
+                  right: LiquidSpacing.page,
+                  bottom: LiquidSpacing.page + MediaQuery.paddingOf(context).bottom,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 10,
+                    children: [
+                      const MapStyleButton(),
+                      LocateMeButton(map: _map, onLocated: (point) => setState(() => _myLocation = point)),
+                      if (_selected case final index? when index < _route.waypoints.length)
+                        _EditBar(
+                          label: index == 0
+                              ? tr('Start')
+                              : index == _route.waypoints.length - 1
+                              ? tr('Ziel')
+                              : tr('Punkt {0}', [index]),
+                          moving: _moving,
+                          direct: index == 0 ? null : _route.parts[index - 1].direct,
+                          onToggleDirect: _busy || index == 0 ? null : _toggleSelectedDirect,
+                          onMove: _busy ? null : () => setState(() => _moving = !_moving),
+                          onDelete: _busy ? null : _deleteSelected,
+                          onDone: () => setState(() {
+                            _selected = null;
+                            _moving = false;
+                          }),
+                        ),
+                      _TelemetryBar(
+                        distance: stats.distanceMeters,
+                        ascent: stats.hasElevation ? stats.ascentMeters : null,
+                        duration: duration,
+                        pendingMeters: _stroke.length > 1 ? Geo.length(_stroke) : null,
+                        busy: _busy,
+                        surroundings:
+                            '${_discipline.label} · ${RoutePreference.describe(_preferences)}'
+                            '${_route.directMeters > 0 ? tr(' · {0} Luftlinie', [RouteFormat.distance(_route.directMeters)]) : ''}',
+                        followPaths: _followPaths,
+                        onToggleFollow: _busy ? null : () => setState(() => _followPaths = !_followPaths),
+                        onUndo: _busy || _route.isEmpty ? null : _undo,
+                        onClose: _busy || !_route.canClose ? null : () => unawaited(_close()),
+                        onReset: _busy || _route.isEmpty ? null : () => unawaited(_reset()),
+                        onSave: _busy || points.length < 2 ? null : () => unawaited(_save()),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
