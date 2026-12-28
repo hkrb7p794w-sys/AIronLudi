@@ -446,6 +446,11 @@ void main() {
     expect(caption(MorningFeeling.exhausted, 5.5), 'Deine Angabe');
     expect(caption(MorningFeeling.good, 8), 'Tagesampel');
     expect(caption(MorningFeeling.tired, 5.5), 'Tagesampel');
+
+    TodayState withRestingHeartRate(List<DailyMetrics> earlier) =>
+        _state(_log(feeling: MorningFeeling.okay), [...earlier, DailyMetrics(_today)..restingHeartRate = 50]);
+    expect(withRestingHeartRate(const []).isReported, isTrue);
+    expect(withRestingHeartRate([DailyMetrics(_today.adding(-1))..restingHeartRate = 50]).isReported, isFalse);
   });
 
   test('Kopf des Morgenberichts nennt die Eingabe einmal, Notiz ohne „Grund: Deine Angabe“', () {

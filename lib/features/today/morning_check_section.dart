@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/providers.dart';
@@ -33,10 +35,27 @@ class MorningCheckSection extends ConsumerWidget {
           key: ValueKey(today),
           today: today,
           onHide: () => settings.morningChecks = settings.morningChecks.hiding(today),
+          onSaved: () => _revealTop(context),
         ),
       ],
     );
   }
+}
+
+void _revealTop(BuildContext context) {
+  final section = context.findRenderObject();
+  final position = Scrollable.maybeOf(context)?.position;
+  if (section == null || position == null) return;
+  final top = RenderAbstractViewport.of(section).getOffsetToReveal(section, 0).offset;
+  final visibleTop = math.max(position.minScrollExtent, top - MediaQuery.paddingOf(context).top);
+  if (position.pixels <= visibleTop) return;
+  unawaited(
+    position.animateTo(
+      visibleTop,
+      duration: LiquidMotion.of(context, LiquidMotion.medium),
+      curve: LiquidMotion.easeOut,
+    ),
+  );
 }
 
 class MorningCheckRow extends StatelessWidget implements LeadingFormRow {

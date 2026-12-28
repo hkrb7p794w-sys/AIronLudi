@@ -38,7 +38,7 @@ void main() {
   });
 
   WidgetPublisher publisher(WidgetHost host, {bool onboarded = true}) {
-    final settings = CoachSettings(store);
+    final settings = CoachSettings(store, clock: () => now);
     settings.profile = settings.profile.copy()
       ..onboardingDone = onboarded
       ..mode = ProfileMode.personal
@@ -168,7 +168,7 @@ void main() {
 
   test('Morgen-Check: Stand zeigt Schlaf und Erholung aus der Eingabe von heute', () async {
     final host = DirectoryWidgetHost(folder);
-    CoachSettings(store).morningChecks = const MorningCheckLog().saving(
+    CoachSettings(store, clock: () => now).morningChecks = const MorningCheckLog().saving(
       MorningCheck(day: today, sleepMinutes: 450, feeling: MorningFeeling.tired),
     );
     await publisher(host).publish(now: now);
@@ -200,7 +200,7 @@ void main() {
     final before = await published();
     expect(before.$1, 61);
     expect(before.$2, hasLength(2));
-    CoachSettings(store).morningChecks = const MorningCheckLog().saving(
+    CoachSettings(store, clock: () => now).morningChecks = const MorningCheckLog().saving(
       MorningCheck(day: today, sleepMinutes: 450, feeling: MorningFeeling.good),
     );
     final after = await published();

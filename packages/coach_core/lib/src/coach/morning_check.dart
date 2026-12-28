@@ -134,15 +134,14 @@ final class MorningCheckLog {
     'hiddenOn': ?hiddenOn?.iso,
   };
 
-  static MorningCheckLog? fromJson(Object? json, {CalendarDay? today}) {
+  static MorningCheckLog? fromJson(Object? json, {required CalendarDay today}) {
     if (json is! Map) return null;
-    final currentDay = today ?? CalendarDay.today();
     final (rawChecks, rawHidden) = (json['checks'], json['hiddenOn']);
     final byDay = <CalendarDay, MorningCheck>{
       if (rawChecks is List)
         for (final item in rawChecks)
           if (MorningCheck.fromJson(item) case final check?
-              when check.day <= currentDay.adding(1) && check.day > currentDay.adding(-keptDays))
+              when check.day <= today.adding(1) && check.day > today.adding(-keptDays))
             check.day: check,
     };
     final checks = byDay.values.toList()..sort((a, b) => a.day.compareTo(b.day));

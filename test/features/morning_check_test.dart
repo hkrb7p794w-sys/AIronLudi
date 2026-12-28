@@ -5,6 +5,7 @@ import 'package:aironludi/app/edition.dart';
 import 'package:aironludi/data/backup/backup_service.dart';
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
+import 'package:aironludi/data/settings/appearance.dart';
 import 'package:aironludi/data/settings/coach_settings.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
@@ -20,6 +21,7 @@ import 'package:aironludi/features/indoor/workout_library_screen.dart';
 import 'package:aironludi/features/today/morning_check_section.dart';
 import 'package:aironludi/features/today/now_views.dart';
 import 'package:aironludi/features/today/today_overview.dart';
+import 'package:aironludi/features/today/today_screen.dart';
 import 'package:aironludi/features/training/training_controller.dart';
 import 'package:aironludi/features/training/training_pages.dart';
 import 'package:aironludi/services/garmin/garmin_client.dart';
@@ -461,6 +463,33 @@ void main() {
     expect(find.text('Deine Angabe von heute steht auf „Heute“ und im Morgenbericht.'), findsOneWidget);
   });
 
+  for (final design in AppDesign.values) {
+    testWidgets('Doppelte Schrift: Nach dem Speichern rollt „Heute“ zur Übersicht (${design.name})', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final container = await _open(tester, size: const Size(393, 852));
+      await tester.runAsync(() => container.read(appDesignProvider.notifier).select(design));
+      await _settle(tester);
+      final position = tester
+          .state<ScrollableState>(
+            find.descendant(of: find.byType(TodayScreen), matching: find.byType(Scrollable)).first,
+          )
+          .position;
+      final save = find.text('Speichern', skipOffstage: false);
+      for (var step = 0; step < 30 && (save.evaluate().isEmpty || tester.getCenter(save).dy > 300); step++) {
+        position.jumpTo(position.pixels + 80);
+        await tester.pump();
+      }
+      final before = position.pixels;
+      await _tap(tester, save);
+      expect(_form, findsNothing);
+      expect(position.pixels, lessThan(before));
+      final top = tester.getTopLeft(find.byType(TodayOverview)).dy;
+      expect(top, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(AppBar)).dy - 1));
+      expect(top, lessThan(400));
+    });
+  }
+
   testWidgets('Doppelte Schrift: Titel von „Jetzt dran“ brechen nicht im Wort', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -522,21 +551,26 @@ void main() {
       }
     });
     const day = CalendarDay(2026, 12, 28);
+    DateTime clock() => DateTime(2026, 12, 28, 7);
     final log = const MorningCheckLog()
         .saving(const MorningCheck(day: day, sleepMinutes: 435, feeling: MorningFeeling.tired))
         .hiding(day);
     final old = await BackupService(databases[0], stores[0]).make();
     expect(old.settings.keys, isNot(contains('coach.morningChecks')));
-    CoachSettings(stores[0]).morningChecks = log;
+    CoachSettings(stores[0], clock: clock).morningChecks = log;
     await stores[0].flush();
     final backup = AppBackup.decode((await BackupService(databases[0], stores[0]).make()).encoded());
     expect(backup.settings.keys, contains('coach.morningChecks'));
 
     await BackupService(databases[1], stores[1]).restore(backup);
-    final restored = CoachSettings(stores[1]).morningChecks;
+    final restored = CoachSettings(stores[1], clock: clock).morningChecks;
     expect(restored.checks, log.checks);
     expect(restored.hiddenOn, day);
+    final muchLater = CoachSettings(stores[1], clock: () => DateTime(2029, 1, 1));
+    expect(muchLater.morningChecks.checks, isEmpty);
+    final beforeEntry = CoachSettings(stores[1], clock: () => DateTime(2026, 12, 20));
+    expect(beforeEntry.morningChecks.checks, isEmpty);
     await BackupService(databases[2], stores[2]).restore(AppBackup.decode(old.encoded()));
-    expect(CoachSettings(stores[2]).morningChecks.checks, isEmpty);
+    expect(CoachSettings(stores[2], clock: clock).morningChecks.checks, isEmpty);
   });
 }

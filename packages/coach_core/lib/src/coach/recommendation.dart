@@ -241,7 +241,11 @@ abstract final class RecoveryEvaluator {
       restingHeartRate7DayAverage: restingHeartRate7DayAverage,
       hrvTrend: hrvTrend,
     ).limitedByForm(form);
-    return measured.level != level || (!metrics.hasMeasuredRecovery && !measured.isLimitedByForm);
+    final hasMeasuredInputs =
+        hrvTrend != null ||
+        measured.isLimitedByForm ||
+        hasInputs(metrics.withoutReport, restingHeartRate7DayAverage: restingHeartRate7DayAverage);
+    return measured.level != level || !hasMeasuredInputs;
   }
 
   static HrvTrend? hrvTrendFor(DailyMetrics metrics, List<DailyMetrics> days) =>
