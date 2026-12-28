@@ -1,16 +1,19 @@
 // 3D-Ansicht der Fahrt in AIronQuads: Gelände, Straßen und Wald aus OpenStreetMap, Kamera hinter dem Fahrer.
 // Die App ruft window.ride3d.setRoute(...) und window.ride3d.move(...) auf (lib/features/indoor/indoor_map_3d.dart).
-// Fahrer, Bäume, Häuser und Gras zeichnet world.js.
 (function () {
   const tell = (message) => { if (window.Ride3d) window.Ride3d.postMessage(message); };
   const dark = document.documentElement.dataset.dark === 'true';
+  const stage = window.rideStage(dark), fog = `#${stage.light.fog.getHexString()}`;
+  const degrees = (radians) => (radians * 180) / Math.PI;
+  const sunAzimuth = (degrees(Math.atan2(stage.sun.x, stage.sun.y)) + 360) % 360, sunPolar = degrees(Math.acos(stage.sun.z));
+  document.documentElement.style.setProperty('--fog', fog);
   const c = dark
     ? { ground: '#26332a', wood: '#1a2b1e', town: '#2d3034', sand: '#4a4433', water: '#16344f', road: '#3d4046', edge: '#8a8c90',
-        path: '#4d4638', rail: '#5d5d63', wall: '#4a4a52', roof: '#3a3230', fog: '#1d2b3d', shadow: 0.3,
+        path: '#4d4638', rail: '#5d5d63', wall: '#4a4a52', roof: '#3a3230', shadow: 0.3,
         crowns: ['#5d8058', '#6a8c5c', '#557a58', '#74905f'], firs: ['#4a7058', '#527a5e'], tufts: ['#2d4429', '#354c2d'],
         walls: ['#5a5650', '#625c54', '#4f5157'], roofs: ['#4a322b', '#40352f', '#35373c'] }
     : { ground: '#a9bb7c', wood: '#7d8f58', town: '#c9c6b9', sand: '#e3d6a8', water: '#4f8fb8', road: '#75787c', edge: '#efefe9',
-        path: '#c2ae88', rail: '#8f8b88', wall: '#ddd3c2', roof: '#9b6450', fog: '#d9e6ee', shadow: 0.2,
+        path: '#c2ae88', rail: '#8f8b88', wall: '#ddd3c2', roof: '#9b6450', shadow: 0.2,
         crowns: ['#9cc25a', '#86b552', '#a8c25e', '#74a84c'], firs: ['#7fae72', '#8cb874', '#719f68'], tufts: ['#b3c274', '#a3b868', '#c4c98a', '#96ae5e'],
         walls: ['#f3ead8', '#e9dcc4', '#f6f3ec', '#e6cfae', '#dcd9d2'], roofs: ['#a4523a', '#8c4a38', '#7a5a4a', '#5d5f64'] };
 
@@ -66,7 +69,7 @@
   const unlessNear = (value) => ['case', ['boolean', ['feature-state', 'near'], false], 100000, value];
   const homes = { type: 'fill-extrusion', source: 'osm', 'source-layer': 'building', minzoom: 14, filter: ['!=', ['get', 'hide_3d'], true] };
   const empty = { type: 'FeatureCollection', features: [] };
-  const world = window.rideWorld(dark);
+  const world = window.rideWorld(stage);
   const style = {
     version: 8,
     sources: {
@@ -89,7 +92,7 @@
       { id: 'river', type: 'line', source: 'osm', 'source-layer': 'waterway', filter: ['!=', ['get', 'brunnel'], 'tunnel'],
         layout: round, paint: { 'line-color': c.water, 'line-width': meters(4) } },
       { id: 'relief', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': dark ? '#0a120c' : '#3f5230',
-        'hillshade-highlight-color': dark ? '#3b4a3c' : '#f3f0cf', 'hillshade-accent-color': dark ? '#101a12' : '#5d6f44', 'hillshade-illumination-direction': 222 } },
+        'hillshade-highlight-color': dark ? '#3b4a3c' : '#f3f0cf', 'hillshade-accent-color': dark ? '#101a12' : '#5d6f44', 'hillshade-illumination-direction': sunAzimuth } },
       way('road', 'path', c.path, widths.path), way('road', 'track', c.path, widths.track),
       { id: 'rail', type: 'line', source: 'osm', 'source-layer': 'transportation', minzoom: 13,
         filter: ['==', ['get', 'class'], 'rail'], paint: { 'line-color': c.rail, 'line-width': meters(2.5) } },
@@ -107,9 +110,9 @@
         'fill-extrusion-height': unlessNear(['+', wallHeight, 1]), 'fill-extrusion-base': unlessNear(wallHeight) } },
     ],
     terrain: { source: 'dem', exaggeration: 1 },
-    light: { anchor: 'map', position: [1.4, 222, 40], intensity: dark ? 0.25 : 0.4 },
+    light: { anchor: 'map', position: [1.4, sunAzimuth, sunPolar], intensity: dark ? 0.25 : 0.4 },
     // Der Himmel selbst ist durchsichtig: Verlauf und Wolken liegen als Bild hinter der Karte.
-    sky: { 'sky-color': 'rgba(0,0,0,0)', 'horizon-color': 'rgba(0,0,0,0)', 'fog-color': c.fog, 'sky-horizon-blend': 0,
+    sky: { 'sky-color': 'rgba(0,0,0,0)', 'horizon-color': 'rgba(0,0,0,0)', 'fog-color': fog, 'sky-horizon-blend': 0,
       'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.75, 'atmosphere-blend': 0 },
   };
 
@@ -224,7 +227,7 @@
     const trees = [], shades = [], step = 10, reach = 330;
     const cellX = Math.round((here.lng * kx) / step), cellY = Math.round((here.lat * ky) / step), cells = Math.ceil(reach / step);
     // Sonne im Südwesten: Schatten fallen nach Nordosten, gut so lang wie der Gegenstand hoch ist.
-    const flat = Math.hypot(world.sun.x, world.sun.y), sx = -world.sun.x / flat, sy = -world.sun.y / flat, stretch = flat / world.sun.z;
+    const flat = Math.hypot(stage.sun.x, stage.sun.y), sx = -stage.sun.x / flat, sy = -stage.sun.y / flat, stretch = flat / stage.sun.z;
     for (let i = -cells; i <= cells; i++) {
       for (let j = -cells; j <= cells; j++) {
         const far = Math.hypot(i, j) / cells;
@@ -281,9 +284,11 @@
       }
     });
     await breathe();
+    await stage.run('arrange', { here, kx, ky, map, breathe, route: nearby });
     const site = await world.survey(here, breathe);
     // Ab hier gilt der neue Bezugspunkt: alles in einem Zug tauschen.
     world.settle(site);
+    stage.run('settle', site, world.ground);
     world.trees(trees, here);
     world.verge(tufts, posts);
     houses = standing;
@@ -381,11 +386,14 @@
       metersPerPixel20 = 0.0746 * Math.cos((first.lat * Math.PI) / 180);
       clouds();
       try {
-        map = new maplibregl.Map({ container: 'map', style, interactive: false, attributionControl: false, maxPitch: 85, fadeDuration: 0,
+        map = new maplibregl.Map({ container: 'map', style: stage.restyle(style), interactive: false, attributionControl: false, maxPitch: 85, fadeDuration: 0,
           pixelRatio: Math.min(window.devicePixelRatio || 1, 2), center: [first.lng, first.lat], bearing: first.bearing,
           zoom: 21, pitch: 78, canvasContextAttributes: { antialias: true } });
       } catch (error) { tell('error'); return; }
-      map.on('style.load', () => { for (const name of Object.keys(textures)) map.addImage(name, texture(name)); });
+      map.on('style.load', () => {
+        for (const name of Object.keys(textures)) map.addImage(name, texture(name));
+        stage.run('images', map);
+      });
       // Gleicher Bildausschnitt auf der kleinen Karte und im Vollbild (Maß: 780 Punkte Höhe).
       const pad = () => { const high = map.getContainer().clientHeight; map.jumpTo({ zoom: 21.3 + Math.log2(Math.max(0.3, high / 780)), padding: { top: high * 0.42, bottom: 0, left: 0, right: 0 } }); };
       pad();
