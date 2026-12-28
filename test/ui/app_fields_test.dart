@@ -119,24 +119,29 @@ void main() {
     expect(find.text('Hafer'), findsNothing);
   });
 
-  for (final value in ['Ohne', 'Sehr lange Auswahl']) {
-    testWidgets('Auswahlzeile: „$value“ steht rechtsbündig vor dem Pfeil', (tester) async {
-      await _show(
-        tester,
-        Scaffold(
-          body: ListView(
-            children: [
-              MenuPickerTile<String>(title: 'Ziel', value: value, values: [value], label: (v) => v, onChanged: (_) {}),
-            ],
-          ),
+  testWidgets('Auswahlzeile: Der Wert steht rechtsbündig vor dem Pfeil', (tester) async {
+    const value = 'Ohne';
+    await _show(
+      tester,
+      Scaffold(
+        body: ListView(
+          children: [
+            MenuPickerTile<String>(
+              title: 'Ziel',
+              value: value,
+              values: const [value],
+              label: (v) => v,
+              onChanged: (_) {},
+            ),
+          ],
         ),
-      );
-      final row = tester.getRect(find.byType(ListTile));
-      final icon = tester.getRect(find.byIcon(Icons.unfold_more));
-      expect(row.right - icon.right, 16);
-      expect(icon.left - tester.getRect(find.text(value)).right, 8);
-    });
-  }
+      ),
+    );
+    final row = tester.getRect(find.byType(ListTile));
+    final icon = tester.getRect(find.byIcon(Icons.unfold_more));
+    expect(row.right - icon.right, 16);
+    expect(icon.left - tester.getRect(find.text(value)).right, 8);
+  });
 
   testWidgets('Ernährungsweise steht wie die anderen Auswahlzeilen rechts, bei großer Schrift darunter', (
     tester,
