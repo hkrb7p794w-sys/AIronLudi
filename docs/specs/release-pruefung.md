@@ -403,8 +403,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T16: Aktivitäten, Nachtragen, Atmen, Route und Räder: nichts geht verloren, nichts zählt doppelt
 
-- **Status:** in Arbeit
-- **Verbrauch:** 841748
+- **Status:** erledigt
+- **Verbrauch:** 924844
 - **Abhängig von:** T12
 - **UI:** ja
 - **Modell:** sonnet
