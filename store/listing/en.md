@@ -25,6 +25,7 @@ Train, eat, recover: {Name} brings it all together and shows you every morning w
 CLEAR EVERY DAY
 • Daily traffic light based on sleep, recovery and load
 • Today’s session, started with one tap
+• No watch needed: enter your sleep and how you feel with two taps
 • Widgets for your Home Screen
 
 NUTRITION WITHOUT THE HASSLE
@@ -49,7 +50,8 @@ WITH A SUBSCRIPTION
 • Extra exercises and analysis for the gym
 
 YOUR DATA
-Your data stays on your device, and an account is optional. No ads, no tracking. AI only if you agree.
+Your health data stays on your device and only leaves it when you share something, export it or use AI. An account is optional. No
+ads, no tracking. AI only if you agree.
 
 The subscription renews automatically unless you cancel at least 24 hours before it ends. You can manage and cancel it in your
 store account settings. The free trial is only available with the yearly plan.
