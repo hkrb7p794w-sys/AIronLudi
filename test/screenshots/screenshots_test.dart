@@ -808,6 +808,11 @@ final shots = <Shot>[
     );
   }),
   Shot('70-chat', (t) => push(t, find.byType(TodayScreen), const ChatScreen(snapshot: null), root: true)),
+  Shot('70-chat-fehler', (t) async {
+    await push(t, find.byType(TodayScreen), const ChatScreen(snapshot: null), root: true);
+    await t.tap(find.text(ChatScreen.suggestions.first));
+    await settle(t);
+  }),
   Shot('71-rechtliches', (t) => push(t, find.byType(TodayScreen), const LegalScreen(), root: true), long: true),
   if (_store) ...[
     Shot('71-quellen', (t) => push(t, find.byType(TodayScreen), const SourcesScreen(), root: true)),

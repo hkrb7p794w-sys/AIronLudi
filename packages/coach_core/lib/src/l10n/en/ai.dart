@@ -67,4 +67,11 @@ const aiEnglish = <String, String>{
   'Du kommst ': 'You reach ',
   '{0} Übernehmen kannst du den Vorschlag im Reiter Training.':
       '{0} You can accept the suggestion in the Training tab.',
+  'Keine Antwort': 'No answer',
+  'Die Anfrage ist fehlgeschlagen: {0}': 'The request failed: {0}',
+  'Export nicht möglich': 'Export not possible',
+  'Deine Daten konnten nicht geladen werden. Versuche es erneut oder starte die App neu.':
+      'Your data couldn\'t be loaded. Try again or restart the app.',
+  'Abruf abgebrochen': 'Fetch stopped',
+  '{0}\nTippe auf „Jetzt alle abrufen“, um es erneut zu versuchen.': '{0}\nTap “Fetch all now” to try again.',
 };

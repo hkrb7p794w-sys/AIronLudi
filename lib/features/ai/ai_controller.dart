@@ -25,6 +25,7 @@ final class AIController extends ChangeNotifier {
     : _today = TodayController(store: store, schedule: schedule);
 
   final TodayController _today;
+  bool _disposed = false;
   bool isAnalyzing = false;
   String? error;
   String? note;
@@ -38,8 +39,14 @@ final class AIController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _today.dispose();
     super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
   }
 
   /// Regeln neu auswerten. Was eine Regel nicht mehr meldet, gilt ab jetzt als „nicht mehr aktuell“.
@@ -148,9 +155,10 @@ final class AIController extends ChangeNotifier {
       );
       final response = await ai.run('ai_insights', input: input, trigger: trigger);
       final insights = InsightAnalysis.insights(response.output, facts: facts, model: response.model, now: time);
-      final before = settings.insights.length;
-      settings.insights = InsightInbox.merge(settings.insights, insights, now: time);
-      added = settings.insights.length - before;
+      final before = settings.insights;
+      final merged = InsightInbox.merge(before, insights, now: time);
+      added = InsightNews.count(before, merged);
+      settings.insights = merged;
       note = added > 0
           ? (added == 1 ? tr('1 neue Empfehlung.') : tr('{0} neue Empfehlungen.', [added]))
           : tr('Keine neuen Empfehlungen – die bisherigen gelten weiter.');

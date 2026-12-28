@@ -10,6 +10,7 @@ Future<AIData> loadAIData(WidgetRef ref) => loadAIDataWith(ref.read);
 
 /// Wie [loadAIData], aber mit beliebigem `read` (z. B. `Ref.read` für die Wochenanalyse ohne Bildschirm).
 Future<AIData> loadAIDataWith(T Function<T>(ProviderListenable<T> provider) read) async {
+  final model = read(appModelProvider);
   final results = await (
     read(metricsRepositoryProvider).all(),
     read(activityRepositoryProvider).all(),
@@ -22,6 +23,6 @@ Future<AIData> loadAIDataWith(T Function<T>(ProviderListenable<T> provider) read
     activities: results.$2,
     meals: results.$3,
     gym: [for (final record in results.$4) record.session],
-    weights: read(appModelProvider).allWeights,
+    weights: model.allWeights,
   );
 }

@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/liquid.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../today/today_controller.dart';
 import 'ai_data.dart';
@@ -45,6 +47,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _draft = TextEditingController();
   final _scroll = ScrollController();
   bool _sending = false;
+  String? _failure;
 
   @override
   void initState() {
@@ -62,6 +65,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void _append(_Message message) {
     if (!mounted) return;
     setState(() => _messages.add(message));
+    _scrollToEnd();
+  }
+
+  void _fail(String reason) {
+    if (!mounted) return;
+    setState(() => _failure = reason);
+    _scrollToEnd();
+  }
+
+  void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         unawaited(
@@ -75,25 +88,37 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
+  List<ChatMessage> _history(Iterable<_Message> messages) => [
+    for (final message in messages) (role: message.fromCoach ? 'coach' : 'user', text: message.text),
+  ];
+
   Future<void> _send(String text) async {
     final question = text.trim();
     if (question.isEmpty || _sending) return;
-    final history = [for (final message in _messages) (role: message.fromCoach ? 'coach' : 'user', text: message.text)];
+    final history = _history(_messages);
     _append(_Message(fromCoach: false, text: question));
     _draft.clear();
-    final ai = ref.read(aiClientProvider);
-    if (!ai.isConfigured) {
-      _append(
-        _Message(
-          fromCoach: true,
-          text: tr('Für den Chat brauche ich den KI-Worker – richte ihn in den Einstellungen ein.'),
-        ),
-      );
-      return;
-    }
-    setState(() => _sending = true);
+    await _answer(question, history);
+  }
+
+  Future<void> _retry() async {
+    if (_sending) return;
+    await _answer(_messages.last.text, _history(_messages.take(_messages.length - 1)));
+  }
+
+  Future<void> _answer(String question, List<ChatMessage> history) async {
+    setState(() {
+      _failure = null;
+      _sending = true;
+    });
     try {
+      final ai = ref.read(aiClientProvider);
+      if (!ai.isConfigured) {
+        _fail(tr('Für den Chat brauche ich den KI-Worker – richte ihn in den Einstellungen ein.'));
+        return;
+      }
       final data = await loadAIData(ref);
+      if (!mounted) return;
       final facts = CoachFacts.chat(
         settings: ref.read(coachSettingsProvider),
         sync: ref.read(garminSyncServiceProvider),
@@ -114,8 +139,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             : _Message(fromCoach: true, text: answer.text, sources: answer.sources),
       );
     } on Object catch (error) {
-      // Der Grund gehört in die Antwort: KI aus, offline oder überlastet sind etwas anderes als fehlende Daten.
-      _append(_Message(fromCoach: true, text: error is AIClientError ? error.message : '$error'));
+      _fail(error is AIClientError ? error.message : tr('Die Anfrage ist fehlgeschlagen: {0}', [error]));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -155,6 +179,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ),
                 ],
                 for (final message in _messages) _Bubble(message: message),
+                if (_failure case final failure?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: LiquidSurface(
+                      child: ErrorNotice(
+                        title: tr('Keine Antwort'),
+                        message: failure,
+                        onRetry: () => unawaited(_retry()),
+                      ),
+                    ),
+                  ),
                 if (_sending)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),

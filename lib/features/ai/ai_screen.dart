@@ -112,9 +112,11 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     if (!widget.startAnalysis || !mounted) return;
     setState(() => _category = null);
     await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (!mounted) return;
     if (_analysisKey.currentContext case final context? when context.mounted) {
       await Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 300));
     }
+    if (!mounted) return;
     if (ref.read(aiClientProvider).allows('ai_insights') && !_controller.isAnalyzing) await _analyze();
   }
 

@@ -33,6 +33,7 @@ class DataSourcesScreen extends ConsumerStatefulWidget {
 
 class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
   bool _syncing = false;
+  String? _failure;
   Map<DataKind, DataProvider> _today = const {};
 
   @override
@@ -50,7 +51,23 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
     final model = ref.read(appModelProvider);
     model.settings.sources = preferences;
     await model.applySourcePreferences();
-    await _loadToday();
+    if (mounted) await _loadToday();
+  }
+
+  Future<void> _syncAll() async {
+    final model = ref.read(appModelProvider);
+    setState(() {
+      _syncing = true;
+      _failure = null;
+    });
+    try {
+      await model.syncNow();
+      if (mounted) await _loadToday();
+    } on Object catch (error) {
+      if (mounted) setState(() => _failure = '$error');
+    } finally {
+      if (mounted) setState(() => _syncing = false);
+    }
   }
 
   @override
@@ -79,13 +96,17 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
                 leading: const Icon(Icons.sync),
                 title: Text(_syncing ? tr('Wird abgerufen …') : tr('Jetzt alle abrufen')),
                 enabled: !_syncing && connected.isNotEmpty,
-                onTap: () async {
-                  setState(() => _syncing = true);
-                  await model.syncNow();
-                  await _loadToday();
-                  if (mounted) setState(() => _syncing = false);
-                },
+                onTap: () => unawaited(_syncAll()),
               ),
+              if (_failure case final failure?)
+                Semantics(
+                  liveRegion: true,
+                  child: ListTile(
+                    leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),
+                    title: Text(tr('Abruf abgebrochen')),
+                    subtitle: Text(tr('{0}\nTippe auf „Jetzt alle abrufen“, um es erneut zu versuchen.', [failure])),
+                  ),
+                ),
             ],
           ),
           const BackgroundRefreshSection(),

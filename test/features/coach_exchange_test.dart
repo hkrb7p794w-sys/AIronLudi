@@ -2,17 +2,20 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/ai/coach_exchange.dart';
 import 'package:aironludi/features/ai/prompt_library_screen.dart';
 import 'package:aironludi/features/indoor/indoor_providers.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:path/path.dart' as p;
 
 import '../app_test.dart' show app;
 
@@ -41,6 +44,40 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+final class _Picker extends FilePickerPlatform {
+  _Picker(this.file);
+
+  final PlatformFile file;
+
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    dynamic Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => [file];
+}
+
+final class _Picked extends PlatformFile {
+  _Picked(this.uri);
+
+  @override
+  final Uri uri;
+
+  @override
+  String get name => 'antwort.md';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   setUpAll(() => initializeDateFormatting('de_DE'));
 
@@ -51,6 +88,79 @@ void main() {
     await _tap(tester, find.text('Export erstellen'));
     expect(find.text('Datei teilen'), findsOneWidget);
     expect(find.text('Als Text kopieren'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (name, screen) in [
+    ('Export', const CoachExportScreen()),
+    ('Prompt', PromptDetailScreen(template: PromptLibrary.builtIn.first)),
+  ]) {
+    testWidgets('$name: scheitert das Laden, Hinweis mit „Erneut versuchen“', (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+      final db = container.read(databaseProvider);
+      Future<void> sql(String statement) async {
+        unawaited(db.customStatement(statement));
+        await tester.pumpAndSettle();
+      }
+
+      await sql('ALTER TABLE gym_session_records RENAME TO weg');
+      unawaited(
+        Navigator.of(tester.element(find.byType(LiquidTabBar))).push(MaterialPageRoute<void>(builder: (_) => screen)),
+      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      expect(find.text('Export nicht möglich'), findsOneWidget);
+      expect(find.text('Daten werden geladen …'), findsNothing);
+      expect(find.textContaining('0 Einträge'), findsNothing);
+
+      await sql('ALTER TABLE weg RENAME TO gym_session_records');
+      await tester.tap(find.text('Erneut versuchen'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      expect(find.text('Export nicht möglich'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('$name: Schließen während des Ladens löst keinen Fehler aus', (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+      await tester.pumpAndSettle();
+      final navigator = Navigator.of(tester.element(find.byType(LiquidTabBar)));
+      unawaited(navigator.push(PageRouteBuilder<void>(pageBuilder: (_, _, _) => screen)));
+      await tester.pump();
+      navigator.pop();
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Import: Schließen während eine Datei gelesen wird löst keinen Fehler aus', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('import');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final file = File(p.join(folder.path, 'antwort.md'))..writeAsStringSync('Antwort');
+    final previous = FilePickerPlatform.instance;
+    addTearDown(() => FilePickerPlatform.instance = previous);
+    FilePickerPlatform.instance = _Picker(_Picked(file.uri));
+    await _open(tester, const CoachImportScreen());
+    await tester.scrollUntilVisible(find.text('Aus Datei laden'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Aus Datei laden'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aus Datei laden'));
+    await tester.pump();
+    Navigator.of(tester.element(find.byType(CoachImportScreen))).pop();
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(find.byType(CoachImportScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

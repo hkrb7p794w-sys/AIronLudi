@@ -107,6 +107,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     final path = files.isEmpty ? null : files.first.path;
     if (path == null || !mounted) return;
     final bytes = await File(path).readAsBytes();
+    if (!mounted) return;
     _text.text = utf8.decode(bytes, allowMalformed: true);
     _check();
   }
