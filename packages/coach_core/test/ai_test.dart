@@ -44,6 +44,21 @@ void main() {
       expect(inbox[0].status, InsightStatus.dismissed);
     });
 
+    test('als neu zählen neue ID, geänderter Text und geänderte Richtung mit Stand „neu“', () {
+      final before = InsightInbox.merge([], [insight()], now: now);
+      List<Insight> merged(List<Insight> from, Insight candidate) => InsightInbox.merge(from, [candidate], now: now);
+      int count(List<Insight> from, Insight candidate) => InsightNews.count(from, merged(from, candidate));
+      expect(count([], insight()), 1);
+      expect(count(before, insight()), 0);
+      expect(count(before, insight(text: 'Heute früher ins Bett.')), 1);
+      expect(count(before, insight(direction: InsightDirection.less)), 1);
+      final read = InsightInbox.setStatus(InsightStatus.read, id: before[0].id, insights: before, now: now);
+      expect(count(read, insight()), 0);
+      expect(count(read, insight(text: 'Heute früher ins Bett.')), 1);
+      final dismissed = InsightInbox.setStatus(InsightStatus.dismissed, id: before[0].id, insights: before, now: now);
+      expect(count(dismissed, insight(text: 'Noch ein Text.')), 0);
+    });
+
     test('Regeln schlagen widersprechende KI', () {
       final rule = insight(subject: 'intensitaet', title: 'Heute locker', direction: InsightDirection.less);
       final ai = insight(

@@ -183,7 +183,7 @@ const settingsEnglish = <String, String>{
   'vor 1 Stunde': '1 hour ago',
   'vor {0} Stunden': '{0} hours ago',
   'Datenquellen': 'Data sources',
-  'Automatisch beim Öffnen der App und im Hintergrund (siehe unten). Nach Fehlern wartet der automatische Abruf länger; „Jetzt abrufen“ geht immer und holt verpasste Tage nach.': 'Automatically when you open the app and in the background (see below). After errors, automatic fetching waits longer; “Fetch now” always works and catches up on missed days.',
+  'Automatisch beim Öffnen der App und im Hintergrund (siehe unten). Nach Fehlern wartet der automatische Abruf länger; „Jetzt alle abrufen“ geht immer und holt verpasste Tage nach.': 'Automatically when you open the app and in the background (see below). After errors, automatic fetching waits longer; “Fetch all now” always works and catches up on missed days.',
   'Wird abgerufen …': 'Fetching …',
   'Jetzt alle abrufen': 'Fetch all now',
   'Das primäre Gerät gewinnt nur bei seinen Stärken (Garmin: Training, Belastung, {0}; WHOOP: Schlaf, HRV, Erholung). Für alles andere gilt die bewährte Reihenfolge – oder deine Wahl unten. Trainings aller Geräte bleiben erhalten: Zeichnen Garmin und WHOOP dieselbe Einheit auf, stehen beide im Verlauf und im Export.': 'The primary device only wins at its strengths (Garmin: training, load, {0}; WHOOP: sleep, HRV, recovery). Everything else follows the proven order – or your choice below. Workouts from all devices are kept: if Garmin and WHOOP record the same session, both appear in the history and the export.',

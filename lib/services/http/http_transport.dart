@@ -110,7 +110,7 @@ final class DioTransport implements HttpTransport {
     DioExceptionType.connectionError => tr('Keine Verbindung zum Server.'),
     DioExceptionType.badCertificate => tr('Das Zertifikat des Servers ist ungültig.'),
     DioExceptionType.cancel => tr('Anfrage abgebrochen.'),
-    _ => error.message ?? error.error?.toString() ?? tr('Unbekannter Netzwerkfehler.'),
+    _ => tr('Unbekannter Netzwerkfehler.'),
   };
 
   @override

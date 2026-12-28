@@ -106,7 +106,14 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     );
     final path = files.isEmpty ? null : files.first.path;
     if (path == null || !mounted) return;
-    final bytes = await File(path).readAsBytes();
+    final Uint8List bytes;
+    try {
+      bytes = await File(path).readAsBytes();
+    } on FileSystemException {
+      if (mounted) setState(() => _error = tr('Die Datei ließ sich nicht lesen. Wähle sie noch einmal aus.'));
+      return;
+    }
+    if (!mounted) return;
     _text.text = utf8.decode(bytes, allowMalformed: true);
     _check();
   }

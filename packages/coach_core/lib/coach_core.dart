@@ -6,6 +6,7 @@ export 'src/account/user_directory.dart';
 export 'src/ai/ai_policy.dart';
 export 'src/ai/ai_usage.dart';
 export 'src/ai/claude.dart';
+export 'src/ai/insight_news.dart';
 export 'src/ai/insights.dart';
 export 'src/ai/weekly_analysis.dart';
 export 'src/analysis/activity_analysis.dart';
