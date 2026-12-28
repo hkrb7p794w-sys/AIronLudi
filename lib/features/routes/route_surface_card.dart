@@ -60,6 +60,7 @@ class RouteSurfaceCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final hasSurface = ref.watch(mapServicesProvider).surface;
     final surface = ref.watch(routeSurfaceProvider(route));
     final difficulty = RouteDifficulty.of(discipline: route.discipline, points: route.points, surface: surface.value);
     final highlight = ref.watch(surfaceHighlightProvider(route.id));
@@ -70,70 +71,74 @@ class RouteSurfaceCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: LiquidSpacing.m,
         children: [
-          _DifficultyBlock(difficulty: difficulty),
-          switch (surface) {
-            AsyncData(:final value) when value.isEmpty => Text(
-              tr('Für diese Route liegen keine Wegdaten vor.'),
-              style: LiquidText.label(context),
+          _DifficultyBlock(difficulty: difficulty, hasSurface: hasSurface),
+          if (hasSurface)
+            switch (surface) {
+              AsyncData(:final value) when value.isEmpty => Text(
+                tr('Für diese Route liegen keine Wegdaten vor.'),
+                style: LiquidText.label(context),
+              ),
+              AsyncData(:final value) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: LiquidSpacing.m,
+                children: [
+                  Text(
+                    tr('Antippen zeigt die Stücke auf der Karte.'),
+                    style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+                  ),
+                  _ShareBlock(
+                    title: tr('Wegtypen'),
+                    shares: [for (final share in value.ways) (share.kind, share.kind.label, share.meters)],
+                    bands: [
+                      for (final segment in value.segments)
+                        (segment.lengthMeters / value.totalMeters, SurfaceColors.way(segment.way)),
+                    ],
+                    selected: highlight,
+                    onSelect: select,
+                  ),
+                  _ShareBlock(
+                    title: tr('Untergrund'),
+                    shares: [for (final share in value.surfaces) (share.kind, share.kind.label, share.meters)],
+                    bands: [
+                      for (final segment in value.segments)
+                        (segment.lengthMeters / value.totalMeters, SurfaceColors.surface(segment.surface)),
+                    ],
+                    selected: highlight,
+                    onSelect: select,
+                  ),
+                ],
+              ),
+              AsyncError() => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  Text(
+                    tr(
+                      'Wegtypen und Untergrund sind gerade nicht abrufbar. Die Schwierigkeit oben gilt ohne Wegdaten.',
+                    ),
+                    style: LiquidText.label(context),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => ref.invalidate(routeSurfaceProvider(route)),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(tr('Erneut versuchen')),
+                  ),
+                ],
+              ),
+              _ => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  const LinearProgressIndicator(),
+                  Text(tr('Wegtypen und Untergrund werden geladen …'), style: LiquidText.label(context)),
+                ],
+              ),
+            },
+          if (hasSurface)
+            Text(
+              tr('Wegdaten: OpenStreetMap'),
+              style: AppText.caption(context).copyWith(color: AppColors.muted(context)),
             ),
-            AsyncData(:final value) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: LiquidSpacing.m,
-              children: [
-                Text(
-                  tr('Antippen zeigt die Stücke auf der Karte.'),
-                  style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
-                ),
-                _ShareBlock(
-                  title: tr('Wegtypen'),
-                  shares: [for (final share in value.ways) (share.kind, share.kind.label, share.meters)],
-                  bands: [
-                    for (final segment in value.segments)
-                      (segment.lengthMeters / value.totalMeters, SurfaceColors.way(segment.way)),
-                  ],
-                  selected: highlight,
-                  onSelect: select,
-                ),
-                _ShareBlock(
-                  title: tr('Untergrund'),
-                  shares: [for (final share in value.surfaces) (share.kind, share.kind.label, share.meters)],
-                  bands: [
-                    for (final segment in value.segments)
-                      (segment.lengthMeters / value.totalMeters, SurfaceColors.surface(segment.surface)),
-                  ],
-                  selected: highlight,
-                  onSelect: select,
-                ),
-              ],
-            ),
-            AsyncError() => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 6,
-              children: [
-                Text(
-                  tr('Wegtypen und Untergrund sind gerade nicht abrufbar. Die Schwierigkeit oben gilt ohne Wegdaten.'),
-                  style: LiquidText.label(context),
-                ),
-                TextButton.icon(
-                  onPressed: () => ref.invalidate(routeSurfaceProvider(route)),
-                  icon: const Icon(Icons.refresh),
-                  label: Text(tr('Erneut versuchen')),
-                ),
-              ],
-            ),
-            _ => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 6,
-              children: [
-                const LinearProgressIndicator(),
-                Text(tr('Wegtypen und Untergrund werden geladen …'), style: LiquidText.label(context)),
-              ],
-            ),
-          },
-          Text(
-            tr('Wegdaten: OpenStreetMap'),
-            style: AppText.caption(context).copyWith(color: AppColors.muted(context)),
-          ),
         ],
       ),
     );
@@ -142,9 +147,10 @@ class RouteSurfaceCard extends ConsumerWidget {
 
 /// Schwierigkeit groß, darunter Kondition und Technik mit Kurzbeschreibung und die Gründe.
 class _DifficultyBlock extends StatelessWidget {
-  const _DifficultyBlock({required this.difficulty});
+  const _DifficultyBlock({required this.difficulty, required this.hasSurface});
 
   final RouteDifficulty difficulty;
+  final bool hasSurface;
 
   @override
   Widget build(BuildContext context) {
@@ -166,18 +172,25 @@ class _DifficultyBlock extends StatelessWidget {
       ],
     );
     return Semantics(
-      label: tr(
-        'Schwierigkeit {0}. Kondition {1}: {2}. '
-        'Technik {3}: {4}. {5}',
-        [
-          difficulty.level.label,
-          difficulty.fitness.label,
-          difficulty.fitnessText,
-          difficulty.technique.label,
-          difficulty.techniqueText,
-          difficulty.reasons.join('. '),
-        ],
-      ),
+      label: !hasSurface
+          ? tr('Schwierigkeit {0}. Kondition {1}: {2}. {3}', [
+              difficulty.level.label,
+              difficulty.fitness.label,
+              difficulty.fitnessText,
+              difficulty.reasons.join('. '),
+            ])
+          : tr(
+              'Schwierigkeit {0}. Kondition {1}: {2}. '
+              'Technik {3}: {4}. {5}',
+              [
+                difficulty.level.label,
+                difficulty.fitness.label,
+                difficulty.fitnessText,
+                difficulty.technique.label,
+                difficulty.techniqueText,
+                difficulty.reasons.join('. '),
+              ],
+            ),
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,17 +200,23 @@ class _DifficultyBlock extends StatelessWidget {
             spacing: 8,
             children: [
               Icon(Icons.terrain_outlined, color: scheme.primary),
-              Expanded(child: Text(tr('Untergrund & Schwierigkeit'), style: Theme.of(context).textTheme.titleMedium)),
+              Expanded(
+                child: Text(
+                  hasSurface ? tr('Untergrund & Schwierigkeit') : tr('Schwierigkeit'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
             ],
           ),
           Text(difficulty.level.label, style: AppText.title(context).copyWith(fontWeight: FontWeight.w700)),
           row(Icons.favorite_outline, tr('Kondition'), difficulty.fitness, difficulty.fitnessText),
-          row(
-            Icons.hiking,
-            L10n.pick(german: 'Technik', english: 'Technique'),
-            difficulty.technique,
-            difficulty.techniqueText,
-          ),
+          if (hasSurface)
+            row(
+              Icons.hiking,
+              L10n.pick(german: 'Technik', english: 'Technique'),
+              difficulty.technique,
+              difficulty.techniqueText,
+            ),
           Wrap(
             spacing: 6,
             runSpacing: 6,

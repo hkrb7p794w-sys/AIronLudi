@@ -9,6 +9,7 @@
 @Tags(['screenshots'])
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:aironludi/app/app.dart';
@@ -50,7 +51,10 @@ import 'package:aironludi/features/nutrition/supplements_screen.dart';
 import 'package:aironludi/features/onboarding/notices_screen.dart';
 import 'package:aironludi/features/onboarding/onboarding_screen.dart';
 import 'package:aironludi/features/record/record_screen.dart';
+import 'package:aironludi/features/routes/route_detail_screen.dart';
+import 'package:aironludi/features/routes/route_draw_screen.dart';
 import 'package:aironludi/features/routes/route_planner_screen.dart';
+import 'package:aironludi/features/routes/routes_screen.dart';
 import 'package:aironludi/features/settings/backup_screen.dart';
 import 'package:aironludi/features/settings/data_sources_screen.dart';
 import 'package:aironludi/features/settings/discipline_settings.dart';
@@ -69,6 +73,7 @@ import 'package:aironludi/features/today/today_screen.dart';
 import 'package:aironludi/features/training/period_review_screen.dart';
 import 'package:aironludi/features/training/training_screen.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/services/store/subscription_service.dart';
 import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
@@ -78,6 +83,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -85,6 +91,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import '../features/route_planner_screen_test.dart'
+    show FakeDirections, FakePois, FakeRouting, FakeSurface, FakeWeather;
 import '../support/fake_heart_rate_transport.dart';
 import '../support/fake_store.dart';
 import '../support/fake_trainer_transport.dart';
@@ -119,6 +127,33 @@ const _folder = _store
     : _english
     ? 'build/screenshots-en'
     : 'docs/roast/screenshots';
+
+List<Override> _released(MapServices services) => [
+  releasedMapServicesProvider.overrideWith((ref) async => services),
+  routingBackendProvider.overrideWithValue(FakeRouting()),
+  routeSurfaceSourceProvider.overrideWithValue(FakeSurface()),
+  routeDirectionsSourceProvider.overrideWithValue(FakeDirections()),
+  routePoiSourceProvider.overrideWithValue(FakePois()),
+  weatherSourceProvider.overrideWithValue(FakeWeather()),
+  workerTilesProvider.overrideWith((ref) async => null),
+  streetTilesProvider.overrideWith((ref) async => null),
+];
+
+PlannedRoute _demoRoute(String username) => PlannedRoute(
+  id: 'demo',
+  username: username,
+  name: 'Runde am See',
+  request: const RouteRequest(
+    discipline: RouteDiscipline.run,
+    shape: RouteShape.drawn,
+    start: GeoPoint(52.52, 13.405),
+    distanceMeters: 3300,
+  ),
+  variant: RouteVariant.balanced,
+  points: const [GeoPoint(52.52, 13.405), GeoPoint(52.53, 13.41), GeoPoint(52.52, 13.42), GeoPoint(52.52, 13.405)],
+  engine: '',
+  createdAt: DateTime.utc(2026, 12, 22),
+);
 
 final class Device {
   const Device(this.name, this.size, this.ratio, this.platform);
@@ -586,6 +621,33 @@ final shots = <Shot>[
     await tab(t, 'Training');
     await push(t, find.byType(TrainingScreen), const RoutePlannerScreen());
   }),
+  for (final (suffix, released) in [('mit-planer', MapServices.all), ('ohne-planer', MapServices.none)]) ...[
+    Shot('44-routen-$suffix', (t) async {
+      await tab(t, 'Training');
+      await push(t, find.byType(TrainingScreen), const RoutesScreen());
+    }, overrides: () => _released(released)),
+    Shot('44-zeichnen-$suffix', (t) async {
+      await tab(t, 'Training');
+      await push(t, find.byType(TrainingScreen), const RouteDrawScreen(start: GeoPoint(52.52, 13.405)));
+      await t.tapAt(t.getCenter(find.byType(FlutterMap)) + const Offset(40, -30));
+      await settle(t);
+    }, overrides: () => _released(released)),
+    Shot(
+      '44-route-$suffix',
+      (t) async {
+        await tab(t, 'Training');
+        final store = ProviderScope.containerOf(t.element(find.byType(TrainingScreen))).read(routeStoreProvider);
+        final route = _demoRoute(store.username);
+        await t.runAsync(() async {
+          unawaited(store.save(route));
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        });
+        await push(t, find.byType(TrainingScreen), RouteDetailScreen(routeID: route.id));
+      },
+      long: true,
+      overrides: () => _released(released),
+    ),
+  ],
   Shot(
     '45-aironquads',
     (t) async {

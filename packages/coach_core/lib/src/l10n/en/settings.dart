@@ -752,6 +752,8 @@ const settingsEnglish = <String, String>{
   'Karten': 'Maps',
   '© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, © MapTiler.':
       '© OpenStreetMap contributors (ODbL), © OpenMapTiles, OpenFreeMap, © MapTiler.',
+  '© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap.':
+      '© OpenStreetMap contributors (ODbL), © OpenMapTiles, OpenFreeMap.',
   'Lizenzen': 'Licences',
   'Freie Software, die in der App steckt': 'Free software used in the app',
   'vegan vegetarisch': 'vegan vegetarian',

@@ -67,6 +67,7 @@ class _TelemetryBar extends StatelessWidget {
     required this.busy,
     required this.surroundings,
     required this.followPaths,
+    required this.showsFollow,
     required this.onToggleFollow,
     required this.onUndo,
     required this.onClose,
@@ -83,6 +84,7 @@ class _TelemetryBar extends StatelessWidget {
 
   /// Neue Abschnitte auf Wegen (sonst Luftlinie).
   final bool followPaths;
+  final bool showsFollow;
   final VoidCallback? onToggleFollow;
   final VoidCallback? onUndo;
   final VoidCallback? onClose;
@@ -135,7 +137,7 @@ class _TelemetryBar extends StatelessWidget {
         Text(surroundings, style: LiquidText.label(context), maxLines: 1, overflow: TextOverflow.ellipsis),
         LayoutBuilder(
           builder: (context, constraints) {
-            final room = constraints.maxWidth - _toolCount * kMinInteractiveDimension;
+            final room = constraints.maxWidth - (showsFollow ? _toolCount : _toolCount - 1) * kMinInteractiveDimension;
             final label = textWidth(
               context,
               tr('Sichern'),
@@ -152,14 +154,15 @@ class _TelemetryBar extends StatelessWidget {
                   onPressed: onReset,
                   icon: const Icon(Icons.delete_sweep_outlined),
                 ),
-                IconButton(
-                  tooltip: followPaths
-                      ? tr('Nächste Punkte als Luftlinie verbinden')
-                      : tr('Nächste Punkte wieder auf Wegen'),
-                  isSelected: !followPaths,
-                  onPressed: onToggleFollow,
-                  icon: const Icon(Icons.straight),
-                ),
+                if (showsFollow)
+                  IconButton(
+                    tooltip: followPaths
+                        ? tr('Nächste Punkte als Luftlinie verbinden')
+                        : tr('Nächste Punkte wieder auf Wegen'),
+                    isSelected: !followPaths,
+                    onPressed: onToggleFollow,
+                    icon: const Icon(Icons.straight),
+                  ),
                 Expanded(
                   child: Align(
                     alignment: Alignment.centerRight,

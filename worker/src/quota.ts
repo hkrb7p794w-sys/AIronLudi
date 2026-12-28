@@ -80,6 +80,9 @@ async function take(
   return result.meta.changes > 0;
 }
 
+export const takeDaily = (db: SqlDatabase, name: string, limit: number, now: number) =>
+  take(db, `${name}:${usageDay(now)}`, limit, now);
+
 async function giveBack(db: SqlDatabase, bucket: string): Promise<void> {
   await db.prepare("UPDATE ai_quota SET used = used - 1 WHERE bucket = ? AND used > 0").bind(bucket).run();
 }

@@ -122,7 +122,6 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
           ),
           const SizedBox(height: LiquidSpacing.m),
           RouteSurfaceCard(route: route),
-          const SizedBox(height: LiquidSpacing.m),
           OfflineMapCard(route: route),
           if (!route.isCompleted) ...[
             const SizedBox(height: LiquidSpacing.m),
@@ -267,8 +266,9 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
       var saved = await store.importPoints(route.points, title: route.name);
       message = tr('„{0}“ liegt jetzt unter AIronQuads › Strecke fahren.', [saved.title]);
       if (saved.heights == RouteHeights.none) {
+        final canFill = ref.read(mapServicesProvider).height;
         try {
-          saved = await store.fillHeights(saved, ref.read(routingBackendProvider).elevations);
+          if (canFill) saved = await store.fillHeights(saved, ref.read(routingBackendProvider).elevations);
         } on Object {
           message = tr(
             '„{0}“ liegt unter AIronQuads › Strecke fahren, noch ohne Höhen. Dort lassen sie sich '

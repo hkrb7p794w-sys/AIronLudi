@@ -52,6 +52,7 @@ export interface MapsContext {
   deps: Deps;
   /** Wer anfragt (für das Tageslimit), z. B. `guest:<id>`. */
   principal: string;
+  fromStore?: boolean;
   cache?: MapsCache;
   counters?: CounterStore;
 }
@@ -68,15 +69,31 @@ export function mapsInfo(env: Env): { roundTrip: boolean; tiles: boolean } {
   return { roundTrip: Boolean(env.ORS_API_KEY), tiles: Boolean(env.MAPTILER_API_KEY) };
 }
 
+const releasedForStore = (env: Env, service: "tiles" | "roundtrip") =>
+  (env.MAPS_STORE_RELEASED ?? "").split(",").some((name) => name.trim().toLowerCase() === service);
+
+export function storeMapsInfo(env: Env): { roundTrip: boolean; tiles: boolean } {
+  const { roundTrip, tiles } = mapsInfo(env);
+  return {
+    roundTrip: roundTrip && releasedForStore(env, "roundtrip"),
+    tiles: tiles && releasedForStore(env, "tiles"),
+  };
+}
+
+const notReleased = () =>
+  json(403, { error: "Dieser Kartendienst ist hier nicht freigegeben.", code: "not_released" });
+
 export async function handleMaps(request: Request, context: MapsContext): Promise<Response | null> {
   const { pathname } = new URL(request.url);
   if (pathname === "/v1/maps/roundtrip") {
     if (request.method !== "POST") return json(405, { error: "Nur POST" });
+    if (context.fromStore && !storeMapsInfo(context.env).roundTrip) return notReleased();
     return roundTrip(request, context);
   }
   const tile = /^\/v1\/maps\/tiles\/([a-z]+)\/(\d{1,2})\/(\d{1,7})\/(\d{1,7})\.png$/.exec(pathname);
   if (tile) {
     if (request.method !== "GET") return json(405, { error: "Nur GET" });
+    if (context.fromStore && !storeMapsInfo(context.env).tiles) return notReleased();
     const [, style, z, x, y] = tile;
     return tiles(style ?? "", Number(z), Number(x), Number(y), context);
   }

@@ -24,6 +24,7 @@ export interface Env {
   LIMIT_ALL?: RateLimiter;
   LIMIT_LOGIN?: RateLimiter;
   LIMIT_WRITE?: RateLimiter;
+  LIMIT_MAPS?: RateLimiter;
   /** D1 „coach-social“: Konten, Sitzungen, Einladungen (siehe db.ts, accounts.ts). */
   DB?: D1Database;
   /**
@@ -109,6 +110,22 @@ export interface Env {
   STORE_URL_ANDROID?: string;
   /** Rundwege je Person und Tag (Standard 200, 0 = unbegrenzt). */
   MAPS_DAILY_LIMIT?: string;
+  MAPS_ROUTE_URL?: string;
+  MAPS_HEIGHT_URL?: string;
+  MAPS_SURFACE_URL?: string;
+  MAPS_DIRECTIONS_URL?: string;
+  MAPS_PLACES_URL?: string;
+  MAPS_FEATURES_URL?: string;
+  MAPS_ROUTING_KEY?: string;
+  MAPS_PLACES_KEY?: string;
+  MAPS_FEATURES_KEY?: string;
+  MAPS_KEY_HEADER?: string;
+  MAPS_ROUTING_NAME?: string;
+  MAPS_ROUTING_DAILY_LIMIT?: string;
+  MAPS_PLACES_DAILY_LIMIT?: string;
+  MAPS_FEATURES_DAILY_LIMIT?: string;
+  MAPS_CACHE?: string;
+  MAPS_STORE_RELEASED?: string;
 }
 
 /** Ausschnitt des Workers-AI-Bindings, den der Worker nutzt (Tests ersetzen ihn). */

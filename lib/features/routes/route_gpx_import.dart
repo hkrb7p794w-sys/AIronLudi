@@ -48,7 +48,13 @@ class _RouteGpxImportTileState extends ConsumerState<RouteGpxImportTile> {
       if (!mounted) return;
       if (!route.stats.hasElevation) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('Gespeichert, aber ohne Höhenmeter: Der Höhendienst war nicht erreichbar.'))),
+          SnackBar(
+            content: Text(
+              ref.read(mapServicesProvider).height
+                  ? tr('Gespeichert, aber ohne Höhenmeter: Der Höhendienst war nicht erreichbar.')
+                  : tr('Gespeichert, aber ohne Höhenmeter: Die Datei enthält keine Höhen.'),
+            ),
+          ),
         );
       }
       setState(() => _busy = false);
@@ -68,7 +74,7 @@ class _RouteGpxImportTileState extends ConsumerState<RouteGpxImportTile> {
 
   Future<PlannedRoute> _build(GpxTrack track, RouteDiscipline discipline, String name) async {
     var points = track.points;
-    if (RouteTerrain.needsTerrain(points)) {
+    if (ref.read(mapServicesProvider).height && RouteTerrain.needsTerrain(points)) {
       try {
         points = await RouteHeightRefresh.refine(points, ref.read(routingBackendProvider).elevations);
       } on Object {

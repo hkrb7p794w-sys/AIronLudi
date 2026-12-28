@@ -2471,4 +2471,63 @@ void main() {
     final restored = RoutePlannerSettings.fromJson(jsonDecode(jsonEncode(settings.toJson())))!;
     expect(restored.toJson(), settings.toJson());
   });
+
+  group('Kartendienste über den eigenen Server', () {
+    test('Freigaben aus /v1/health: nur ausdrücklich Freigegebenes, sonst nichts', () {
+      final some = MapServices.fromHealth({
+        'maps': {
+          'tiles': true,
+          'roundTrip': true,
+          'store': {'route': true, 'height': 'true', 'tiles': false},
+        },
+      });
+      expect(some.route, isTrue);
+      expect([some.height, some.surface, some.tiles, some.roundTrip], everyElement(isFalse));
+      for (final health in [
+        null,
+        {'ok': true},
+        {
+          'maps': {'tiles': true},
+        },
+      ]) {
+        final none = MapServices.fromHealth(health);
+        expect([none.route, none.places, none.features, none.tiles], everyElement(isFalse));
+      }
+    });
+
+    test('Anfragen tragen nur Werte, keine Abfragesprache', () {
+      const center = GeoPoint(52.52, 13.405);
+      expect(
+        WorkerRoutingFormat.area(center, 3000, {
+          RoutePreference.nature,
+          RoutePreference.paved,
+        }, discipline: RouteDiscipline.run),
+        {
+          'kind': 'area',
+          'center': [52.52, 13.405],
+          'radius': 3000,
+          'wishes': ['nature'],
+        },
+      );
+      expect(WorkerRoutingFormat.area(center, 3000, {RoutePreference.paved}, discipline: RouteDiscipline.run), isNull);
+      final pois = WorkerRoutingFormat.pois(const [center, GeoPoint(52.54, 13.5)], {PoiKind.water});
+      expect(pois['kinds'], ['water']);
+      expect(pois['box'], [closeTo(52.518, 1e-9), closeTo(13.403, 1e-9), closeTo(52.542, 1e-9), closeTo(13.502, 1e-9)]);
+      expect(MapOperation.route.path, 'v1/routing/route');
+    });
+
+    test('Name des Anbieters kommt vom Server', () {
+      final json = {
+        'trip': {
+          'legs': [
+            {
+              'shape': Geo.encodePolyline(const [GeoPoint(52.52, 13.405), GeoPoint(52.53, 13.41)]),
+            },
+          ],
+        },
+      };
+      expect(ValhallaFormat.parseRoute(json).engine, ValhallaFormat.engineName);
+      expect(ValhallaFormat.parseRoute({...json, 'engine': 'Anbieter'}).engine, 'Anbieter');
+    });
+  });
 }

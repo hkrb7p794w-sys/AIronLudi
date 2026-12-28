@@ -14,11 +14,12 @@ getrennt).
 | `POST /v1/statistics`, `GET /v1/statistics` | freiwillige, anonyme Statistik der Store-Ausgabe: ohne Anmeldung zählen, Summen lesen nur mit dem Konto des Betreibers (`src/statistics.ts`) |
 | `POST /v1/reports`, `GET /v1/reports`, `POST /v1/reports/resolve` | nur mit Konto: Inhalte anderer melden; Liste und Entscheidung nur für das Konto des Betreibers (`src/reports.ts`) |
 | `GET/PUT/DELETE /v1/routes[/<id>]` | nur mit Konto: geteilte Strecken in AIronQuads, für alle mit Konto sichtbar (`src/shared-routes.ts`) |
+| `POST /v1/routing/<route\|height\|surface\|directions\|places\|features>` | ohne Anmeldung: Kartendienste der Store-Ausgabe mit Tagesdeckel; Adressen nur aus der Umgebung (`src/routing.ts`) |
 | `GET/PUT/DELETE /v1/game/trophies` | nur mit Konto: Trophäen, sichtbar für Freunde (`src/trophies.ts`) |
 | `GET/PUT/DELETE /v1/workouts[/<id>]` | nur mit Konto: Workouts für AIronQuads, sichtbar für Freunde (`src/shared-workouts.ts`) |
 | `GET/POST/PUT/DELETE /v1/squads[/<code>…]` | nur mit Konto: Squads und Events in AIronQuads (gemeinsam fahren, Events mit fester Startzeit für alle mit Konto; `src/squads.ts`) |
 
-**Schutz und Aufräumen:** `src/guard.ts` begrenzt Anfragen je Minute (Bindings `LIMIT_ALL`, `LIMIT_LOGIN`, `LIMIT_WRITE` in
+**Schutz und Aufräumen:** `src/guard.ts` begrenzt Anfragen je Minute (Bindings `LIMIT_ALL`, `LIMIT_LOGIN`, `LIMIT_WRITE`, `LIMIT_MAPS` in
 `wrangler.jsonc`; Antwort 429 mit `code: "rate_limited"`) und ergänzt die Sicherheits-Kopfzeilen. `src/owned.ts` führt Buch,
 welche KV-Einträge wem gehören, damit sie mit dem Konto verschwinden. `src/maintenance.ts` räumt nachts Abgelaufenes und
 Verwaistes weg. Neue Tabelle mit einer Kontospalte: in `ACCOUNT_CLEANUP` und `ACCOUNT_TABLES` eintragen, `guard.test.ts` prüft das.

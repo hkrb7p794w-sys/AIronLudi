@@ -29,10 +29,11 @@ final class NoRouteFound implements Exception {
 
 /// Antwort unbrauchbar oder Dienst gestört (Rate-Limit, Wartung) – ein anderer Router kann helfen.
 final class RoutingUnavailable implements Exception {
-  const RoutingUnavailable(this.message, {this.retryAfter});
+  const RoutingUnavailable(this.message, {this.retryAfter, this.saysWhatToDo = false});
 
   final String message;
   final Duration? retryAfter;
+  final bool saysWhatToDo;
 
   @override
   String toString() => message;
@@ -228,7 +229,7 @@ abstract final class ValhallaFormat {
     return RoutedPath(
       points: points,
       distanceMeters: kilometers is num ? kilometers * 1000 : Geo.length(points),
-      engine: engineName,
+      engine: json['engine'] is String ? json['engine'] as String : engineName,
     );
   }
 

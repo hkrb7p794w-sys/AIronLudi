@@ -102,13 +102,16 @@ class RouteForUnitSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final suggestion = RouteForWorkout.suggest(
-      isBike: isBike,
-      isRun: isRun,
-      minutes: minutes,
-      meters: meters,
-      runThresholdPace: runThresholdPace,
-    );
+    final canPlan = ref.watch(mapServicesProvider).route;
+    final suggestion = canPlan
+        ? RouteForWorkout.suggest(
+            isBike: isBike,
+            isRun: isRun,
+            minutes: minutes,
+            meters: meters,
+            runThresholdPace: runThresholdPace,
+          )
+        : null;
     final store = ref.watch(routeStoreProvider);
     final assigned = [
       for (final route in [...store.openRoutes, ...store.archive])
@@ -116,7 +119,7 @@ class RouteForUnitSection extends ConsumerWidget {
     ];
     // Automatischer Vorschlag für Läufe, solange der Einheit noch keine Route zugeordnet ist (Tag nicht vorbei).
     final runs = store.runSuggestions;
-    final runBrief = isRun && runs.enabled && assigned.isEmpty && day >= CalendarDay.today()
+    final runBrief = canPlan && isRun && runs.enabled && assigned.isEmpty && day >= CalendarDay.today()
         ? brief?.call(runs.preferences)
         : null;
     if (suggestion == null && assigned.isEmpty) return const SizedBox.shrink();
