@@ -538,8 +538,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T21: Ohne Garmin bleibt nichts leer: Fitness & Form rechnet selbst, Kacheln ohne Quelle verschwinden
 
-- **Status:** in Arbeit
-- **Verbrauch:** 307398
+- **Status:** erledigt
+- **Verbrauch:** 888531
 - **Abhängig von:** T12
 - **UI:** ja
 - **Modell:** opus
