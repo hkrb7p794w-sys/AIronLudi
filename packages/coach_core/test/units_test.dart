@@ -83,6 +83,23 @@ void main() {
     expect(Units.fromKilometers(Units.toKilometers(26.2)), closeTo(26.2, 1e-9));
   });
 
+  test('Trinkmengen gehen in fl oz auf 1 ml genau hin und zurück', () {
+    for (final (ounces, milliliters) in [(8.0, 237.0), (12.0, 355.0), (16.0, 473.0), (24.0, 710.0)]) {
+      expect(Units.toMilliliters(ounces).roundToDouble(), milliliters);
+      expect(Units.fromMilliliters(Units.toMilliliters(ounces)), closeTo(ounces, 1e-9));
+      expect(Units.fluid(milliliters), '${ounces.round()} fl oz');
+    }
+    expect(Hydration.glass, 237);
+    expect(Hydration.amounts, [237, 355, 473, 710]);
+    expect(Units.fluid(2600), '88 fl oz');
+    expect(L10n.inGerman(() => Units.fluid(250)), '250 ml');
+    Units.system = UnitSystem.metric;
+    expect(Units.fluid(250), '250 ml');
+    expect(Units.toMilliliters(250), 250);
+    expect(Hydration.glass, 250);
+    expect(Hydration.amounts, [150, 200, 250, 330, 500, 750, 1000]);
+  });
+
   test('Wert und Einheit getrennt', () {
     expect(Units.pair('10.2', 'km'), (value: '6.3', unit: 'mi'));
     expect(Units.pair('5:00', '/km'), (value: '8:03', unit: '/mi'));

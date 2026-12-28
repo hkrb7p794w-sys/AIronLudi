@@ -168,6 +168,26 @@ void main() {
       expect(VoiceAnswers.waterLogged(500), '500 Milliliter Wasser eingetragen.');
     });
 
+    test('Wasser in US-Maßen, deutsch und englisch', () {
+      Units.system = UnitSystem.imperial;
+      addTearDown(() {
+        Units.system = UnitSystem.metric;
+        L10n.language = AppLanguage.german;
+      });
+      expect(
+        VoiceAnswers.waterLogged(237, total: 1500, target: 2600),
+        '8 Flüssigunzen Wasser eingetragen. Getrunken: 51 von 88 Flüssigunzen.',
+      );
+      expect(VoiceAnswers.waterLogged(473, total: 473), endsWith('Getrunken: 16 Flüssigunzen.'));
+      expect(VoiceAnswers.waterOutOfRange, contains('zwischen 2 und 100 Flüssigunzen'));
+      expect(VoiceAnswers.nutrition(_snapshot(nutrition: _nutrition(0, null))), contains('0 Flüssigunzen'));
+      L10n.language = AppLanguage.english;
+      expect(
+        VoiceAnswers.waterLogged(237, total: 1500, target: 2600),
+        '8 fluid ounces of water logged. Drunk: 51 of 88 fluid ounces.',
+      );
+    });
+
     test('Gewicht mit Vergleich zur letzten Wägung', () {
       final today = CalendarDay(2026, 12, 21);
       WeightEntry entry(CalendarDay day, double kg) =>

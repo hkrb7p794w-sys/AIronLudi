@@ -334,6 +334,7 @@ final class WidgetPublisher {
       vitals: vitals,
       upcoming: _upcoming(today, activities: recentActivities, gymDays: gymDays, hasGarminData: days.isNotEmpty),
       races: WidgetRace.upcoming(profile: settings.profile, season: settings.season, today: today),
+      waterInFluidOunces: Units.isImperial ? true : null,
     );
     // Mahlzeiten-Anzeigen: nur Tage mit eingetragenem Essen (Wasser allein zählt nicht), lückenlos.
     final foodDays = {

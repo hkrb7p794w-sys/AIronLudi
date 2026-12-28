@@ -289,18 +289,23 @@ struct GymWidgetIntent: WidgetConfigurationIntent {
   init() {}
 }
 
-/// 250 ml Wasser vormerken (Knopf im Widget und am Sperrbildschirm). Läuft in der Erweiterung; die App übernimmt den Eintrag
-/// beim nächsten Öffnen, das Widget zählt ihn sofort mit.
 struct AddWaterIntent: AppIntent {
   static let title: LocalizedStringResource = "250 ml Wasser"
   static let isDiscoverable = false
 
+  @Parameter(title: "Menge", default: 250.0) var milliliters: Double
+
   init() {}
+
+  init(milliliters: Double) {
+    self.milliliters = milliliters
+  }
 
   func perform() async throws -> some IntentResult {
     // Ohne App Group ginge der Eintrag still verloren.
     guard WidgetStore.isAvailable else { throw WaterUnavailable() }
-    WidgetStore.updateQueue { $0.addWater(250, at: .now) }
+    let amount = milliliters
+    WidgetStore.updateQueue { $0.addWater(amount, at: .now) }
     // Der Knopf am Sperrbildschirm gehört zu keinem Widget; iOS lädt sie dann nicht von selbst neu.
     WidgetCenter.shared.reloadAllTimelines()
     return .result()
@@ -456,7 +461,12 @@ enum Style {
 
   static func kcal(_ value: Double) -> String { "\(Int(value.rounded()))" }
   static func grams(_ value: Double) -> String { "\(Int(value.rounded())) g" }
-  static func liters(_ milliliters: Double) -> String { "\(GermanFormat.decimal(milliliters / 1_000)) l" }
+  static func water(_ milliliters: Double, fluidOunces: Bool) -> String {
+    "\(waterNumber(milliliters, fluidOunces: fluidOunces)) \(fluidOunces ? "fl oz" : "l")"
+  }
+  static func waterNumber(_ milliliters: Double, fluidOunces: Bool) -> String {
+    fluidOunces ? GermanFormat.grouped(milliliters / 29.5735295625) : GermanFormat.decimal(milliliters / 1_000)
+  }
 }
 
 // MARK: - Kacheln (frei wählbare Anzeigen)
@@ -628,8 +638,8 @@ enum WidgetTile: String, AppEnum, CaseIterable {
       guard let nutrition = snapshot.nutrition else { break }
       tile.emoji = "💧"
       tile.fraction = nutrition.waterFraction
-      tile.value = Style.liters(nutrition.waterMilliliters)
-      tile.short = GermanFormat.decimal(nutrition.waterMilliliters / 1_000)
+      tile.value = Style.water(nutrition.waterMilliliters, fluidOunces: snapshot.showsFluidOunces)
+      tile.short = Style.waterNumber(nutrition.waterMilliliters, fluidOunces: snapshot.showsFluidOunces)
       tile.active = nutrition.waterMilliliters > 0
     case .week:
       let today = snapshot.today
@@ -732,8 +742,8 @@ enum WidgetTile: String, AppEnum, CaseIterable {
       tile.emoji = "💧"
       tile.badge = .plus
       tile.fraction = nutrition.waterFraction
-      tile.value = Style.liters(nutrition.waterMilliliters)
-      tile.short = GermanFormat.decimal(nutrition.waterMilliliters / 1_000)
+      tile.value = Style.water(nutrition.waterMilliliters, fluidOunces: snapshot.showsFluidOunces)
+      tile.short = Style.waterNumber(nutrition.waterMilliliters, fluidOunces: snapshot.showsFluidOunces)
       tile.active = true
     case .capture:
       tile.badge = .plus
@@ -804,6 +814,12 @@ struct TileValue {
   var badge: RingTile.Badge = .hidden
   var active: Bool
   var route: AppRoute
+
+  func titled(_ title: String) -> TileValue {
+    var copy = self
+    copy.title = title
+    return copy
+  }
 }
 
 /// Kachel an ihrem Platz: „Wasser +250 ml“ ist ein Knopf (läuft im Widget), sonst öffnet Antippen die Seite der
@@ -817,9 +833,13 @@ struct TileCell: View {
   var body: some View {
     let value = tile.value(in: display)
     if tile == .addWater, WidgetStore.isAvailable {
-      Button(intent: AddWaterIntent()) { TileView(value: value, size: size) }
+      let fluidOunces = display.snapshot.showsFluidOunces
+      Button(intent: AddWaterIntent(milliliters: fluidOunces ? 237 : 250)) {
+        TileView(value: fluidOunces ? value.titled("+8 fl oz") : value, size: size)
+      }
         .buttonStyle(.plain)
-        .accessibilityLabel(tr("250 Milliliter Wasser eintragen"))
+        .accessibilityLabel(
+          fluidOunces ? tr("8 Flüssigunzen Wasser eintragen") : tr("250 Milliliter Wasser eintragen"))
     } else if links {
       Link(destination: value.route.url) { TileView(value: value, size: size) }
     } else {

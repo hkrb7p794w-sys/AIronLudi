@@ -69,6 +69,7 @@ class _DayCopySheetState extends State<DayCopySheet> {
     final existing = widget.meals.where((meal) => meal.day == widget.to && !meal.isWater).length;
     final muted = AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final water = _water;
+    final waterMilliliters = water.expand((meal) => meal.items).fold(0.0, (sum, item) => sum + item.grams);
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -127,7 +128,7 @@ class _DayCopySheetState extends State<DayCopySheet> {
                     onChanged: (on) => _toggle(water.map((meal) => meal.id), on ?? false),
                     title: Text(tr('Wasser')),
                     subtitle: Text(
-                      '${GermanFormat.grouped(water.expand((meal) => meal.items).fold(0.0, (sum, item) => sum + item.grams))} ml',
+                      '${GermanFormat.grouped(Units.fromMilliliters(waterMilliliters))} ${Units.fluidUnit}',
                     ),
                   ),
               ],

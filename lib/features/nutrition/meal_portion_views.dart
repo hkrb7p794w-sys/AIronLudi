@@ -173,8 +173,6 @@ class WaterSheet extends StatelessWidget {
 
   final List<StoredMeal> entries;
 
-  static const amounts = [150.0, 200.0, 250.0, 330.0, 500.0, 750.0, 1000.0];
-
   @override
   Widget build(BuildContext context) => SafeArea(
     child: SingleChildScrollView(
@@ -190,9 +188,9 @@ class WaterSheet extends StatelessWidget {
                 child: Wrap(
                   spacing: 8,
                   children: [
-                    for (final amount in amounts)
+                    for (final amount in Hydration.amounts)
                       ActionChip(
-                        label: Text(amount >= 1000 ? '1 l' : '${amount.round()} ml'),
+                        label: Text(amount >= 1000 ? '1 l' : Units.fluid(amount)),
                         onPressed: () => Navigator.of(context).pop<Object>(amount),
                       ),
                   ],
@@ -207,7 +205,7 @@ class WaterSheet extends StatelessWidget {
                 for (final entry in entries.reversed)
                   ListTile(
                     leading: const Icon(Icons.water_drop_outlined, color: AppPalette.cyan),
-                    title: Text('${entry.items.fold<double>(0, (sum, item) => sum + item.grams).round()} ml'),
+                    title: Text(Units.fluid(entry.items.fold(0, (sum, item) => sum + item.grams))),
                     subtitle: Text(TimeOfDay.fromDateTime(entry.createdAt.toLocal()).format(context)),
                     trailing: IconButton(
                       tooltip: tr('Wasser löschen'),

@@ -6,6 +6,7 @@ import '../../services/providers.dart';
 import '../../ui/tokens.dart';
 import '../plan/start_unit.dart';
 import '../plan/today_start.dart';
+import '../subscription/plus_views.dart';
 
 void startFromToday(BuildContext context, UnitStart start) {
   final settings = ProviderScope.containerOf(context, listen: false).read(coachSettingsProvider);
@@ -52,10 +53,12 @@ class TodayStartButton extends StatelessWidget {
             ),
           ),
           if (start.secondary case final secondary?)
-            TextButton(
+            TextButton.icon(
               style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44)),
               onPressed: () => startFromToday(context, secondary),
-              child: Text(secondary.label, textAlign: TextAlign.center),
+              icon: secondary.locked ? const PlusLock() : null,
+              iconAlignment: IconAlignment.end,
+              label: Text(secondary.label, textAlign: TextAlign.center),
             ),
         ],
       ),

@@ -335,6 +335,15 @@ void main() {
       expect(snapshot().display(day.adding(1)).snapshot.vitals, isNull);
     });
 
+    test('Wasser in fl oz: optionales Feld, bleibt am neuen Tag', () {
+      expect(snapshot().toJson().keys, isNot(contains('waterInFluidOunces')));
+      expect(WidgetSnapshot.fromJson(snapshot().toJson())!.waterInFluidOunces, isNull);
+      final american = WidgetSnapshot.fromJson(snapshot().toJson()..['waterInFluidOunces'] = true)!;
+      expect(american.toJson()['waterInFluidOunces'], isTrue);
+      expect(american, isNot(snapshot()));
+      expect(american.display(day.adding(1)).snapshot.waterInFluidOunces, isTrue);
+    });
+
     test('gleicher Tag: Werte plus wartendes Wasser', () {
       final queue = WidgetActionQueue()..addWater(250, at: noon(day));
       final display = snapshot().display(day, queue: queue);

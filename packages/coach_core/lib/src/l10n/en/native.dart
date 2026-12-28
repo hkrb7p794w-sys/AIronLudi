@@ -66,6 +66,7 @@ const nativeEnglish = <String, String>{
   '{0} drüber': '{0} over',
   'Foto, Text': 'Photo, text',
   '250 Milliliter Wasser eintragen': 'Log 250 millilitres of water',
+  '8 Flüssigunzen Wasser eintragen': 'Log 8 fluid ounces of water',
   'Serie: {0} Tage': 'Streak: {0} days',
   '{0}, Serie: {1} Tage': '{0}, streak: {1} days',
   'Früh': 'Morn.',

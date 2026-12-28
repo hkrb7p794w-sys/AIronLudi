@@ -283,7 +283,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
       title: 'Wasser',
       category: NutritionController.category(DateTime.now()),
       items: [MealItem.water(milliliters: milliliters)],
-      label: tr('{0} ml Wasser', [milliliters.round()]),
+      label: tr(Units.isImperial ? '{0} fl oz Wasser' : '{0} ml Wasser', [Units.fromMilliliters(milliliters).round()]),
     ),
   );
 

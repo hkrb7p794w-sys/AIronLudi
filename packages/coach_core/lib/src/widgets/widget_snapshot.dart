@@ -920,6 +920,7 @@ final class WidgetSnapshot {
     this.vitals,
     this.upcoming,
     this.races,
+    this.waterInFluidOunces,
     this.version = currentVersion,
   });
 
@@ -956,6 +957,8 @@ final class WidgetSnapshot {
   /// Kommende Wettkämpfe, der nächste zuerst; fehlt in älteren Ständen.
   List<WidgetRace>? races;
 
+  final bool? waterInFluidOunces;
+
   WidgetHealth? healthFor(HealthMetric metric) => health.firstWhereOrNull((item) => item.metric == metric);
 
   WidgetSnapshot copy() => WidgetSnapshot(
@@ -970,6 +973,7 @@ final class WidgetSnapshot {
     vitals: vitals,
     upcoming: upcoming,
     races: races,
+    waterInFluidOunces: waterInFluidOunces,
     version: version,
   );
 
@@ -1107,6 +1111,7 @@ final class WidgetSnapshot {
     'vitals': ?vitals?.toJson(),
     'upcoming': ?upcoming?.map((item) => item.toJson()).toList(),
     'races': ?races?.map((race) => race.toJson()).toList(),
+    'waterInFluidOunces': ?waterInFluidOunces,
   };
 
   static WidgetSnapshot? fromJson(Object? json) {
@@ -1150,6 +1155,7 @@ final class WidgetSnapshot {
       vitals: vitals,
       upcoming: upcoming,
       races: races,
+      waterInFluidOunces: json['waterInFluidOunces'] == true ? true : null,
     );
   }
 
@@ -1167,7 +1173,8 @@ final class WidgetSnapshot {
       other.mealStreak == mealStreak &&
       other.vitals == vitals &&
       const ListEquality<WidgetDay>().equals(other.upcoming, upcoming) &&
-      const ListEquality<WidgetRace>().equals(other.races, races);
+      const ListEquality<WidgetRace>().equals(other.races, races) &&
+      other.waterInFluidOunces == waterInFluidOunces;
 
   @override
   int get hashCode => Object.hash(version, day, today, nutrition, gym, streak, mealStreak, vitals);

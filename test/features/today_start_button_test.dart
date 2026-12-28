@@ -13,6 +13,7 @@ import 'package:aironludi/features/today/plan_day_actions.dart';
 import 'package:aironludi/features/today/today_start_button.dart';
 import 'package:aironludi/features/today/week_overview.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/store/subscription_service.dart';
 import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
@@ -48,6 +49,7 @@ Future<ProviderContainer> _launch(
   Size size = const Size(1170, 6000),
   double textScale = 1,
   int? readiness,
+  AppAccess access = AppAccess.everything,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 3;
@@ -55,7 +57,10 @@ Future<ProviderContainer> _launch(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final widget = (await tester.runAsync(() async {
-    final widget = await app(onboarded: true) as UncontrolledProviderScope;
+    final widget = await app(
+      onboarded: true,
+      overrides: [appAccessProvider.overrideWithValue(access)],
+    ) as UncontrolledProviderScope;
     if (readiness != null) {
       await widget.container
           .read(metricsRepositoryProvider)
@@ -269,6 +274,23 @@ void main() {
     await _tap(tester, menu);
     expect(find.text('Diese Woche auslassen'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Ohne Abo: Schloss am kleinen Rad-Knopf passt auch mit doppelter Schrift auf 320 pt', (tester) async {
+    await tester.runAsync(loadFonts);
+    await _launch(
+      tester,
+      [TrainingSport.bike],
+      size: const Size(960, 9000),
+      textScale: 2,
+      access: const AppAccess(edition: AppEdition.store, plan: AppPlan.free),
+    );
+    expect(tester.takeException(), isNull);
+    expect(_filled('Ausfahrt aufzeichnen'), findsOneWidget);
+    final lock = find.descendant(of: find.byType(TodayStartButton), matching: find.byIcon(Icons.lock_outline));
+    expect(lock, findsOneWidget);
+    expect(tester.getRect(find.byType(TodayStartButton)).contains(tester.getBottomRight(lock)), isTrue);
+    _expectNoBrokenWords(tester);
   });
 
   testWidgets('Saisonplan: offene Läufe haben ein Startsymbol, Ausfälle keines', (tester) async {
