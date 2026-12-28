@@ -426,7 +426,7 @@ object WidgetRings {
 object WidgetBars {
     private const val DEFAULT_WIDTH = 250
     private const val PADDING = 24
-    private const val BALANCE_HEIGHT = 26
+    private const val BALANCE_HEIGHT = 22
 
     fun contentWidth(context: Context, id: Int): Int {
         val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
@@ -449,16 +449,16 @@ object WidgetBars {
         val width = bitmap.width.toFloat()
         val center = width / 2
         val gap = 5 * density
-        val top = 4 * density
-        val bottom = 16 * density
+        val top = 3 * density
+        val bottom = 14 * density
         draw(canvas, RectF(0f, top, center - gap, bottom), left.fraction, left.color, dark, growsLeft = true)
         draw(canvas, RectF(center + gap, top, width, bottom), right.fraction, right.color, dark, growsLeft = false)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = if (dark) Color.WHITE else Color.rgb(28, 28, 30)
-        canvas.drawRect(center - density, 0f, center + density, 20 * density, paint)
+        canvas.drawRect(center - density, 0f, center + density, 17 * density, paint)
         paint.color = WidgetColors.neutral
         val base = Path()
-        base.moveTo(center, 20 * density)
+        base.moveTo(center, 17 * density)
         base.lineTo(center - 4 * density, BALANCE_HEIGHT * density)
         base.lineTo(center + 4 * density, BALANCE_HEIGHT * density)
         base.close()
@@ -1059,6 +1059,7 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
                 val text = when {
                     key == "hidden" || tile.short == "–" -> null
                     key == "streak" -> "🔥 ${tile.short}"
+                    WidgetEdition.IS_STORE && key == "steps" -> "👟 ${tile.short}"
                     key == "bodyBattery" -> if (view == R.id.ring_battery) "${tile.short} % 🔋" else "🔋 ${tile.short} %"
                     else -> "${tile.title} ${tile.short}"
                 }

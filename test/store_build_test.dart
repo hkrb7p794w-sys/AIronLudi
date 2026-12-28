@@ -83,7 +83,7 @@ void main() {
     String private(String path) => File(path).readAsStringSync().replaceAll('\r\n', '\n');
     String store(String path) => files[path] ?? private(path);
 
-    test('eigene Darstellung nur im Store eingeschaltet, je Plattform ein Schalter', () {
+    test('ein Schalter je Plattform, nur im Store an; Kennungen und Kachelschlüssel bleiben gleich', () {
       const switches = {swiftPath: 'static let isStore = ', kotlinPath: 'const val IS_STORE = '};
       switches.forEach((path, declaration) {
         expect(private(path), contains('${declaration}false'));
@@ -91,6 +91,13 @@ void main() {
         expect(store(path), contains('${declaration}true'));
         expect(store(path), isNot(contains('${declaration}false')));
       });
+      List<String> all(RegExp pattern, String source) => [for (final match in pattern.allMatches(source)) match[1]!];
+      final kinds = RegExp(r'"[\w.]+\.(widget\.\w+)"');
+      const storePath = 'ios/CoachWidgets/WidgetStore.swift';
+      expect(all(kinds, store(storePath)), all(kinds, private(storePath)));
+      expect(all(kinds, private(storePath)), hasLength(13));
+      final cases = RegExp(r'enum WidgetTile: [\s\S]*?(case [\s\S]*?)static let');
+      expect(all(cases, store(swiftPath)), all(cases, private(swiftPath)));
     });
 
     test('Energiereserve und Stress sind im Store nirgends Voreinstellung', () {
@@ -173,19 +180,14 @@ void main() {
         final path = '$resources/xml/widget_${widget}_info.xml';
         expect(store(path), contains('android:initialLayout="@layout/$layout"'));
         expect(private(path), isNot(contains('@layout/$layout"')));
-        expect(File('$resources/layout/$layout.xml').existsSync(), isTrue);
+        final sizes = RegExp(r'autoSizeMaxTextSize="(\d+)sp"\s+android:autoSizeMinTextSize="(\d+)sp"');
+        final source = private('$resources/layout/$layout.xml');
+        expect(sizes.allMatches(source), hasLength('autoSizeTextType'.allMatches(source).length));
+        for (final match in sizes.allMatches(source)) {
+          expect(int.parse(match[1]!), greaterThan(int.parse(match[2]!)), reason: 'sonst stürzt Android beim Laden ab');
+        }
         expect(private(kotlinPath), contains('if (WidgetEdition.IS_STORE) R.layout.$layout else R.layout.'));
       });
-    });
-
-    test('Kennungen der Widgets und Schlüssel der Kacheln sind in beiden Ausgaben gleich', () {
-      List<String> all(RegExp pattern, String source) => [for (final match in pattern.allMatches(source)) match[1]!];
-      final kinds = RegExp(r'"[\w.]+\.(widget\.\w+)"');
-      const storePath = 'ios/CoachWidgets/WidgetStore.swift';
-      expect(all(kinds, store(storePath)), all(kinds, private(storePath)));
-      expect(all(kinds, private(storePath)), hasLength(13));
-      final cases = RegExp(r'enum WidgetTile: [\s\S]*?(case [\s\S]*?)static let');
-      expect(all(cases, store(swiftPath)), all(cases, private(swiftPath)));
     });
   });
 
