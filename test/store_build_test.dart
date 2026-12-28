@@ -75,6 +75,120 @@ void main() {
     expect(files['android/app/src/main/res/values-en/widget_strings.xml'], isNot(contains('Energiereserve')));
   });
 
+  group('Widgets', () {
+    const swiftPath = 'ios/CoachWidgets/HomeWidgets.swift';
+    const kotlinPath = 'android/app/src/main/kotlin/io/github/hkrb7p794w/aironludi/HomeWidgets.kt';
+    const manifestPath = 'android/app/src/main/AndroidManifest.xml';
+    const resources = 'android/app/src/main/res';
+    String private(String path) => File(path).readAsStringSync().replaceAll('\r\n', '\n');
+    String store(String path) => files[path] ?? private(path);
+
+    test('eigene Darstellung nur im Store eingeschaltet, je Plattform ein Schalter', () {
+      const switches = {swiftPath: 'static let isStore = ', kotlinPath: 'const val IS_STORE = '};
+      switches.forEach((path, declaration) {
+        expect(private(path), contains('${declaration}false'));
+        expect(private(path), isNot(contains('${declaration}true')));
+        expect(store(path), contains('${declaration}true'));
+        expect(store(path), isNot(contains('${declaration}false')));
+      });
+    });
+
+    test('Energiereserve und Stress sind im Store nirgends Voreinstellung', () {
+      final defaults = RegExp(r'default: \.(?:bodyBattery|stress)\) var (\w+)');
+      final privateDefaults = defaults.allMatches(private(swiftPath)).map((match) => match[1]);
+      expect(privateDefaults, containsAll(['slot3', 'topRight', 'metric', 'tile']));
+      final lockStress = RegExp(r'struct LockStressIntent[\s\S]*?\n}\n');
+      final swift = store(swiftPath).replaceFirst(lockStress, '');
+      expect(defaults.allMatches(swift), isEmpty);
+      expect(swift, contains('default: .restingHeartRate) var metric: HealthWidgetMetric'));
+      expect(swift, contains('default: .steps) var topRight: WidgetTile'));
+      expect(swift, isNot(contains('(.streak, .bodyBattery)')));
+
+      final kotlin = private(kotlinPath);
+      expect(kotlin, contains('val defaultTile = if (IS_STORE) "steps" else "bodyBattery"'));
+      expect(kotlin, contains('val defaultMetric = if (IS_STORE) "restingHeartRate" else "bodyBattery"'));
+      expect(kotlin, isNot(matches(RegExp(r'"(?:slot\d|topRight|metric)"(?: to|,)\s+"bodyBattery"'))));
+      expect(kotlin, contains('if (IS_STORE) setOf("bodyBattery", "stress") else emptySet()'));
+      expect(kotlin, contains('options.filter { WidgetEdition.offers(it.first) }'));
+      expect(kotlin, contains(').filter { WidgetEdition.offers(it.first) },'));
+      expect(kotlin, contains('.filter { WidgetEdition.offers(it.optString("metric")) }'));
+    });
+
+    test('Fitnessalter und Stress fehlen nur im Store', () {
+      for (final widget in ['FitnessAgeWidget', 'LockStressWidget']) {
+        expect(private(swiftPath), contains('    $widget()\n'));
+        expect(store(swiftPath), isNot(contains('$widget()')));
+      }
+      expect(private(manifestPath), contains('".FitnessAgeWidget"'));
+      expect(store(manifestPath), isNot(contains('FitnessAge')));
+      expect(store(manifestPath), isNot(contains('fitness_age')));
+      final receiver = RegExp('<receiver ');
+      expect(receiver.allMatches(store(manifestPath)).length, receiver.allMatches(private(manifestPath)).length - 1);
+      expect(
+        '</receiver>'.allMatches(store(manifestPath)).length,
+        '</receiver>'.allMatches(private(manifestPath)).length - 1,
+      );
+    });
+
+    test('Namen und Beschreibungen nennen im Store weder Ringe noch Energiereserve', () {
+      final forbidden = RegExp(
+        r'\b(?:drei )?ring(?:e|s)?\b|Energiereserve|Energy reserve|Body Battery',
+        caseSensitive: false,
+      );
+      for (final folder in ['values', 'values-en']) {
+        final path = '$resources/$folder/widget_strings.xml';
+        expect(private(path), matches(forbidden));
+        expect(store(path), isNot(matches(forbidden)));
+      }
+      final shown = RegExp(r'(?:configurationDisplayName|description|IntentDescription)\("([^"]*)"\)|title: "([^"]*)"');
+      Iterable<String> texts(String source) => shown.allMatches(source).map((match) => match[1] ?? match[2]!);
+      expect(texts(private(swiftPath)).where(forbidden.hasMatch), isNotEmpty);
+      expect(texts(store(swiftPath)).where(forbidden.hasMatch), isEmpty);
+      expect(store(swiftPath), contains('.configurationDisplayName("Drei Werte")'));
+      expect(store('$resources/values/widget_strings.xml'), contains('>Drei Werte</string>'));
+      expect(store('$resources/values-en/widget_strings.xml'), contains('>Three values</string>'));
+      expect(store('$resources/raw/native_en.json'), isNot(contains('Ringe')));
+    });
+
+    test('jeder deutsche Name hat im Store eine englische Fassung und steht nur einmal in der Datei', () {
+      final entry = RegExp(r'^"((?:[^"\\]|\\.)*)" = ', multiLine: true);
+      final english = [
+        for (final match in entry.allMatches(store('ios/CoachWidgets/en.lproj/Localizable.strings'))) match[1]!,
+      ];
+      expect(english.toSet(), hasLength(english.length));
+      expect(english, containsAll(['Drei Werte', 'Wert links', 'Wert rechts', 'Wert 1', 'Wert 2', 'Wert 3']));
+      final declared = RegExp(r'(?:configurationDisplayName|description)\("([^"]*)"\)');
+      expect(english, containsAll({for (final match in declared.allMatches(store(swiftPath))) match[1]}));
+    });
+
+    test('Android zeigt im Store beim Hinzufügen schon die eigene Darstellung', () {
+      const layouts = {
+        'vitals': 'widget_balance',
+        'rings': 'widget_values_three',
+        'sleep_ring': 'widget_value_single',
+        'recovery_ring': 'widget_value_single',
+        'strain_ring': 'widget_value_single',
+      };
+      layouts.forEach((widget, layout) {
+        final path = '$resources/xml/widget_${widget}_info.xml';
+        expect(store(path), contains('android:initialLayout="@layout/$layout"'));
+        expect(private(path), isNot(contains('@layout/$layout"')));
+        expect(File('$resources/layout/$layout.xml').existsSync(), isTrue);
+        expect(private(kotlinPath), contains('if (WidgetEdition.IS_STORE) R.layout.$layout else R.layout.'));
+      });
+    });
+
+    test('Kennungen der Widgets und Schlüssel der Kacheln sind in beiden Ausgaben gleich', () {
+      List<String> all(RegExp pattern, String source) => [for (final match in pattern.allMatches(source)) match[1]!];
+      final kinds = RegExp(r'"[\w.]+\.(widget\.\w+)"');
+      const storePath = 'ios/CoachWidgets/WidgetStore.swift';
+      expect(all(kinds, store(storePath)), all(kinds, private(storePath)));
+      expect(all(kinds, private(storePath)), hasLength(13));
+      final cases = RegExp(r'enum WidgetTile: [\s\S]*?(case [\s\S]*?)static let');
+      expect(all(cases, store(swiftPath)), all(cases, private(swiftPath)));
+    });
+  });
+
   test('store.json: Name fehlt, ist ungültig oder ergibt die Kennung', () {
     StoreBrand read(String name, [String id = '']) =>
         StoreBrand.fromJson({'EDITION': 'store', 'APP_NAME': name, 'APP_ID': id});
