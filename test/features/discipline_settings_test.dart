@@ -161,7 +161,8 @@ void main() {
     await tester.tap(find.text('Verlauf aus Backup importieren'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pumpAndSettle();
-    expect(find.textContaining('vorhanden.database'), findsOneWidget);
+    expect(find.text('Die Datei ließ sich nicht öffnen. Ist es ein GymBook-Backup?'), findsOneWidget);
+    expect(find.textContaining('vorhanden.database'), findsNothing);
   });
 
   testWidgets('Diagnose: Rohantworten mit Feldnamen, Health-Prüfung, Version', (tester) async {

@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../services/social/social_service.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/symbols.dart';
@@ -25,7 +25,7 @@ part 'social_comments.dart';
 part 'social_comments_friends.dart';
 part 'social_person.dart';
 
-String _errorText(Object error) => error is AIClientError ? error.message : '$error';
+String _errorText(Object error) => userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
 
 String personHint() => tr('Tippe auf eine Person, um sie zu sperren oder zu melden.');
 
@@ -465,10 +465,10 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
         ),
       ];
     }
-    if (_error case final error?) {
+    if (_error case final notice?) {
       return [
         FormSection(
-          footer: tr('Die Werte des Trainings konnten nicht geladen werden ({0}). Prüfe die Verbindung.', [error]),
+          footer: tr('Die Werte des Trainings konnten nicht geladen werden ({0}). Prüfe die Verbindung.', [notice]),
           children: [
             ListTile(
               leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),

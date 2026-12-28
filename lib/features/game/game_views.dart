@@ -6,10 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/repositories/gym_repository.dart';
 import '../../data/storage.dart';
-import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../services/social/trophy_service.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
@@ -546,7 +546,9 @@ class _NewChallengeScreenState extends ConsumerState<NewChallengeScreen> {
           );
       if (mounted) Navigator.of(context).pop();
     } on Object catch (error) {
-      if (mounted) setState(() => _error = error is AIClientError ? error.message : '$error');
+      if (mounted) {
+        setState(() => _error = userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.')));
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }

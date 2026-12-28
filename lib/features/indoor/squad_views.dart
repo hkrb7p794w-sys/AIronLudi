@@ -294,11 +294,11 @@ class SquadBoard extends ConsumerWidget {
               '${current.isPlanned ? tr('Event') : tr('Squad')} · ${current.title}',
               style: AppText.headline(context),
             ),
-            if (squad.error case final error?)
+            if (squad.error case final notice?)
               Padding(
                 padding: const EdgeInsets.only(top: LiquidSpacing.xs),
                 child: Text(
-                  tr('Verbindung gestört: {0} Die App versucht es weiter.', [error]),
+                  tr('Verbindung gestört: {0} Die App versucht es weiter.', [notice]),
                   key: const ValueKey('quads:squad-fehler'),
                   style: AppText.caption(context).copyWith(color: AppColors.of(context).caution),
                 ),

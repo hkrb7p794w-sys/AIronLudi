@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/settings/settings_store.dart';
+import '../../ui/error_text.dart';
 
 /// Gestellter Wecker (gleiches JSON wie `WakeAlarmService.Stored` in Swift).
 final class StoredWakeAlarm {
@@ -155,7 +156,9 @@ final class WakeAlarmService extends ChangeNotifier {
       notifyListeners();
       return true;
     } on Object catch (error) {
-      lastError = tr('Wecker konnte nicht gestellt werden: {0}', [error]);
+      lastError = tr('Wecker konnte nicht gestellt werden: {0}', [
+        userErrorText(error, tr('Bitte versuche es noch einmal.')),
+      ]);
       notifyListeners();
       return false;
     }

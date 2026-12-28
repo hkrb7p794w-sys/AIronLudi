@@ -74,9 +74,6 @@ const servicesEnglish = <String, String>{
       '{0} sets written to the Garmin watch recording – one activity with calories, heart rate and exercises.',
   'Keine Sicherung vorhanden.': 'No backup available.',
   'Ursprüngliche Sätze der Uhr wiederhergestellt.': 'Original sets from the watch restored.',
-  'Die Datei ließ sich nicht öffnen ({0}). Ist es ein GymBook-Backup?':
-      'The file could not be opened ({0}). Is it a GymBook backup?',
-  'Die Datei enthält kein GymBook-Protokoll ({0}).': 'The file does not contain a GymBook log ({0}).',
   '{0} Einheiten übernommen ({1} im Backup, {2} Sätze)': '{0} sessions imported ({1} in the backup, {2} sets)',
   ', {0} Übungen neu angelegt': ', {0} exercises created',
   ', {0} schon vorhanden': ', {0} already there',
@@ -326,4 +323,25 @@ const servicesEnglish = <String, String>{
       'Something went wrong on the server. Please try again in a few minutes. (Error code {0})',
   'Gerade kommen zu viele Anfragen. Bitte warte kurz und versuche es noch einmal.':
       'There are too many requests right now. Please wait a moment and try again.',
+  'Aufnahme ließ sich nicht starten. Bitte versuche es noch einmal.':
+      'Recording could not be started. Please try again.',
+  'Bitte versuche es noch einmal.': 'Please try again.',
+  'Das Speichern hat nicht geklappt. Bitte versuche es noch einmal.': 'Saving did not work. Please try again.',
+  'Das hat nicht geklappt. Bitte versuche es noch einmal.': 'That did not work. Please try again.',
+  'Der Abruf hat nicht geklappt. Bitte versuche es noch einmal.': 'The sync did not work. Please try again.',
+  'Der Import hat nicht geklappt. Bitte versuche es noch einmal.': 'The import did not work. Please try again.',
+  'Der Sicherungsordner ist nicht erreichbar. Wähle ihn noch einmal aus.':
+      'The backup folder cannot be reached. Choose it again.',
+  'Die Datei enthält kein GymBook-Protokoll.': 'The file does not contain a GymBook log.',
+  'Die Datei ließ sich nicht öffnen. Ist es ein GymBook-Backup?':
+      'The file could not be opened. Is it a GymBook backup?',
+  'Die Prüfung hat nicht geklappt. Erlaube den Zugriff in den Einstellungen des Geräts und prüfe noch einmal.':
+      'The check did not work. Allow access in the device settings and check again.',
+  'Die Sicherung hat nicht geklappt. Prüfe den Ordner oder wähle ihn neu.':
+      'The backup did not work. Check the folder or choose it again.',
+  'Die Verbindung ließ sich nicht prüfen. Bitte versuche es noch einmal.':
+      'The connection could not be checked. Please try again.',
+  'Erlaube den Zugriff in den Einstellungen des Geräts.': 'Allow access in the device settings.',
+  'Laden hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.':
+      'Loading did not work. Check your connection and try again.',
 };

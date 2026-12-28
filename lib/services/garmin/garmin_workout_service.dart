@@ -1,6 +1,7 @@
 import 'package:coach_core/coach_core.dart';
 
 import '../../data/settings/coach_settings.dart';
+import '../../ui/error_text.dart';
 import 'garmin_calendar.dart';
 import 'garmin_connect_session.dart';
 
@@ -34,10 +35,7 @@ abstract final class GarminWorkoutService {
         GermanFormat.date(day),
       ]);
     } on Object catch (error) {
-      final detail = switch (error) {
-        GarminAPIError(:final message) || GarminConnectError(:final message) => message,
-        _ => '$error',
-      };
+      final detail = userErrorText(error, tr('Bitte versuche es noch einmal.'));
       return tr('Senden hat nicht geklappt: {0}', [detail]);
     }
   }

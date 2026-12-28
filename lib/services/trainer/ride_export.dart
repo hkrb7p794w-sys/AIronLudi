@@ -1,6 +1,7 @@
 import 'package:coach_core/coach_core.dart';
 
 import '../../data/repositories/metrics_repository.dart';
+import '../../ui/error_text.dart';
 import '../endurance/intervals_client.dart';
 import '../garmin/activity_stores.dart';
 import '../garmin/garmin_connect_session.dart';
@@ -72,7 +73,7 @@ final class RideExport {
     } on GarminConnectError catch (error) {
       return tr('Garmin: {0}', [error.message]);
     } on Object catch (error) {
-      return tr('Garmin: {0}', [error]);
+      return tr('Garmin: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]);
     }
   }
 
@@ -82,7 +83,7 @@ final class RideExport {
       await health.saveRide(ride);
       return tr('In {0} eingetragen.', [storeName]);
     } on Object catch (error) {
-      return '$storeName: $error';
+      return '$storeName: ${userErrorText(error, tr('Bitte versuche es noch einmal.'))}';
     }
   }
 
@@ -100,7 +101,7 @@ final class RideExport {
     } on HttpTransportException catch (error) {
       return tr('intervals.icu: {0}', [error.message]);
     } on Object catch (error) {
-      return tr('intervals.icu: {0}', [error]);
+      return tr('intervals.icu: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]);
     }
   }
 }

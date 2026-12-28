@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/trainer/ride_restore.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import 'indoor_providers.dart';
@@ -71,7 +72,7 @@ class _LostRidesScreenState extends ConsumerState<LostRidesScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = '$error';
+          _error = userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
         });
       }
     }
@@ -108,7 +109,7 @@ class _LostRidesScreenState extends ConsumerState<LostRidesScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
               child: Text(
-                tr('Das hat nicht geklappt: {0}', [error]),
+                tr('Das hat nicht geklappt: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]),
                 style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert),
               ),
             ),

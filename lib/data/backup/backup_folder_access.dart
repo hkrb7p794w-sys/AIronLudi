@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:coach_core/coach_core.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
@@ -51,7 +52,11 @@ final class IosBackupFolderAccess implements BackupFolderAccess {
         'previousName': previousName,
       });
     } on PlatformException catch (error) {
-      throw BackupFolderError(error.message ?? error.code);
+      final detail = error.message ?? error.code;
+      throw BackupFolderError(
+        error.code == 'busy' ? detail : tr('Der Sicherungsordner ist nicht erreichbar. Wähle ihn noch einmal aus.'),
+        detail: detail,
+      );
     } finally {
       await folder.delete(recursive: true);
     }
@@ -59,9 +64,10 @@ final class IosBackupFolderAccess implements BackupFolderAccess {
 }
 
 final class BackupFolderError implements Exception {
-  const BackupFolderError(this.message);
+  const BackupFolderError(this.message, {this.detail});
 
   final String message;
+  final String? detail;
 
   @override
   String toString() => message;

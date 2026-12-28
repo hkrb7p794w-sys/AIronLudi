@@ -10,6 +10,7 @@ import '../../services/ai/ai_client.dart';
 import '../../services/nutrition/open_food_facts_client.dart';
 import '../../services/nutrition/pending_analysis.dart';
 import '../../services/nutrition/pending_meal_service.dart';
+import '../../ui/error_text.dart';
 import 'day_targets.dart';
 import 'meal_draft.dart';
 
@@ -574,7 +575,7 @@ final class NutritionController extends ChangeNotifier {
       return (items: [for (final item in amendment.items) preferKnownFood(item, foods)], hint: amendment.hint);
     } on Object catch (error) {
       // Ohne Meldung an den Screen: Der würde den Text anzeigen und leeren, bevor der Editor ihn liest.
-      errorMessage = error is AIClientError ? error.message : '$error';
+      errorMessage = userErrorText(error, tr('Das Speichern hat nicht geklappt. Bitte versuche es noch einmal.'));
       return null;
     }
   }
@@ -601,7 +602,7 @@ final class NutritionController extends ChangeNotifier {
       );
     } on Object catch (error) {
       // Ohne Meldung an den Screen: Der würde den Text anzeigen und leeren, bevor der Editor ihn liest.
-      errorMessage = error is AIClientError ? error.message : '$error';
+      errorMessage = userErrorText(error, tr('Das Speichern hat nicht geklappt. Bitte versuche es noch einmal.'));
       return null;
     }
   }
@@ -713,7 +714,7 @@ final class NutritionController extends ChangeNotifier {
     } on Object catch (error) {
       errorMessage = switch (error) {
         AIClientError(:final message) || FoodLookupError(:final message) => message,
-        _ => '$error',
+        _ => userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.')),
       };
     } finally {
       isWorking = false;

@@ -33,10 +33,12 @@ void main() {
       const SocketException('Failed host lookup: coach-ai.example.dev'),
       const FileSystemException('Cannot open', '/data/user/0/privat.txt'),
       StateError('kaputt'),
-      const BackupFolderError('content://privat'),
-      const GymBookOpenError('/data/privat.sqlite'),
-      const RoutingUnavailable('openrouteservice: https://example.com'),
-      const NoRouteFound('<html>'),
+      SqliteException(
+        extendedResultCode: 19,
+        message: 'UNIQUE constraint failed',
+        causingStatement: 'INSERT INTO meals VALUES (?)',
+        parametersToStatement: ['Privatwert'],
+      ),
     ]) {
       expect(userErrorText(error, _fallback), _fallback, reason: '${error.runtimeType}');
     }
@@ -70,6 +72,13 @@ void main() {
       const ZwoFormatException('M'): 'M',
       const TerrainUnavailable('N'): 'N',
       const WatchPackageTooLarge('O'): 'O',
+      const BackupFolderError('Ordner weg.', detail: 'content://privat'): 'Ordner weg.',
+      const GymBookOpenError('/data/privat.sqlite'): 'Die Datei ließ sich nicht öffnen. Ist es ein GymBook-Backup?',
+      const GymBookQueryError('no such table: ZEXERCISE'): 'Die Datei enthält kein GymBook-Protokoll.',
+      const RoutingUnavailable('Router gestört.', detail: 'https://example.com'): 'Router gestört.',
+      const NoRouteFound('Kein Weg gefunden.', detail: '<html>'): 'Kein Weg gefunden.',
+      const AIClientError.http(429, 'Das KI-Kontingent ist gerade ausgeschöpft.'):
+          'Das KI-Kontingent ist gerade ausgeschöpft.',
       const HealthAccessDenied(): '${const HealthAccessDenied()}',
       const HealthNotEntitled(): '${const HealthNotEntitled()}',
     };

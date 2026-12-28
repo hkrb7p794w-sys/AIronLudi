@@ -178,4 +178,12 @@ void main() {
       expect(find.text('Quark'), findsNothing, reason: query);
     }
   });
+
+  testWidgets('Eigene Lebensmittel: Datenbankfehler als Satz statt SQL', (tester) async {
+    await start(tester);
+    await stored(tester, container.read(databaseProvider).customStatement('DROP TABLE food_records'));
+    await push(tester, const OwnFoodsScreen());
+    expect(find.text('Das hat nicht geklappt. Bitte versuche es noch einmal.'), findsOneWidget);
+    expect(find.textContaining(RegExp('SqliteException|SELECT|food_records')), findsNothing);
+  });
 }

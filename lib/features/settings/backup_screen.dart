@@ -15,6 +15,7 @@ import '../../services/providers.dart';
 import '../../services/share/export_folders.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
+import '../../ui/error_text.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import 'demo_section.dart';
@@ -63,7 +64,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         await settings.setString(SettingsKeys.backupFolder, path);
       }
     } on Object catch (error) {
-      await _message(tr('Der Ordner ließ sich nicht wählen: {0}', [error]));
+      await _message(
+        tr('Der Ordner ließ sich nicht wählen: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]),
+      );
       return;
     }
     final name = p.basename(settings.string(SettingsKeys.backupFolder) ?? '');
@@ -91,7 +94,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       await file.writeAsBytes(backup.encoded());
       if (mounted) setState(() => _shared = file);
     } on Object catch (error) {
-      await _message(tr('Sicherung konnte nicht erstellt werden: {0}', [error]));
+      await _message(
+        tr('Sicherung konnte nicht erstellt werden: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]),
+      );
     }
   }
 
@@ -144,7 +149,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       if (!mounted) return;
       await _restored(result.text);
     } on Object catch (error) {
-      await _message(tr('Einspielen hat nicht geklappt: {0}', [error]));
+      await _message(
+        tr('Einspielen hat nicht geklappt: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]),
+      );
     }
   }
 
@@ -194,7 +201,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           : tr(' Danach die Einrichtung abschließen (Sportarten, Ziel) – die Android-App kannte kein Profil.');
       await _restored('${result.text}$skipped$onboarding');
     } on Object catch (error) {
-      await _message(tr('Einspielen hat nicht geklappt: {0}', [error]));
+      await _message(
+        tr('Einspielen hat nicht geklappt: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]),
+      );
     }
   }
 

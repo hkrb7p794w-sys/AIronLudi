@@ -175,7 +175,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     } on Object catch (error) {
       setState(() {
         _preview = null;
-        _error = '$error';
+        _error = userErrorText(error, tr('Der Import hat nicht geklappt. Bitte versuche es noch einmal.'));
       });
     }
   }

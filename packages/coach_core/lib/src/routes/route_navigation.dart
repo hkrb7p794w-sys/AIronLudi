@@ -134,9 +134,9 @@ abstract final class ValhallaDirectionsFormat {
     if (json is! Map) throw RoutingUnavailable(tr('Abbiegehinweise unlesbar.'));
     if (json['error'] != null || json['error_code'] != null) {
       final code = json['error_code'];
-      final message = '${json['error'] ?? tr('Keine Abbiegehinweise')}';
-      if (code is num && code >= 400 && code < 500) throw NoRouteFound(message);
-      throw RoutingUnavailable(message);
+      final detail = '${json['error'] ?? ''}';
+      if (code is num && code >= 400 && code < 500) throw NoRouteFound(tr('Keine Abbiegehinweise.'), detail: detail);
+      throw RoutingUnavailable(tr('Die Abbiegehinweise sind gerade nicht abrufbar.'), detail: detail);
     }
     final legs = json['trip'] is Map ? (json['trip'] as Map)['legs'] : null;
     if (legs is! List) throw RoutingUnavailable(tr('Abbiegehinweise ohne Strecke.'));

@@ -359,9 +359,9 @@ abstract final class ValhallaTraceFormat {
     if (json is! Map) throw RoutingUnavailable(tr('Wegdaten unlesbar.'));
     if (json['error'] != null || json['error_code'] != null) {
       final code = json['error_code'];
-      final message = '${json['error'] ?? tr('Wegdaten nicht gefunden')}';
-      if (code is num && code >= 400 && code < 500) throw NoRouteFound(message);
-      throw RoutingUnavailable(message);
+      final detail = '${json['error'] ?? ''}';
+      if (code is num && code >= 400 && code < 500) throw NoRouteFound(tr('Wegdaten nicht gefunden.'), detail: detail);
+      throw RoutingUnavailable(tr('Die Wegdaten sind gerade nicht abrufbar.'), detail: detail);
     }
     final edges = json['edges'];
     if (edges is! List) throw RoutingUnavailable(tr('Wegdaten ohne Wegstücke.'));

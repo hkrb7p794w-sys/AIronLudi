@@ -14,6 +14,7 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
 import '../../ui/design_theme.dart';
+import '../../ui/error_text.dart';
 import '../../ui/liquid.dart';
 import '../../ui/platform_names.dart';
 import '../../ui/share_origin.dart';
@@ -539,7 +540,11 @@ class _AndroidShareRowState extends ConsumerState<AndroidShareRow> {
         _error = null;
       });
     } on Object catch (error) {
-      if (mounted) setState(() => _error = tr('Link nicht erstellt: {0}', [error]));
+      if (mounted) {
+        setState(
+          () => _error = tr('Link nicht erstellt: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]),
+        );
+      }
     } finally {
       if (mounted) setState(() => _working = false);
     }

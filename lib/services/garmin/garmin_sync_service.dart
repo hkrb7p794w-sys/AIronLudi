@@ -6,6 +6,7 @@ import 'package:coach_core/coach_core.dart';
 import '../../data/repositories/metrics_repository.dart';
 import '../../data/repositories/source_store.dart';
 import '../../data/settings/settings_store.dart';
+import '../../ui/error_text.dart';
 import 'activity_stores.dart';
 import 'garmin_client.dart';
 import 'garmin_connect_session.dart';
@@ -183,10 +184,9 @@ final class GarminSyncService {
 
   // Schritte
 
-  static String _message(Object error) => switch (error) {
-    GarminAPIError(:final message) || GarminConnectError(:final message) => message,
-    _ => '$error',
-  };
+  static String _message(Object error) => userErrorText(error, tr('Bitte versuche es noch einmal.'));
+
+  static String _service(String path) => path.split('/').firstWhere((part) => part.isNotEmpty, orElse: () => path);
 
   Future<JsonValue?> _fetch(GarminEndpoint endpoint, SyncReport report) async {
     try {
@@ -194,7 +194,7 @@ final class GarminSyncService {
       await _raw.store(endpoint.request.path, data);
       return decodeGarminJson(data);
     } on Object catch (error) {
-      report.errors.add('${endpoint.request.path}: ${_message(error)}');
+      report.errors.add('${_service(endpoint.request.path)}: ${_message(error)}');
       return null;
     }
   }
@@ -323,7 +323,7 @@ final class GarminSyncService {
       }
       return json;
     } on Object catch (error) {
-      report.errors.add(tr('Konto {0}: {1}', [endpoint.path, _message(error)]));
+      report.errors.add(tr('Konto {0}: {1}', [_service(endpoint.path), _message(error)]));
       return null;
     }
   }

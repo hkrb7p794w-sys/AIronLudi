@@ -9,6 +9,7 @@ import '../../data/repositories/meal_repository.dart';
 import '../../services/nutrition/open_food_facts_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/kpi_ring.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
@@ -230,7 +231,9 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
     } on FoodLookupError catch (error) {
       problem = error.message;
     } on Object catch (error) {
-      problem = tr('Open Food Facts nicht erreichbar: {0}', [error]);
+      problem = tr('Open Food Facts nicht erreichbar: {0}', [
+        userErrorText(error, tr('Bitte versuche es noch einmal.')),
+      ]);
     }
     if (!mounted) return;
     setState(() {

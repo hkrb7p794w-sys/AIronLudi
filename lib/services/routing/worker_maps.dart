@@ -37,7 +37,7 @@ final class WorkerRoundTripSource implements RoundTripSource {
     } on AIHttpError catch (error) {
       if (error.status == 404) throw NoRouteFound(tr('Kein Rundweg gefunden.'));
       if (error.status == 503) _notConfigured = true;
-      throw RoutingUnavailable('openrouteservice: ${error.message}');
+      throw RoutingUnavailable(error.message);
     } on AIClientError catch (error) {
       throw RoutingUnavailable(error.message);
     } on FormatException {

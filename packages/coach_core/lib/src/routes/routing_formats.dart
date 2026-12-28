@@ -19,9 +19,10 @@ final class RoutedPath {
 
 /// Der Router fand keinen Weg (z. B. Punkt im See) – anderer Wegpunkt hilft, ein anderer Router selten.
 final class NoRouteFound implements Exception {
-  const NoRouteFound(this.message);
+  const NoRouteFound(this.message, {this.detail});
 
   final String message;
+  final String? detail;
 
   @override
   String toString() => message;
@@ -29,9 +30,10 @@ final class NoRouteFound implements Exception {
 
 /// Antwort unbrauchbar oder Dienst gestört (Rate-Limit, Wartung) – ein anderer Router kann helfen.
 final class RoutingUnavailable implements Exception {
-  const RoutingUnavailable(this.message, {this.retryAfter, this.saysWhatToDo = false});
+  const RoutingUnavailable(this.message, {this.detail, this.retryAfter, this.saysWhatToDo = false});
 
   final String message;
+  final String? detail;
   final Duration? retryAfter;
   final bool saysWhatToDo;
 
@@ -203,10 +205,10 @@ abstract final class ValhallaFormat {
     if (json is! Map) throw RoutingUnavailable(tr('Antwort des Routers unlesbar.'));
     if (json['error'] != null || json['error_code'] != null) {
       final code = json['error_code'];
-      final message = '${json['error'] ?? tr('Kein Weg gefunden')}';
+      final detail = '${json['error'] ?? ''}';
       // 4xx-Fehler zum Weg (z. B. 171 „No suitable edges“, 442 „No path could be found“).
-      if (code is num && code >= 100 && code < 500) throw NoRouteFound(message);
-      throw RoutingUnavailable(message);
+      if (code is num && code >= 100 && code < 500) throw NoRouteFound(tr('Kein Weg gefunden.'), detail: detail);
+      throw RoutingUnavailable(tr('Der Router ist gerade gestört.'), detail: detail);
     }
     final trip = json['trip'];
     if (trip is! Map) throw RoutingUnavailable(tr('Antwort des Routers ohne Strecke.'));
@@ -338,7 +340,7 @@ abstract final class BRouterFormat {
       json = jsonDecode(body);
     } on FormatException {
       // BRouter antwortet bei Fehlern mit Klartext („target island detected …“).
-      throw NoRouteFound(body.trim().isEmpty ? tr('Kein Weg gefunden.') : body.trim());
+      throw NoRouteFound(tr('Kein Weg gefunden.'), detail: body.trim());
     }
     if (json is! Map) throw RoutingUnavailable(tr('Antwort von BRouter unlesbar.'));
     final features = json['features'];

@@ -7,9 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/state_views.dart';
 import '../../ui/symbols.dart';
@@ -312,7 +312,9 @@ class _MotivationSettingsScreenState extends ConsumerState<MotivationSettingsScr
     } on Object catch (error) {
       if (!mounted) return;
       setState(
-        () => _inviteError = tr('Einladung nicht erstellt: {0}', [error is AIClientError ? error.message : error]),
+        () => _inviteError = tr('Einladung nicht erstellt: {0}', [
+          userErrorText(error, tr('Bitte versuche es noch einmal.')),
+        ]),
       );
     } finally {
       if (mounted) setState(() => _creatingInvite = false);
@@ -552,7 +554,9 @@ class _JoinLeagueScreenState extends ConsumerState<JoinLeagueScreen> {
       await ref.read(leagueServiceProvider).accept(widget.invite);
       if (mounted) Navigator.of(context).pop();
     } on Object catch (error) {
-      if (mounted) setState(() => _error = error is AIClientError ? error.message : '$error');
+      if (mounted) {
+        setState(() => _error = userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.')));
+      }
     }
   }
 

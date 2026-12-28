@@ -2,14 +2,14 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 
-String _errorText(Object error) => error is AIClientError ? error.message : '$error';
+String _errorText(Object error) => userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
 
 /// Fragt nach dem Grund und meldet den Inhalt. `true`, wenn die Meldung angekommen ist.
 Future<bool> showReportSheet(BuildContext context, {required ReportKind kind, required String id}) async {
@@ -76,11 +76,11 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
                   tr('Was stimmt nicht? Die andere Person erfährt nichts davon.'),
                   style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                 ),
-                if (_error case final error?)
+                if (_error case final notice?)
                   Semantics(
                     liveRegion: true,
                     child: Text(
-                      tr('Nicht gemeldet. {0}', [error]),
+                      tr('Nicht gemeldet. {0}', [notice]),
                       style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert),
                     ),
                   ),

@@ -2,9 +2,9 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 
 /// Passwort ändern; andere Geräte werden danach abgemeldet (Port von `ChangePasswordView`).
 class ChangePasswordScreen extends ConsumerStatefulWidget {
@@ -82,7 +82,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                     await ref.read(accountServiceProvider).changePassword(old: _old.text, newPassword: _new.text);
                     if (context.mounted) Navigator.of(context).pop();
                   } on Object catch (error) {
-                    setState(() => _error = error is AIClientError ? error.message : '$error');
+                    setState(
+                      () => _error = userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.')),
+                    );
                   } finally {
                     if (mounted) setState(() => _working = false);
                   }

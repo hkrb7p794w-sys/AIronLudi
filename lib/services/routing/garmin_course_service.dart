@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:coach_core/coach_core.dart';
 
+import '../../ui/error_text.dart';
 import '../garmin/garmin_connect_session.dart';
 
 /// Sendet JSON an Garmin Connect (in der App: [GarminConnectSession.sendJson]).
@@ -71,10 +72,7 @@ abstract final class GarminCourseService {
       }
       return GarminCourseSent(id);
     } on Object catch (error) {
-      final detail = switch (error) {
-        GarminAPIError(:final message) || GarminConnectError(:final message) => message,
-        _ => '$error',
-      };
+      final detail = userErrorText(error, tr('Bitte versuche es noch einmal.'));
       return GarminCourseFailed(
         tr('Senden hat nicht geklappt: {0}. Teile den Kurs alternativ als FIT-Datei.', [detail]),
       );

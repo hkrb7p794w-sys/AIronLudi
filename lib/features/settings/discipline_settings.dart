@@ -12,6 +12,7 @@ import '../../services/gym/gym_book_reader.dart';
 import '../../services/providers.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/sport_style.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
@@ -310,7 +311,11 @@ class _GymBookImportSectionState extends ConsumerState<GymBookImportSection> {
       );
       if (mounted) setState(() => _result = result);
     } on Object catch (error) {
-      if (mounted) setState(() => _result = '$error');
+      if (mounted) {
+        setState(
+          () => _result = userErrorText(error, tr('Der Import hat nicht geklappt. Bitte versuche es noch einmal.')),
+        );
+      }
     }
   }
 

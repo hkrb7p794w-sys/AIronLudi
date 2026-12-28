@@ -4,6 +4,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../data/settings/coach_settings.dart';
+import '../../ui/error_text.dart';
 import '../ai/ai_client.dart';
 
 /// Einladung eines anderen Servers: Der eigene Zugang bleibt, ein Beitritt geht so nicht.
@@ -76,7 +77,10 @@ final class LeagueService extends ChangeNotifier {
       lastError = null;
       lastUpdate = _clock();
     } on Object catch (error) {
-      lastError = error is AIClientError ? error.message : '$error';
+      lastError = userErrorText(
+        error,
+        tr('Laden hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.'),
+      );
     } finally {
       isLoading = false;
       notifyListeners();

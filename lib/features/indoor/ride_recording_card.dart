@@ -12,6 +12,7 @@ import '../../app/edition.dart';
 import '../../services/share/export_folders.dart';
 import '../../services/trainer/ride_history.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/liquid.dart';
 import '../../ui/platform_names.dart';
 import '../../ui/share_origin.dart';
@@ -101,7 +102,7 @@ class _RideRecordingCardState extends ConsumerState<RideRecordingCard> {
     } else if (history.error case final error? when current) {
       status = ErrorNotice(
         title: tr('Nicht im Verlauf gespeichert'),
-        message: '$error',
+        message: userErrorText(error, tr('Das Speichern hat nicht geklappt. Bitte versuche es noch einmal.')),
         onRetry: history.save,
         busy: history.saving,
       );
