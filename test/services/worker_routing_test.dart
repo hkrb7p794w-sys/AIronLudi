@@ -340,6 +340,16 @@ void main() {
       engine: '',
       createdAt: DateTime.utc(2026, 12, 22),
     );
+    ai = AIClient(
+      secrets: Secrets.memory({}),
+      settings: settings,
+      transport: _AsyncTransport((request) async {
+        requests.add(request);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        final (status, body) = handler(request);
+        return HttpResponse(status, utf8.encode(jsonEncode(body)));
+      }),
+    );
     Future<RouteDirections> first() async {
       final container = containerFor(AppEdition.store);
       return container.read(routeDirectionsProvider(route).future);
