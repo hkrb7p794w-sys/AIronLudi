@@ -567,7 +567,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T22: Morgen-Check ohne Uhr: Schlaf und Gefühl in zwei Tipps
 
-- **Status:** in Arbeit
+- **Status:** erledigt
+- **Verbrauch:** 1032020
 - **Abhängig von:** T19, T21
 - **UI:** ja
 - **Modell:** opus
@@ -638,7 +639,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T25: Kartendienste im Store nur über den eigenen Server und nur mit gewerblicher Erlaubnis
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 1212193
 - **Abhängig von:** T16, T21
 - **UI:** ja
 - **Modell:** opus
