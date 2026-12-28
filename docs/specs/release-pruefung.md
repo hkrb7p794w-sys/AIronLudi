@@ -355,8 +355,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T14: US-Maße beim Trinken und ein erreichbarer Startknopf ohne Abo
 
-- **Status:** in Arbeit
-- **Verbrauch:** 684227
+- **Status:** erledigt
+- **Verbrauch:** 749836
 - **Abhängig von:** T9, T12, T17
 - **UI:** ja
 - **Modell:** opus
