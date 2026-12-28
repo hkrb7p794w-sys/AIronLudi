@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-28 (cb7456ee86)
+Geprüft: 2026-12-28 (b33a8ee7ac)
 
 ## Ziel
 
@@ -461,7 +461,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T18: KI: Fehler bleiben Fehler und neue Empfehlungen werden gezählt
 
 - **Status:** in Arbeit
-- **Verbrauch:** 554195
+- **Verbrauch:** 651715
 - **Abhängig von:** T13
 - **UI:** ja
 - **Modell:** sonnet
@@ -509,7 +509,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T20: Store: eigenständige Widgets ohne Ringe und ohne Werte, die es dort nicht gibt
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T14
 - **UI:** nein
 - **Modell:** opus
@@ -623,7 +623,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 **Ziel:** Kein Fehlerhinweis zeigt technische Ausnahmen, Datenbankbefehle, Serveradressen oder persönliche Werte. Er sagt, was passiert ist und was man tun kann.
 
-**Kontext:** T18 legt `userErrorText(Object error, String fallback)` in `lib/ui/error_text.dart` an. Viele weitere Stellen zeigen noch `'$error'` oder `tr('… {0}', [error])` (Suche nach `$error`, `$failure`, `[error]`), unter anderem `backup_screen.dart`, `app_model.dart`, `nutrition_controller.dart`, `ride_export.dart`, `health_import_service.dart`, `recipe_controller.dart`, `social_views.dart`; dazu der Standardzweig in `http_transport.dart`. `SqliteException.toString()` hängt bei schreibenden Befehlen die Werte an.
+**Kontext:** T18 legt `userErrorText(Object error, String fallback)` in `lib/ui/error_text.dart` an. Viele weitere Stellen zeigen noch `'$error'` oder `tr('… {0}', [error])` (Suche nach `$error`, `$failure`, `[error]`), unter anderem `backup_screen.dart`, `app_model.dart`, `nutrition_controller.dart`, `ride_export.dart`, `health_import_service.dart`, `recipe_controller.dart`, `social_views.dart`; `BackupFolderError`, `GymBookReadError`, `NoRouteFound` und `RoutingUnavailable` enthalten teils Rohtext und werden von `userErrorText` nicht durchgereicht: Meldung trennen, dann durchreichen. `SqliteException.toString()` hängt bei schreibenden Befehlen die Werte an.
 
 **Akzeptanzkriterien:**
 
