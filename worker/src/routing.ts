@@ -1,16 +1,3 @@
-/**
- * Routenberechnung, Höhen, Untergrund, Abbiegehinweise, Ortssuche und Wegdaten für die Store-Ausgabe.
- *
- *   POST /v1/routing/<route|height|surface|directions|places|features>
- *
- * Ohne Anmeldung, weil ein Konto in der Store-Ausgabe freiwillig ist und Routen auch ohne gehen. Der Schutz hängt
- * deshalb nicht am Konto: Grenze je Anschluss und Minute (Binding `LIMIT_MAPS`), Tagesdeckel je Anschluss (nur als Hash
- * mit täglich neuem Zufallswert) und für alle zusammen in D1 (Einrichtung ohne D1 gilt als aus), feste Liste von
- * Vorgängen, und jede Anfrage wird aus geprüften Werten neu gebaut.
- * Die Adressen kommen nur aus der Umgebung, Weiterleitungen des Anbieters werden nicht befolgt. Der Zwischenspeicher
- * kennt nur den Hash der Anfrage, protokolliert werden nur Vorgang und Status.
- */
-
 import { ensureSchema, type SqlDatabase } from "./db";
 import { networkOf } from "./guard";
 import type { MapsCache } from "./maps";

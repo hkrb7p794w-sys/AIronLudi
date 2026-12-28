@@ -19,6 +19,12 @@ getrennt).
 | `GET/PUT/DELETE /v1/workouts[/<id>]` | nur mit Konto: Workouts für AIronQuads, sichtbar für Freunde (`src/shared-workouts.ts`) |
 | `GET/POST/PUT/DELETE /v1/squads[/<code>…]` | nur mit Konto: Squads und Events in AIronQuads (gemeinsam fahren, Events mit fester Startzeit für alle mit Konto; `src/squads.ts`) |
 
+**Kartendienste ohne Anmeldung:** `/v1/routing/…` verlangt kein Konto, weil es in der Store-Ausgabe freiwillig ist und Routen auch
+ohne gehen. Der Schutz hängt deshalb nicht am Konto: Grenze je Anschluss und Minute (`LIMIT_MAPS`), Tagesdeckel je Anschluss (nur
+als Hash mit täglich neuem Zufallswert) und für alle zusammen in D1 (ohne D1 aus), feste Liste von Vorgängen, und jede Anfrage
+wird aus geprüften Werten neu gebaut. Die Adressen kommen nur aus der Umgebung, Weiterleitungen des Anbieters werden nicht
+befolgt. Der Zwischenspeicher kennt nur den Hash der Anfrage, protokolliert werden nur Vorgang und Status.
+
 **Schutz und Aufräumen:** `src/guard.ts` begrenzt Anfragen je Minute (Bindings `LIMIT_ALL`, `LIMIT_LOGIN`, `LIMIT_WRITE`, `LIMIT_MAPS` in
 `wrangler.jsonc`; Antwort 429 mit `code: "rate_limited"`) und ergänzt die Sicherheits-Kopfzeilen. `src/owned.ts` führt Buch,
 welche KV-Einträge wem gehören, damit sie mit dem Konto verschwinden. `src/maintenance.ts` räumt nachts Abgelaufenes und
