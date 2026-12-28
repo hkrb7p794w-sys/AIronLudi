@@ -13,6 +13,7 @@ import {
   overlaps,
   parseDartReport,
   parseSpec,
+  parseTapReport,
   parseVitestReport,
   planWaves,
   validate,
@@ -311,6 +312,15 @@ test("liest die Berichte von dart test und vitest", () => {
   assert.deepEqual(parseVitestReport(vitest), [
     { name: "x y", passed: true },
     { name: "b", passed: false },
+  ]);
+});
+
+test("liest den Bericht von node --test", () => {
+  const tap = ["TAP version 13", "# Subtest: Wellen", "    ok 1 - schnell", "    not ok 2 - langsam", "not ok 1 - Wellen", "ok 2 - fehlt # SKIP", "1..2"].join("\n");
+  assert.deepEqual(parseTapReport(tap), [
+    { name: "schnell", passed: true },
+    { name: "langsam", passed: false },
+    { name: "Wellen", passed: false },
   ]);
 });
 

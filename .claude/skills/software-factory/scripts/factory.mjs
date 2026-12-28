@@ -13,7 +13,7 @@ const SMALL_FILE_LIMIT = 3;
 const REQUIRED_SECTIONS = ["Ziel", "Akzeptanzkriterien", "Tests"];
 const SHARED_DOCS = ["docs/migrationsplan.md", "docs/decisions.md", "AGENTS.md"];
 const CODE_FILE = /\.(dart|ts|js|mjs|swift|kt|kts|mc|java)$/;
-const GENERATED_FILE = /(\.g\.dart|\.freezed\.dart|package-lock\.json)$/;
+const GENERATED_FILE = /(\.g\.dart|\.freezed\.dart|package-lock\.json)$|^assets\/map3d\/three\.js$/;
 const COMMENT = /^\s*(\/\/|\/\*)|[;,{})\]]\s*\/\/\s/;
 const DIRECTIVE = /\/\/\s*(ignore(_for_file)?:|@ts-|biome-ignore|dart format|swiftlint:)|^\s*\/\/\/\s*<reference/;
 
@@ -47,6 +47,12 @@ const RUNNERS = [
     command: ["npx", "--no-install", "vitest", "run", "--reporter=json", "--outputFile=gegenprobe.json"],
     report: "gegenprobe.json",
     parse: parseVitestReport,
+  },
+  {
+    match: /^tool\/.*\.test\.mjs$/,
+    folder: ".",
+    command: [process.execPath, "--test", "--test-reporter=tap"],
+    parse: parseTapReport,
   },
 ];
 
@@ -140,6 +146,12 @@ export function parseVitestReport(output) {
           .map((test) => ({ name: test.fullName, passed: test.status === "passed" }))
       : [{ name: file.name, passed: file.status === "passed" }],
   );
+}
+
+export function parseTapReport(output) {
+  return [...output.matchAll(/^ *(not ok|ok) \d+ - (.*?)( # (?:SKIP|TODO).*)?$/gm)]
+    .filter((match) => !match[3])
+    .map((match) => ({ name: match[2], passed: match[1] === "ok" }));
 }
 
 export function isKnownTest(name, source) {
