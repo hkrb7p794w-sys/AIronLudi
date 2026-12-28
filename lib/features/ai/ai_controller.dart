@@ -6,6 +6,7 @@ import '../../data/settings/coach_settings.dart';
 import '../../data/settings/settings_store.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/garmin/garmin_sync_service.dart';
+import '../../ui/error_text.dart';
 import '../today/today_controller.dart';
 import 'coach_facts.dart';
 
@@ -163,7 +164,7 @@ final class AIController extends ChangeNotifier {
           ? (added == 1 ? tr('1 neue Empfehlung.') : tr('{0} neue Empfehlungen.', [added]))
           : tr('Keine neuen Empfehlungen – die bisherigen gelten weiter.');
     } on Object catch (failure) {
-      error = failure is AIClientError ? failure.message : '$failure';
+      error = userErrorText(failure, tr('Die Analyse ist fehlgeschlagen. Versuche es noch einmal.'));
     } finally {
       isAnalyzing = false;
       notifyListeners();

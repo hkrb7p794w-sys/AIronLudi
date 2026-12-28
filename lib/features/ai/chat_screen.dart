@@ -5,12 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/edition.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
+import '../account/account_views.dart';
+import '../settings/settings_index.dart';
+import '../settings/settings_screen.dart';
 import '../today/today_controller.dart';
 import 'ai_data.dart';
 import 'coach_facts.dart';
@@ -22,6 +27,8 @@ final class _Message {
   final String text;
   final List<String> sources;
 }
+
+enum _Remedy { signIn, settings }
 
 /// Chat mit dem Coach. Die App schickt nur Fakten aus ihren Regeln (im Modus „reduziert“ ohne Rohwerte); die KI
 /// antwortet daraus. Antworten mit Zahlen, die nicht in den Fakten stehen, verwirft der Worker. Der Verlauf bleibt nur
@@ -48,6 +55,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _scroll = ScrollController();
   bool _sending = false;
   String? _failure;
+  _Remedy? _remedy;
 
   @override
   void initState() {
@@ -68,11 +76,29 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _scrollToEnd();
   }
 
-  void _fail(String reason) {
+  void _fail(String reason, {_Remedy? remedy}) {
     if (!mounted) return;
-    setState(() => _failure = reason);
+    setState(() {
+      _failure = reason;
+      _remedy = remedy;
+    });
     _scrollToEnd();
   }
+
+  _Remedy get _setup => ref.read(editionProvider).showsServerSettings ? _Remedy.settings : _Remedy.signIn;
+
+  _Remedy? _remedyFor(Object error) {
+    if (error == AIClientError.signedOut) return _Remedy.signIn;
+    if (error == AIClientError.unauthorized) return _setup;
+    return null;
+  }
+
+  Future<void> _resolve(_Remedy remedy) => switch (remedy) {
+    _Remedy.signIn => presentAccountAuth(context, AccountAuthMode.login),
+    _Remedy.settings => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen(open: SettingsPage.technik))),
+  };
 
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -114,7 +140,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     try {
       final ai = ref.read(aiClientProvider);
       if (!ai.isConfigured) {
-        _fail(tr('Für den Chat brauche ich den KI-Worker – richte ihn in den Einstellungen ein.'));
+        _fail(tr('Für den Chat brauche ich den KI-Worker – richte ihn in den Einstellungen ein.'), remedy: _setup);
         return;
       }
       final data = await loadAIData(ref);
@@ -139,7 +165,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             : _Message(fromCoach: true, text: answer.text, sources: answer.sources),
       );
     } on Object catch (error) {
-      _fail(error is AIClientError ? error.message : tr('Die Anfrage ist fehlgeschlagen: {0}', [error]));
+      if (!mounted) return;
+      _fail(
+        userErrorText(error, tr('Die Anfrage ist fehlgeschlagen. Versuche es noch einmal.')),
+        remedy: _remedyFor(error),
+      );
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -183,10 +213,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: LiquidSurface(
-                      child: ErrorNotice(
-                        title: tr('Keine Antwort'),
-                        message: failure,
-                        onRetry: () => unawaited(_retry()),
+                      child: Column(
+                        children: [
+                          ErrorNotice(title: tr('Keine Antwort'), message: failure, onRetry: () => unawaited(_retry())),
+                          if (_remedy case final remedy?) ...[
+                            FormSection.rowDivider(leading: true),
+                            ListTile(
+                              leading: Icon(remedy == _Remedy.signIn ? Icons.login : Icons.settings_outlined),
+                              title: Text(remedy == _Remedy.signIn ? tr('Anmelden') : tr('Einstellungen öffnen')),
+                              textColor: theme.colorScheme.primary,
+                              iconColor: theme.colorScheme.primary,
+                              onTap: () => unawaited(_resolve(remedy)),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),

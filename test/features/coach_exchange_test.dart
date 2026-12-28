@@ -166,6 +166,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Import: unlesbare Datei zeigt eine Meldung', (tester) async {
+    final previous = FilePickerPlatform.instance;
+    addTearDown(() => FilePickerPlatform.instance = previous);
+    FilePickerPlatform.instance = _Picker(
+      _Picked(Uri.file(p.join(Directory.systemTemp.path, 'gibt-es-nicht', 'antwort.md'))),
+    );
+    await _open(tester, const CoachImportScreen());
+    await tester.scrollUntilVisible(find.text('Aus Datei laden'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Aus Datei laden'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aus Datei laden'));
+    for (var turn = 0; turn < 20; turn++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    await tester.scrollUntilVisible(
+      find.textContaining('Die Datei ließ sich nicht lesen'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Import: Antwort prüfen und Hinweise übernehmen', (tester) async {
     final container = await _open(tester, const CoachImportScreen());
     await tester.enterText(

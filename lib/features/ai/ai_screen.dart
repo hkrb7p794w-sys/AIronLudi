@@ -11,6 +11,7 @@ import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
 import '../../ui/design_theme.dart';
+import '../../ui/error_text.dart';
 import '../../ui/state_views.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
@@ -65,6 +66,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   InsightCategory? _category;
   bool _showsClosed = false;
   AIData? _data;
+  String? _loadError;
   final _analysisKey = GlobalKey();
 
   @override
@@ -86,7 +88,21 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   }
 
   Future<void> _refresh() async {
-    final data = await loadAIData(ref);
+    if (_loadError != null) setState(() => _loadError = null);
+    final AIData data;
+    try {
+      data = await loadAIData(ref);
+    } on Object catch (error) {
+      if (mounted) {
+        setState(
+          () => _loadError = userErrorText(
+            error,
+            tr('Deine Daten konnten nicht geladen werden. Versuche es erneut oder starte die App neu.'),
+          ),
+        );
+      }
+      return;
+    }
     if (!mounted) return;
     _data = data;
     _controller.refreshRules(
@@ -231,6 +247,12 @@ class _AIScreenState extends ConsumerState<AIScreen> {
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             ?widget.coachNote,
+            if (_loadError case final error?)
+              FormSection(
+                children: [
+                  ErrorNotice(title: tr('Daten nicht geladen'), message: error, onRetry: () => unawaited(_refresh())),
+                ],
+              ),
             _CategoryChips(
               selection: _category,
               insights: settings.insights,

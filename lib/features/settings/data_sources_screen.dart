@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/edition.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/tokens.dart';
 import 'background_refresh_screen.dart';
 
@@ -64,7 +65,9 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
       await model.syncNow();
       if (mounted) await _loadToday();
     } on Object catch (error) {
-      if (mounted) setState(() => _failure = '$error');
+      if (mounted) {
+        setState(() => _failure = userErrorText(error, tr('Beim Abrufen ist etwas schiefgegangen.')));
+      }
     } finally {
       if (mounted) setState(() => _syncing = false);
     }
@@ -87,7 +90,7 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
             header: tr('Anbieter'),
             footer: tr(
               'Automatisch beim Öffnen der App und im Hintergrund (siehe unten). Nach Fehlern wartet der automatische '
-              'Abruf länger; „Jetzt abrufen“ geht immer und holt verpasste Tage nach.',
+              'Abruf länger; „Jetzt alle abrufen“ geht immer und holt verpasste Tage nach.',
             ),
             children: [
               for (final provider in ref.watch(editionProvider).dataProviders)
@@ -104,7 +107,10 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
                   child: ListTile(
                     leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),
                     title: Text(tr('Abruf abgebrochen')),
-                    subtitle: Text(tr('{0}\nTippe auf „Jetzt alle abrufen“, um es erneut zu versuchen.', [failure])),
+                    subtitle: Text(
+                      tr('{0}\nTippe auf „Jetzt alle abrufen“, um es erneut zu versuchen.', [failure]),
+                      style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+                    ),
                   ),
                 ),
             ],

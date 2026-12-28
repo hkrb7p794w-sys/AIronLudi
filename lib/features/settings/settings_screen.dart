@@ -53,7 +53,9 @@ import 'whoop_section.dart';
 
 /// Einstellungen: Profil, dann die Bereiche als eigene Seiten (wie `SettingsView.swift`).
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key, this.isTab = false});
+  const SettingsScreen({super.key, this.isTab = false, this.open});
+
+  final SettingsPage? open;
 
   /// Als Reiter „Ich“ (Stufe 4 des Roasts): großer Titel, kein „Fertig“, oben Freunde & Liga und KI.
   final bool isTab;
@@ -78,6 +80,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ai: ref.read(aiClientProvider),
       settings: ref.read(settingsStoreProvider),
     );
+    if (widget.open case final page?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _push(_destination(page));
+      });
+    }
   }
 
   @override

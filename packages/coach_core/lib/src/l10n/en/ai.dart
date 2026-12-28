@@ -68,7 +68,12 @@ const aiEnglish = <String, String>{
   '{0} Übernehmen kannst du den Vorschlag im Reiter Training.':
       '{0} You can accept the suggestion in the Training tab.',
   'Keine Antwort': 'No answer',
-  'Die Anfrage ist fehlgeschlagen: {0}': 'The request failed: {0}',
+  'Die Anfrage ist fehlgeschlagen. Versuche es noch einmal.': 'The request failed. Please try again.',
+  'Die Analyse ist fehlgeschlagen. Versuche es noch einmal.': 'The analysis failed. Please try again.',
+  'Beim Abrufen ist etwas schiefgegangen.': 'Something went wrong while fetching.',
+  'Einstellungen öffnen': 'Open settings',
+  'Daten nicht geladen': 'Data not loaded',
+  'Die Datei ließ sich nicht lesen. Wähle sie noch einmal aus.': 'The file couldn\'t be read. Choose it again.',
   'Export nicht möglich': 'Export not possible',
   'Deine Daten konnten nicht geladen werden. Versuche es erneut oder starte die App neu.':
       'Your data couldn\'t be loaded. Try again or restart the app.',

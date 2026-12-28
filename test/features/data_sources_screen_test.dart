@@ -72,6 +72,9 @@ void main() {
     expect(button(tester).enabled, isTrue);
     expect(find.text('Abruf abgebrochen'), findsOneWidget);
     expect(find.textContaining('Tippe auf „Jetzt alle abrufen“'), findsOneWidget);
+    expect(find.textContaining('Beim Abrufen ist etwas schiefgegangen.'), findsOneWidget);
+    expect(find.textContaining('SqliteException'), findsNothing);
+    expect(find.textContaining('„Jetzt abrufen“'), findsNothing);
     expect(
       tester.getTopLeft(find.text('Abruf abgebrochen')).dy,
       greaterThan(tester.getTopLeft(find.text('Jetzt alle abrufen')).dy),

@@ -2,10 +2,13 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:aironludi/app/edition.dart';
 import 'package:aironludi/data/repositories/meal_repository.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/account/account_views.dart';
+import 'package:aironludi/features/account/sso_screen.dart';
 import 'package:aironludi/features/ai/ai_screen.dart';
 import 'package:aironludi/features/ai/chat_screen.dart';
 import 'package:aironludi/features/ai/coach_facts.dart';
@@ -16,6 +19,7 @@ import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -152,7 +156,12 @@ void main() {
     ),
   );
 
-  Future<ProviderContainer> openScreen(WidgetTester tester, Widget screen, {bool configured = true}) async {
+  Future<ProviderContainer> openScreen(
+    WidgetTester tester,
+    Widget screen, {
+    bool configured = true,
+    List<Override> overrides = const [],
+  }) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -164,8 +173,9 @@ void main() {
       return reply();
     });
     await tester.pumpWidget(
-      await tester.runAsync(() => app(onboarded: true, overrides: [workerTransportProvider.overrideWithValue(worker)]))
-          as Widget,
+      await tester.runAsync(
+        () => app(onboarded: true, overrides: [workerTransportProvider.overrideWithValue(worker), ...overrides]),
+      ) as Widget,
     );
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
@@ -195,6 +205,7 @@ void main() {
     requests.clear();
     await tester.tap(find.text('Erneut versuchen'));
     await wait(tester);
+    expect(((requests.single['input'] as Map<String, Object?>)['history'] as List<Object?>?) ?? const [], isEmpty);
     expect(find.text('Heute locker.'), findsOneWidget);
     expect(find.text('Keine Antwort'), findsNothing);
     expect(find.text(ChatScreen.suggestions.first), findsOneWidget);
@@ -242,6 +253,73 @@ void main() {
     await tester.tap(find.text('Erneut versuchen'));
     await wait(tester);
     expect(find.text('Jetzt geht es.'), findsOneWidget);
+  });
+
+  testWidgets('Chat: unerwarteter Fehler ohne Rohtext', (tester) async {
+    reply = () async => answered('nie');
+    final container = await openScreen(tester, const ChatScreen(snapshot: null));
+    await tester.pumpAndSettle();
+    unawaited(container.read(databaseProvider).customStatement('ALTER TABLE gym_session_records RENAME TO weg'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ChatScreen.suggestions.first));
+    await wait(tester);
+    expect(find.textContaining('Die Anfrage ist fehlgeschlagen.'), findsOneWidget);
+    expect(find.textContaining('SqliteException'), findsNothing);
+    expect(find.textContaining('gym_session_records'), findsNothing);
+  });
+
+  testWidgets('Chat ohne Worker: privat führt ein Knopf zu den Einstellungen', (tester) async {
+    reply = () async => answered('');
+    await openScreen(tester, const ChatScreen(snapshot: null), configured: false);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ChatScreen.suggestions.first));
+    await wait(tester);
+    expect(find.text('Anmelden'), findsNothing);
+    await tester.tap(find.text('Einstellungen öffnen'));
+    await wait(tester);
+    expect(find.text('KI-WORKER'), findsOneWidget);
+  });
+
+  testWidgets('Chat ohne Konto: im Store führt ein Knopf zur Anmeldung', (tester) async {
+    reply = () async => answered('');
+    await openScreen(
+      tester,
+      const ChatScreen(snapshot: null),
+      configured: false,
+      overrides: [editionProvider.overrideWithValue(AppEdition.store)],
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ChatScreen.suggestions.first));
+    await wait(tester);
+    expect(find.text('Einstellungen öffnen'), findsNothing);
+    await tester.tap(find.text('Anmelden'));
+    await wait(tester);
+    expect(find.byType(AccountAuthScreen).evaluate().length + find.byType(SsoScreen).evaluate().length, 1);
+  });
+
+  testWidgets('KI: scheitert das Laden, Hinweis mit „Erneut versuchen“', (tester) async {
+    reply = () async => answered('');
+    final container = await openScreen(tester, const Placeholder());
+    await tester.pumpAndSettle();
+    final db = container.read(databaseProvider);
+    Future<void> sql(String statement) async {
+      unawaited(db.customStatement(statement));
+      await tester.pumpAndSettle();
+    }
+
+    await sql('ALTER TABLE gym_session_records RENAME TO weg');
+    unawaited(
+      Navigator.of(tester.element(find.byType(Placeholder)))
+          .push(MaterialPageRoute<void>(builder: (_) => const AIScreen())),
+    );
+    await wait(tester);
+    expect(find.text('Daten nicht geladen'), findsOneWidget);
+    expect(find.textContaining('SqliteException'), findsNothing);
+    await sql('ALTER TABLE weg RENAME TO gym_session_records');
+    await tester.tap(find.text('Erneut versuchen'));
+    await wait(tester);
+    expect(find.text('Daten nicht geladen'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('KI: Schließen während des Ladens beim Schnellstart löst keinen Fehler aus', (tester) async {
