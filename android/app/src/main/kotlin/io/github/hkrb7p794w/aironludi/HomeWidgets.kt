@@ -16,8 +16,10 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONArray
@@ -372,10 +374,6 @@ object WidgetRings {
         intArrayOf(R.id.widget_bar_value1, R.id.widget_bar_value2, R.id.widget_bar_value3, R.id.widget_bar_value4)
 
     private fun showBar(context: Context, views: RemoteViews, index: Int, ring: WidgetRing) {
-        views.setViewVisibility(images[index], View.GONE)
-        views.setViewVisibility(values[index], View.GONE)
-        views.setViewVisibility(bars[index], View.VISIBLE)
-        views.setViewVisibility(barValues[index], View.VISIBLE)
         views.setTextViewText(barValues[index], ring.value)
         val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
@@ -415,6 +413,12 @@ object WidgetRings {
             views.setImageViewBitmap(images[index], bitmap(context, ring.fraction, ring.color))
             views.setTextViewText(titles[index], ring.title)
             views.setTextViewText(values[index], ring.value)
+            for (view in intArrayOf(images[index], values[index])) {
+                views.setViewVisibility(view, if (ring.isBar) View.GONE else View.VISIBLE)
+            }
+            for (view in intArrayOf(bars[index], barValues[index])) {
+                views.setViewVisibility(view, if (ring.isBar) View.VISIBLE else View.GONE)
+            }
             if (ring.isBar) showBar(context, views, index, ring)
             if (ring.route != null) {
                 views.setOnClickPendingIntent(slots[index], WidgetTiles.click(context, ring.route, 200 + index))
@@ -433,6 +437,17 @@ object WidgetBars {
         val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
         return ((if (width > 0) width else DEFAULT_WIDTH) - PADDING).coerceIn(80, 600)
     }
+
+    fun fitsCorner(context: Context, id: Int, text: String): Boolean {
+        val metrics = context.resources.displayMetrics
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.typeface = Typeface.DEFAULT_BOLD
+        paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, metrics)
+        return paint.measureText(text) <= contentWidth(context, id) * metrics.density / 2
+    }
+
+    fun fitsTitle(context: Context, id: Int) =
+        contentWidth(context, id) / context.resources.configuration.fontScale >= 200
 
     fun bar(context: Context, widthDp: Int, heightDp: Int, fraction: Double?, color: Int, dark: Boolean): Bitmap {
         val density = context.resources.displayMetrics.density
@@ -1062,7 +1077,7 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
                     WidgetEdition.IS_STORE && key == "steps" -> "👟 ${tile.short}"
                     key == "bodyBattery" -> if (view == R.id.ring_battery) "${tile.short} % 🔋" else "🔋 ${tile.short} %"
                     else -> "${tile.title} ${tile.short}"
-                }
+                }?.takeIf { !WidgetEdition.IS_STORE || WidgetBars.fitsCorner(context, id, it) }
                 views.show(view, text)
                 if (text != null) views.setOnClickPendingIntent(view, WidgetTiles.click(context, tile.route, code))
             }
@@ -1233,7 +1248,9 @@ class RingsOverviewWidget :
         id: Int,
         dark: Boolean,
     ) {
-        views.show(R.id.ring_title, if (WidgetSettings.bool(context, id, "showsTitle", true)) "AIRONLUDI" else null)
+        val showsTitle = WidgetSettings.bool(context, id, "showsTitle", true) &&
+            (!WidgetEdition.IS_STORE || WidgetBars.fitsTitle(context, id))
+        views.show(R.id.ring_title, if (showsTitle) "AIRONLUDI" else null)
         val slots = listOf(
             Triple("slot1" to "sleep", R.id.ring_slot1, intArrayOf(R.id.ring_image1, R.id.ring_value1, R.id.ring_label1)),
             Triple("slot2" to "recovery", R.id.ring_slot2, intArrayOf(R.id.ring_image2, R.id.ring_value2, R.id.ring_label2)),
@@ -1294,7 +1311,7 @@ abstract class SingleRingWidget(val defaultTile: String) :
         views.setTextViewText(R.id.ring_value, tile.short)
         views.show(R.id.ring_caption, null)
         views.show(R.id.ring_note, null)
-        views.setTextViewText(R.id.ring_label, WidgetEdition.label(tile.title))
+        views.show(R.id.ring_label, WidgetEdition.label(tile.title))
         views.setContentDescription(R.id.ring_image, "${tile.title} ${tile.value}")
     }
 

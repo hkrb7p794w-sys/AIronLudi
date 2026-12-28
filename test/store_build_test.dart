@@ -168,6 +168,21 @@ void main() {
       expect(english, containsAll({for (final match in declared.allMatches(store(swiftPath))) match[1]}));
     });
 
+    test('Android stellt jede ausgeblendete Ansicht wieder her, weil Widgets vorhandene Ansichten weiterverwenden', () {
+      final kotlin = private(kotlinPath);
+      expect(kotlin, contains('setViewVisibility(view, if (ring.isBar) View.GONE else View.VISIBLE)'));
+      expect(kotlin, contains('setViewVisibility(view, if (ring.isBar) View.VISIBLE else View.GONE)'));
+      expect(kotlin, contains('intArrayOf(images[index], values[index])'));
+      expect(kotlin, contains('intArrayOf(bars[index], barValues[index])'));
+      final single = kotlin.substring(
+        kotlin.indexOf('abstract class SingleRingWidget'),
+        kotlin.indexOf('class SleepRingWidget'),
+      );
+      final hidden = RegExp(r'hideOnMissing\(views: RemoteViews\) = views\.show\(R\.id\.(\w+), null\)');
+      expect(hidden.allMatches(kotlin).map((match) => match[1]), ['ring_label']);
+      expect(single, contains('views.show(R.id.ring_label, WidgetEdition.label(tile.title))'));
+    });
+
     test('Android zeigt im Store beim Hinzufügen schon die eigene Darstellung', () {
       const layouts = {
         'vitals': 'widget_balance',
