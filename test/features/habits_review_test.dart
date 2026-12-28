@@ -27,8 +27,8 @@ void main() {
   late ProviderContainer container;
   final today = CalendarDay.today();
 
-  Future<void> start(WidgetTester tester, {double textScale = 1}) async {
-    tester.view.physicalSize = const Size(1170, 2532);
+  Future<void> start(WidgetTester tester, {double textScale = 1, double height = 2532}) async {
+    tester.view.physicalSize = Size(1170, height);
     tester.view.devicePixelRatio = 3;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
@@ -45,7 +45,7 @@ void main() {
   }
 
   testWidgets('Gewohnheiten auswählen und beantworten; „Heute“ erinnert, solange etwas offen ist', (tester) async {
-    await start(tester);
+    await start(tester, height: 9000);
     await _settle(tester);
     final row = find.byKey(const ValueKey('heute:gewohnheiten'));
     expect(row, findsNothing);

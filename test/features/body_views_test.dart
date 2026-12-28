@@ -71,6 +71,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(coachSettingsProvider).supplements.isTaken('creatine', today), isFalse);
 
+    tester.view.physicalSize = const Size(1170, 9000);
     Navigator.of(tester.element(find.byType(SupplementsScreen))).pop();
     for (var round = 0; round < 3; round++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));

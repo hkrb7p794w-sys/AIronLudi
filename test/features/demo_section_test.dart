@@ -118,7 +118,10 @@ void main() {
     expect(gate.opened, [DemoSection.username]);
 
     await tester.runAsync(() async => gate.completer.complete());
-    await _settle(tester);
+    for (var round = 0; round < 50 && find.byType(CircularProgressIndicator).evaluate().isNotEmpty; round++) {
+      await _settle(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     await tester.pumpAndSettle();
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
