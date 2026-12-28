@@ -153,15 +153,20 @@ abstract final class VoiceAnswers {
   /// Bestätigung nach dem Eintragen von Wasser; [total] und [target] in ml nach dem Eintrag.
   static String waterLogged(double milliliters, {double? total, double? target}) {
     final parts = [
-      tr('{0} Milliliter Wasser eingetragen.', [GermanFormat.grouped(milliliters)]),
+      tr(Units.isImperial ? '{0} Flüssigunzen Wasser eingetragen.' : '{0} Milliliter Wasser eingetragen.', [
+        GermanFormat.grouped(Units.fromMilliliters(milliliters)),
+      ]),
     ];
     if (total != null) parts.add(_water(total, target));
     return parts.join(' ');
   }
 
   /// Menge außerhalb von [minWater] … [maxWater].
-  static String get waterOutOfRange =>
-      tr('Diese Wassermenge trage ich nicht ein. Sag eine Menge zwischen 50 und 3.000 Milliliter.');
+  static String get waterOutOfRange => tr(
+    Units.isImperial
+        ? 'Diese Wassermenge trage ich nicht ein. Sag eine Menge zwischen 2 und 100 Flüssigunzen.'
+        : 'Diese Wassermenge trage ich nicht ein. Sag eine Menge zwischen 50 und 3.000 Milliliter.',
+  );
 
   /// Bestätigung nach dem Eintragen des Gewichts; [previous] ist die letzte Wägung vor heute.
   static String weightLogged(double kilograms, {WeightEntry? previous, CalendarDay? today}) {
@@ -195,9 +200,16 @@ abstract final class VoiceAnswers {
   static String get weightOutOfRange => tr('Das Gewicht kommt mir unwahrscheinlich vor. Ich habe nichts eingetragen.');
 
   static String _water(double milliliters, double? target) {
+    if (Units.isImperial) return _fluidOunces(milliliters, target);
     final liters = GermanFormat.decimal(milliliters / 1000);
     if (target == null || target <= 0) return tr('Getrunken: {0} Liter.', [liters]);
     return tr('Getrunken: {0} von {1} Litern.', [liters, GermanFormat.decimal(target / 1000)]);
+  }
+
+  static String _fluidOunces(double milliliters, double? target) {
+    final ounces = GermanFormat.grouped(Units.fromMilliliters(milliliters));
+    if (target == null || target <= 0) return tr('Getrunken: {0} Flüssigunzen.', [ounces]);
+    return tr('Getrunken: {0} von {1} Flüssigunzen.', [ounces, GermanFormat.grouped(Units.fromMilliliters(target))]);
   }
 
   static bool _known(String value) => value.trim().isNotEmpty && value.trim() != '–' && value.trim() != '-';

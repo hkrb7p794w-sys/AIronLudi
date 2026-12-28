@@ -234,6 +234,51 @@ void main() {
     expect(snapshot.display(today.adding(1)).snapshot.today.nextSession, tuesday.sessions.single);
   });
 
+  test('US-Maße: Stand trägt fl oz, Wasser bleibt in ml; metrisch fehlt das Feld', () async {
+    final host = DirectoryWidgetHost(folder);
+    Future<Map<Object?, Object?>> published() async {
+      await publisher(host).publish(now: now);
+      return jsonDecode(File('${folder.path}/${WidgetSnapshot.fileName}').readAsStringSync()) as Map;
+    }
+
+    await MealRepository(db).save(
+      StoredMeal(
+        day: today,
+        createdAt: now,
+        category: MealCategory.other,
+        title: 'Wasser',
+        items: [MealItem.water(milliliters: 237)],
+      ),
+    );
+    expect((await published()).containsKey('waterInFluidOunces'), isFalse);
+    Units.system = UnitSystem.imperial;
+    addTearDown(() => Units.system = UnitSystem.metric);
+    final raw = await published();
+    expect(raw['waterInFluidOunces'], isTrue);
+    expect((raw['nutrition']! as Map)['waterMilliliters'], 237);
+  });
+
+  test('Wasserknopf der Widgets: „+8 fl oz“ trägt 237 ml ein, sonst 250 ml', () {
+    final swift = File(p.join('ios', 'CoachWidgets', 'HomeWidgets.swift')).readAsStringSync();
+    final core = File(p.join('ios', 'CoachWidgets', 'WidgetCore.swift')).readAsStringSync();
+    final kotlin = File(
+      p.join('android', 'app', 'src', 'main', 'kotlin', 'io', 'github', 'hkrb7p794w', 'aironludi', 'HomeWidgets.kt'),
+    ).readAsStringSync();
+    expect(core, contains('public var waterInFluidOunces: Bool?'));
+    expect(kotlin, contains('optBoolean("waterInFluidOunces", false)'));
+    expect(swift, contains('AddWaterIntent(milliliters: fluidOunces ? 237 : 250)'));
+    expect(swift, contains('fluidOunces ? value.showing("+8 fl oz") : value'));
+    expect(kotlin, contains('showsFluidOunces(WidgetData.snapshot(context))) 237.0 else 250.0'));
+    expect('if (display.fluidOunces) "+8 fl oz" else "+ '.allMatches(kotlin), hasLength(2));
+    expect(kotlin, contains('if (fluidOunces && key == ADD_WATER) tr("Wasser +8 fl oz (Knopf)") else name'));
+    expect(kotlin, contains('WidgetTiles.optionsFor(WidgetData.showsFluidOunces(WidgetData.snapshot(this)))'));
+    expect('tileOptions'.allMatches(kotlin), hasLength(3));
+    expect('WidgetTiles.options.'.allMatches(kotlin), isEmpty);
+    for (final source in [swift, kotlin]) {
+      expect(source, contains('${Units.millilitersPerFluidOunce}'));
+    }
+  });
+
   test('Kachel-Katalog und Widgets sind auf iPhone und Android gleich', () {
     final swift = File(p.join('ios', 'CoachWidgets', 'HomeWidgets.swift')).readAsStringSync();
     final main = p.join('android', 'app', 'src', 'main');

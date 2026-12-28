@@ -17,6 +17,7 @@ import 'package:aironludi/features/nutrition/day_targets.dart';
 import 'package:aironludi/features/settings/settings_screen.dart';
 import 'package:aironludi/features/subscription/paywall_screen.dart';
 import 'package:aironludi/features/subscription/plus_views.dart';
+import 'package:aironludi/features/today/today_start_button.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/store/app_store.dart';
 import 'package:aironludi/services/store/device_store.dart';
@@ -321,6 +322,70 @@ void main() {
       await steps(tester);
       expect(container.read(appAccessProvider).hasIndoor, isFalse);
       expect(find.byTooltip('Geräte'), findsOneWidget, reason: 'eine offene Seite schließt sich nicht');
+    });
+
+    Finder startLabels(Type type) => find.descendant(
+      of: find.descendant(
+        of: find.byType(TodayStartButton),
+        matching: find.byWidgetPredicate(
+          (widget) => type == FilledButton ? widget is FilledButton : widget is TextButton,
+        ),
+      ),
+      matching: find.byType(Text),
+    );
+    String? label(WidgetTester tester, Type type) => tester.widget<Text>(startLabels(type)).data;
+    Finder lock() => find.descendant(of: find.byType(TodayStartButton), matching: find.byType(PlusLock));
+
+    Future<ProviderContainer> rideToday(WidgetTester tester, {AppEdition edition = AppEdition.store}) async {
+      final container = await start(tester, edition: edition);
+      final profile = UserProfile(mode: ProfileMode.personal, onboardingDone: true, sports: [TrainingSport.bike]);
+      profile.schedule = profile.schedule.withSlots(const [
+        SessionSlot(TrainingSport.bike),
+      ], Weekday.of(CalendarDay.today()));
+      container.read(coachSettingsProvider).profile = profile;
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    testWidgets('Heute: Ausfahrt ist der große Knopf, AIronQuads der kleine mit Schloss, nach dem Kauf wie bisher', (
+      tester,
+    ) async {
+      final container = await rideToday(tester);
+      final settings = container.read(coachSettingsProvider);
+      for (final place in ['indoor', 'outdoor']) {
+        settings.lastBikePlace = place;
+        await tester.pumpAndSettle();
+        expect(label(tester, FilledButton), 'Ausfahrt aufzeichnen');
+        expect(label(tester, TextButton), 'AIronQuads öffnen');
+        expect(lock(), findsOneWidget);
+      }
+      settings.lastBikePlace = 'indoor';
+      store
+        ..active = true
+        ..controller.add(StoreEvent.purchased);
+      await tester.pumpAndSettle();
+      expect(label(tester, FilledButton), 'AIronQuads öffnen');
+      expect(label(tester, TextButton), 'Ausfahrt aufzeichnen');
+      expect(lock(), findsNothing);
+    });
+
+    testWidgets('Heute: der kleine Knopf mit Schloss zeigt, was AIronQuads kann', (tester) async {
+      final container = await rideToday(tester);
+      container.read(coachSettingsProvider).lastBikePlace = 'outdoor';
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(startLabels(TextButton));
+      await tester.pumpAndSettle();
+      await tester.tap(startLabels(TextButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Im Abo enthalten, noch in der Beta.'), findsOneWidget);
+      expect(container.read(coachSettingsProvider).lastBikePlace, 'outdoor');
+    });
+
+    testWidgets('Heute in der privaten App: AIronQuads bleibt der große Knopf, ohne Schloss', (tester) async {
+      await rideToday(tester, edition: AppEdition.private);
+      expect(label(tester, FilledButton), 'AIronQuads öffnen');
+      expect(lock(), findsNothing);
     });
 
     testWidgets('Ausdauerplan: erstellen erst mit Abo', (tester) async {

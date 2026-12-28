@@ -398,6 +398,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
   public var upcoming: [PlannedDay]?
   /// Kommende Wettkämpfe, der nächste zuerst; fehlt in älteren Ständen.
   public var races: [Race]?
+  public var waterInFluidOunces: Bool?
+  public var showsFluidOunces: Bool { waterInFluidOunces == true }
 
   public init(
     createdAt: Date, day: CalendarDay, today: Today, nutrition: Nutrition?, gym: Gym?, health: [Health]

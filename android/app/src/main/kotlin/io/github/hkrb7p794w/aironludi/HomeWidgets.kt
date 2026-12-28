@@ -105,7 +105,15 @@ object WidgetData {
         else String.format(NativeText.locale, "%.1f", rounded)
     }
 
-    fun liters(milliliters: Double) = "${decimal(milliliters / 1000)} l"
+    private const val MILLILITERS_PER_FLUID_OUNCE = 29.5735295625
+
+    fun waterNumber(milliliters: Double, fluidOunces: Boolean): String =
+        if (fluidOunces) number(milliliters / MILLILITERS_PER_FLUID_OUNCE) else decimal(milliliters / 1000)
+
+    fun water(milliliters: Double, fluidOunces: Boolean) =
+        "${waterNumber(milliliters, fluidOunces)} ${if (fluidOunces) "fl oz" else "l"}"
+
+    fun showsFluidOunces(snapshot: JSONObject?) = snapshot?.optBoolean("waterInFluidOunces", false) ?: false
 
     private val weekdays get() = listOf(tr("Mo"), tr("Di"), tr("Mi"), tr("Do"), tr("Fr"), tr("Sa"), tr("So"))
 
@@ -189,6 +197,7 @@ class WidgetDisplay(context: Context) {
     }
 
     val snapshot: JSONObject? = WidgetData.snapshot(context)
+    val fluidOunces = WidgetData.showsFluidOunces(snapshot)
 
     /** Dunkles Systemdesign (Farben der Ringe und Kacheln passen sich an). */
     val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -457,6 +466,10 @@ object WidgetTiles {
         "hidden" to tr("Leer (ausblenden)"),
     )
 
+    fun optionsFor(fluidOunces: Boolean) = options.map { (key, name) ->
+        key to if (fluidOunces && key == ADD_WATER) tr("Wasser +8 fl oz (Knopf)") else name
+    }
+
     fun title(key: String) = when (key) {
         "training" -> "Training"
         "gym" -> "Gym"
@@ -494,7 +507,6 @@ object WidgetTiles {
         "protein", "water", "mealStreak", "carbs", "fat" -> "nutrition"
         "race" -> "plan"
         "capture" -> "logMeal"
-        // Kein Seitenziel: der Knopf trägt 250 ml ein (`WidgetRings`).
         "addWater" -> ADD_WATER
         "week" -> "week"
         "bodyBattery" -> "bodyBattery"
@@ -599,8 +611,8 @@ object WidgetTiles {
                 empty.copy(
                     fraction = ratio(water, number(nutrition, "waterTarget")),
                     color = Color.rgb(50, 173, 230),
-                    value = WidgetData.liters(water),
-                    short = WidgetData.decimal(water / 1000),
+                    value = WidgetData.water(water, display.fluidOunces),
+                    short = WidgetData.waterNumber(water, display.fluidOunces),
                 )
             }
             "week" -> {
@@ -663,7 +675,11 @@ object WidgetTiles {
                     short = "$it",
                 )
             } ?: empty
-            "addWater" -> value(display, "water", dark).copy(title = tr("Wasser"), value = "+ 250 ml", route = ADD_WATER)
+            "addWater" -> value(display, "water", dark).copy(
+                title = tr("Wasser"),
+                value = if (display.fluidOunces) "+8 fl oz" else "+ 250 ml",
+                route = ADD_WATER,
+            )
             "restingHeartRate" -> {
                 if (display.healthIsOld) return empty
                 val item = CoachWidget.healthItem(display, "restingHeartRate") ?: return empty
@@ -705,7 +721,6 @@ object WidgetTiles {
         else -> WidgetColors.neutral
     }
 
-    /** Ziel des Wasser-Knopfs: kein Link, sondern 250 ml eintragen. */
     const val ADD_WATER = "addWater"
 
     /** Rechts in der Kopfzeile: Serie mit Flamme, Body Battery mit Batterie, sonst Titel und Wert; „Leer“ → nichts. */
@@ -721,7 +736,6 @@ object WidgetTiles {
         return text to tile.route
     }
 
-    /** Klickziel einer Anzeige: Seite der App bzw. beim Wasser-Knopf 250 ml eintragen. */
     fun click(context: Context, route: String, code: Int): PendingIntent =
         if (route == ADD_WATER) WaterReceiver.pending(context) else WidgetData.open(context, route, code)
 
@@ -1218,6 +1232,10 @@ class NutritionWidget : CoachWidget(R.layout.widget_nutrition, "nutrition") {
 
     override fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, id: Int) {
         headerCorner(context, views, display, WidgetSettings.string(context, id, "headerRight", "mealStreak"))
+        views.setTextViewText(
+            R.id.widget_button,
+            if (display.fluidOunces) "+8 fl oz" else "+ ${tr("250 ml Wasser")}",
+        )
         val nutrition = display.nutrition
         if (nutrition == null) {
             views.show(R.id.widget_headline, tr("Ernährung – App öffnen"))
@@ -1631,10 +1649,12 @@ class WidgetConfigActivity : Activity() {
         finish()
     }
 
+    private val tileOptions get() = WidgetTiles.optionsFor(WidgetData.showsFluidOunces(WidgetData.snapshot(this)))
+
     private fun summary(entry: ConfigEntry): String = when (entry) {
         is ConfigEntry.Tile -> {
             val current = WidgetSettings.string(this, widgetID, entry.key, entry.default)
-            "${entry.label}: ${WidgetTiles.options.toMap()[current] ?: current}"
+            "${entry.label}: ${tileOptions.toMap()[current] ?: current}"
         }
         is ConfigEntry.Choice -> {
             val current = WidgetSettings.string(this, widgetID, entry.key, entry.default)
@@ -1654,7 +1674,7 @@ class WidgetConfigActivity : Activity() {
                 dialog.dismiss()
                 when (val entry = entries[which]) {
                     is ConfigEntry.Tile ->
-                        choose(entry.label, entry.key, entry.default, WidgetTiles.options) { menu(title, entries) }
+                        choose(entry.label, entry.key, entry.default, tileOptions) { menu(title, entries) }
                     is ConfigEntry.Choice ->
                         choose(entry.label, entry.key, entry.default, entry.options) { menu(title, entries) }
                     is ConfigEntry.Toggle -> {
@@ -1686,16 +1706,14 @@ class WidgetConfigActivity : Activity() {
     }
 }
 
-/** „+250 ml“ im Ernährungs-Widget (wie `AddWaterIntent`). */
 class WaterReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION) return
-        WidgetData.addWater(context, 250.0)
+        WidgetData.addWater(context, if (WidgetData.showsFluidOunces(WidgetData.snapshot(context))) 237.0 else 250.0)
         WidgetData.updateAll(context)
     }
 
     companion object {
-        /** „+250 ml“ als Klick (Knopf im Ernährungs-Widget und Anzeige „Wasser +250 ml“). */
         fun pending(context: Context): PendingIntent = PendingIntent.getBroadcast(
             context,
             250,

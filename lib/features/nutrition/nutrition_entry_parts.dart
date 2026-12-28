@@ -106,7 +106,8 @@ class _CategoryRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
       child: Row(
         children: [
-          Expanded(child: Text(category.label, style: AppText.headline(context))),
+          Expanded(child: WholeWordsText(category.label, style: AppText.headline(context))),
+          const SizedBox(width: 8),
           if (kilocalories case final kcal?)
             Text(
               tr('{0} kcal', [GermanFormat.grouped(kcal)]),
@@ -162,28 +163,48 @@ class _UndoBarState extends State<_UndoBar> {
   }
 
   @override
-  Widget build(BuildContext context) => Material(
-    elevation: 3,
-    shape: const StadiumBorder(),
-    child: Padding(
-      padding: const EdgeInsets.only(left: 16, right: 4),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width - 120, minHeight: 48),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.check_circle, color: AppColors.of(context).good),
-            const SizedBox(width: 8),
-            Flexible(child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis)),
-            TextButton(
-              onPressed: widget.onUndo,
-              child: Text(tr('Rückgängig'), style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ],
+  Widget build(BuildContext context) {
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final message = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.check_circle, color: AppColors.of(context).good),
+        const SizedBox(width: 8),
+        Flexible(
+          child: stacked
+              ? WholeWordsText(widget.label)
+              : Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      ],
+    );
+    final undo = TextButton(
+      onPressed: widget.onUndo,
+      child: WholeWordsText(tr('Rückgängig'), style: const TextStyle(fontWeight: FontWeight.bold)),
+    );
+    return Material(
+      elevation: 3,
+      shape: stacked ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)) : const StadiumBorder(),
+      child: Padding(
+        padding: stacked ? const EdgeInsets.fromLTRB(16, 8, 8, 4) : const EdgeInsets.only(left: 16, right: 4),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width - 120, minHeight: 48),
+          child: stacked
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [message, undo],
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(child: message),
+                    undo,
+                  ],
+                ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// „Nur Kalorien“: Restaurant, Kantine, unterwegs – Schätzung ohne Lebensmittel.

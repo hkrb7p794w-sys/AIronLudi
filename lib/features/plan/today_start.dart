@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/day_change.dart';
 import '../../services/providers.dart';
+import '../../services/store/subscription_service.dart';
 import '../endurance/endurance_controller.dart';
 import '../gym/gym_providers.dart';
 import '../gym/gym_screen.dart';
@@ -65,8 +66,13 @@ final class TodayStart {
   }
 
   static TodayStart _bike(TodayFocusItem item, WidgetRef ref, {required bool season}) {
-    final indoor = UnitStart.indoor(_indoorOption(item, ref, season: season));
+    final hasIndoor = ref.watch(appAccessProvider.select((access) => access.hasIndoor));
+    final indoor = UnitStart.indoor(
+      option: _indoorOption(item, ref, season: season),
+      locked: !hasIndoor,
+    );
     final outdoor = UnitStart.record(TrackSport.bike, workout: _isEndurance(item) ? _enduranceSteps(item, ref) : null);
+    if (!hasIndoor) return TodayStart(outdoor, secondary: indoor);
     return switch (BikePlace.named(ref.watch(coachSettingsProvider).lastBikePlace)) {
       BikePlace.indoor => TodayStart(indoor, secondary: outdoor),
       BikePlace.outdoor => TodayStart(outdoor, secondary: indoor),
