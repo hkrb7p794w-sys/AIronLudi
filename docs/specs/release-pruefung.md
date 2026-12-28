@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-28 (3027107f18)
+Geprüft: 2026-12-28 (874902790c)
 
 ## Ziel
 
@@ -643,7 +643,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - **UI:** ja
 - **Modell:** opus
 - **Umfang:** normal
-- **Dateien:** `worker/src/maps.ts`, `worker/src/routing.ts`, `worker/src/index.ts`, `worker/src/types.ts`, `worker/src/legal.ts`, `worker/test`, `worker/package.json`, `worker/package-lock.json`, `worker/wrangler.jsonc`, `packages/coach_core/lib/src/app/app_edition.dart`, `packages/coach_core/lib/src/routes`, `packages/coach_core/lib/src/l10n/en/routes.dart`, `packages/coach_core/test`, `lib/services/routing`, `lib/features/routes`, `lib/features/settings/legal_screen.dart`, `lib/features/subscription`, `store/ready.sh`, `test/services`, `test/features/route_planner_screen_test.dart`, `test/app/edition_test.dart`
+- **Dateien:** `worker/src/maps.ts`, `worker/src/routing.ts`, `worker/src/index.ts`, `worker/src/types.ts`, `worker/src/legal.ts`, `worker/test`, `worker/package.json`, `worker/package-lock.json`, `worker/wrangler.jsonc`, `packages/coach_core/lib/src/app/app_edition.dart`, `packages/coach_core/lib/src/routes`, `packages/coach_core/lib/src/l10n/en/routes.dart`, `packages/coach_core/test/routes_test.dart`, `packages/coach_core/test/app_edition_test.dart`, `lib/services/routing`, `lib/features/routes`, `lib/features/settings/legal_screen.dart`, `lib/features/subscription`, `store/ready.sh`, `test/services`, `test/features/route_planner_screen_test.dart`, `test/app/edition_test.dart`
 
 **Ziel:** Die Store-Ausgabe benutzt keinen Karten- oder Routendienst, dessen Bedingungen gewerbliche Nutzung ausschließen. Der Betreiber kann jeden Dienst ohne App-Update wechseln oder abschalten.
 
