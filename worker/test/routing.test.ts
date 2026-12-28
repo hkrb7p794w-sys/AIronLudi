@@ -384,4 +384,42 @@ describe("Routenberechnung für die Store-Ausgabe", () => {
     expect(answer.status).toBe(200);
     expect(answer.body.trip.legs).toHaveLength(1);
   });
+
+  it("schreibt bei vollem Tagesdeckel nichts mehr, auch bei ständig neuen Netzen", async () => {
+    const db = memoryDatabase();
+    const writes: string[] = [];
+    const watched = {
+      ...db,
+      prepare: (sql: string) => {
+        if (/^\s*(INSERT|UPDATE)/.test(sql)) writes.push(sql);
+        return db.prepare(sql);
+      },
+    };
+    const settings = configured({ DB: watched as unknown as Env["DB"], MAPS_ROUTING_DAILY_LIMIT: "1" });
+    const deps = upstream(routeAnswer);
+    const from = async (address: string) => {
+      const request = post("route", route);
+      request.headers.set("cf-connecting-ip", address);
+      return (await handle(request, settings, deps)).status;
+    };
+    expect(await from("2001:db8:1::1")).toBe(200);
+    expect(writes.length).toBeGreaterThan(0);
+    writes.length = 0;
+    for (let net = 2; net < 12; net++) expect(await from(`2001:db8:${net}::1`)).toBe(429);
+    expect(writes).toEqual([]);
+    expect(deps.sent).toHaveLength(1);
+  });
+
+  it("zählt ein ganzes IPv6-/48-Netz als einen Anschluss", async () => {
+    const settings = configured({ MAPS_ROUTING_DAILY_LIMIT: "10" });
+    const deps = upstream(routeAnswer);
+    const from = async (address: string) => {
+      const request = post("route", route);
+      request.headers.set("cf-connecting-ip", address);
+      return (await handle(request, settings, deps)).status;
+    };
+    expect(await from("2001:db8:1:1::1")).toBe(200);
+    expect(await from("2001:db8:1:2::1")).toBe(429);
+    expect(await from("2001:db8:2:1::1")).toBe(200);
+  });
 });

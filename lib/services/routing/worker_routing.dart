@@ -14,7 +14,11 @@ final class WorkerRouting {
   final String? _server;
   final Map<MapGroup, RateGate> _gates;
 
-  Future<MapServices> services() async => MapServices.fromHealth(
+  Future<MapServices>? _asking;
+
+  Future<MapServices> services() => _asking ??= _askServices().whenComplete(() => _asking = null);
+
+  Future<MapServices> _askServices() async => MapServices.fromHealth(
     _decode(
       await _ai.send(
         'v1/health',

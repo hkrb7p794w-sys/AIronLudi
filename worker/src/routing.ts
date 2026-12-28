@@ -14,7 +14,7 @@
 import { ensureSchema, type SqlDatabase } from "./db";
 import { networkOf } from "./guard";
 import type { MapsCache } from "./maps";
-import { takeDaily, takeDailyOfNetwork } from "./quota";
+import { dailyExhausted, takeDaily, takeDailyOfNetwork } from "./quota";
 import { type Checked, invalid, parseRequest, tidyAnswer } from "./routing-formats";
 import { readLimited } from "./tasks-util";
 import type { Deps, Env } from "./types";
@@ -92,6 +92,8 @@ export const OPERATIONS = Object.keys(SERVICES) as Operation[];
 export const DEFAULT_DAILY_LIMITS: Record<Group, number> = { routing: 5_000, places: 2_000, features: 2_000 };
 
 export const DEFAULT_NETWORK_SHARE_PERCENT = 10;
+
+const SITE_GROUPS = 3;
 
 const EXHAUSTED: Record<Group, string> = {
   routing: "Die Routenberechnung ist heute ausgelastet. Morgen geht es weiter.",
@@ -290,8 +292,8 @@ export async function handleRouting(request: Request, context: RoutingContext): 
   const target = targetOf(env, operation);
   if (!target)
     return json(503, { error: "Dieser Kartendienst ist nicht eingerichtet.", code: "not_configured" });
-  const network = networkOf(request.headers.get("cf-connecting-ip") ?? "");
-  if (await overMinuteLimit(network, env))
+  const address = request.headers.get("cf-connecting-ip") ?? "";
+  if (await overMinuteLimit(networkOf(address), env))
     return json(429, { error: "Zu viele Anfragen. Bitte warte eine Minute.", code: "rate_limited" });
 
   const service = SERVICES[operation];
@@ -308,22 +310,18 @@ export async function handleRouting(request: Request, context: RoutingContext): 
   const db = env.DB as unknown as SqlDatabase;
   await ensureSchema(db);
   const now = deps.now();
-  if (
-    network &&
-    !(await takeDailyOfNetwork(
-      db,
-      `maps-net:${service.group}`,
-      network,
-      networkLimit(env, service.group),
-      now,
-    ))
-  )
+  const bucket = `maps:${service.group}`;
+  const limit = dailyLimit(env, service.group);
+  const exhausted = () => json(429, { error: EXHAUSTED[service.group], code: "maps_quota" });
+  if (await dailyExhausted(db, bucket, limit, now)) return exhausted();
+  const site = networkOf(address, SITE_GROUPS);
+  const share = networkLimit(env, service.group);
+  if (site && !(await takeDailyOfNetwork(db, `maps-net:${service.group}`, site, share, now)))
     return json(429, {
       error: "Von deinem Anschluss kamen heute sehr viele Kartenanfragen. Morgen geht es weiter.",
       code: "maps_quota",
     });
-  if (!(await takeDaily(db, `maps:${service.group}`, dailyLimit(env, service.group), now)))
-    return json(429, { error: EXHAUSTED[service.group], code: "maps_quota" });
+  if (!(await takeDaily(db, bucket, limit, now))) return exhausted();
 
   const { response, keep } = await ask(operation, target, checked, context);
   if (keep && store) {

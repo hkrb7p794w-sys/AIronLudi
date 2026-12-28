@@ -149,12 +149,15 @@ final routeDirectionsSourceProvider = Provider<RouteDirectionsSource>((ref) {
 
 /// Abbiegehinweise für „Route folgen“: aus dem Straßennetz, ohne Netz aus der Form der Linie (scheitert nie).
 final routeDirectionsProvider = FutureProvider.autoDispose.family<RouteDirections, PlannedRoute>((ref, route) async {
-  final released = await ref.watch(confirmedMapServicesProvider)();
-  if (released?.directions != true) return ManeuverDetector.fromGeometry(route.points);
+  final link = ref.keepAlive();
   try {
+    final released = await ref.watch(confirmedMapServicesProvider)();
+    if (released?.directions != true) return ManeuverDetector.fromGeometry(route.points);
     return await ref.read(routeDirectionsSourceProvider).directions(route.points, discipline: route.discipline);
   } on Object {
     return ManeuverDetector.fromGeometry(route.points);
+  } finally {
+    link.close();
   }
 }, retry: (_, _) => null);
 

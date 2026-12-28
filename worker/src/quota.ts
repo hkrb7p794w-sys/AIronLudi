@@ -83,13 +83,28 @@ async function take(
 export const takeDaily = (db: SqlDatabase, name: string, limit: number, now: number) =>
   take(db, `${name}:${usageDay(now)}`, limit, now);
 
+export async function dailyExhausted(
+  db: SqlDatabase,
+  name: string,
+  limit: number,
+  now: number,
+): Promise<boolean> {
+  if (limit <= 0) return true;
+  const row = await db
+    .prepare("SELECT used FROM ai_quota WHERE bucket = ?")
+    .bind(`${name}:${usageDay(now)}`)
+    .first<{ used: number }>();
+  return (row?.used ?? 0) >= limit;
+}
+
 async function dailySalt(db: SqlDatabase, day: string): Promise<string> {
+  const read = () =>
+    db.prepare("SELECT salt FROM daily_salts WHERE day = ?").bind(day).first<{ salt: string }>();
+  const known = await read();
+  if (known) return known.salt;
   const fresh = [...crypto.getRandomValues(new Uint8Array(32))].map((byte) => byte.toString(16)).join("-");
   await db.prepare("INSERT OR IGNORE INTO daily_salts (day, salt) VALUES (?, ?)").bind(day, fresh).run();
-  const row = await db
-    .prepare("SELECT salt FROM daily_salts WHERE day = ?")
-    .bind(day)
-    .first<{ salt: string }>();
+  const row = await read();
   if (!row) throw new Error("Kein Tagessalz");
   return row.salt;
 }

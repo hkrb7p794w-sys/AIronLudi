@@ -308,6 +308,22 @@ void main() {
     expect(await waiting, isEmpty);
   });
 
+  test('Freigabe: gleichzeitige Fragen teilen sich eine Anfrage, nach einem Fehler geht es neu', () async {
+    final container = containerFor(AppEdition.store);
+    final answers = await Future.wait([
+      container.read(releasedMapServicesProvider.future),
+      container.read(confirmedMapServicesProvider)(),
+    ]);
+    expect(answers.map((services) => services?.route), [true, true]);
+    expect(requests, hasLength(1));
+
+    final shared = worker();
+    handler = (_) => (503, {'error': 'gestört'});
+    await expectLater(shared.services(), throwsA(anything));
+    handler = (request) => (200, _answer(request));
+    expect((await shared.services()).route, isTrue);
+  });
+
   test('Abbiegehinweise als erste Aktion warten auf die Freigabe; ohne Server aus der Linie', () async {
     final route = PlannedRoute(
       id: 'r',
@@ -326,13 +342,11 @@ void main() {
     );
     Future<RouteDirections> first() async {
       final container = containerFor(AppEdition.store);
-      final subscription = container.listen(routeDirectionsProvider(route), (_, _) {});
-      final directions = await container.read(routeDirectionsProvider(route).future);
-      subscription.close();
-      return directions;
+      return container.read(routeDirectionsProvider(route).future);
     }
 
     expect((await first()).fromStreetData, isTrue);
+    expect(requests.map((request) => request.url.path), ['/v1/health', '/v1/routing/directions']);
     handler = (_) => (503, {'error': 'gestört'});
     expect((await first()).fromStreetData, isFalse);
   });
