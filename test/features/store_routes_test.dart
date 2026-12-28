@@ -37,6 +37,7 @@ void main() {
     AppEdition edition = AppEdition.store,
     MapServices released = MapServices.none,
     WorkerTiles? tiles,
+    Future<MapServices> Function()? services,
   }) async {
     OsmTiles.cacheDisabled = true;
     AppTerms.edition = edition;
@@ -50,7 +51,7 @@ void main() {
         overrides: [
           editionProvider.overrideWithValue(edition),
           appStoreProvider.overrideWith((ref) => FakeStore()),
-          releasedMapServicesProvider.overrideWith((ref) async => released),
+          releasedMapServicesProvider.overrideWith((ref) => services?.call() ?? Future.value(released)),
           routingBackendProvider.overrideWithValue(FakeRouting()),
           weatherSourceProvider.overrideWithValue(FakeWeather()),
           routeDirectionsProvider.overrideWith((ref, route) async => RouteDirections.empty),
@@ -161,6 +162,19 @@ void main() {
       expect(find.text('Gezeichnet'), findsOneWidget);
     });
   }
+
+  testWidgets('Planer: Der Hinweis auf der Karte folgt der Freigabe, sobald sie da ist', (tester) async {
+    final released = Completer<MapServices>();
+    await start(tester, services: () => released.future);
+    await push(tester, const RoutePlannerScreen());
+    expect(find.text('Start: Standort nutzen oder Karte lange drücken.'), findsOneWidget);
+    released.complete(MapServices.all);
+    for (var frame = 0; frame < 4; frame++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(find.text('Start: Adresse eingeben, Standort nutzen oder Karte lange drücken.'), findsOneWidget);
+    expect(find.text('Start: Standort nutzen oder Karte lange drücken.'), findsNothing);
+  });
 
   testWidgets('Planer ohne Ortssuche: sagt es und nimmt Koordinaten', (tester) async {
     final container = await start(tester, released: const MapServices(route: true));

@@ -315,7 +315,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
                   top: 10,
                   child: IgnorePointer(
                     child: LiquidSwitcher(
-                      child: _MapHint(key: ValueKey('$c.start$c.destination$c.shape$c.pin$c.pinsLocked'), text: _hint),
+                      child: _MapHint(key: ValueKey(_hint), text: _hint),
                     ),
                   ),
                 ),
@@ -718,7 +718,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
 
   String get _hint {
     final c = ref.read(routePlannerControllerProvider);
-    final places = ref.read(mapServicesProvider).places;
+    final places = ref.watch(mapServicesProvider).places;
     if (c.start == null) {
       return places
           ? tr('Start: Adresse eingeben, Standort nutzen oder Karte lange drücken.')
