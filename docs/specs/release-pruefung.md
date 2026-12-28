@@ -327,8 +327,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T13: Formulare: Eingabefelder und Auswahlzeilen sehen überall gleich aus
 
-- **Status:** in Arbeit
-- **Verbrauch:** 857893
+- **Status:** erledigt
+- **Verbrauch:** 960204
 - **Abhängig von:** T11, T9, T5
 - **UI:** ja
 - **Modell:** sonnet
