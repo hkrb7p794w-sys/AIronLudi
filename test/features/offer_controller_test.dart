@@ -168,6 +168,18 @@ void main() {
     expect(offers.current, isEmpty);
   });
 
+  test('unlesbares Foto: kein Hinweis auf die Verbindung', () async {
+    final client = ai([], (_) => throw StateError('invalid image data'));
+    final offers = controller();
+    expect(
+      await offers.scanImages(client, [
+        Uint8List.fromList([1]),
+      ]),
+      isFalse,
+    );
+    expect(offers.errorMessage, 'Das Auswerten hat nicht geklappt. Bitte versuche es noch einmal.');
+  });
+
   test('Fehler des Workers: verständliche Meldung, nichts gespeichert', () async {
     final client = AIClient(
       secrets: Secrets.memory({SecretKey.aiAppToken: 'app'}),

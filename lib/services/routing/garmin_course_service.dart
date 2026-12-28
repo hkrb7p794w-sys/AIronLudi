@@ -72,10 +72,8 @@ abstract final class GarminCourseService {
       }
       return GarminCourseSent(id);
     } on Object catch (error) {
-      final detail = userErrorText(error, tr('Bitte versuche es noch einmal.'));
-      return GarminCourseFailed(
-        tr('Senden hat nicht geklappt: {0}. Teile den Kurs alternativ als FIT-Datei.', [detail]),
-      );
+      final detail = userErrorText(error, tr('Der Kurs kam nicht bei Garmin an.'));
+      return GarminCourseFailed(tr('{0} Du kannst den Kurs auch als FIT-Datei teilen.', [detail]));
     }
   }
 }

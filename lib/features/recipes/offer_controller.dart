@@ -430,10 +430,7 @@ final class OfferController extends ChangeNotifier {
       } on Object catch (error) {
         return (
           catalog: null,
-          failure: userErrorText(
-            error,
-            tr('Laden hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.'),
-          ),
+          failure: userErrorText(error, tr('Das Auswerten hat nicht geklappt. Bitte versuche es noch einmal.')),
         );
       }
     }

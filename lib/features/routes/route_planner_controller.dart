@@ -341,11 +341,7 @@ final class RoutePlannerController extends ChangeNotifier {
         update(
           (planner) => problem = error.saysWhatToDo
               ? error.message
-              : tr(
-                  '{0} Die öffentlichen Routing-Server sind gerade nicht erreichbar – bitte gleich noch '
-                  'einmal versuchen.',
-                  [error.message],
-                ),
+              : tr('{0} Bitte gleich noch einmal versuchen.', [error.message]),
         );
       }
     } on ArgumentError catch (error) {

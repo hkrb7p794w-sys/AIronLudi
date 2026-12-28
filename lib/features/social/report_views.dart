@@ -53,7 +53,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
       if (!mounted) return;
       setState(() {
         _sending = null;
-        _error = _errorText(error);
+        _error = userErrorText(error, tr('Bitte versuche es noch einmal.'));
       });
     }
   }

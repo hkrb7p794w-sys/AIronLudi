@@ -253,8 +253,6 @@ class _ProviderRow extends StatelessWidget {
             if (lastFailure != null)
               Text(
                 tr('Letzter Fehler: {0}', [lastFailure]),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: small?.copyWith(color: AppColors.of(context).caution),
               ),
             if (state!.lastSuccess case final success?) Text(tr('Zuletzt erfolgreich {0}', [relativeTime(success)])),

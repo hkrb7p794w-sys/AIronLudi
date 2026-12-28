@@ -182,7 +182,6 @@ const commonEnglish = <String, String>{
   'Zielpace': 'Target pace',
   'Tempo': 'Pace',
   'Laden hat nicht geklappt': 'Couldn’t load',
-  'unbekannter Fehler': 'unknown error',
   'Suchbegriff eingeben, z. B. „Haferflocken“.': 'Enter a search term, e.g. “oats”.',
   'Training': 'Training',
   'Kraft': 'Strength',

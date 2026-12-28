@@ -24,7 +24,7 @@ abstract final class GymExport {
     } on GarminConnectError catch (error) {
       return tr('Garmin: {0}', [error.message]);
     } on Object catch (error) {
-      return tr('Garmin: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]);
+      return tr('Garmin: {0}', [userErrorText(error, tr('Nicht übertragen. Bitte versuche es noch einmal.'))]);
     }
   }
 
@@ -42,7 +42,10 @@ abstract final class GymExport {
       await repository.setSavedToHealth(session.id, value: true);
       return tr('Gespeichert und in {0} eingetragen.', [healthStoreName]);
     } on Object catch (error) {
-      return tr('Gespeichert. {0}: {1}', [healthStoreName, userErrorText(error, tr('Bitte versuche es noch einmal.'))]);
+      return tr('Gespeichert. {0}: {1}', [
+        healthStoreName,
+        userErrorText(error, tr('Nicht eingetragen. Erlaube den Zugriff in den Einstellungen des Geräts.')),
+      ]);
     }
   }
 }

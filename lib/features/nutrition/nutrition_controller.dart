@@ -575,7 +575,7 @@ final class NutritionController extends ChangeNotifier {
       return (items: [for (final item in amendment.items) preferKnownFood(item, foods)], hint: amendment.hint);
     } on Object catch (error) {
       // Ohne Meldung an den Screen: Der würde den Text anzeigen und leeren, bevor der Editor ihn liest.
-      errorMessage = userErrorText(error, tr('Das Speichern hat nicht geklappt. Bitte versuche es noch einmal.'));
+      errorMessage = userErrorText(error, tr('Die Auswertung hat nicht geklappt. Bitte versuche es noch einmal.'));
       return null;
     }
   }
@@ -602,7 +602,7 @@ final class NutritionController extends ChangeNotifier {
       );
     } on Object catch (error) {
       // Ohne Meldung an den Screen: Der würde den Text anzeigen und leeren, bevor der Editor ihn liest.
-      errorMessage = userErrorText(error, tr('Das Speichern hat nicht geklappt. Bitte versuche es noch einmal.'));
+      errorMessage = userErrorText(error, tr('Die Auswertung hat nicht geklappt. Bitte versuche es noch einmal.'));
       return null;
     }
   }

@@ -23,13 +23,17 @@ const _connectToken =
 
 final class _Health implements RideSaving {
   bool available = true;
+  bool broken = false;
   final rides = <RideRecording>[];
 
   @override
   Future<bool> get isAvailable async => available;
 
   @override
-  Future<void> saveRide(RideRecording ride) async => rides.add(ride);
+  Future<void> saveRide(RideRecording ride) async {
+    if (broken) throw StateError('HKErrorDomain 5');
+    rides.add(ride);
+  }
 }
 
 RideRecording _ride() {
@@ -220,5 +224,17 @@ void main() {
     intervalsStatus = 401;
     expect(await export.uploadToIntervals(ride), 'intervals.icu: intervals.icu lehnt den API-Key ab – bitte prüfen.');
     expect(make(intervalsKey: null).intervalsConnected, isFalse);
+  });
+
+  test('unbekannte Fehler: sagen, was passiert ist, ohne Rohtext', () async {
+    final export = make();
+    health.broken = true;
+    expect(
+      await export.saveToHealth(_ride(), storeName: 'Apple Health'),
+      'Apple Health: Nicht eingetragen. Erlaube den Zugriff in den Einstellungen des Geräts.',
+    );
+    intervalsStatus = -1;
+    garminStatus = -1;
+    expect(await export.uploadToGarmin(_ride()), isNot(contains('Bad state')));
   });
 }

@@ -249,7 +249,7 @@ abstract final class OverpassFormat {
     // Abbruch auf dem Server (Zeit oder Speicher überschritten) kommt mit Status 200 und leerer oder halber Liste –
     // das ist kein „hier gibt es nichts“, sondern ein Fehler (nächster Server, nicht zwischenspeichern).
     if (json['remark'] case final String remark when remark.contains('runtime error')) {
-      throw RoutingUnavailable(tr('Overpass hat die Abfrage abgebrochen.'), detail: remark);
+      throw RoutingUnavailable(tr('Overpass hat die Abfrage abgebrochen.'));
     }
     final elements = json['elements'];
     if (elements is! List) return RouteFeatures.empty;

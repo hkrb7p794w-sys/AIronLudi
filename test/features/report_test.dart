@@ -13,10 +13,12 @@ import 'package:flutter_test/flutter_test.dart';
 class _FakeReports implements ReportService {
   final calls = <String>[];
   String? error;
+  bool broken = false;
   List<ContentReport> reports = [];
 
   @override
   Future<void> report(ReportKind kind, String id, ReportReason reason) async {
+    if (broken) throw StateError('errno 7');
     if (error case final message?) throw AIClientError.network(message);
     calls.add('${kind.name} $id ${reason.name}');
   }
@@ -89,6 +91,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Nicht gemeldet. '), findsOneWidget);
     expect(sent, isNull);
+
+    service.broken = true;
+    await tester.ensureVisible(find.text('Beleidigung oder Hass'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Beleidigung oder Hass'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nicht gemeldet. Bitte versuche es noch einmal.'), findsOneWidget);
+    service.broken = false;
 
     service.error = null;
     await tester.ensureVisible(find.text('Beleidigung oder Hass'));

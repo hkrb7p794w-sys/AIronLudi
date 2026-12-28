@@ -6,6 +6,14 @@ void main() {
   final now = DateTime(2026, 12, 9, 21, 14, 3);
 
   group('Schwärzen', () {
+    test('SQL-Anweisung samt Parametern, mit und ohne Position', () {
+      for (final head in ['Causing statement:', 'Causing statement (at position 14):']) {
+        final text = 'SqliteException(1): no such table\n  $head SELECT * FROM meals, parameters: Haferbrei, 420';
+        final redacted = ErrorRedaction.redact(text);
+        expect(redacted, 'SqliteException(1): no such table\n  Causing statement: •••', reason: head);
+      }
+    });
+
     test('Tokens, Schlüssel, Passwörter, E-Mail, Abfrageparameter, Worker-Adresse', () {
       String redact(String text) => ErrorRedaction.redact(text);
       expect(redact('Authorization: Bearer abc.def-123'), 'Authorization: Bearer •••');

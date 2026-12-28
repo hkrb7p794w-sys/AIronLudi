@@ -428,7 +428,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
       final detail = await ref.read(socialServiceProvider).detail(widget.post);
       if (mounted) setState(() => _detail = detail);
     } on Object catch (error) {
-      if (mounted) setState(() => _error = _errorText(error));
+      if (mounted) setState(() => _error = userErrorText(error, tr('Prüfe die Verbindung.')));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -468,7 +468,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
     if (_error case final notice?) {
       return [
         FormSection(
-          footer: tr('Die Werte des Trainings konnten nicht geladen werden ({0}). Prüfe die Verbindung.', [notice]),
+          footer: tr('Die Werte des Trainings konnten nicht geladen werden. {0}', [notice]),
           children: [
             ListTile(
               leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),

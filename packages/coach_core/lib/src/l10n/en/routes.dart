@@ -180,8 +180,6 @@ const routesEnglish = <String, String>{
   'Bitte zuerst einen Startpunkt wählen: Adresse, Standort oder Pin auf der Karte.':
       'Please choose a starting point first: address, location or pin on the map.',
   'Wegenetz wird abgefragt …': 'Querying path network …',
-  '{0} Die öffentlichen Routing-Server sind gerade nicht erreichbar – bitte gleich noch einmal versuchen.':
-      '{0} The public routing servers are unavailable right now – please try again in a moment.',
   'VORSCHLÄGE': 'SUGGESTIONS',
   'Neu würfeln': 'Shuffle',
   'Das Ziel liegt weiter als die Wunschdistanz – kürzer geht es nicht.':

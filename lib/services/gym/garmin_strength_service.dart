@@ -26,7 +26,7 @@ final class GarminStrengthService {
 
   bool hasBackup(int activityID) => _backupFile(activityID)?.existsSync() ?? false;
 
-  static String _message(Object error) => userErrorText(error, tr('Bitte versuche es noch einmal.'));
+  static String _message(Object error) => userErrorText(error, tr('Nicht übertragen. Bitte versuche es noch einmal.'));
 
   /// Wartende Einheiten der letzten 14 Tage abgleichen (auch nach längerer Zeit ohne Anmeldung); fehlgeschlagene werden
   /// nach 6 Stunden erneut versucht. Gibt eine Meldung für die zuletzt bearbeitete zurück.

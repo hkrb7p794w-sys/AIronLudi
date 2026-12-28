@@ -112,6 +112,8 @@ class SquadController extends ChangeNotifier {
     notifyListeners();
   }
 
+  static String _syncMessage(Object error) => userErrorText(error, tr('Der Abgleich hat nicht geklappt.'));
+
   static String _message(Object error) =>
       userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
 
@@ -337,7 +339,7 @@ class SquadController extends ChangeNotifier {
       error = null;
     } on Object catch (failure) {
       if (visit != _visit) return;
-      error = _message(failure);
+      error = _syncMessage(failure);
     } finally {
       _inFlight = false;
     }
@@ -384,7 +386,7 @@ class SquadController extends ChangeNotifier {
       }
       error = null;
     } on Object catch (failure) {
-      error = _message(failure);
+      error = _syncMessage(failure);
     } finally {
       _inFlight = false;
     }

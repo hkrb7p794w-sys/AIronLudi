@@ -105,13 +105,10 @@ class _LostRidesScreenState extends ConsumerState<LostRidesScreen> {
                 ),
             ],
           ),
-          if (_error case final error?)
+          if (_error case final notice?)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page),
-              child: Text(
-                tr('Das hat nicht geklappt: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]),
-                style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert),
-              ),
+              child: Text(notice, style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert)),
             ),
           Padding(
             padding: const EdgeInsets.all(LiquidSpacing.page),

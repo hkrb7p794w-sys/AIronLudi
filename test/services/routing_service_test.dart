@@ -492,7 +492,7 @@ void main() {
         isLoggedIn: true,
         sender: ({required method, required path, required json}) async => throw StateError('offline'),
       );
-      expect(failed.message, contains('Senden hat nicht geklappt'));
+      expect(failed.message, 'Der Kurs kam nicht bei Garmin an. Du kannst den Kurs auch als FIT-Datei teilen.');
       expect(route.garminCourseID, 7);
     });
   });

@@ -276,8 +276,7 @@ final class AppModel extends ChangeNotifier {
     }
   }
 
-  static String _message(Object error) =>
-      userErrorText(error, tr('Der Abruf hat nicht geklappt. Bitte versuche es noch einmal.'));
+  static String _message(Object error) => userErrorText(error, tr('Die Daten kamen nicht an.'));
 
   /// Erst Garmin, dann WHOOP, dann Health: Health ergänzt nur, was die Uhren nicht liefern.
   Future<void> syncNow() async {

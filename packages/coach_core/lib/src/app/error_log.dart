@@ -141,7 +141,7 @@ abstract final class ErrorRedaction {
   static const mask = '•••';
 
   static final _rules = <(RegExp, String Function(Match))>[
-    (RegExp(r'Causing statement:[\s\S]*'), (_) => 'Causing statement: $mask'),
+    (RegExp(r'Causing statement[^:]*:[\s\S]*'), (_) => 'Causing statement: $mask'),
     // JWT und ähnliche Tokens mit Punkten.
     (RegExp(r'eyJ[\w-]+\.[\w-]+\.[\w-]*'), (_) => mask),
     (RegExp(r'Bearer\s+\S+', caseSensitive: false), (_) => 'Bearer $mask'),

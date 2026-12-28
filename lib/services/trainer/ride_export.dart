@@ -73,7 +73,7 @@ final class RideExport {
     } on GarminConnectError catch (error) {
       return tr('Garmin: {0}', [error.message]);
     } on Object catch (error) {
-      return tr('Garmin: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]);
+      return tr('Garmin: {0}', [userErrorText(error, tr('Nicht übertragen. Bitte versuche es noch einmal.'))]);
     }
   }
 
@@ -83,7 +83,7 @@ final class RideExport {
       await health.saveRide(ride);
       return tr('In {0} eingetragen.', [storeName]);
     } on Object catch (error) {
-      return '$storeName: ${userErrorText(error, tr('Bitte versuche es noch einmal.'))}';
+      return '$storeName: ${userErrorText(error, tr('Nicht eingetragen. Erlaube den Zugriff in den Einstellungen des Geräts.'))}';
     }
   }
 
@@ -101,7 +101,7 @@ final class RideExport {
     } on HttpTransportException catch (error) {
       return tr('intervals.icu: {0}', [error.message]);
     } on Object catch (error) {
-      return tr('intervals.icu: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]);
+      return tr('intervals.icu: {0}', [userErrorText(error, tr('Nicht übertragen. Bitte versuche es noch einmal.'))]);
     }
   }
 }
