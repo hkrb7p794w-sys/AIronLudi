@@ -6,6 +6,9 @@ import 'kpi_ring.dart';
 import 'liquid.dart';
 import 'symbols.dart';
 
+const _barHeight = 20.0;
+const _postHeight = 34.0;
+
 class BalanceCard extends StatelessWidget {
   const BalanceCard({
     super.key,
@@ -47,7 +50,7 @@ class BalanceCard extends StatelessWidget {
           ),
         ],
       ),
-      const Divider(height: LiquidSpacing.l, thickness: 0.5),
+      const Divider(height: LiquidSpacing.l, thickness: 0.5, indent: LiquidSpacing.s, endIndent: LiquidSpacing.s),
       _TapArea(
         kpi: sleep,
         onTap: onSleep,
@@ -105,19 +108,19 @@ class _BalanceSide extends StatelessWidget {
   Widget build(BuildContext context) {
     final alignment = growsLeft ? Alignment.centerLeft : Alignment.centerRight;
     const textPadding = EdgeInsets.symmetric(horizontal: LiquidSpacing.s);
-    final centerMark = SizedBox(
-      width: 1.5,
-      height: 22,
-      child: ColoredBox(color: Theme.of(context).colorScheme.onSurfaceVariant),
-    );
     final bar = Expanded(
-      child: BalanceBar(
-        fraction: kpi.fraction,
-        secondary: kpi.secondaryFraction,
-        color: kpiColor(kpi.status),
-        growsLeft: growsLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(top: (_postHeight - _barHeight) / 2),
+        child: BalanceBar(
+          fraction: kpi.fraction,
+          secondary: kpi.secondaryFraction,
+          color: kpiColor(kpi.status),
+          growsLeft: growsLeft,
+        ),
       ),
     );
+    const gap = SizedBox(width: LiquidSpacing.xs);
+    final pivot = _HalfPivot(growsLeft: growsLeft);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: LiquidSpacing.s),
       child: Column(
@@ -137,7 +140,10 @@ class _BalanceSide extends StatelessWidget {
             padding: growsLeft
                 ? const EdgeInsets.only(left: LiquidSpacing.s)
                 : const EdgeInsets.only(right: LiquidSpacing.s),
-            child: Row(children: growsLeft ? [bar, centerMark] : [centerMark, bar]),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: growsLeft ? [bar, gap, pivot] : [pivot, gap, bar],
+            ),
           ),
           Padding(
             padding: textPadding,
@@ -175,6 +181,59 @@ class _FittedLine extends StatelessWidget {
   );
 }
 
+class _HalfPivot extends StatelessWidget {
+  const _HalfPivot({required this.growsLeft});
+
+  final bool growsLeft;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 1,
+            height: _postHeight,
+            child: ColoredBox(color: colors.onSurface),
+          ),
+          Align(
+            widthFactor: 1 / 7,
+            alignment: growsLeft ? Alignment.centerRight : Alignment.centerLeft,
+            child: CustomPaint(
+              size: const Size(7, 9),
+              painter: _HalfTrianglePainter(color: colors.onSurfaceVariant, growsLeft: growsLeft),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HalfTrianglePainter extends CustomPainter {
+  _HalfTrianglePainter({required this.color, required this.growsLeft});
+
+  final Color color;
+  final bool growsLeft;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final inner = growsLeft ? size.width : 0.0;
+    final outer = growsLeft ? 0.0 : size.width;
+    final path = Path()
+      ..moveTo(inner, 0)
+      ..lineTo(outer, size.height)
+      ..lineTo(inner, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_HalfTrianglePainter old) => old.color != color || old.growsLeft != growsLeft;
+}
+
 class _SleepRow extends StatelessWidget {
   const _SleepRow({required this.kpi});
 
@@ -183,27 +242,41 @@ class _SleepRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(LiquidSpacing.s),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 6,
+    child: Row(
+      spacing: LiquidSpacing.m,
       children: [
-        Row(
-          spacing: LiquidSpacing.m,
-          children: [
-            Icon(AppSymbols.of('bed.double.fill'), size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        Icon(AppSymbols.of('bed.double.fill'), size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        Expanded(
+          flex: 3,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: LiquidSpacing.s,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   WholeWordsText(kpi.title, style: _titleStyle(context)),
-                  WholeWordsText(kpi.caption, style: _captionStyle(context)),
+                  SizedBox(
+                    width: 72,
+                    child: BalanceBar(fraction: kpi.fraction, color: kpiColor(kpi.status), height: 6),
+                  ),
                 ],
               ),
-            ),
-            Text(kpi.value, style: _valueStyle(context, kpi, 24)),
-          ],
+              WholeWordsText(kpi.caption, style: _captionStyle(context)),
+            ],
+          ),
         ),
-        BalanceBar(fraction: kpi.fraction, color: kpiColor(kpi.status), height: 6, isHalf: false),
+        Expanded(
+          flex: 2,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(kpi.value, style: _valueStyle(context, kpi, 20)),
+            ),
+          ),
+        ),
       ],
     ),
   );
@@ -216,8 +289,7 @@ class BalanceBar extends StatelessWidget {
     required this.color,
     this.secondary,
     this.growsLeft = false,
-    this.height = 14,
-    this.isHalf = true,
+    this.height = _barHeight,
   });
 
   final double fraction;
@@ -225,43 +297,45 @@ class BalanceBar extends StatelessWidget {
   final Color color;
   final bool growsLeft;
   final double height;
-  final bool isHalf;
 
-  BorderRadius get _outerEnd {
-    const end = Radius.circular(LiquidRadii.pill);
-    if (!isHalf) return const BorderRadius.all(end);
-    return growsLeft ? const BorderRadius.horizontal(left: end) : const BorderRadius.horizontal(right: end);
-  }
+  static const _ends = BorderRadius.all(Radius.circular(LiquidRadii.pill));
 
-  Widget _fill(BuildContext context, String name, double share, Color fill) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: share.clamp(0, 1)),
-    duration: LiquidMotion.of(context, LiquidMotion.slow),
-    curve: LiquidMotion.settle,
-    builder: (context, value, _) => FractionallySizedBox(
-      key: ValueKey(name),
-      widthFactor: value.clamp(0, 1),
-      heightFactor: 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: fill, borderRadius: _outerEnd),
-      ),
-    ),
-  );
+  BoxDecoration _planned(BuildContext context) => Theme.of(context).brightness == Brightness.dark
+      ? BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          border: Border.all(color: color, width: 2),
+          borderRadius: _ends,
+        )
+      : BoxDecoration(color: color.withValues(alpha: 0.35), borderRadius: _ends);
+
+  Widget _fill(BuildContext context, String name, double share, BoxDecoration decoration) =>
+      TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: share.clamp(0, 1)),
+        duration: LiquidMotion.of(context, LiquidMotion.slow),
+        curve: LiquidMotion.settle,
+        builder: (context, value, _) => FractionallySizedBox(
+          key: ValueKey(name),
+          widthFactor: value.clamp(0, 1),
+          heightFactor: 1,
+          child: value > 0 ? DecoratedBox(decoration: decoration) : null,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
     child: DecoratedBox(
-      decoration: BoxDecoration(color: LiquidTheme.of(context).track, borderRadius: _outerEnd),
+      decoration: BoxDecoration(color: LiquidTheme.of(context).track, borderRadius: _ends),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          for (final (name, share, fill) in [
-            if (secondary case final planned?) ('planned', planned, color.withValues(alpha: 0.35)),
-            ('done', fraction, color),
+          for (final (name, share, decoration) in [
+            if (secondary case final planned?) ('planned', planned, _planned(context)),
+            ('done', fraction, BoxDecoration(color: color, borderRadius: _ends)),
           ])
             Align(
               alignment: growsLeft ? Alignment.centerRight : Alignment.centerLeft,
-              child: _fill(context, name, share, fill),
+              child: _fill(context, name, share, decoration),
             ),
         ],
       ),

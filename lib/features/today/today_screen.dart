@@ -726,6 +726,8 @@ class _DoneTodaySection extends StatelessWidget {
   }
 }
 
+/// Platzhalter, bis die Daten gelesen sind: Ringe ohne Wert an ihrem späteren Platz, damit nichts springt. Ohne
+/// Dauer-Animation (meist ist alles nach Sekundenbruchteilen da).
 class _LoadingPlaceholder extends StatelessWidget {
   const _LoadingPlaceholder({required this.usesRings});
 

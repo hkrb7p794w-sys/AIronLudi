@@ -58,6 +58,12 @@ void main() {
       expect(TodayKpis.strain(strainOf(done: 0, level: StrainLevel.rest)).caption, 'von 21');
     });
 
+    test('ohne Training und ohne Plan ist die Null neutral', () {
+      final kpi = TodayKpis.strain(strainOf(done: 0, level: StrainLevel.rest));
+      expect(kpi.value, '0,0');
+      expect(kpi.valueStatus, KpiStatus.unknown);
+    });
+
     test('noch nichts trainiert, viel geplant: Wert neutral, Ring warnt', () {
       final kpi = TodayKpis.strain(
         strainOf(done: 0, planned: 120, level: StrainLevel.veryHigh, recovery: RecoveryLevel.locker),

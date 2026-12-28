@@ -54,10 +54,17 @@ void main() {
     final left = _bar(kpiColor(KpiStatus.moderate));
     final right = _bar(kpiColor(KpiStatus.critical));
     final sleep = _bar(kpiColor(KpiStatus.good), height: 6);
+    expect(tester.getSize(sleep).width, 72);
+    expect(
+      tester.getRect(find.text('Schlaf')).left - tester.getRect(find.byType(Icon)).right,
+      closeTo(LiquidSpacing.m, 0.1),
+    );
+    expect(tester.getRect(find.text('82')).right, closeTo(tester.getRect(find.byType(BalanceCard)).right - 8, 0.5));
     final leftBar = tester.getRect(left), rightBar = tester.getRect(right);
     expect(leftBar.top, rightBar.top);
     expect(leftBar.width, closeTo(rightBar.width, 0.1));
-    expect(leftBar.right, lessThan(rightBar.left));
+    expect(rightBar.left - leftBar.right, closeTo(2 * LiquidSpacing.xs + 2, 0.1));
+    expect(leftBar.height, 20);
 
     expect(_fill(tester, left, 'done').width, closeTo(leftBar.width * 0.5, 0.5));
     expect(_fill(tester, left, 'done').right, closeTo(leftBar.right, 0.1));
@@ -68,6 +75,25 @@ void main() {
     expect(_fill(tester, sleep, 'done').width, closeTo(tester.getSize(sleep).width * 0.82, 0.5));
     expect(tester.getRect(sleep).top, greaterThan(leftBar.bottom));
     expect(find.byType(ProgressRing), findsNothing);
+  });
+
+  testWidgets('Geplantes: hell gefüllt, in Dunkel als Umriss', (tester) async {
+    for (final (theme, outlined) in [(LiquidTheme.light, false), (LiquidTheme.dark, true)]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(outlined),
+          theme: ThemeData(brightness: theme.brightness, extensions: [theme]),
+          home: const Scaffold(
+            body: BalanceCard(sleep: _sleep, recovery: _recovery, strain: _strain),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final planned = tester.widget<DecoratedBox>(
+        find.descendant(of: find.byKey(const ValueKey('planned')), matching: find.byType(DecoratedBox)),
+      );
+      expect((planned.decoration as BoxDecoration).border != null, outlined);
+    }
   });
 
   testWidgets('Werte in den Textrollen, neutraler Wert in normaler Textfarbe', (tester) async {
@@ -117,8 +143,8 @@ void main() {
     expect(find.byKey(const ValueKey('planned')), findsNothing);
   });
 
-  for (final width in [288.0, 344.0]) {
-    testWidgets('doppelte Schrift auf $width pt: nichts abgeschnitten, Balken auf einer Höhe', (tester) async {
+  for (final (width, scale) in [(288.0, 2.0), (344.0, 2.0), (288.0, 3.1), (344.0, 3.1)]) {
+    testWidgets('Schrift $scale auf $width pt: nichts abgeschnitten, Balken auf einer Höhe', (tester) async {
       const strain = Kpi(
         title: 'Belastung',
         value: '12,4',
@@ -130,7 +156,7 @@ void main() {
         tester,
         const BalanceCard(sleep: _sleep, recovery: _recovery, strain: strain),
         width: width,
-        scale: 2,
+        scale: scale,
       );
       expect(tester.takeException(), isNull);
       final card = tester.getRect(find.byType(BalanceCard));
@@ -142,7 +168,7 @@ void main() {
       }
       expect(
         tester.getRect(_bar(kpiColor(KpiStatus.moderate))).top,
-        tester.getRect(_bar(kpiColor(KpiStatus.good), height: 14)).top,
+        tester.getRect(_bar(kpiColor(KpiStatus.good), height: 20)).top,
       );
     });
   }

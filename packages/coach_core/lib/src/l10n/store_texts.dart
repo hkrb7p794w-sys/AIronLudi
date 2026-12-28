@@ -2,8 +2,8 @@
 /// erklären: Schlüssel ist der deutsche Text der privaten App. `store_texts_test.dart` prüft, dass keiner fehlt.
 const storeTexts = <String, ({String de, String en})>{
   'Drei Ringe mit Ampelfarben; Belastung auf einer Skala von 0 bis {0}.': (
-    de: 'Schlaf, Erholung und Belastung mit Ampelfarben; Belastung auf einer Skala von 0 bis {0}.',
-    en: 'Sleep, recovery and load in traffic-light colours; load on a scale from 0 to {0}.',
+    de: 'Mit Ampelfarben; Belastung auf einer Skala von 0 bis {0}.',
+    en: 'In traffic-light colours; load on a scale from 0 to {0}.',
   ),
   // Anmeldung und Server
   'KI-Worker ist nicht eingerichtet (Adresse und App-Token in den Einstellungen).': _account,

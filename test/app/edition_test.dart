@@ -119,10 +119,7 @@ void main() {
       expect(find.descendant(of: find.byType(BalanceCard), matching: find.byType(ProgressRing)), findsNothing);
       await push(tester, const TodayDashboardEditor());
       expect(find.textContaining('Drei Ringe'), rings ? findsOneWidget : findsNothing);
-      expect(
-        find.textContaining('Schlaf, Erholung und Belastung mit Ampelfarben'),
-        rings ? findsNothing : findsOneWidget,
-      );
+      expect(find.textContaining('Mit Ampelfarben;'), rings ? findsNothing : findsOneWidget);
     });
   }
 
@@ -153,7 +150,8 @@ void main() {
     });
 
     test('verbotene Kombination bricht den Start ab', () async {
-      await expectLater(createAppContainer(storeTest: 'true'), throwsArgumentError);
+      final forbidden = AppEdition.build == AppEdition.private ? 'true' : 'ja';
+      await expectLater(createAppContainer(storeTest: forbidden), throwsArgumentError);
     });
 
     testWidgets('„Abo verwalten“ nennt den Schalter unter Ich › Allgemein', (tester) async {

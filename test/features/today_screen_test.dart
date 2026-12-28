@@ -21,6 +21,7 @@ import 'package:drift/drift.dart' show QueryExecutor, QueryInterceptor, ApplyInt
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
@@ -54,13 +55,14 @@ Future<void> _openOn(WidgetTester tester, CalendarDay day) async {
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    await tester.runAsync(
-      () => app(onboarded: true, overrides: [currentDayProvider.overrideWith(() => _FixedDay(day))]),
-    ) as Widget,
+    await tester.runAsync(() => _start([currentDayProvider.overrideWith(() => _FixedDay(day))])) as Widget,
   );
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
   await tester.pumpAndSettle();
 }
+
+Future<Widget> _start([List<Override> overrides = const []]) =>
+    app(onboarded: true, overrides: [appStoreProvider.overrideWith((ref) => FakeStore()), ...overrides]);
 
 void main() {
   testWidgets('Store: Platzhalter ohne Ringe, Balken öffnen dasselbe wie die Ringe', (tester) async {
@@ -68,15 +70,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      await tester.runAsync(
-        () => app(
-          onboarded: true,
-          overrides: [
-            editionProvider.overrideWithValue(AppEdition.store),
-            appStoreProvider.overrideWith((ref) => FakeStore()),
-          ],
-        ),
-      ) as Widget,
+      await tester.runAsync(() => _start([editionProvider.overrideWithValue(AppEdition.store)])) as Widget,
     );
     await tester.pump();
     final placeholder = find.bySemanticsLabel('Heute wird geladen');
@@ -107,9 +101,8 @@ void main() {
     final failing = _FailingMetrics();
     final db = CoachDatabase(NativeDatabase.memory().interceptWith(failing));
     await tester.pumpWidget(
-      await tester.runAsync(
-        () => app(onboarded: true, overrides: [metricsRepositoryProvider.overrideWithValue(MetricsRepository(db))]),
-      ) as Widget,
+      await tester.runAsync(() => _start([metricsRepositoryProvider.overrideWithValue(MetricsRepository(db))]))
+          as Widget,
     );
     await tester.pump();
     // Bis die Daten gelesen sind: Ringe ohne Wert statt leerer Seite.
@@ -134,12 +127,12 @@ void main() {
   });
 
   testWidgets('Belastung läuft über den Tag mit: neue Aktivität ohne Garmin-Abruf zählt sofort', (tester) async {
-    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpWidget(await tester.runAsync(_start) as Widget);
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel(RegExp(r'^Belastung: 0,0')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Belastung: ${AppTerms.strain(0)},')), findsOneWidget);
     expect(container.read(appModelProvider).lastSync, isNull);
 
     // Wie ein Health- oder WHOOP-Import am Nachmittag: nur die Datenbank ändert sich, kein Garmin-Abruf.
@@ -157,7 +150,7 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
     expect(container.read(appModelProvider).lastSync, isNull);
-    expect(find.bySemanticsLabel(RegExp(r'^Belastung: 0,0')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Belastung: ${AppTerms.strain(0)},')), findsNothing);
     expect(find.bySemanticsLabel(RegExp(r'^Belastung: [1-9]')), findsOneWidget);
   });
 
@@ -166,7 +159,7 @@ void main() {
     tester.view.physicalSize = const Size(1170, 3600);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpWidget(await tester.runAsync(_start) as Widget);
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
     final settings = container.read(coachSettingsProvider);
@@ -189,7 +182,7 @@ void main() {
     expect(find.text('Erholung'), findsOneWidget);
     expect(find.text('Belastung'), findsOneWidget);
     expect(find.text('MEINE BELASTUNG HEUTE'), findsNothing);
-    expect(find.textContaining('Verbinde in den Einstellungen eine Datenquelle'), findsOneWidget);
+    expect(find.textContaining('damit die App deine Erholung einordnen kann.'), findsOneWidget);
     expect(find.text('Quelle verbinden'), findsOneWidget);
     // „Warum?“ steht in den KI-Empfehlungen; auf „Heute“ nur der erste Punkt als Vorschau.
     expect(find.text('WARUM?'), findsNothing);
@@ -269,7 +262,7 @@ void main() {
     tester.view.physicalSize = const Size(1170, 3600);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpWidget(await tester.runAsync(_start) as Widget);
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
     final settings = container.read(coachSettingsProvider);
@@ -295,7 +288,7 @@ void main() {
     tester.view.physicalSize = const Size(1170, 4200);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpWidget(await tester.runAsync(_start) as Widget);
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
     container.read(coachSettingsProvider).nutrition = NutritionSettings()
@@ -315,7 +308,7 @@ void main() {
   });
 
   testWidgets('Abruffehler: Quelle, „Erneut versuchen“ ruft ab, danach verschwindet der Fehler', (tester) async {
-    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpWidget(await tester.runAsync(_start) as Widget);
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
     final model = container.read(appModelProvider);
