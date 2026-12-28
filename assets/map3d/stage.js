@@ -46,10 +46,13 @@ window.rideStage = (dark) => {
     map?.triggerRepaint();
   };
   const tidy = (part) => {
+    const report = (error) => console.warn(`AIronQuads: Baustein ${part.name} räumt nicht auf: ${error && error.stack ? error.stack : error}`);
     try {
       const result = part.drop && part.drop();
-      if (result && result.then) result.then(undefined, () => {});
-    } catch {}
+      if (result && result.then) result.then(undefined, report);
+    } catch (error) {
+      report(error);
+    }
   };
   const discard = (part, hook, error) => {
     if (failed.has(part)) return;

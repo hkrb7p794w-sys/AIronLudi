@@ -245,7 +245,7 @@ test('Der Schatten folgt live der Sonne', () => {
   close([zenith.sx, zenith.sy, zenith.stretch], [0, 0, 0]);
 });
 
-test('Beim Umbau bekommen Bausteine Straßenmaße und Lagepläne, Häuserschatten folgen der Sonne', async () => {
+async function rebuild({ layers = {}, ...extra } = {}) {
   const sources = new Map(), handlers = new Map();
   let given, settled = false;
   const house = { id: 1, properties: { render_height: 10 }, geometry: { type: 'Polygon', coordinates: [[[8.0005, 50.0005], [8.0007, 50.0005], [8.0007, 50.0006], [8.0005, 50.0006], [8.0005, 50.0005]]] } };
@@ -253,13 +253,14 @@ test('Beim Umbau bekommen Bausteine Straßenmaße und Lagepläne, Häuserschatte
     on: (name, handler) => handlers.set(name, handler), getContainer: () => ({ clientHeight: 780 }), jumpTo() {}, addLayer() {}, setFeatureState() {}, triggerRepaint() {},
     terrain: { tileManager: {} }, isSourceLoaded: () => true, queryTerrainElevation: () => 0,
     getSource: (id) => ({ setData: (data) => sources.set(id, data) }),
-    querySourceFeatures: (_, { sourceLayer }) => (sourceLayer === 'building' ? [house] : []),
+    querySourceFeatures: (_, { sourceLayer }) => (sourceLayer === 'building' ? [house] : layers[sourceLayer] || []),
   };
   const world = {
     ready: () => settled, survey: async () => ({}), settle: () => { settled = true; }, ground: () => 0,
     trees() {}, verge() {}, ride() {}, friends() {}, build() {}, layer: {},
   };
   const { context, warnings } = load({
+    ...extra,
     maplibregl: { Map: class { constructor() { return map; } } },
     beforeRide: (window) => {
       window.rideWorld = () => world;
@@ -273,17 +274,74 @@ test('Beim Umbau bekommen Bausteine Straßenmaße und Lagepläne, Häuserschatte
   context.ride3d.start({ lat: 50, lng: 8, bearing: 0, distance: 0, others: [] });
   handlers.get('load')();
   await new Promise((done) => setImmediate(done));
+  return { given, sources, warnings };
+}
+
+test('Beim Umbau bekommen Bausteine Straßenmaße und Lagepläne, Häuserschatten folgen der Sonne', async () => {
+  const { given, sources, warnings } = await rebuild();
   assert.deepEqual(warnings, []);
   assert.equal(given.own, 5.6);
   assert.equal(given.widths.primary, 9);
-  const near = given.mask(({ areas, line, pen }) => { areas('water', null, () => true); line([[8, 50], [8, 50.01]], given.own); assert.ok(pen); });
-  const wide = given.mask(() => {}, { size: 1200, cell: 2 });
-  assert.deepEqual([near.size, near.cell, wide.size, wide.cell], [900, 1.5, 1200, 2]);
-  assert.equal(near(8, 50), false);
   const points = sources.get('shadows').features[0].geometry.coordinates[0];
   const metres = (lng) => (lng - 8) * 111320 * Math.cos((50 * Math.PI) / 180);
   close([metres(Math.min(...points.map(([lng]) => lng)))], [metres(8.0005) - 10]);
   close([Math.min(...points.map(([, lat]) => lat)), Math.max(...points.map(([, lat]) => lat))], [50.0005, 50.0006]);
+});
+
+function fakeCanvas(marked) {
+  const calls = [];
+  const fresh = () => ({ lineWidth: 1, globalAlpha: 1, globalCompositeOperation: 'source-over' });
+  const pen = Object.assign(fresh(), {
+    clearRect() {}, beginPath() {}, fill() {}, stroke: () => calls.push(['stroke', pen.lineWidth]),
+    moveTo: (x, y) => calls.push(['moveTo', x, y]), lineTo: (x, y) => calls.push(['lineTo', x, y]),
+    getImageData: (x, y, width, height) => {
+      const data = new Uint8ClampedArray(width * height * 4);
+      const [column, row] = marked;
+      data[(row * width + column) * 4 + 3] = 255;
+      return { data };
+    },
+  });
+  const createElement = () => {
+    let side = 0;
+    return { get width() { return side; }, set width(value) { side = value; Object.assign(pen, fresh()); }, getContext: () => pen };
+  };
+  return { calls, createElement };
+}
+
+test('Lagepläne beachten Größe, Maßstab und Auswahl und beginnen mit frischem Stift', async () => {
+  const { calls, createElement } = fakeCanvas([60, 45]);
+  const east = (metres) => 8 + metres / (111320 * Math.cos((50 * Math.PI) / 180)), north = (metres) => 50 + metres / 110540;
+  const pond = (metres, brunnel) => ({ properties: { brunnel }, geometry: { type: 'Polygon', coordinates: [[[east(metres), north(0)], [east(metres + 4), north(0)], [east(metres), north(4)]]] } });
+  const { given } = await rebuild({ document: { ...fakeDocument(false, new Map()), createElement }, layers: { water: [pond(-20), pond(30, 'tunnel')] } });
+  const options = { size: 100, cell: 2 };
+
+  calls.length = 0;
+  const lookup = given.mask(({ line, pen }) => {
+    line([[east(0), north(0)], [east(20), north(10)]], 8);
+    pen.globalAlpha = 0.2;
+    pen.globalCompositeOperation = 'destination-out';
+  }, options);
+  assert.deepEqual(calls.map(([name]) => name), ['moveTo', 'lineTo', 'stroke']);
+  close(calls[0].slice(1), [50, 50]);
+  close(calls[1].slice(1), [60, 45]);
+  assert.equal(calls[2][1], 4);
+  assert.deepEqual([lookup.size, lookup.cell, lookup.pixels.length], [100, 2, 40000]);
+  assert.equal(lookup(east(20.5), north(9.5)), true);
+  assert.equal(lookup(east(0), north(0)), false);
+  assert.equal(lookup(east(120), north(9.5)), false);
+
+  calls.length = 0;
+  let state;
+  given.mask(({ areas, pen }) => {
+    state = [pen.globalAlpha, pen.globalCompositeOperation];
+    areas('water', null, (feature) => feature.properties.brunnel !== 'tunnel');
+  }, options);
+  assert.deepEqual(state, [1, 'source-over']);
+  assert.deepEqual(calls.map(([name]) => name), ['moveTo', 'lineTo', 'lineTo']);
+  close(calls[0].slice(1), [40, 50]);
+
+  const usual = given.mask(() => {});
+  assert.deepEqual([usual.size, usual.cell], [900, 1.5]);
 });
 
 test('Ein nie endendes arrange fällt nach 6 s aus', async () => {
@@ -305,7 +363,7 @@ test('Ein nie endendes arrange fällt nach 6 s aus', async () => {
   assert.match(warnings[0], /haengt.*arrange.*6 s/s);
 });
 
-test('Beim Ausfall räumt der Baustein mit drop auf, Fehler darin werden geschluckt', async () => {
+test('Beim Ausfall räumt der Baustein mit drop auf, Fehler darin werden nur gemeldet', async () => {
   const { context, warnings } = load();
   const seen = [];
   register(context,
@@ -317,7 +375,8 @@ test('Beim Ausfall räumt der Baustein mit drop auf, Fehler darin werden geschlu
   stage.run('images', {});
   await new Promise((done) => setImmediate(done));
   assert.deepEqual(seen, ['a', 'b', 'c', 'c']);
-  assert.equal(warnings.length, 2);
+  assert.equal(warnings.length, 4);
+  for (const name of ['a', 'b']) assert.ok(warnings.some((text) => new RegExp(`${name} räumt nicht auf.*auch kaputt`, 's').test(text)), name);
 });
 
 test('Eine Fabrik ohne Ergebnis wird nicht eingetragen', () => {

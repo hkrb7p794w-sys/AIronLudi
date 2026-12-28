@@ -159,10 +159,8 @@
   const plan = document.createElement('canvas'), cell = 1.5;
   plan.width = plan.height = 900;
   function mask(here, kx, ky, draw, { size = 900, cell: step = cell } = {}) {
-    if (plan.width !== size) plan.width = plan.height = size;
+    plan.width = plan.height = size;
     const pen = plan.getContext('2d', { willReadFrequently: true }), half = size / 2;
-    pen.globalCompositeOperation = 'source-over';
-    pen.clearRect(0, 0, size, size);
     pen.fillStyle = pen.strokeStyle = '#000';
     pen.lineJoin = pen.lineCap = 'round';
     const trace = (points) => points.forEach((p, i) => { const x = half + ((p[0] - here.lng) * kx) / step, y = half - ((p[1] - here.lat) * ky) / step; if (i) pen.lineTo(x, y); else pen.moveTo(x, y); });
