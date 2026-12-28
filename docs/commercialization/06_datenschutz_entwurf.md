@@ -32,6 +32,7 @@ Android sichert App-Daten außerdem in das Google-Konto der Person, ohne die Zug
 | Uhr-Pakete, gekoppelte Uhr | Karte auf der Uhr | 60 Tage; 1 Jahr; beim Löschen des Kontos sofort |
 | Statistik: Summen je Monat, Frage und Antwort, nur nach eigener Einwilligung, keine Zeile je Person | App verbessern, Gesamtzahlen | dauerhaft; nach Monatsende gelöscht: Monate unter 20 Teilnehmenden, Antworten unter 5 |
 | Netzadresse als Zähler (nur im Arbeitsspeicher) | Schutz vor Missbrauch | 1 Minute |
+| Prüfwert des Anschlusses mit täglich neuem Zufallswert, Zahl der Kartenanfragen | Tagesgrenze der Kartendienste | bis zum Aufräumen nach dem Tag |
 
 KI-Anfragen und Fotos speichert der Server nicht. Protokolle enthalten Fehler und Pfade, keine Inhalte.
 Es gibt keine Werbung, kein Tracking und keinen fremden Dienst für Nutzungsstatistik oder Absturzberichte.
@@ -44,9 +45,9 @@ Es gibt keine Werbung, kein Tracking und keinen fremden Dienst für Nutzungsstat
 | KI-Anbieter (Groq, Cerebras, GitHub Models, Cloudflare Workers AI; Gemini und Mistral erst mit bezahltem Zugang) | Eingabe, Foto, passende Angaben zu Training, Ernährung und Erholung | nur nach Einwilligung, bei KI-Funktionen |
 | Apple, Google | Kauf, Anmeldung | bei Abo oder Anmeldung |
 | Open Food Facts | Suchwort, Barcode | bei der Lebensmittelsuche |
-| Kartendienste (OpenFreeMap, MapTiler, OpenRouteService, Valhalla, Overpass) | Kartenausschnitt, Start, Ziel und Wegpunkte | bei Karten und Routen |
+| Kartendienste über unseren Server (Ortssuche Photon, Wegdaten Overpass, dazu der eingerichtete Routendienst) | Suchwort, Kartenausschnitt, Start, Ziel und Punkte der Strecke, ohne Konto und IP-Adresse | bei Routen |
+| OpenFreeMap, Amazon Web Services (Geländedaten) | Kartenausschnitt und IP-Adresse, direkt vom Gerät | bei Karten, AWS nur in 3D |
 | MET Norway (Norwegisches Meteorologisches Institut) | Ort auf 0,01° (≈ 1 km) gerundet, über unseren Server | bei Wind und Wetter |
-| WHOOP, Polar, intervals.icu | Anmeldung, Abruf, bei intervals.icu auch Fahrten | nur nach dem Verbinden |
 | Freunde, andere Nutzer | was die Person teilt | nur beim Teilen |
 
 ## 3. Bausteine für die Datenschutzerklärung

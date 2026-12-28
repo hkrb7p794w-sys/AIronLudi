@@ -618,7 +618,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T24: Fehlermeldungen ohne technischen Rohtext
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T14, T16, T18, T21, T22, T25
 - **UI:** ja
 - **Modell:** sonnet
