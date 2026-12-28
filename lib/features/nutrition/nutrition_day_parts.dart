@@ -87,7 +87,7 @@ class _DayStripState extends State<_DayStrip> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(Weekday.of(day).short, style: AppText.caption(context)),
+                              _WeekdayLabel(Weekday.of(day)),
                               Text(
                                 '${day.day}',
                                 style: TextStyle(
@@ -113,6 +113,25 @@ class _DayStripState extends State<_DayStrip> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _WeekdayLabel extends StatelessWidget {
+  const _WeekdayLabel(this.weekday);
+
+  final Weekday weekday;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppText.caption(context);
+    final allNames = Weekday.values.map((day) => day.short).join(' ');
+    return LayoutBuilder(
+      builder: (context, constraints) => Text(
+        weekday.short,
+        style: style,
+        textScaler: WholeWordsText.scalerFor(context, allNames, style, constraints.maxWidth),
       ),
     );
   }
@@ -464,7 +483,6 @@ class _MacroBar extends StatelessWidget {
   }
 }
 
-/// Wasser: „+250 ml“ mit einem Tipp; die Zeile öffnet andere Mengen und die Einträge des Tages.
 class _WaterSection extends StatelessWidget {
   const _WaterSection({required this.water, required this.target, required this.onAdd, required this.onOpen});
 
@@ -473,6 +491,9 @@ class _WaterSection extends StatelessWidget {
   final ValueChanged<double> onAdd;
   final VoidCallback onOpen;
 
+  static String _amount(double milliliters) =>
+      Units.isImperial ? '${Units.fromMilliliters(milliliters).round()}' : GermanFormat.number(milliliters / 1000);
+
   @override
   Widget build(BuildContext context) => FormSection(
     children: [
@@ -480,17 +501,25 @@ class _WaterSection extends StatelessWidget {
         onTap: onOpen,
         leading: const Icon(Icons.water_drop, color: AppPalette.cyan),
         title: Text(
-          tr('Wasser {0} / {1} l', [GermanFormat.number(water.total / 1000), GermanFormat.number(target / 1000)]),
+          tr(Units.isImperial ? 'Wasser {0} / {1}\u00a0fl\u00a0oz' : 'Wasser {0} / {1} l', [
+            _amount(water.total),
+            _amount(target),
+          ]),
         ),
         subtitle: Text(
           water.food >= 50
-              ? tr('davon {0} l aus Essen · Antippen für mehr', [GermanFormat.number(water.food / 1000)])
+              ? tr(
+                  Units.isImperial
+                      ? 'davon {0} fl oz aus Essen · Antippen für mehr'
+                      : 'davon {0} l aus Essen · Antippen für mehr',
+                  [_amount(water.food)],
+                )
               : tr('Antippen für andere Mengen'),
           style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
         ),
         // Kleiner Knopf statt des großen Standardknopfs: sonst bleibt für Menge und Ziel kaum Platz.
         trailing: FilledButton.tonal(
-          onPressed: () => onAdd(250),
+          onPressed: () => onAdd(Hydration.glass),
           style: tonalButtonStyle(
             context,
             FilledButton.styleFrom(
@@ -500,7 +529,7 @@ class _WaterSection extends StatelessWidget {
               textStyle: AppText.callout(context).copyWith(fontWeight: FontWeight.w600),
             ),
           ),
-          child: Text(tr('+250 ml')),
+          child: Text('+${Units.fluid(Hydration.glass)}'),
         ),
       ),
     ],
@@ -586,6 +615,11 @@ class _TargetsSection extends StatelessWidget {
   final NutritionTargets targets;
   final FoodIntake intake;
 
+  static double? _shown(Nutrient nutrient, double? value) =>
+      value == null || nutrient != Nutrient.water ? value : Units.fromMilliliters(value);
+
+  static String _unit(Nutrient nutrient) => nutrient == Nutrient.water ? Units.fluidUnit : nutrient.unit;
+
   static String format(double value) => value >= 10 ? '${value.round()}' : GermanFormat.decimal(value);
 
   @override
@@ -616,8 +650,8 @@ class _TargetsSection extends StatelessWidget {
                 // Ohne Wert in allen Positionen: unbekannt statt 0 (kein vorgetäuschter Mangel); mit Lücken: Untergrenze.
                 final unknown = intake.isUnknown(nutrient);
                 final missing = intake.missingCount(nutrient);
-                final actual = unknown ? null : intake.totals[nutrient];
-                final target = targets.values[nutrient];
+                final actual = unknown ? null : _shown(nutrient, intake.totals[nutrient]);
+                final target = _shown(nutrient, targets.values[nutrient]);
                 final percent = unknown ? null : NutritionSummary.percent(actual, target);
                 final actualText = unknown
                     ? '–'
@@ -634,7 +668,7 @@ class _TargetsSection extends StatelessWidget {
                     : null;
                 return ListTile(
                   title: Text(nutrient.label),
-                  trailing: Text('$actualText / ${target == null ? '–' : format(target)} ${nutrient.unit}'),
+                  trailing: Text('$actualText / ${target == null ? '–' : format(target)} ${_unit(nutrient)}'),
                   subtitle: percent == null && gap == null
                       ? null
                       : Column(

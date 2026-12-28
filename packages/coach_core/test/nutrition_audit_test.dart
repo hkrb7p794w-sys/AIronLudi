@@ -367,6 +367,17 @@ void main() {
       expect(FoodAggregation.of(const []).isUnknown(Nutrient.iron), isFalse);
     });
 
+    test('Tagessumme: Wasser zählt auch neben Mahlzeiten ohne Wasserwert', () {
+      final bread = food('Brot', 60, {Nutrient.kcal: 240});
+      expect(FoodAggregation.of([bread]).isUnknown(Nutrient.water), isTrue);
+      final items = [bread, MealItem.water(milliliters: 237)];
+      final intake = FoodAggregation.of(items);
+      expect(intake.isUnknown(Nutrient.water), isFalse);
+      expect(intake.isPartial(Nutrient.water), isTrue);
+      expect(intake.totals[Nutrient.water], Hydration.total(items).total);
+      expect(intake.isUnknown(Nutrient.iron), isTrue);
+    });
+
     test('Rezept: Nährwerte je 100 g des fertigen Gerichts und je Portion', () {
       final recipe = OwnRecipe(
         name: 'Chili',

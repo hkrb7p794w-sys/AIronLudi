@@ -36,6 +36,7 @@ abstract final class Units {
   static const poundsPerKilogram = 2.2046226218;
   static const metersPerMile = 1609.344;
   static const feetPerMeter = 3.280839895;
+  static const millilitersPerFluidOunce = 29.5735295625;
   static const _milesPerKilometer = 1000 / metersPerMile;
   static const _inchesPerCentimeter = 1 / 2.54;
 
@@ -44,6 +45,7 @@ abstract final class Units {
   static String get speedUnit => isImperial ? 'mph' : 'km/h';
   static String get paceUnit => isImperial ? '/mi' : '/km';
   static String get heightUnit => isImperial ? 'in' : 'cm';
+  static String get fluidUnit => isImperial ? 'fl oz' : 'ml';
 
   /// Länge einer Einheit für Runden, Abschnitte und Pace: ein Kilometer oder eine Meile.
   static double get splitMeters => isImperial ? metersPerMile : 1000;
@@ -54,6 +56,10 @@ abstract final class Units {
   static double toKilometers(double value) => isImperial ? value / _milesPerKilometer : value;
   static double fromCentimeters(double value) => isImperial ? value * _inchesPerCentimeter : value;
   static double toCentimeters(double value) => isImperial ? value / _inchesPerCentimeter : value;
+  static double fromMilliliters(double value) => isImperial ? value / millilitersPerFluidOunce : value;
+  static double toMilliliters(double value) => isImperial ? value * millilitersPerFluidOunce : value;
+
+  static String fluid(double milliliters) => '${fromMilliliters(milliliters).round()} $fluidUnit';
 
   /// Schritt beim Steigern: Scheiben und Hanteln gibt es in Pfund in anderen Stufen (2,5 kg → 5 lb, 1 kg → 2,5 lb).
   static double weightStep(double kilograms) => switch (kilograms) {

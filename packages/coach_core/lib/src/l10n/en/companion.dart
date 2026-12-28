@@ -127,8 +127,11 @@ const companionEnglish = <String, String>{
   'Serie: {0} Tage.': 'Streak: {0} days.',
   'Für diese Woche ist noch nichts geplant.': 'Nothing planned for this week yet.',
   '{0} Milliliter Wasser eingetragen.': '{0} millilitres of water logged.',
+  '{0} Flüssigunzen Wasser eingetragen.': '{0} fluid ounces of water logged.',
   'Diese Wassermenge trage ich nicht ein. Sag eine Menge zwischen 50 und 3.000 Milliliter.':
       'I won’t log that amount of water. Say an amount between 50 and 3,000 millilitres.',
+  'Diese Wassermenge trage ich nicht ein. Sag eine Menge zwischen 2 und 100 Flüssigunzen.':
+      'I won’t log that amount of water. Say an amount between 2 and 100 fluid ounces.',
   'Gewicht {0} Kilogramm eingetragen.': 'Weight of {0} kilograms logged.',
   'Gleich wie {0}': 'Same as {0}',
   '{0} Kilogramm weniger als {1}': '{0} kilograms less than {1}',
@@ -137,6 +140,8 @@ const companionEnglish = <String, String>{
       'That weight seems unlikely. I haven’t logged anything.',
   'Getrunken: {0} Liter.': 'Drunk: {0} litres.',
   'Getrunken: {0} von {1} Litern.': 'Drunk: {0} of {1} litres.',
+  'Getrunken: {0} Flüssigunzen.': 'Drunk: {0} fluid ounces.',
+  'Getrunken: {0} von {1} Flüssigunzen.': 'Drunk: {0} of {1} fluid ounces.',
   '{0} Millisekunden': '{0} milliseconds',
   '{0} Schläge pro Minute': '{0} beats per minute',
   '{0} Stunden': '{0} hours',
