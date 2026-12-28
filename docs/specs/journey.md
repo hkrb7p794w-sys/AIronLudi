@@ -1,6 +1,7 @@
 # Spec: Journey – mit eigenen Kilometern zum Traumziel
 
 Stand: 2026-12-28
+Geprüft: 2026-12-28 (2a6f06e8fb)
 
 ## Ziel
 
@@ -79,21 +80,22 @@ zur Direktlinie; gewählt wird möglichst gleichmäßig. `route.position(km)` gi
 
 **Ziel:** Die App weiß, wo jemand auf der Journey steht, was als Nächstes kommt und was schon erreicht ist.
 
-**Kontext:** `Journey(id, sport, stops, since, carriedKm, reportedStops, arrivedOn)` mit `JourneySport.run/bike/swim/all`; `JourneyLog(active, passport)` als
+**Kontext:** `Journey(id, sport, stops, since, spentKm, reportedStops, arrivedOn)` mit `JourneySport.run/bike/swim/all`; `JourneyLog(active, passport)` als
 unveränderlicher Stand mit JSON. `JourneyProgress.compute(journey, activities, today)` liefert Kilometer, Anteil, alle Stationen mit dem Tag des Erreichens,
-nächste Station mit Restkilometern, Ankunft, Übertrag und geschätzte Ankunft. Tag, Sportart und Kilometer je Aktivität kommen aus einer gemeinsamen Hilfe mit `TrophyProgress.compute`.
+nächste Station mit Restkilometern, Ankunft und geschätzte Ankunft. Tag, Sportart und Kilometer je Aktivität kommen aus einer gemeinsamen Hilfe mit `TrophyProgress.compute`.
 `TrophyInputs` bekommt Ankünfte (Tag, Kilometer, Ziel) und gereiste Kilometer. Ein neuer `TrophyArea` braucht einen Eintrag in `trophy_views.dart`.
 
 **Akzeptanzkriterien:**
 
-- [ ] Gezählt wird ab `since` bis heute, Doppeltes aus zwei Quellen nur einmal, Aktivitäten ohne Strecke gar nicht; `carriedKm` kommt dazu.
+- [ ] Gezählt wird ab `since` bis heute, Doppeltes aus zwei Quellen nur einmal, Aktivitäten ohne Strecke gar nicht. Bei „alles“ zählt Gehen mit, bei „Laufen“ nicht.
 - [ ] Schätzung: Kilometer der Auswahl aus den letzten 56 Tagen geteilt durch 56, unabhängig von `since`. Angezeigt werden Monat und Jahr; bei 0 km oder mehr als fünf Jahren keine.
-- [ ] Ankunft ist der Tag, an dem die Strecke voll war. Sie bleibt im Reisepass, auch wenn Aktivitäten später fehlen. Übertrag sind die Kilometer über die Strecke hinaus am Ankunftstag; die nächste Journey zählt ab dem Folgetag.
+- [ ] Ankunft ist der Tag, an dem die Strecke voll war. Sie bleibt im Reisepass, auch wenn Aktivitäten später fehlen. Die Folge-Journey beginnt am Ankunftstag (`since`) und zieht nur ab, was an diesem Tag noch zur alten Strecke gehörte (`spentKm`); so geht kein Kilometer verloren, auch keiner, der am selben Tag später dazukommt.
 - [ ] Höchstens eine laufende Journey je Auswahl; eine laufende kann ohne Stempel abgebrochen werden.
 - [ ] Eine Journey mit unbekannter Station bleibt gespeichert und wird nicht angezeigt.
 - [ ] Restkilometer werden aufgerundet: Vor der Ankunft steht nie „Noch 0 km“.
 - [ ] Schwimmvergleiche mit den Kilometern der Schwimm-Journey, Werte mit „rund“ und vor dem Bau nachgeprüft: Bosporus 6,5, Straße von Gibraltar 14, Cookstraße 22, Ärmelkanal 33, rund um Manhattan 46, Gardasee der Länge nach 52, Bodensee der Länge nach 63, Genfersee der Länge nach 73. Geliefert werden der erreichte und der nächste mit Restkilometern.
 - [ ] Neue Trophäen im eigenen Bereich „Journey“: erste Ankunft (Bronze), 1.000 km gereist (Silber), fünf Ziele (Gold), dazu Platin. Platin anderer Bereiche ändert sich nicht.
+- [ ] Erste Ankunft und fünf Ziele zählen nur Strecken ab 100 km, fünf Ziele nur verschiedene Zielorte. Gereist sind Aktivitäten, die in mindestens einer laufenden oder abgeschlossenen Journey zählen, jede einmal, mit ihrem Tag.
 
 **Tests:** alle Punkte, dazu unlesbares JSON, Zeitumstellung und Aktivitäten in der Zukunft.
 
@@ -134,7 +136,7 @@ Prüfstand: „journey-karte“ mit einer kurzen, einer langen und einer Strecke
 
 **Ziel:** Journeys sind je Benutzer gespeichert, rechnen mit jeder neuen Aktivität nach und melden Ankünfte.
 
-**Kontext:** `JourneyService extends ChangeNotifier` nach dem Vorbild `TrophyService`: `log`, `progressOf(journey)`, `start(…)`, `abandon(…)`, `restore(journey)`, `news`, `clearNews()`. Er hört auf `trainingDataChangesProvider` (`lib/app/training_data_reload.dart`) und rechnet beim Start und Zurückkehren, jeweils vor den Trophäen.
+**Kontext:** `JourneyService extends ChangeNotifier` nach dem Vorbild `TrophyService`: `log`, `progressOf(journey)`, `start(…)`, `abandon(…)`, `restore(journey)`, `news`, `clearNews()`. Er hört auf `trainingDataChangesProvider` (`lib/data/storage.dart`) und rechnet beim Start und Zurückkehren, jeweils vor den Trophäen.
 
 **Akzeptanzkriterien:**
 
@@ -143,6 +145,7 @@ Prüfstand: „journey-karte“ mit einer kurzen, einer langen und einer Strecke
 - [ ] Jede Ankunft und jede neue Station wird genau einmal gemeldet, mehrere auf einmal als eine Meldung.
 - [ ] Sicherung und Wiederherstellung erhalten aktive Journeys und Reisepass.
 - [ ] Startstadt und Ziel verlassen das Gerät nur in der eigenen Sicherung: nicht an KI, Freunde, Server oder in die anonyme Statistik.
+- [ ] `TrophyService` füllt Ankünfte und gereiste Kilometer aus `coach.journeys`; nach einer neuen Ankunft stößt `JourneyService` dessen `refresh()` an.
 - [ ] Die Demo zeigt München–Rom mit „alles zusammen“, begonnen vor 35 Tagen.
 
 **Tests:** alle Punkte.
@@ -162,7 +165,7 @@ Prüfstand: „journey-karte“ mit einer kurzen, einer langen und einer Strecke
 
 **Akzeptanzkriterien:**
 
-- [ ] Starten: Auswahl der Sportart, Startstadt und Ziel mit Suche, Vorschläge für Ziele aus `dreams` nach Luftlinie (200 bis 999 km, 1.000 bis 4.999 km, ab 5.000 km, je fünf), Beginn, Vorschau mit Länge und geschätzter Ankunft.
+- [ ] Starten: Auswahl der Sportart, Startstadt und Ziel mit Suche, Vorschläge für Ziele aus `dreams` nach Luftlinie (200 bis 999 km, 1.000 bis 4.999 km, ab 5.000 km, je bis zu fünf, leere Bereiche entfallen), Beginn, Vorschau mit Länge und geschätzter Ankunft.
 - [ ] Übersicht: Karte, „Noch 312 km bis Rom“, Prozent, nächste Station, geschätzte Ankunft, erreichte Stationen mit Tag. Darunter der Satz, dass es Luftlinie über die Stationen ist.
 - [ ] Leer: ein Satz und der Knopf „Journey starten“. Ohne Aktivitäten mit Strecke steht, was zählt.
 - [ ] Laden und Fehler mit „Erneut versuchen“.
@@ -190,7 +193,7 @@ Prüfstand: „journey-karte“ mit einer kurzen, einer langen und einer Strecke
 **Akzeptanzkriterien:**
 
 - [ ] Karte bei Ankunft („Angekommen in Rom“) und bei neuer Station, höchstens eine: Ankunft vor Station, bei mehreren Stationen „3 neue Stationen“. Sie verschwindet nach dem Ansehen.
-- [ ] Bild mit Ziel, Kilometern, Sportart und Name der App, ohne Namen der Person. Der Schalter „Ganze Strecke zeigen“ (aus) nimmt Start, Linie und Stationen auf und sagt, dass die Startstadt dann sichtbar ist.
-- [ ] Im Reisepass und in der Ankunftskarte steht „Nächste Journey“: startet am erreichten Ziel, zählt ab dem Folgetag und bietet den Übertrag an.
+- [ ] Bild mit Karte (ohne Schalter `JourneyMap(destinationOnly: true)`), Ziel, Kilometern, Sportart und Name der App, ohne Namen der Person. Der Schalter „Ganze Strecke zeigen“ (aus) nimmt Start, Linie und Stationen auf und sagt, dass die Startstadt dann sichtbar ist.
+- [ ] Im Reisepass und in der Ankunftskarte steht „Nächste Journey“: startet am erreichten Ziel und bietet zwei Anfänge an: ab der Ankunft oder ab heute.
 
-**Tests:** Karte, Bild mit und ohne Startstadt, nächste Journey mit Übertrag, Ordner leer nach Benutzerwechsel.
+**Tests:** Karte, Bild mit und ohne Startstadt, nächste Journey ab Ankunft und ab heute, Ordner leer nach Benutzerwechsel.
