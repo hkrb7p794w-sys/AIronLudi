@@ -1,6 +1,10 @@
 /// Eigene Fassungen der Store-Ausgabe für Texte, die in der privaten App den Betrieb (Worker, App-Token, SideStore)
 /// erklären: Schlüssel ist der deutsche Text der privaten App. `store_texts_test.dart` prüft, dass keiner fehlt.
 const storeTexts = <String, ({String de, String en})>{
+  'Drei Ringe mit Ampelfarben; Belastung auf einer Skala von 0 bis {0}.': (
+    de: 'Mit Ampelfarben; Belastung auf einer Skala von 0 bis {0}.',
+    en: 'In traffic-light colours; load on a scale from 0 to {0}.',
+  ),
   // Anmeldung und Server
   'KI-Worker ist nicht eingerichtet (Adresse und App-Token in den Einstellungen).': _account,
   'Der Worker hat das App-Token abgelehnt.': (

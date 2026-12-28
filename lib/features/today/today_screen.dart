@@ -7,12 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/day_change.dart';
 import '../../app/deep_links.dart';
+import '../../app/edition.dart';
 import '../../app/training_data_reload.dart';
 import '../../data/repositories/gym_repository.dart';
 import '../../data/settings/appearance.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
+import '../../ui/balance_card.dart';
 import '../../ui/components.dart';
 import '../../ui/kpi_ring.dart';
 import '../../ui/large_title.dart';
@@ -368,7 +370,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                 ],
               )
             else if (!_loaded)
-              const _LoadingPlaceholder(),
+              _LoadingPlaceholder(usesRings: ref.watch(editionProvider).usesRings),
             // Module erscheinen nacheinander mit einer weichen Feder.
             if (snapshot != null)
               for (final (index, section) in _sections(context, snapshot, settings, today, lastSync).indexed)
@@ -460,32 +462,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: KpiRing(
-                      kpi: TodayKpis.sleep(snapshot.metrics, targetHours: settings.sleep.targetHours),
-                      onTap: () => open(const HealthScreen()),
-                    ),
-                  ),
-                  Expanded(
-                    child: KpiRing(
-                      kpi: TodayKpis.recovery(snapshot.metrics, snapshot.recovery?.level),
-                      onTap: () => open(const HealthScreen()),
-                    ),
-                  ),
-                  Expanded(
-                    child: KpiRing(
-                      kpi: TodayKpis.strain(strain),
-                      onTap: () => showModalBottomSheet<void>(
-                        context: context,
-                        showDragHandle: true,
-                        builder: (_) => DailyStrainDetails(strain: strain),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              child: _overview(context, snapshot, settings, strain),
             ),
           ],
         ),
@@ -609,6 +586,44 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ];
   }
 
+  Widget _overview(BuildContext context, TodaySnapshot snapshot, CoachSettings settings, DailyStrain strain) {
+    final sleep = TodayKpis.sleep(snapshot.metrics, targetHours: settings.sleep.targetHours);
+    final recovery = TodayKpis.recovery(snapshot.metrics, snapshot.recovery?.level);
+    final load = TodayKpis.strain(strain);
+    void openHealth() =>
+        unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HealthScreen())));
+    void openStrain() => unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (_) => DailyStrainDetails(strain: strain),
+      ),
+    );
+    if (!ref.watch(editionProvider).usesRings) {
+      return BalanceCard(
+        sleep: sleep,
+        recovery: recovery,
+        strain: load,
+        onSleep: openHealth,
+        onRecovery: openHealth,
+        onStrain: openStrain,
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: KpiRing(kpi: sleep, onTap: openHealth),
+        ),
+        Expanded(
+          child: KpiRing(kpi: recovery, onTap: openHealth),
+        ),
+        Expanded(
+          child: KpiRing(kpi: load, onTap: openStrain),
+        ),
+      ],
+    );
+  }
+
   static String _relative(DateTime date) {
     final minutes = DateTime.now().difference(date).inMinutes;
     if (minutes < 1) return tr('gerade eben');
@@ -714,7 +729,9 @@ class _DoneTodaySection extends StatelessWidget {
 /// Platzhalter, bis die Daten gelesen sind: Ringe ohne Wert an ihrem späteren Platz, damit nichts springt. Ohne
 /// Dauer-Animation (meist ist alles nach Sekundenbruchteilen da).
 class _LoadingPlaceholder extends StatelessWidget {
-  const _LoadingPlaceholder();
+  const _LoadingPlaceholder({required this.usesRings});
+
+  final bool usesRings;
 
   @override
   Widget build(BuildContext context) {
@@ -732,6 +749,8 @@ class _LoadingPlaceholder extends StatelessWidget {
         ),
       ),
     );
+    Kpi pending(String title) =>
+        Kpi(title: title, value: '–', fraction: 0, status: KpiStatus.unknown, caption: tr('…'));
     return Semantics(
       label: tr('Heute wird geladen'),
       liveRegion: true,
@@ -740,7 +759,13 @@ class _LoadingPlaceholder extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Row(children: [ring(tr('Schlaf')), ring(tr('Erholung')), ring(tr('Belastung'))]),
+            child: usesRings
+                ? Row(children: [ring(tr('Schlaf')), ring(tr('Erholung')), ring(tr('Belastung'))])
+                : BalanceCard(
+                    sleep: pending(tr('Schlaf')),
+                    recovery: pending(tr('Erholung')),
+                    strain: pending(tr('Belastung')),
+                  ),
           ),
         ],
       ),

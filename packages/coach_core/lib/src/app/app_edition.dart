@@ -75,6 +75,8 @@ enum AppEdition {
   /// Rohantworten und Abrufe der Datenquellen.
   bool get hasDiagnostics => _isPrivate;
 
+  bool get usesRings => _isPrivate;
+
   /// Prompts zum Kopieren in eine fremde KI.
   bool get hasPromptLibrary => _isPrivate;
 

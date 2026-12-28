@@ -17,6 +17,7 @@ import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/features/routes/watch_map_tile.dart';
 import 'package:aironludi/features/settings/settings_screen.dart';
 import 'package:aironludi/features/subscription/plus_views.dart';
+import 'package:aironludi/features/today/today_dashboard_editor.dart';
 import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/garmin/garmin_connect_session.dart';
 import 'package:aironludi/services/http/http_transport.dart';
@@ -24,6 +25,8 @@ import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/services/store/subscription_service.dart';
 import 'package:aironludi/services/store/test_app_store.dart';
+import 'package:aironludi/ui/balance_card.dart';
+import 'package:aironludi/ui/kpi_ring.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:aironludi/ui/platform_names.dart';
 import 'package:aironludi/ui/strain_card.dart';
@@ -100,6 +103,26 @@ void main() {
     }
   }
 
+  test('Ringe auf „Heute“ nur privat', () {
+    expect(AppEdition.private.usesRings, isTrue);
+    expect(AppEdition.store.usesRings, isFalse);
+  });
+
+  for (final edition in AppEdition.values) {
+    final rings = edition == AppEdition.private;
+    testWidgets('Heute und „Heute anpassen“: ${rings ? 'drei Ringe' : 'Balance-Karte statt Ringe'}', (tester) async {
+      await start(tester, edition);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      expect(find.byType(KpiRing), findsNWidgets(rings ? 3 : 0));
+      expect(find.byType(BalanceCard), rings ? findsNothing : findsOneWidget);
+      expect(find.descendant(of: find.byType(BalanceCard), matching: find.byType(ProgressRing)), findsNothing);
+      await push(tester, const TodayDashboardEditor());
+      expect(find.textContaining('Drei Ringe'), rings ? findsOneWidget : findsNothing);
+      expect(find.textContaining('Mit Ampelfarben;'), rings ? findsNothing : findsOneWidget);
+    });
+  }
+
   group('Testversion der Store-Ausgabe', () {
     test('nur mit STORE_TEST=true und nur in der Store-Ausgabe', () {
       expect(AppEdition.parseStoreTest('true', AppEdition.store), isTrue);
@@ -127,7 +150,8 @@ void main() {
     });
 
     test('verbotene Kombination bricht den Start ab', () async {
-      await expectLater(createAppContainer(storeTest: 'true'), throwsArgumentError);
+      final forbidden = AppEdition.build == AppEdition.private ? 'true' : 'ja';
+      await expectLater(createAppContainer(storeTest: forbidden), throwsArgumentError);
     });
 
     testWidgets('„Abo verwalten“ nennt den Schalter unter Ich › Allgemein', (tester) async {

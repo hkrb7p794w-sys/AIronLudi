@@ -453,7 +453,9 @@ Future<void> _pairTrainer(WidgetTester tester) async {
 }
 
 final shots = <Shot>[
-  Shot('01-heute', (t) async {}, long: true),
+  Shot('01-heute', (t) async {
+    if (_listing) await listingDay(t);
+  }, long: true),
   Shot('02-verlauf', (t) => tab(t, 'Verlauf'), long: true),
   Shot('03-plan', (t) => tab(t, 'Training'), long: true),
   Shot('04-ernaehrung', (t) => tab(t, 'Ernährung'), long: true),
@@ -817,6 +819,12 @@ final shots = <Shot>[
     Shot('73-abo', (t) => push(t, find.byType(TodayScreen), const SubscriptionScreen(), root: true)),
   ],
 ];
+
+Future<void> listingDay(WidgetTester tester) async {
+  final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+  await tester.runAsync(() => seedListingDay(container));
+  await settle(tester, frames: 20);
+}
 
 /// Design wählen (wie unter Ich › Allgemein).
 Future<void> design(WidgetTester tester, AppDesign design) async {

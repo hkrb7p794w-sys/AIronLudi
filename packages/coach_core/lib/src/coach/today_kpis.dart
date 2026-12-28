@@ -200,7 +200,7 @@ abstract final class TodayKpis {
           ? tr('Puls + Kraft')
           : (measured == null ? tr('von {0}', [AppTerms.strainMaximum]) : strain.source.label),
       // Noch (fast) nichts trainiert: der Wert ist neutral, die Einordnung betrifft nur das Geplante.
-      valueStatus: done < 1 && total > done ? KpiStatus.unknown : null,
+      valueStatus: total <= 0 || done < 1 && total > done ? KpiStatus.unknown : null,
     );
   }
 }
