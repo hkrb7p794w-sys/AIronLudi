@@ -499,7 +499,9 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _guardBack(_page(context));
+
+  Widget _page(BuildContext context) {
     final points = _route.points;
     final stats = _route.stats;
     final duration = RouteDuration.estimate(
