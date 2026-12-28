@@ -639,8 +639,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T25: Kartendienste im Store nur über den eigenen Server und nur mit gewerblicher Erlaubnis
 
-- **Status:** in Arbeit
-- **Verbrauch:** 1212193
+- **Status:** erledigt
+- **Verbrauch:** 1525108
 - **Abhängig von:** T16, T21
 - **UI:** ja
 - **Modell:** opus
