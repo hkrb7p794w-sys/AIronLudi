@@ -12,8 +12,10 @@ import 'package:aironludi/features/account/sso_screen.dart';
 import 'package:aironludi/features/ai/ai_screen.dart';
 import 'package:aironludi/features/ai/chat_screen.dart';
 import 'package:aironludi/features/ai/coach_facts.dart';
+import 'package:aironludi/features/subscription/paywall_screen.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/store/subscription_service.dart';
 import 'package:aironludi/ui/design_theme.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
@@ -24,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_test.dart' show app;
+import '../support/fake_store.dart';
 
 void main() {
   setUpAll(() => initializeDateFormatting('de_DE'));
@@ -286,7 +289,7 @@ void main() {
       tester,
       const ChatScreen(snapshot: null),
       configured: false,
-      overrides: [editionProvider.overrideWithValue(AppEdition.store)],
+      overrides: [editionProvider.overrideWithValue(AppEdition.store), appStoreProvider.overrideWithValue(FakeStore())],
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text(ChatScreen.suggestions.first));
@@ -295,6 +298,49 @@ void main() {
     await tester.tap(find.text('Anmelden'));
     await wait(tester);
     expect(find.byType(AccountAuthScreen).evaluate().length + find.byType(SsoScreen).evaluate().length, 1);
+  });
+
+  for (final (name, secret, button, hidden) in [
+    ('abgelaufene Sitzung', SecretKey.accountSession, 'Anmelden', 'Einstellungen öffnen'),
+    ('abgelehntes App-Token', SecretKey.aiAppToken, 'Einstellungen öffnen', 'Anmelden'),
+  ]) {
+    testWidgets('Chat: $name führt zu „$button“', (tester) async {
+      reply = () async => HttpResponse(401, utf8.encode('{}'));
+      final container = await openScreen(tester, const ChatScreen(snapshot: null), configured: false);
+      await tester.pumpAndSettle();
+      unawaited(
+        container.read(settingsStoreProvider).setString(SettingsKeys.workerURL, 'https://coach-ai.example.dev'),
+      );
+      unawaited(container.read(secretsProvider).set(secret, 'token'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(ChatScreen.suggestions.first));
+      await wait(tester);
+      expect(find.text('Keine Antwort'), findsOneWidget);
+      expect(find.text('Erneut versuchen'), findsOneWidget);
+      expect(find.text(button), findsOneWidget);
+      expect(find.text(hidden), findsNothing);
+    });
+  }
+
+  testWidgets('Chat im Store ohne Abo: Knopf zum Kaufbildschirm und zurück', (tester) async {
+    reply = () async => answered('nie');
+    await openScreen(
+      tester,
+      const ChatScreen(snapshot: null),
+      overrides: [editionProvider.overrideWithValue(AppEdition.store), appStoreProvider.overrideWithValue(FakeStore())],
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ChatScreen.suggestions.first));
+    await wait(tester);
+    expect(find.textContaining('gehört zum Abo'), findsOneWidget);
+    expect(requests, isEmpty);
+    await tester.tap(find.text('Abo ansehen'));
+    await wait(tester);
+    expect(find.byType(PaywallScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(PaywallScreen))).pop();
+    await wait(tester);
+    expect(find.byType(ChatScreen), findsOneWidget);
+    expect(find.text(ChatScreen.suggestions.first), findsOneWidget);
   });
 
   testWidgets('KI: scheitert das Laden, Hinweis mit „Erneut versuchen“', (tester) async {
@@ -315,10 +361,16 @@ void main() {
     await wait(tester);
     expect(find.text('Daten nicht geladen'), findsOneWidget);
     expect(find.textContaining('SqliteException'), findsNothing);
+    expect(find.textContaining('Gerade keine offenen Empfehlungen'), findsNothing);
+    ListTile analysis() =>
+        tester.widget(find.ancestor(of: find.text('Alles analysieren'), matching: find.byType(ListTile)));
+    expect(analysis().enabled, isFalse);
     await sql('ALTER TABLE weg RENAME TO gym_session_records');
     await tester.tap(find.text('Erneut versuchen'));
     await wait(tester);
     expect(find.text('Daten nicht geladen'), findsNothing);
+    expect(find.textContaining('Gerade keine offenen Empfehlungen'), findsOneWidget);
+    expect(analysis().enabled, isTrue);
     expect(tester.takeException(), isNull);
   });
 

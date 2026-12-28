@@ -259,7 +259,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
               now: now,
               onSelect: (category) => setState(() => _category = category),
             ),
-            if (groups.newItems.isEmpty && groups.open.isEmpty)
+            if (_loadError == null && groups.newItems.isEmpty && groups.open.isEmpty)
               FormSection(
                 children: [
                   ListTile(
@@ -288,7 +288,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   PlusNotice(feature: PlusFeature.coach, title: tr('Deine Daten von der KI auswerten lassen'))
                 else if (ai.allows('ai_insights'))
                   ListTile(
-                    enabled: !controller.isAnalyzing,
+                    enabled: !controller.isAnalyzing && _data != null,
                     leading: Icon(controller.isAnalyzing ? Icons.hourglass_top : Icons.auto_awesome),
                     title: Text(switch (_category?.analysisTopic) {
                       final topic? => tr('„{0}“ analysieren', [topic.label]),

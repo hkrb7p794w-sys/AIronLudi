@@ -16,6 +16,7 @@ import '../../ui/tokens.dart';
 import '../account/account_views.dart';
 import '../settings/settings_index.dart';
 import '../settings/settings_screen.dart';
+import '../subscription/paywall_screen.dart';
 import '../today/today_controller.dart';
 import 'ai_data.dart';
 import 'coach_facts.dart';
@@ -28,7 +29,21 @@ final class _Message {
   final List<String> sources;
 }
 
-enum _Remedy { signIn, settings }
+enum _Remedy {
+  signIn(Icons.login),
+  settings(Icons.settings_outlined),
+  subscribe(Icons.workspace_premium_outlined);
+
+  const _Remedy(this.icon);
+
+  final IconData icon;
+
+  String get label => switch (this) {
+    signIn => tr('Anmelden'),
+    settings => tr('Einstellungen öffnen'),
+    subscribe => tr('Abo ansehen'),
+  };
+}
 
 /// Chat mit dem Coach. Die App schickt nur Fakten aus ihren Regeln (im Modus „reduziert“ ohne Rohwerte); die KI
 /// antwortet daraus. Antworten mit Zahlen, die nicht in den Fakten stehen, verwirft der Worker. Der Verlauf bleibt nur
@@ -90,11 +105,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   _Remedy? _remedyFor(Object error) {
     if (error == AIClientError.signedOut) return _Remedy.signIn;
     if (error == AIClientError.unauthorized) return _setup;
+    if (error == AIClientError.plusRequired || (error is AIHttpError && error.code == 'plus_required')) {
+      return _Remedy.subscribe;
+    }
     return null;
   }
 
   Future<void> _resolve(_Remedy remedy) => switch (remedy) {
     _Remedy.signIn => presentAccountAuth(context, AccountAuthMode.login),
+    _Remedy.subscribe => PaywallScreen.show(context, PlusFeature.coach),
     _Remedy.settings => Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen(open: SettingsPage.technik))),
@@ -219,8 +238,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           if (_remedy case final remedy?) ...[
                             FormSection.rowDivider(leading: true),
                             ListTile(
-                              leading: Icon(remedy == _Remedy.signIn ? Icons.login : Icons.settings_outlined),
-                              title: Text(remedy == _Remedy.signIn ? tr('Anmelden') : tr('Einstellungen öffnen')),
+                              leading: Icon(remedy.icon),
+                              title: Text(remedy.label),
                               textColor: theme.colorScheme.primary,
                               iconColor: theme.colorScheme.primary,
                               onTap: () => unawaited(_resolve(remedy)),

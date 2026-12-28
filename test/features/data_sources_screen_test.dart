@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/settings/data_sources_screen.dart';
+import 'package:aironludi/services/garmin/garmin_client.dart';
 import 'package:aironludi/services/health/health_source.dart';
+import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:flutter/material.dart';
@@ -84,6 +87,31 @@ void main() {
     await tapFetch(tester);
     await wait(tester);
     expect(find.text('Abruf abgebrochen'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Fehler einer einzelnen Quelle bleibt an der Quelle', (tester) async {
+    final garmin = FakeHttpTransport((_) => HttpResponse(500, const []));
+    final container = await open(
+      tester,
+      overrides: [
+        garminClientProvider.overrideWith(
+          (ref) => GarminClient(secrets: ref.watch(secretsProvider), transport: garmin),
+        ),
+      ],
+    );
+    unawaited(container.read(secretsProvider).set(SecretKey.garminAPIKey, 'key'));
+    await tester.pumpAndSettle();
+    await tapFetch(tester);
+    await wait(tester);
+    await tester.scrollUntilVisible(
+      find.textContaining('Letzter Fehler: Garmin-Server-Fehler'),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Abruf abgebrochen'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Jetzt alle abrufen'), 200, scrollable: find.byType(Scrollable).last);
+    expect(button(tester).enabled, isTrue);
     expect(tester.takeException(), isNull);
   });
 
