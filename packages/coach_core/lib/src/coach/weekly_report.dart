@@ -1,3 +1,4 @@
+import '../analysis/activity_feed.dart';
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
@@ -14,10 +15,13 @@ final class WeeklyTotals {
   int sessions = 0;
   double minutes = 0;
   double load = 0;
+  double estimatedLoad = 0;
   Map<ActivitySport, double> kilometers = {};
   double? averageSleepHours;
   double? averageHRV;
   double? averageRestingHeartRate;
+
+  bool get isLoadEstimated => estimatedLoad > load / 2;
 }
 
 /// Wochenbericht: was in der letzten Kalenderwoche passiert ist, im Vergleich zur Woche davor. Nur Zahlen aus
@@ -43,13 +47,18 @@ final class WeeklyReport {
     required List<GarminActivity> activities,
     required List<DailyMetrics> days,
     required List<CalendarDay> gymDays,
+    required List<GymItem> gym,
     required CalendarDay today,
   }) {
     final thisMonday = PlanAdjustments.monday(today);
     final monday = thisMonday.adding(-7);
-    final week = totals(activities: activities, days: days, gymDays: gymDays, from: monday);
-    final previous = totals(activities: activities, days: days, gymDays: gymDays, from: monday.adding(-7));
-    final form = FitnessForm.seriesUntil(activities, today: thisMonday.adding(-1));
+    final sunday = thisMonday.adding(-1);
+    final gymLoads = FitnessForm.gymLoads(activities, gym, from: sunday.adding(-FitnessForm.historyDays), to: sunday);
+    WeeklyTotals weekFrom(CalendarDay from) =>
+        totals(activities: activities, days: days, gymDays: gymDays, gymLoads: gymLoads, from: from);
+    final week = weekFrom(monday);
+    final previous = weekFrom(monday.adding(-7));
+    final form = FitnessForm.seriesUntil(activities, gym: gym, today: sunday);
     double? fitnessChange;
     if (FitnessForm.isReliable(form) && form.length > 7) {
       fitnessChange = ((form[form.length - 1].fitness - form[form.length - 8].fitness) * 10).roundToDouble() / 10;
@@ -68,6 +77,7 @@ final class WeeklyReport {
     required List<GarminActivity> activities,
     required List<DailyMetrics> days,
     required List<CalendarDay> gymDays,
+    required Map<CalendarDay, double> gymLoads,
     required CalendarDay from,
     CalendarDay? to,
   }) {
@@ -89,7 +99,17 @@ final class WeeklyReport {
     };
     totals.sessions = inWeek.length + extraGym.length;
     totals.minutes = (inWeek.fold(0.0, (sum, activity) => sum + (activity.durationSeconds ?? 0)) / 60).roundToDouble();
-    totals.load = inWeek.fold(0.0, (sum, activity) => sum + (activity.trainingLoad ?? 0)).roundToDouble();
+    final gymLoad = [
+      for (final MapEntry(key: day, :value) in gymLoads.entries)
+        if (monday <= day && day <= end) value,
+    ].fold(0.0, (sum, value) => sum + value);
+    totals.load = inWeek
+        .fold(gymLoad, (sum, activity) => sum + FitnessForm.countedLoad(activity).value)
+        .roundToDouble();
+    totals.estimatedLoad = inWeek
+        .map(FitnessForm.countedLoad)
+        .where((load) => load.estimated)
+        .fold(gymLoad, (sum, load) => sum + load.value);
     for (final activity in inWeek) {
       if (activity.sport == ActivitySport.other || activity.sport == ActivitySport.strength) continue;
       totals.kilometers[activity.sport] =

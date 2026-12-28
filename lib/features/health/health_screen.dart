@@ -13,7 +13,6 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
-import '../../ui/platform_names.dart';
 import '../../ui/tokens.dart';
 import '../today/now_views.dart';
 import '../training/sleep_coach_screen.dart';
@@ -22,28 +21,50 @@ import 'body_battery_screen.dart';
 import 'breathing_screen.dart';
 import 'mobility_screen.dart';
 import 'morning_report_views.dart';
+import 'value_sources.dart';
 
 /// Daten für die Widgets: Tageswerte plus Ersatzquellen (Wägungen, Belastung aus den eigenen Aktivitäten).
 final class HealthData {
   HealthData({
-    required this.days,
+    required List<DailyMetrics> days,
     required List<WeightEntry> weights,
     required List<GarminActivity> activities,
+    required List<GymItem> gym,
+    required CalendarDay today,
+  }) : this._(
+         days: days,
+         weights: weights,
+         today: today,
+         form: FitnessForm.seriesUntil(activities, gym: gym, today: today),
+       );
+
+  HealthData._({
+    required this.days,
+    required List<WeightEntry> weights,
+    required List<FormPoint> form,
     required this.today,
-  }) : extra = {
+  }) : _estimatedDays = {
+         for (final point in form)
+           if (point.estimated > point.load / 2) point.day,
+       },
+       extra = {
          HealthWidget.weight: [
            for (final entry in WeightTrend.merged(weights)) DayValue(day: entry.day, value: entry.kilograms),
          ],
          // Ohne Garmin-Konto: Tagesbelastung aus den eigenen Aktivitäten (gleiche Grundlage wie „Fitness & Form“).
          HealthWidget.trainingLoad: [
-           for (final point in FitnessForm.seriesUntil(activities, today: today))
+           for (final point in form)
              if (point.load > 0) DayValue(day: point.day, value: point.load.roundToDouble()),
          ],
        };
 
   final List<DailyMetrics> days;
   final Map<HealthWidget, List<DayValue>> extra;
+  final Set<CalendarDay> _estimatedDays;
   final CalendarDay today;
+
+  bool isEstimated(HealthWidget kind, CalendarDay day) =>
+      kind == HealthWidget.trainingLoad && _estimatedDays.contains(day) && metrics(day)?.acuteLoad == null;
 
   Set<HealthWidget> get available => HealthDashboard.available(days: days, extra: extra, today: today);
 
@@ -103,6 +124,10 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
 
   List<DailyMetrics> _days = const [];
   List<GarminActivity> _activities = const [];
+  List<GymItem> _gym = const [];
+  TodayFocus? _focus;
+
+  bool _loaded = false;
 
   @override
   void initState() {
@@ -115,12 +140,21 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
     final results = await (
       ref.read(metricsRepositoryProvider).range(from: today.adding(-400), to: today),
       ref.read(activityRepositoryProvider).all(),
+      ref.read(gymRepositoryProvider).sessions(),
     ).wait;
     if (!mounted) return;
     setState(() {
       _days = [...results.$1]..sort((a, b) => a.day.compareTo(b.day));
       _activities = results.$2;
+      _gym = [for (final session in results.$3) GymItem.fromSession(session)];
+      _focus = plannedFocus(ref, days: _days, activities: _activities, gym: _gym);
+      _loaded = true;
     });
+  }
+
+  Future<void> _fetch() async {
+    await ref.read(appModelProvider).syncNow();
+    if (mounted) await _reload();
   }
 
   void _push(Widget screen) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)));
@@ -145,14 +179,26 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
     final settings = ref.watch(coachSettingsProvider);
     final model = ref.watch(appModelProvider);
     final today = CalendarDay.today();
-    final data = HealthData(days: _days, weights: model.allWeights, activities: _activities, today: today);
+    final data = HealthData(days: _days, weights: model.allWeights, activities: _activities, gym: _gym, today: today);
     final available = data.available;
     final visible = settings.healthDashboard.visible(available);
-    final report = MorningReportBuilder.make(settings: settings, days: _days, activities: _activities, focus: null);
+    final report = MorningReportBuilder.make(
+      settings: settings,
+      days: _days,
+      activities: _activities,
+      gym: _gym,
+      focus: _focus,
+    );
+    final hidesValues = settings.healthDashboard.entries.any((entry) => entry.hidden && available.contains(entry.kind));
     final missing = [
       for (final entry in settings.healthDashboard.entries)
-        if (!entry.hidden && !available.contains(entry.kind)) entry,
+        if (!entry.hidden && !entry.kind.isWatchOnly && !available.contains(entry.kind)) entry,
     ];
+    final addable = available.isEmpty
+        ? null
+        : tr('Für deine Übersicht fehlen noch Werte; {0} kannst du über „Anpassen“ hinzufügen.', [
+            available.map((kind) => kind.title).join(', '),
+          ]);
     final theme = Theme.of(context);
     final secondary = theme.colorScheme.onSurfaceVariant;
     return Scaffold(
@@ -171,10 +217,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          await model.syncNow();
-          await _reload();
-        },
+        onRefresh: _fetch,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -204,7 +247,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
             const SizedBox(height: 16),
             _Card(onTap: () => _push(const BreathingScreen()), child: const BreathingSummary()),
             const SizedBox(height: 16),
-            if (visible.isEmpty)
+            if (visible.isEmpty && hidesValues)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 32),
                 child: Column(
@@ -212,21 +255,24 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
                   children: [
                     Icon(Icons.monitor_heart_outlined, size: 44, color: secondary),
                     Text(
-                      available.isEmpty ? tr('Noch keine Werte') : tr('Alle Widgets ausgeblendet'),
+                      tr('Alle Widgets ausgeblendet'),
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     Text(
-                      available.isEmpty
-                          ? tr(
-                              'Verbinde in den Einstellungen eine Datenquelle (Uhr, WHOOP oder {0}) und '
-                              'ziehe nach unten zum Abrufen.',
-                              [healthStoreName],
-                            )
-                          : tr('Tippe auf „Anpassen“, um Widgets einzublenden oder hinzuzufügen.'),
+                      tr('Tippe auf „Anpassen“, um Widgets einzublenden oder hinzuzufügen.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: secondary),
                     ),
                   ],
+                ),
+              )
+            else if (visible.isEmpty)
+              _Card(
+                child: MissingValuesNotice(
+                  loaded: _loaded,
+                  unconnected: addable ?? healthSourcesText,
+                  connected: addable ?? noValuesText(days: WatchValues.windowDays),
+                  onFetch: _fetch,
                 ),
               )
             else
@@ -270,7 +316,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
                   );
                 },
               ),
-            if (missing.isNotEmpty)
+            if (_loaded && missing.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 16),
                 child: Text(
@@ -373,11 +419,12 @@ class HealthWidgetCard extends StatelessWidget {
   }
 
   String _caption(DayValue latest, PersonalNorm? norm) {
-    final when = latest.day != data.today
+    final day = latest.day != data.today
         ? '${shortDate(latest.day)} · '
         : entry.kind == HealthWidget.bodyBattery
         ? tr('Beim Aufwachen · ')
         : '';
+    final when = data.isEstimated(entry.kind, latest.day) ? '$day${tr('geschätzt')} · ' : day;
     if (norm == null) return tr('{0}Eigener Bereich ab 7 Tagen', [when]);
     return when +
         switch (norm.position(latest.value)) {
@@ -585,6 +632,9 @@ class _HealthMetricDetailState extends State<HealthMetricDetail> {
           ),
           FormSection(
             header: tr('Werte'),
+            footer: latest != null && widget.data.isEstimated(kind, latest.day)
+                ? tr('Aus Dauer und Intensität deiner Trainings geschätzt.')
+                : null,
             children: [
               LabeledRow(label: tr('Tage mit Werten'), value: tr('{0} von {1}', [series.length, _window])),
               if (latest != null)

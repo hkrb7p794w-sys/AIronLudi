@@ -54,7 +54,7 @@ abstract final class WeekLoad {
       final activity = entry.activity;
       final (value, isEstimate) = activity != null
           ? (load(activity).value, load(activity).estimated)
-          : ((entry.gym?.minutes ?? defaultGymMinutes) * strengthPerMinute, true);
+          : (gymLoad(entry.gym), true);
       if (entry.day >= lastStart) {
         last += value;
         if (isEstimate) estimated += value;
@@ -90,6 +90,8 @@ abstract final class WeekLoad {
     }
     return result;
   }
+
+  static double gymLoad(GymItem? item) => (item?.minutes ?? defaultGymMinutes) * strengthPerMinute;
 
   /// Belastung einer Aktivität: Wert der Uhr, sonst aus Dauer und Intensität geschätzt.
   static ({double value, bool estimated}) load(GarminActivity activity) {

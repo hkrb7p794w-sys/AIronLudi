@@ -39,6 +39,7 @@ void main() {
         days: [night],
         gymDays: [monday.adding(4)],
         today: today,
+        gym: const [],
       );
       expect(report.monday, monday);
       expect(report.week.sessions, 3);
@@ -50,7 +51,7 @@ void main() {
     });
 
     test('leere Woche bekommt einen Hinweis', () {
-      final report = WeeklyReport.lastWeek(activities: [], days: [], gymDays: [], today: today);
+      final report = WeeklyReport.lastWeek(activities: [], days: [], gymDays: [], today: today, gym: const []);
       expect(report.week.sessions, 0);
       expect(report.highlights.first, contains('Keine Einheit'));
     });

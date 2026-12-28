@@ -172,7 +172,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         metrics: data.metrics,
         activities: data.activities,
         meals: data.meals,
-        gymDays: [for (final session in data.gym) session.day],
         gym: data.gym,
       );
       final input = ChatContext.focusedInput(facts, question: question, history: history, today: CalendarDay.today());

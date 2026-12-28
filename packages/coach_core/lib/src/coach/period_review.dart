@@ -120,6 +120,7 @@ final class PeriodReview {
             activities: unique,
             days: days,
             gymDays: [for (final item in gym) CalendarDay.fromDate(item.start)],
+            gymLoads: const {},
             from: from,
             to: to,
           )

@@ -122,14 +122,14 @@ final class TodayController extends ChangeNotifier {
     required List<GarminActivity> activities,
     required CoachSettings settings,
     List<CalendarDay> gymDays = const [],
-    List<GymItem> gym = const [],
+    required List<GymItem> gym,
     List<PlanSlot> enduranceToday = const [],
     DateTime? now,
   }) {
     final today = CalendarDay.fromDate(now ?? DateTime.now());
     final state = RecoveryEvaluator.today(
       days: days,
-      form: FitnessForm.seriesUntil(activities, today: today),
+      form: FitnessForm.seriesUntil(activities, gym: gym, today: today),
       today: today,
     );
     final metrics = state.metrics;

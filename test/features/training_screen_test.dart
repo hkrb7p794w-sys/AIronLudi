@@ -166,7 +166,7 @@ void main() {
     for (final title in ['Woche', 'Ausdauerplan', 'Routen', 'Gesundheit', 'Verpflegung']) {
       expect(_row(title), findsOneWidget, reason: title);
     }
-    expect(find.text('Morgenbericht, Body Battery, Schlaf'), findsOneWidget);
+    expect(find.text('Morgenbericht und Schlaf'), findsOneWidget);
     expect(find.text('Einheit starten'), findsOneWidget);
   });
 
@@ -211,6 +211,21 @@ void main() {
       find.descendant(of: _row('Gesundheit'), matching: find.text('Body Battery 47 · Morgenbericht')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Plan: Body Battery im Untertitel nur mit einem Wert der letzten 30 Tage', (tester) async {
+    final container = await _openTraining(tester);
+    final repository = container.read(metricsRepositoryProvider);
+    final today = CalendarDay.today();
+    Finder caption(String text) => find.descendant(of: _row('Gesundheit'), matching: find.text(text));
+    unawaited(repository.merge(DailyMetrics(today.adding(-30))..bodyBatteryHigh = 80));
+    await _settle(tester);
+    await _settle(tester);
+    expect(caption('Morgenbericht und Schlaf'), findsOneWidget);
+    unawaited(repository.merge(DailyMetrics(today.adding(-29))..bodyBatteryHigh = 80));
+    await _settle(tester);
+    await _settle(tester);
+    expect(caption('Morgenbericht, Body Battery, Schlaf'), findsOneWidget);
   });
 
   testWidgets('Plan: Startflächen über die ganze Breite, gleich hoch, mit Beschreibung', (tester) async {
@@ -628,7 +643,14 @@ void main() {
     );
     await tester.pumpWidget(MaterialApp(home: HeartRateScreen(report: report)));
     await tester.pumpAndSettle();
-    _expectWholeWords(tester, report.run.source);
+    _expectWholeWords(tester, 'Schätzung (90\u00A0% HFmax)');
+    final zones = report.run.fiveZones;
+    final rects = [for (final zone in zones) tester.getRect(find.text('${zone.name} ${zone.rangeText}').first)];
+    expect(rects, hasLength(5));
+    for (var index = 1; index < rects.length; index++) {
+      final (before, after) = (rects[index - 1], rects[index]);
+      expect(after.top >= before.bottom || after.left - before.right >= 16, isTrue, reason: '${zones[index]}');
+    }
     expect(tester.takeException(), isNull);
   });
 }

@@ -49,22 +49,30 @@ final workoutDayProvider = FutureProvider.autoDispose<WorkoutDay>((ref) async {
   ref.watch(appModelProvider.select((model) => model.lastSync));
   final sickDay = ref.watch(coachSettingsProvider).illnessDay;
   final today = CalendarDay.today();
-  final (days, activities) = await (
+  final (days, activities, gym) = await (
     ref.watch(metricsRepositoryProvider).range(from: today.adding(-400), to: today),
     ref.watch(activityRepositoryProvider).all(),
+    ref.watch(gymRepositoryProvider).sessions(),
   ).wait;
-  return workoutDay(days: days, activities: activities, today: today, sickDay: sickDay);
+  return workoutDay(
+    days: days,
+    activities: activities,
+    gym: [for (final session in gym) GymItem.fromSession(session)],
+    today: today,
+    sickDay: sickDay,
+  );
 });
 
 WorkoutDay workoutDay({
   required List<DailyMetrics> days,
   required List<GarminActivity> activities,
+  required List<GymItem> gym,
   required CalendarDay today,
   CalendarDay? sickDay,
 }) {
   final state = RecoveryEvaluator.today(
     days: days,
-    form: FitnessForm.seriesUntil(activities, today: today),
+    form: FitnessForm.seriesUntil(activities, gym: gym, today: today),
     today: today,
   );
   final recent = [

@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 
 import '../calendar/calendar_day.dart';
+import '../coach/fitness_form.dart';
 import '../garmin/garmin_activity.dart';
 import '../garmin/strength_duplicates.dart';
 import '../gym/gym_session.dart';
@@ -293,12 +294,10 @@ abstract final class ActivityFeed {
     } else if (activity.secondsInZones == null && activity.sport != ActivitySport.strength) {
       notes.add(tr('Keine Zeit in Zonen – die Intensitätsverteilung zählt diese Einheit nicht mit.'));
     }
-    if (activity.trainingLoad == null && activity.sport != ActivitySport.strength) {
-      notes.add(
-        source == ActivitySource.health
-            ? tr('Apple Health liefert keine Trainingsbelastung – Fitness & Form schätzen sie nicht.')
-            : tr('Keine Trainingsbelastung von der Uhr – zählt nicht für Fitness & Form.'),
-      );
+    if (activity.trainingLoad == null &&
+        activity.sport != ActivitySport.strength &&
+        FitnessForm.countedLoad(activity).value <= 0) {
+      notes.add(tr('Keine Trainingsbelastung von der Uhr – zählt nicht für Fitness & Form.'));
     }
     if (activity.sport == ActivitySport.swim && activity.averageHeartRate != null) {
       notes.add(tr('Herzfrequenz am Handgelenk ist im Wasser ungenau – Schwimmen gilt nie automatisch als hart.'));

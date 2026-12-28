@@ -8,6 +8,7 @@ import '../util/enum_codec.dart';
 import '../util/swift_date.dart';
 import 'active_session_state.dart';
 import 'exercise_catalog.dart';
+import 'exercise_library.dart';
 import 'workout_names.dart';
 
 /// Art eines Satzes. Aufwärmsätze zählen nicht für Volumen, Bestleistungen und Progression.
@@ -159,6 +160,11 @@ final class LoggedExercise {
 
   /// Alle erledigten Sätze inklusive Aufwärmen – so wird die Einheit gespeichert.
   List<LoggedSet> get loggedSets => sets.where((set) => set.done && set.reps > 0).toList();
+
+  static double movedKg(String exerciseID, Iterable<LoggedSet> sets) =>
+      ExerciseLibrary.info(exerciseID)?.tracking == ExerciseTracking.time
+      ? 0
+      : sets.fold(0, (sum, set) => sum + set.loadKg * set.reps);
 
   LoggedExercise copy() => LoggedExercise(
     id: id,
@@ -325,7 +331,7 @@ final class GymSession {
 
   /// Bewegte Last (Gewicht × Wiederholungen) in kg.
   double get volumeKg =>
-      exercises.expand((exercise) => exercise.doneSets).fold(0, (sum, set) => sum + set.loadKg * set.reps);
+      exercises.fold(0, (sum, exercise) => sum + LoggedExercise.movedKg(exercise.exerciseID, exercise.doneSets));
 
   GymSession copy() => GymSession(
     id: id,

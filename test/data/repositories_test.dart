@@ -233,6 +233,9 @@ void main() {
       expect((await activities.all()).map((activity) => activity.id), [1]);
       expect((await activities.range(from: day, to: day)).map((activity) => activity.id), [1]);
       expect((await activities.byID(-9))?.parallelOf, 1);
+      double load(List<GarminActivity> list) => FitnessForm.series(list, gym: const [], from: day, to: day).single.load;
+      expect(load([whoop]), greaterThan(0));
+      expect(load(await activities.all()), load([run(1)]));
       // Ein neuer Abruf liefert WHOOP erneut: Es bleibt erlaubt und markiert.
       expect(await store.recordActivities([whoop], from: DataProvider.whoop, window: null, complete: false, now: now), {
         -9,

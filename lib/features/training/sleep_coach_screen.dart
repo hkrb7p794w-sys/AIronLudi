@@ -13,6 +13,7 @@ import '../../services/reminders/bedtime_reminder.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
+import '../health/value_sources.dart';
 
 /// Schlaf-Coach: Bedarf für heute Nacht, Schlafenszeit, Verlauf der letzten zwei Wochen, Hinweise und Einstellungen
 /// (Port von `SleepCoachView`).
@@ -26,6 +27,7 @@ class SleepCoachScreen extends ConsumerStatefulWidget {
 class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
   List<DailyMetrics> _days = const [];
   String? _scheduled;
+  bool _loaded = false;
 
   @override
   void initState() {
@@ -36,7 +38,16 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
   Future<void> _load() async {
     final today = CalendarDay.today();
     final days = await ref.read(metricsRepositoryProvider).range(from: today.adding(-60), to: today);
-    if (mounted) setState(() => _days = days);
+    if (!mounted) return;
+    setState(() {
+      _days = days;
+      _loaded = true;
+    });
+  }
+
+  Future<void> _fetch() async {
+    await ref.read(appModelProvider).syncNow();
+    if (mounted) await _load();
   }
 
   void _change(CoachSettings settings, void Function(SleepSettings sleep) update) {
@@ -142,11 +153,11 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
           ] else
             FormSection(
               children: [
-                ListTile(
-                  title: Text(
-                    tr('Für den Schlaf-Coach braucht die App Schlafdaten von mindestens drei Nächten.'),
-                    style: secondary,
-                  ),
+                MissingValuesNotice(
+                  loaded: _loaded,
+                  unconnected: sleepSourcesText,
+                  connected: tr('In den letzten 7 Tagen weniger als drei Nächte mit Schlafdaten.'),
+                  onFetch: _fetch,
                 ),
               ],
             ),

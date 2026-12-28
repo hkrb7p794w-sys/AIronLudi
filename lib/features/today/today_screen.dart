@@ -504,6 +504,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             settings: settings,
             days: _days,
             activities: _activities,
+            gym: _gymItems,
             focus: snapshot.focus,
           ),
           focus: snapshot.focus,

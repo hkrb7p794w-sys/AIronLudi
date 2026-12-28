@@ -37,7 +37,7 @@ void main() {
     final controller = TodayController(store: store, schedule: null);
     final history = [metrics(0, rhr: 58, hrv: 'BALANCED'), for (var day = 1; day <= 7; day++) metrics(day, rhr: 50)];
     final settings = CoachSettings(store)..profile = UserProfile.seasonPlan;
-    controller.update(days: history, activities: const [], settings: settings, now: now);
+    controller.update(days: history, activities: const [], settings: settings, now: now, gym: const []);
 
     final snapshot = controller.snapshot!;
     expect(snapshot.isFromYesterday, isFalse);
@@ -71,7 +71,7 @@ void main() {
       final controller = TodayController(store: store, schedule: null);
       final settings = CoachSettings(store)..profile = UserProfile.seasonPlan;
       settings.season = settings.season..ftpWatts = 200;
-      controller.update(days: const [], activities: const [], settings: settings, now: now);
+      controller.update(days: const [], activities: const [], settings: settings, now: now, gym: const []);
       expect(strain(controller, settings, [ride(200)]).done, 100);
       expect(strain(controller, settings, [ride(100)]).done, 25);
       settings.profile = UserProfile(mode: ProfileMode.personal, onboardingDone: true);
@@ -82,7 +82,7 @@ void main() {
       final schedule = SeasonSchedule.load(File('packages/coach_core/assets/season-plan.json').readAsStringSync())!;
       final controller = TodayController(store: store, schedule: schedule);
       final settings = CoachSettings(store)..profile = UserProfile.seasonPlan;
-      controller.update(days: const [], activities: const [], settings: settings, now: now);
+      controller.update(days: const [], activities: const [], settings: settings, now: now, gym: const []);
       final open = controller.snapshot!.today!.items.where((item) => !item.done && item.sport != TodayPlanSport.rest);
       expect(open, isNotEmpty);
       expect(strain(controller, settings, const []).planned, greaterThan(0));
@@ -96,6 +96,7 @@ void main() {
         activities: const [],
         settings: CoachSettings(store),
         now: now,
+        gym: const [],
       );
     expect(controller.snapshot!.metrics, isNotNull);
     expect(controller.snapshot!.recovery, isNull);
@@ -108,6 +109,7 @@ void main() {
       activities: const [],
       settings: CoachSettings(store),
       now: now,
+      gym: const [],
     );
     expect(controller.snapshot?.isFromYesterday, isTrue);
     expect(controller.snapshot?.recommendation.level, RecoveryLevel.pause);
@@ -148,7 +150,7 @@ void main() {
     final controller = TodayController(store: store, schedule: null);
     settings.profile = UserProfile(mode: ProfileMode.personal, onboardingDone: true, sports: const [TrainingSport.run]);
     final history = [metrics(0, rhr: 50), for (var day = 1; day <= 7; day++) metrics(day, rhr: 50)];
-    controller.update(days: history, activities: const [], settings: settings, now: now);
+    controller.update(days: history, activities: const [], settings: settings, now: now, gym: const []);
     expect(controller.snapshot!.advice, isNotNull);
     expect(controller.noteSource, TodayController.fallbackSource);
 
@@ -160,14 +162,14 @@ void main() {
 
     // Zweiter Aufruf ohne „Neu formulieren“ nutzt den Zwischenspeicher, auch nach einem Neustart.
     final restarted = TodayController(store: store, schedule: null)
-      ..update(days: history, activities: const [], settings: settings, now: now);
+      ..update(days: history, activities: const [], settings: settings, now: now, gym: const []);
     expect(restarted.noteSource, 'KI · test-modell');
     await restarted.loadNote(ai, settings: settings);
     expect(tasks, hasLength(1));
 
     // Saisonplan nutzt die Notiz des persönlichen Profils nicht.
     settings.profile = UserProfile.seasonPlan;
-    restarted.update(days: history, activities: const [], settings: settings, now: now);
+    restarted.update(days: history, activities: const [], settings: settings, now: now, gym: const []);
     expect(restarted.noteSource, TodayController.fallbackSource);
   });
 }
