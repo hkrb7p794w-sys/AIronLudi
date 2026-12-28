@@ -1,6 +1,7 @@
 # Spec: Widgets aktualisieren sich von selbst
 
 Stand: 2026-12-28
+Geprüft: 2026-12-28 (eae7e59ef8)
 
 ## Ziel
 
@@ -55,7 +56,7 @@ Abständen nach, holt die Werte vor allem anderen und zeigt, wie die Aktualisier
 **Ziel:** Die Logik entscheidet, wann der nächste Abruf frühestens laufen soll und ob der Hinweis auf die Automation nötig ist.
 
 **Kontext:** `BackgroundRefreshPlan` bekommt `next({required DateTime now, required SleepSettings sleep, required bool hasLastNight, required bool hasSource})`
-mit dem Zeitpunkt des nächsten Abrufs für beide Systeme; `delay` und `nextMorning` bauen darauf auf oder bleiben. Neu ist
+mit dem Zeitpunkt des nächsten Abrufs und `retry` (gleiche Angaben) mit dem Nachfasstermin oder `null`; `delay` und `nextMorning` bauen darauf auf oder bleiben. Neu ist
 `MorningRefreshLog` (unveränderlich, JSON, höchstens 14 Tage) mit einem `RefreshOrigin` je Tag (`background`, `shortcut`, `app`),
 `recording(day, origin)` (der erste Eintrag des Tages bleibt) und
 `suggestsAutomation({required CalendarDay today, required DateTime? lastShortcut, required DateTime now, required bool hasSource})`.
@@ -88,7 +89,7 @@ Beides wird einsetzbar, damit Tests unter Linux laufen (neue Datei `test/service
 
 **Akzeptanzkriterien:**
 
-- [ ] Bricht der Lauf bei den Aktivitäten ab, steht die Nacht schon im Stand der Widgets.
+- [ ] Bricht der Lauf bei den Aktivitäten ab, steht die Nacht schon im Stand der Widgets, auch wenn sie von WHOOP oder Apple Health kommt und zusätzlich Garmin verbunden ist (Tageswerte aller Quellen vor den Aktivitäten).
 - [ ] Reihenfolge: abrufen, Widgets, danach Fotos und Wochenanalyse. Hat ein Foto etwas eingetragen, werden die Widgets erneut versorgt; das gilt auch für den eigenen Foto-Lauf (`runMeals`).
 - [ ] Scheitert der Abruf, werden die Widgets trotzdem versorgt und die Fotos trotzdem bearbeitet.
 - [ ] Der Kurzbefehl bearbeitet weiter weder Fotos noch Wochenanalyse.
@@ -108,17 +109,18 @@ Beides wird einsetzbar, damit Tests unter Linux laufen (neue Datei `test/service
 **Ziel:** Fehlt die Nacht noch, läuft der nächste Versuch nach 30 Minuten, und die App merkt sich, wodurch die Nacht zuerst ankam.
 
 **Kontext:** `schedule` wird auch beim Verlassen der App aufgerufen (`lib/app/root_shell.dart`) und ersetzt unter Android die Morgenaufgabe;
-es ermittelt deshalb selbst, ob die Nacht da ist, und nutzt `BackgroundRefreshPlan.next`. `workmanager_apple` stellt vor dem Dart-Lauf
-den nächsten Termin auf zwei Stunden: Der eigene Termin wird deshalb schon vor dem Abruf gestellt und danach berichtigt. Unter Android darf die
-Morgenaufgabe sich nicht selbst abbrechen (zweite Kennung oder anhängen). Neue Schlüssel je Benutzer, nicht in der Sicherung:
+es ermittelt deshalb selbst, ob die Nacht da ist, und nutzt unter iOS `BackgroundRefreshPlan.next`. Unter Android steht die Morgenaufgabe auf `retry`, wenn ein Nachfassen ansteht, sonst wie bisher auf `nextMorning`; der 2-Stunden-Lauf bleibt daneben bestehen. `workmanager_apple` stellt vor dem Dart-Lauf
+den nächsten Termin auf zwei Stunden: Der eigene Termin wird deshalb schon vor dem Abruf gestellt und danach berichtigt. Unter Android darf sich weder die
+Morgenaufgabe noch eine Nachfass-Aufgabe beim Planen der nächsten selbst abbrechen; eine einzige zweite Kennung reicht dafür nicht. Neue Schlüssel je Benutzer, nicht in der Sicherung:
 `background.lastShortcutRun`, `background.morningLog`.
 
 **Akzeptanzkriterien:**
 
 - [ ] Endet der Lauf vorzeitig, steht der nächste Termin trotzdem auf 30 Minuten, solange die Nacht fehlt.
 - [ ] Verlassen der App oder ein regelmäßiger Lauf am Morgen löscht ein anstehendes Nachfassen nicht.
+- [ ] Android, Aufstehzeit 6:30: Verlassen der App um 14:00 oder 20:00 stellt die Morgenaufgabe auf 6:50 am Folgetag.
 - [ ] Der Abstand nach Fehlern (`SyncLedger`) bleibt gültig, ein Nachfassen umgeht ihn nicht.
-- [ ] Protokolliert wird nur, wenn die Nacht vor dem Abruf fehlte und danach da ist: Hintergrund, Kurzbefehl oder Öffnen der App.
+- [ ] Protokolliert wird nur, wenn die Nacht vor dem Abruf fehlte und danach da ist: Hintergrund, Kurzbefehl oder Öffnen der App. Der Eintrag entsteht mit der Rückmeldung nach den Tageswerten aus T2, nicht erst am Ende.
 - [ ] `lastShortcutRun` steht nach jedem Lauf des Kurzbefehls, auch ohne neue Werte.
 
 **Tests:** Planung für beide Systeme mit und ohne Nacht, vorzeitiges Ende, Verlassen der App am Morgen, Protokoll je Auslöser.
@@ -135,7 +137,7 @@ Morgenaufgabe sich nicht selbst abbrechen (zweite Kennung oder anhängen). Neue 
 **Ziel:** Wer unter iOS morgens alte Widgets sieht, bekommt auf „Heute“ den Weg gezeigt, und die Einstellungen zeigen, ob die Automation läuft.
 
 **Kontext:** Vorbild für die Karte ist der Hinweis auf eine alte Datensicherung auf „Heute“. Die Seite fragt heute `Platform.isIOS`; für Prüfstand und
-Tests wird daraus `defaultTargetPlatform`. Neue Bilder: „heute-widgets-hinweis“ (Protokoll über `Shot.overrides` vorbelegt) und „widgets-morgens“ (Anleitung).
+Tests wird daraus `defaultTargetPlatform`. Neue Bilder: „heute-widgets-hinweis“ (der Prüfstand muss dafür Protokoll und verbundene Quelle vorbelegen; `Shot.overrides` schreibt nichts in die Einstellungen) und „widgets-morgens“ (Anleitung).
 „Nicht mehr zeigen“ steht unter `background.automationHintHidden`, je Benutzer, nicht in der Sicherung.
 
 **Akzeptanzkriterien:**
@@ -162,7 +164,7 @@ Tests wird daraus `defaultTargetPlatform`. Neue Bilder: „heute-widgets-hinweis
 
 **Kontext:** Den Kanal `aironludi/widgets` meldet nur die `MainActivity` an, im Hintergrund fehlt er; die Widgets zeichnen dann erst im 30-Minuten-Takt
 (`docs/decisions.md`). Vorschlag: ein kleines eigenes Flutter-Plugin im Repo, das jede Engine beim Anmelden der Plugins bekommt und
-`APPWIDGET_UPDATE` an die Widgets der App schickt. Führt ein einfacherer Weg zum selben Ergebnis, ist er vorzuziehen. Zuerst die Dokumentation zu Flutter-Plugins lesen.
+`APPWIDGET_UPDATE` an die Widgets der App schickt. Sein Namespace ist neutral, denn `store_build.dart` durchsucht den Ordner nicht. Führt ein einfacherer Weg zum selben Ergebnis, ist er vorzuziehen. Zuerst die Dokumentation zu Flutter-Plugins lesen.
 
 **Akzeptanzkriterien:**
 
