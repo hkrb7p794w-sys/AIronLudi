@@ -1,5 +1,8 @@
 part of 'gym_controller.dart';
 
+int? heldSetOn(LoggedExercise exercise, ({String exercise, int set})? holding) =>
+    holding != null && exercise.id == holding.exercise && !exercise.sets[holding.set].done ? holding.set : null;
+
 /// Was der Abschluss-Bildschirm nach dem Speichern zeigt.
 final class FinishedWorkout {
   FinishedWorkout({
@@ -216,10 +219,14 @@ extension GymControllerQueries on GymController {
       GymStats.recentPerformances(exerciseID, sessions: sessions, limit: limit);
 
   /// Nächster offener Satz wie auf der Fokus-Karte.
-  FlowPosition? get currentPosition => switch (active) {
-    final session? => WorkoutFlow.current(session, preferring: focusExerciseID),
-    null => null,
-  };
+  FlowPosition? get currentPosition {
+    final session = active;
+    if (session == null) return null;
+    final position = WorkoutFlow.current(session, preferring: focusExerciseID);
+    if (position == null) return null;
+    final held = heldSetOn(session.exercises[position.exercise], holding);
+    return held == null ? position : FlowPosition(exercise: position.exercise, set: held);
+  }
 
   /// Stand der Live-Aktivität (Port von `GymViewModel.liveState`). Keine Live-Aktivität, solange nur geöffnet und noch
   /// kein Satz gemacht ist.

@@ -458,6 +458,7 @@ final class GymController extends ChangeNotifier {
     final exercise = session.exercises[exerciseIndex];
     if (set >= exercise.sets.length || exercise.sets[set].done) return;
     exercise.sets[set].done = true;
+    if (_hold?.set.set == exercise.sets[set].id) _hold = null;
     session.lastSetAt = _now(now);
     // „Rückgängig“ stellt den ganzen Stand davor wieder her – ab jetzt ginge dieser Satz dabei verloren.
     undoLabel = _undoSession = null;
@@ -574,7 +575,9 @@ final class GymController extends ChangeNotifier {
     final position = currentPosition;
     final session = active;
     if (position == null || session == null) return;
-    complete(set: position.set, of: session.exercises[position.exercise].id, now: now);
+    final of = session.exercises[position.exercise].id;
+    if (holding == (exercise: of, set: position.set)) return stopHold(now: now);
+    complete(set: position.set, of: of, now: now);
   }
 
   /// Gewicht bzw. Wiederholungen des aktuellen Satzes ändern (Knöpfe auf dem Sperrbildschirm).
@@ -746,7 +749,8 @@ final class GymController extends ChangeNotifier {
         session,
         previous: SessionComparison.previous(session, sessions: sessions),
       ),
-      share: WorkoutShare.gym(session, records: records, now: time)..detail = WorkoutDetail.gymDetail(session),
+      share: WorkoutShare.gym(session, records: records, now: time)
+        ..detail = WorkoutDetail.gymDetail(session, custom: gym.customExercises),
       shareKeys: ['g${session.id}'],
       shareText: GymShareText.session(session, custom: gym.customExercises, now: time),
       heartRate: session.heartRate,

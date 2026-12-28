@@ -7,6 +7,7 @@ import 'package:aironludi/features/gym/active_workout_screen.dart';
 import 'package:aironludi/features/gym/gym_library.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/features/gym/gym_screen.dart';
+import 'package:aironludi/features/gym/gym_session_edit_screen.dart';
 import 'package:aironludi/features/gym/workout_parts.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/components.dart';
@@ -337,5 +338,50 @@ void main() {
     final row = find.ancestor(of: find.text('Trizeps'), matching: find.byType(ListTile));
     expect(find.descendant(of: row, matching: find.textContaining('seither nur mitbelastet')), findsOneWidget);
     expect(find.descendant(of: row, matching: find.textContaining('länger nicht trainiert')), findsNothing);
+  });
+
+  testWidgets('Einheit berichtigen: Haltezeit in Sekunden, Unterstützung mit Gewicht', (tester) async {
+    await openGym(tester);
+    await show(tester, GymSessionEditScreen(session: holdAndAssisted()));
+    InputDecoration field(String key) => tester
+        .widget<TextField>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(TextField)))
+        .decoration!;
+    final session = tester.widget<GymSessionEditScreen>(find.byType(GymSessionEditScreen)).session;
+    final pullUp = session.exercises.first.sets.first;
+    final plank = session.exercises.last.sets.first;
+    expect(field('gym:wdh-${pullUp.id}').suffixText, 'Wdh.');
+    final assisted = find.descendant(of: find.byKey(ValueKey('gym:kg-${pullUp.id}')), matching: find.text('-20'));
+    expect(assisted, findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(ValueKey('gym:wdh-${plank.id}')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(field('gym:wdh-${plank.id}').suffixText, 's');
+    expect(find.bySemanticsLabel('Satz 1, Dauer'), findsOneWidget);
+  });
+
+  testWidgets('Fortschritt: Halteübungen in Sekunden', (tester) async {
+    final container = await openGym(tester);
+    final gym = container.read(gymControllerProvider)
+      ..progress = [
+        ExerciseProgress(
+          exerciseID: 'plank',
+          name: ExerciseLibrary.byID['plank']!.name,
+          group: MuscleGroup.core,
+          lastDay: const CalendarDay(2026, 10, 1),
+          daysSince: 2,
+          weightKg: 0,
+          reps: [60, 45],
+          target: const IntRange(20, 60),
+          sessions: 3,
+          status: ProgressStatus.check,
+        ),
+      ];
+    expect(gym.progress, hasLength(1));
+    await show(tester, const GymAnalysisScreen());
+    final list = find.descendant(of: find.byType(GymAnalysisScreen), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.textContaining('60/45'), 300, scrollable: list);
+    expect(find.text('Körpergewicht × 60/45 s · Ziel 20–60 s'), findsOneWidget);
   });
 }

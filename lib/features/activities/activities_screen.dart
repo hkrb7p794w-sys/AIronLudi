@@ -84,6 +84,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
   List<StoredGymSession> _gym = const [];
   FeedFilter _filter = const FeedFilter();
   bool _searching = false;
+  final _search = TextEditingController();
   _LoadState _loadState = _LoadState.loading;
 
   @override
@@ -91,6 +92,12 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
     super.initState();
     unawaited(_reload());
     unawaited(_refreshSocial());
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   Future<void> _reload() async {
@@ -218,6 +225,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
             ? SearchRow(
                 height: searchRowHeight(context),
                 child: AppSearchField(
+                  controller: _search,
                   autofocus: true,
                   hint: tr('Name, Sportart, Wert'),
                   onChanged: (text) => setState(() => _filter = _copy(_filter, search: text)),
@@ -238,7 +246,10 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
               icon: Icon(_searching ? Icons.search_off : Icons.search),
               onPressed: () => setState(() {
                 _searching = !_searching;
-                if (!_searching) _filter = _copy(_filter, search: '');
+                if (!_searching) {
+                  _search.clear();
+                  _filter = _copy(_filter, search: '');
+                }
               }),
             ),
             _FilterMenu(filter: _filter, onChanged: (filter) => setState(() => _filter = filter)),

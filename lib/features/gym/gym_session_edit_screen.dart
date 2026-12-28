@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/storage.dart';
+import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
 import '../../ui/tokens.dart';
@@ -182,6 +183,9 @@ class _GymSessionEditScreenState extends ConsumerState<GymSessionEditScreen> {
                       key: ValueKey(set.id),
                       number: index + 1,
                       set: set,
+                      isTime:
+                          ref.watch(coachSettingsProvider).gym.exercise(exercise.exerciseID)?.tracking ==
+                          ExerciseTracking.time,
                       onWeight: (value) => _number('${set.id}-kg', value, (kg) => set.weightKg = kg),
                       onReps: (value) => _number('${set.id}-wdh', value, (reps) => set.reps = reps.round()),
                       onRemove: () => _removeSet(exercise, set),
@@ -218,9 +222,11 @@ class _SetRow extends StatelessWidget {
     required this.onWeight,
     required this.onReps,
     required this.onRemove,
+    required this.isTime,
   });
 
   final int number;
+  final bool isTime;
   final LoggedSet set;
   final ValueChanged<double?> onWeight;
   final ValueChanged<double?> onReps;
@@ -252,8 +258,8 @@ class _SetRow extends StatelessWidget {
             Expanded(
               child: _NumberField(
                 key: ValueKey('gym:wdh-${set.id}'),
-                label: tr('Satz {0}, Wiederholungen', [number]),
-                suffix: tr('Wdh.'),
+                label: isTime ? tr('Satz {0}, Dauer', [number]) : tr('Satz {0}, Wiederholungen', [number]),
+                suffix: isTime ? 's' : tr('Wdh.'),
                 value: set.reps.toDouble(),
                 whole: true,
                 onChanged: onReps,

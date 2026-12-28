@@ -44,6 +44,17 @@ void main() {
     expect(GearLibrary.status(item.copyWith(end: () => start), 900), GearStatus.fine, reason: 'abgelegt');
   });
 
+  test('Teile eines abgelegten Rads zählen als abgelegt', () {
+    final part = chain.copyWith(limitKilometers: () => 100);
+    final retired = bike.copyWith(end: () => start);
+    final gone = GearLibrary(items: [retired, part]);
+    expect(gone.inUse(part), isFalse);
+    expect(gone.statusOf(part, 900), GearStatus.fine);
+    final used = GearLibrary(items: [bike, part]);
+    expect(used.inUse(part), isTrue);
+    expect(used.statusOf(part, 900), GearStatus.due);
+  });
+
   test('wechseln: altes endet am Vortag, neues beginnt bei 0', () {
     const day = CalendarDay(2026, 10, 10);
     final after = gear.replacing('c', day: day);

@@ -209,6 +209,8 @@ class _AddUserDialog extends StatefulWidget {
 }
 
 class _AddUserDialogState extends State<_AddUserDialog> {
+  static const _errorLines = 10;
+
   final _username = TextEditingController();
   final _displayName = TextEditingController();
   String? _problem;
@@ -238,7 +240,7 @@ class _AddUserDialogState extends State<_AddUserDialog> {
             controller: _username,
             autofocus: true,
             autocorrect: false,
-            decoration: InputDecoration(labelText: tr('Benutzername'), errorText: _problem, errorMaxLines: 3),
+            decoration: InputDecoration(labelText: tr('Benutzername'), errorText: _problem, errorMaxLines: _errorLines),
             onChanged: (_) => _check(),
           ),
           TextField(

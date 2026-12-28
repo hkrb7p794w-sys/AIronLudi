@@ -27,10 +27,8 @@ part 'active_workout_controls.dart';
 /// Welche Übung und welcher Satz auf der Fokus-Karte stehen; `set == null`: alle Sätze dieser Übung erledigt.
 ({int exercise, int? set})? focusTarget(GymSession session, String? focus, {({String exercise, int set})? holding}) {
   final target = _nextTarget(session, focus);
-  if (target == null || holding == null) return target;
-  final exercise = session.exercises[target.exercise];
-  if (exercise.id != holding.exercise || exercise.sets[holding.set].done) return target;
-  return (exercise: target.exercise, set: holding.set);
+  if (target == null) return null;
+  return (exercise: target.exercise, set: heldSetOn(session.exercises[target.exercise], holding) ?? target.set);
 }
 
 ({int exercise, int? set})? _nextTarget(GymSession session, String? focus) {

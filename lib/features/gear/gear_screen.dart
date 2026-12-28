@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import 'gear_edit_screen.dart';
 
@@ -16,7 +17,7 @@ List<GearItem> dueGear(GearLibrary gear, List<GarminActivity> activities) {
   final kilometers = gear.kilometers(activities);
   return [
     for (final item in gear.items)
-      if (GearLibrary.status(item, kilometers[item.id] ?? 0) == GearStatus.due) item,
+      if (gear.statusOf(item, kilometers[item.id] ?? 0) == GearStatus.due) item,
   ];
 }
 
@@ -32,6 +33,7 @@ class GearScreen extends ConsumerStatefulWidget {
 
 class _GearScreenState extends ConsumerState<GearScreen> {
   List<GarminActivity>? _activities;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -40,11 +42,13 @@ class _GearScreenState extends ConsumerState<GearScreen> {
   }
 
   Future<void> _load() async {
-    List<GarminActivity> activities;
+    setState(() => _failed = false);
+    final List<GarminActivity> activities;
     try {
       activities = await ref.read(activityRepositoryProvider).all();
     } on Object {
-      activities = const [];
+      if (mounted) setState(() => _failed = true);
+      return;
     }
     if (mounted) setState(() => _activities = activities);
   }
@@ -82,18 +86,37 @@ class _GearScreenState extends ConsumerState<GearScreen> {
     if (activities == null) {
       return Scaffold(
         appBar: AppBar(title: Text(tr('Schuhe & Räder'))),
-        body: const Center(child: CircularProgressIndicator()),
+        body: _failed
+            ? ListView(
+                children: [
+                  FormSection(
+                    children: [
+                      ErrorNotice(
+                        title: tr('Kilometer nicht geladen'),
+                        message: tr(
+                          'Die Aktivitäten ließen sich nicht lesen. Deine Schuhe und Räder sind gespeichert.',
+                        ),
+                        onRetry: () => unawaited(_load()),
+                      ),
+                    ],
+                  ),
+                ],
+              )
+            : const Center(child: CircularProgressIndicator()),
       );
     }
     final kilometers = gear.kilometers(activities);
     Widget row(GearItem item, {String? value}) => _GearRow(
       item: item,
+      inUse: gear.inUse(item),
+      status: gear.statusOf(item, kilometers[item.id] ?? 0),
+      bikeName: gear.inUse(item) ? null : gear.item(item.bikeID)?.name,
       kilometers: kilometers[item.id] ?? 0,
       onTap: () => _edit(item.kind, item: item, bikeID: item.bikeID),
     );
     final retired = [
       for (final item in gear.items)
-        if (!item.isActive) item,
+        if (!gear.inUse(item)) item,
     ];
     return Scaffold(
       appBar: AppBar(title: Text(tr('Schuhe & Räder'))),
@@ -153,9 +176,19 @@ class _GearScreenState extends ConsumerState<GearScreen> {
 }
 
 class _GearRow extends StatelessWidget {
-  const _GearRow({required this.item, required this.kilometers, required this.onTap});
+  const _GearRow({
+    required this.item,
+    required this.inUse,
+    required this.status,
+    required this.bikeName,
+    required this.kilometers,
+    required this.onTap,
+  });
 
   final GearItem item;
+  final bool inUse;
+  final GearStatus status;
+  final String? bikeName;
   final double kilometers;
   final VoidCallback onTap;
 
@@ -163,14 +196,15 @@ class _GearRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final limit = item.limitKilometers;
     final colors = AppColors.of(context);
-    final (hint, color) = switch (GearLibrary.status(item, kilometers)) {
+    final (hint, color) = switch (status) {
       GearStatus.due => (tr('Wechsel fällig'), colors.alert),
       GearStatus.soon => (tr('bald wechseln'), colors.caution),
       GearStatus.fine => (null, Theme.of(context).colorScheme.primary),
     };
     final caption = [
-      if (item.kind.isPart && item.kind.label != item.name) item.kind.label,
-      if (item.isDefault && item.isActive) tr('Standard'),
+      if (item.kind.isPart && (item.kind.label != item.name || bikeName != null)) item.kind.label,
+      ?bikeName,
+      if (item.isDefault && inUse) tr('Standard'),
       if (item.end case final end?) tr('bis {0}', [GermanFormat.date(end)]),
       ?hint,
     ].join(' · ');
@@ -187,7 +221,7 @@ class _GearRow extends StatelessWidget {
                 : tr('{0} von {1}', [gearKilometers(kilometers), gearKilometers(limit)]),
           ),
           if (caption.isNotEmpty) Text(caption),
-          if (limit != null && limit > 0 && item.isActive)
+          if (limit != null && limit > 0 && inUse)
             ExcludeSemantics(
               child: LinearProgressIndicator(value: (kilometers / limit).clamp(0, 1).toDouble(), color: color),
             ),

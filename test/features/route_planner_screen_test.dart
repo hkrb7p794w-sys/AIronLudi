@@ -1,7 +1,6 @@
 // Routenplaner im Reiter Training: Einstieg, Standort als Start, Vorschläge, Speichern, Übernahme für heute, Gebiete.
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:aironludi/features/routes/address_field.dart';
 import 'package:aironludi/features/routes/exploration_screen.dart';
@@ -22,6 +21,7 @@ import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/services/trainer/indoor_route_store.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -559,6 +559,60 @@ void main() {
     expect(saved.isLoop, isTrue);
     expect(saved.username, store.username);
   });
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('Frei planen: Verlassen fragt nach, solange Abschnitte da sind (${platform.name})', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      await openPlanner(tester, FakeRouting());
+      await tester.tap(find.text('Frei planen'));
+      await tester.pumpAndSettle();
+      await tapMap(tester);
+      await tapMap(tester, offset: const Offset(80, -60));
+
+      Future<void> leave() async {
+        if (platform == TargetPlatform.iOS) {
+          await tester.flingFrom(const Offset(5, 500), const Offset(250, 0), 1500);
+        } else {
+          await tester.binding.handlePopRoute();
+        }
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> expectQuestion() async {
+        expect(find.text('Route verwerfen?'), findsOneWidget);
+        await tester.tap(find.widgetWithText(TextButton, 'Abbrechen'));
+        await tester.pumpAndSettle();
+        expect(find.byType(RouteDrawScreen), findsOneWidget);
+      }
+
+      if (platform == TargetPlatform.iOS) {
+        await tester.timedDragFrom(const Offset(5, 500), const Offset(250, 0), const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+        await tester.flingFrom(const Offset(5, 500), const Offset(50, 0), 1500);
+        await tester.pumpAndSettle();
+        expect(find.text('Route verwerfen?'), findsNothing);
+        await tester.tap(find.text('Zeichnen'));
+        await tester.pumpAndSettle();
+        await leave();
+        expect(find.text('Route verwerfen?'), findsNothing);
+        await tester.tap(find.text('Punkte'));
+        await tester.pumpAndSettle();
+      }
+      await leave();
+      await expectQuestion();
+      await tester.tap(find.byType(BackButtonIcon));
+      await tester.pumpAndSettle();
+      await expectQuestion();
+      await tester.tap(find.text('Automatisch'));
+      await tester.pumpAndSettle();
+      await expectQuestion();
+      await leave();
+      await tester.tap(find.widgetWithText(FilledButton, 'Verwerfen'));
+      await tester.pumpAndSettle();
+      expect(find.byType(RouteDrawScreen), findsNothing);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
 
   testWidgets('Frei planen: Luftlinie, wo die Karte keinen Weg kennt', (tester) async {
     final routing = FakeRouting();

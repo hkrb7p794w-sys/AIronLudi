@@ -303,22 +303,68 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
   }
 
   Future<void> _reset() async {
-    if (_route.hasSegments) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(tr('Route verwerfen?')),
-          content: Text(tr('Alle Abschnitte werden entfernt.')),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Abbrechen'))),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Verwerfen'))),
-          ],
-        ),
-      );
-      if (confirmed != true || !mounted) return;
-    }
-    setState(_route.reset);
+    if (await _mayDiscard()) setState(_route.reset);
   }
+
+  Future<bool> _mayDiscard() async {
+    if (!_route.hasSegments) return true;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(tr('Route verwerfen?')),
+        content: Text(tr('Alle Abschnitte werden entfernt.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Abbrechen'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Verwerfen'))),
+        ],
+      ),
+    );
+    return confirmed == true && mounted;
+  }
+
+  Future<void> _leave() async {
+    if (await _mayDiscard() && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _switchToAutomatic() async {
+    if (!await _mayDiscard() || !mounted) return;
+    await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => const RoutePlannerScreen()));
+  }
+
+  Widget _guardBack(Widget page) => PopScope(
+    canPop: !_route.hasSegments,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) unawaited(_leave());
+    },
+    child: Stack(
+      children: [
+        page,
+        if (_route.hasSegments && _tool != DrawTool.freehand && Theme.of(context).platform == TargetPlatform.iOS)
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: _backEdgeWidth,
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              excludeFromSemantics: true,
+              onHorizontalDragStart: (_) => _edgeDrag = 0,
+              onHorizontalDragUpdate: (details) => _edgeDrag += details.delta.dx,
+              onHorizontalDragEnd: (details) {
+                if (_edgeDrag >= _swipeDistance && (details.primaryVelocity ?? 0) >= _swipeVelocity) {
+                  unawaited(_leave());
+                }
+              },
+            ),
+          ),
+      ],
+    ),
+  );
+
+  static const _backEdgeWidth = 20.0;
+  static const _swipeDistance = 80.0;
+  static const _swipeVelocity = 300.0;
+  double _edgeDrag = 0;
 
   Future<void> _save() async {
     final points = _route.points;
@@ -460,7 +506,9 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _guardBack(_page(context));
+
+  Widget _page(BuildContext context) {
     final points = _route.points;
     final stats = _route.stats;
     final duration = RouteDuration.estimate(
@@ -494,11 +542,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
             child: PlannerModeSwitch(
               automatic: false,
               onChanged: (automatic) {
-                if (!automatic) return;
-                unawaited(
-                  Navigator.of(context)
-                      .pushReplacement(MaterialPageRoute<void>(builder: (_) => const RoutePlannerScreen())),
-                );
+                if (automatic) unawaited(_switchToAutomatic());
               },
             ),
           ),

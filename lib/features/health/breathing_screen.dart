@@ -27,12 +27,53 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen> with SingleTi
   BreathingExercise _exercise = BreathingExercise.calm;
   int _minutes = 3;
   bool _done = false;
+  bool _running = false;
+  bool _appShown = true;
+  bool _pageShown = true;
+  Duration _before = Duration.zero;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        _appShown = false;
+        _followVisibility();
+      },
+      onShow: () {
+        _appShown = true;
+        _followVisibility();
+      },
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _pageShown = TickerMode.valuesOf(context).enabled;
+    _followVisibility();
+  }
+
+  void _followVisibility() {
+    if (!_running) return;
+    final visible = _appShown && _pageShown;
+    if (visible == _ticker.isActive) return;
+    if (visible) {
+      unawaited(_ticker.start());
+    } else {
+      _before = _elapsed.value;
+      _ticker.stop();
+    }
+    unawaited(_awake(visible));
+  }
 
   Duration get _total => _exercise.duration(_minutes);
 
   @override
   void dispose() {
     if (_ticker.isActive) unawaited(_awake(false));
+    _lifecycle.dispose();
     _ticker.dispose();
     _elapsed.dispose();
     super.dispose();
@@ -42,17 +83,25 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen> with SingleTi
     _elapsed.value = Duration.zero;
     unawaited(_awake(true));
     unawaited(HapticFeedback.mediumImpact());
+    _before = Duration.zero;
     unawaited(_ticker.start());
-    setState(() => _done = false);
+    setState(() {
+      _done = false;
+      _running = true;
+    });
   }
 
   void _stop({bool done = false}) {
     _ticker.stop();
     unawaited(_awake(false));
-    setState(() => _done = done);
+    setState(() {
+      _done = done;
+      _running = false;
+    });
   }
 
-  void _tick(Duration elapsed) {
+  void _tick(Duration sinceStart) {
+    final elapsed = _before + sinceStart;
     if (elapsed >= _total) {
       unawaited(HapticFeedback.heavyImpact());
       _stop(done: true);
@@ -75,7 +124,7 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen> with SingleTi
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(tr('Atemübung'))),
     body: SafeArea(
-      child: _ticker.isActive
+      child: _running
           ? CenteredScroll(
               child: Column(
                 spacing: 32,
