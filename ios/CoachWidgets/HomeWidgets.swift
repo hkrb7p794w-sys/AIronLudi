@@ -8,6 +8,24 @@ import WidgetKit
 // Diese Erweiterung läuft ohne MainActor-Voreinstellung (project.yml), damit `@Parameter` in den
 // Konfigurations-Intents geht.
 
+enum WidgetEdition {
+  static let isStore = false
+
+  static func showsBar(_ tile: WidgetTile) -> Bool {
+    switch tile {
+    case .sleep, .recovery, .strain: isStore
+    default: false
+    }
+  }
+
+  static func showsBar(_ metric: HealthMetric) -> Bool {
+    switch metric {
+    case .sleep, .recovery: isStore
+    default: false
+    }
+  }
+}
+
 // MARK: - Zeitleiste
 
 struct HomeEntry<Config: Sendable>: TimelineEntry {
@@ -574,7 +592,7 @@ enum WidgetTile: String, AppEnum, CaseIterable {
     let health = display.healthIsOld ? nil : snapshot.health(self.healthMetric ?? .bodyBattery)
     var tile = TileValue(
       symbol: symbol, title: title, value: "–", short: "–", fraction: nil, tint: Style.accent, active: false,
-      route: route)
+      route: route, isBar: WidgetEdition.showsBar(self))
     switch self {
     case .training:
       let today = snapshot.today
@@ -814,6 +832,7 @@ struct TileValue {
   var badge: RingTile.Badge = .hidden
   var active: Bool
   var route: AppRoute
+  var isBar = false
 
   func showing(_ value: String) -> TileValue {
     var copy = self
@@ -880,7 +899,7 @@ struct TileView: View {
   var body: some View {
     RingTile(
       emoji: value.emoji, symbol: value.symbol, fraction: value.fraction, badge: value.badge, title: value.title,
-      value: value.value, active: value.active, tint: value.tint, size: size)
+      value: value.value, active: value.active, tint: value.tint, size: size, isBar: value.isBar)
   }
 }
 
@@ -949,6 +968,7 @@ struct RingTile: View {
   var active = true
   var tint: Color = Style.accent
   var size: CGFloat = 46
+  var isBar = false
 
   private var badgeSymbol: String {
     switch badge {
@@ -960,6 +980,26 @@ struct RingTile: View {
   }
 
   var body: some View {
+    if isBar { barTile } else { ringTile }
+  }
+
+  private var barTile: some View {
+    VStack(spacing: 3) {
+      VStack(spacing: 5) {
+        RingValueText(text: value, size: size * 0.42)
+        ValueBar(fraction: fraction ?? 0, color: tint).frame(height: 8)
+      }
+      .frame(height: size)
+      Text(title).font(.caption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+    }
+    .foregroundStyle(active ? HierarchicalShapeStyle.primary : HierarchicalShapeStyle.secondary)
+    .padding(.horizontal, 4)
+    .frame(maxWidth: .infinity)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(title): \(value)")
+  }
+
+  private var ringTile: some View {
     VStack(spacing: 3) {
       ZStack(alignment: .bottomTrailing) {
         ZStack {
@@ -1050,12 +1090,24 @@ private struct LockTile: View {
   let title: String
   let value: String
   var active = true
+  var isBar = false
 
   var body: some View {
     VStack(spacing: 1) {
-      LockRing(symbol: symbol, fraction: fraction, badge: badge)
+      if isBar {
+        VStack(spacing: 3) {
+          Text(value).font(.system(size: 15, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+          LockBar(fraction: fraction)
+        }
+        .frame(height: 28)
+        .padding(.horizontal, 3)
+      } else {
+        LockRing(symbol: symbol, fraction: fraction, badge: badge)
+      }
       Text(title).font(.system(size: 9, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-      Text(value).font(.system(size: 9)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+      if !isBar {
+        Text(value).font(.system(size: 9)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+      }
     }
     .frame(maxWidth: .infinity)
     .opacity(active ? 1 : 0.75)
@@ -1069,13 +1121,16 @@ private struct LockCircle: View {
   let symbol: String
   var fraction: Double?
   let value: String
+  var showsArc = true
 
   var body: some View {
     ZStack {
-      Circle().stroke(Color.primary.opacity(0.25), lineWidth: 5)
-      Circle().trim(from: 0, to: min(max(fraction ?? 0, 0), 1))
-        .stroke(Color.primary, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-        .rotationEffect(.degrees(-90))
+      if showsArc {
+        Circle().stroke(Color.primary.opacity(0.25), lineWidth: 5)
+        Circle().trim(from: 0, to: min(max(fraction ?? 0, 0), 1))
+          .stroke(Color.primary, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+          .rotationEffect(.degrees(-90))
+      }
       VStack(spacing: 0) {
         Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
         Text(value).font(.system(size: 14, weight: .bold)).monospacedDigit().lineLimit(1)
@@ -1097,20 +1152,45 @@ private struct LockRow: View {
   let value: String
   let detail: String
   let streak: WidgetSnapshot.Streak?
+  var isBar = false
 
   var body: some View {
     VStack(spacing: 3) {
       LockHeader(title: title, streak: streak)
-      HStack(spacing: 8) {
-        LockRing(symbol: symbol, fraction: fraction, badge: badge, size: 34)
-        VStack(alignment: .leading, spacing: 0) {
-          Text(value).font(.system(size: 15, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
-          Text(detail).font(.system(size: 10)).lineLimit(1).minimumScaleFactor(0.7)
-        }
-        Spacer(minLength: 0)
-      }
+      if isBar { barContent } else { ringContent }
     }
     .widgetAccentable()
+  }
+
+  private var barContent: some View {
+    VStack(spacing: 4) {
+      HStack(alignment: .firstTextBaseline, spacing: 6) {
+        Text(value).font(.system(size: 18, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+        Spacer(minLength: 0)
+        Text(detail).font(.system(size: 10)).lineLimit(1).minimumScaleFactor(0.7)
+      }
+      LockBar(fraction: fraction, height: 8)
+    }
+  }
+
+  private var ringContent: some View {
+    HStack(spacing: 8) {
+      LockRing(symbol: symbol, fraction: fraction, badge: badge, size: 34)
+      VStack(alignment: .leading, spacing: 0) {
+        Text(value).font(.system(size: 15, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+        Text(detail).font(.system(size: 10)).lineLimit(1).minimumScaleFactor(0.7)
+      }
+      Spacer(minLength: 0)
+    }
+  }
+}
+
+private struct LockBar: View {
+  let fraction: Double?
+  var height: CGFloat = 6
+
+  var body: some View {
+    ValueBar(fraction: fraction ?? 0, color: .primary, track: Color.primary.opacity(0.25)).frame(height: height)
   }
 }
 
@@ -1396,7 +1476,7 @@ struct NutritionWidgetView: View {
           let value = tile.value(in: display)
           LockTile(
             symbol: tile.symbol, fraction: value.fraction, title: tile.title, value: value.short,
-            active: value.active)
+            active: value.active, isBar: value.isBar)
         }
       }
     }
@@ -1415,20 +1495,25 @@ struct HealthWidgetView: View {
     return gauge / 100
   }
 
+  private func barFraction(_ display: WidgetSnapshot.Display) -> Double? {
+    WidgetTile(rawValue: metric.rawValue)?.value(in: display).fraction
+  }
+
   var body: some View {
     if let display {
+      let isBar = WidgetEdition.showsBar(metric)
       let health = display.snapshot.health(metric)
       let value = display.healthIsOld ? nil : health?.value
       // Ring nach Wert (Body Battery) bzw. ganz gefüllt; ohne Wert leer.
-      let ring: Double? = value == nil ? nil : Self.ringFraction(health)
+      let ring: Double? = value == nil ? nil : isBar ? barFraction(display) : Self.ringFraction(health)
       switch family {
       case .accessoryCircular:
-        LockCircle(symbol: metric.symbol, fraction: ring, value: value ?? "–")
+        LockCircle(symbol: metric.symbol, fraction: ring, value: value ?? "–", showsArc: !isBar)
       case .accessoryRectangular:
         LockRow(
           symbol: metric.symbol, fraction: ring, title: metric.title, value: value ?? "–",
           detail: value == nil ? tr("kein Wert") : (health.map { Style.label($0.status) } ?? tr("fehlt")),
-          streak: display.snapshot.streak)
+          streak: display.snapshot.streak, isBar: isBar)
       case .accessoryInline:
         Text("\(metric.title) \(value ?? "–")")
       default:
@@ -1436,7 +1521,12 @@ struct HealthWidgetView: View {
         VStack(spacing: 6) {
           WidgetHeader(title: metric.title, corner: HeaderCorner(headerRight, display: display))
           Spacer(minLength: 0)
-          if let health, let value {
+          if isBar {
+            RingTile(
+              fraction: ring, title: value == nil ? tr("kein Wert") : (health.map { Style.label($0.status) } ?? ""),
+              value: value ?? "–", active: value != nil,
+              tint: health.map { Style.color($0.status) } ?? Style.accent, size: 64, isBar: true)
+          } else if let health, let value {
             RingTile(
               symbol: metric.symbol, fraction: health.gauge.map { $0 / 100 } ?? 1, title: value,
               value: Style.label(health.status), tint: Style.color(health.status), size: 64)
@@ -2191,7 +2281,11 @@ struct VitalsWidgetView: View {
     if let display, display.snapshot.vitals != nil {
       let outer = rings.outer.value(in: display)
       let inner = rings.inner.value(in: display)
-      if family == .systemSmall {
+      if WidgetEdition.isStore {
+        BalanceOverview(
+          display: display, left: outer, right: inner, details: showsDetails ? details : (.hidden, .hidden),
+          corners: corners)
+      } else if family == .systemSmall {
         ZStack {
           VitalsRings(outer: outer, inner: inner, size: 84)
           VStack {
@@ -2268,30 +2362,38 @@ struct RingsOverviewView: View {
       VStack(spacing: 6) {
         RingHeader(
           display: display, stacked: false, title: showsTitle ? "AIRONLUDI" : nil, corners: corners, links: true)
-        HStack(spacing: 0) {
-          ForEach(Array(slots.filter { $0 != .hidden }.enumerated()), id: \.offset) { _, tile in
-            let value = tile.value(in: display)
-            Link(destination: value.route.url) {
-              VStack(spacing: 6) {
-                ZStack {
-                  ProgressRing(fraction: value.fraction ?? 0, color: value.tint, lineWidth: 6)
-                  RingValueText(text: value.short, size: 20).padding(.horizontal, 9)
-                }
-                .frame(width: 68, height: 68)
-                Text(tile.title.uppercased()).font(.caption2.weight(.bold)).tracking(1.5).lineLimit(1)
-                  .minimumScaleFactor(0.7)
-              }
-              .frame(maxWidth: .infinity)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(tile.title) \(value.value)")
-          }
+        if WidgetEdition.isStore {
+          ValueRows(values: slots.filter { $0 != .hidden }.map { $0.value(in: display) })
+        } else {
+          rings(display)
         }
-        .frame(maxHeight: .infinity)
       }
     } else {
       RingsMissingView(display: display)
     }
+  }
+
+  private func rings(_ display: WidgetSnapshot.Display) -> some View {
+    HStack(spacing: 0) {
+      ForEach(Array(slots.filter { $0 != .hidden }.enumerated()), id: \.offset) { _, tile in
+        let value = tile.value(in: display)
+        Link(destination: value.route.url) {
+          VStack(spacing: 6) {
+            ZStack {
+              ProgressRing(fraction: value.fraction ?? 0, color: value.tint, lineWidth: 6)
+              RingValueText(text: value.short, size: 20).padding(.horizontal, 9)
+            }
+            .frame(width: 68, height: 68)
+            Text(tile.title.uppercased()).font(.caption2.weight(.bold)).tracking(1.5).lineLimit(1)
+              .minimumScaleFactor(0.7)
+          }
+          .frame(maxWidth: .infinity)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(tile.title) \(value.value)")
+      }
+    }
+    .frame(maxHeight: .infinity)
   }
 }
 
@@ -2305,27 +2407,192 @@ struct SingleRingView: View {
   var body: some View {
     if let display, display.snapshot.vitals != nil {
       let value = tile.value(in: display)
-      ZStack {
-        ZStack {
-          ProgressRing(fraction: value.fraction ?? 0, color: value.tint, lineWidth: 6)
-          RingValueText(text: value.short, size: 28).padding(.horizontal, 12)
-        }
-        .frame(width: 84, height: 84)
-        VStack {
-          RingHeader(display: display, stacked: true, corners: corners)
-          Spacer(minLength: 0)
-          HStack(spacing: 8) {
-            RingBadge()
-            Text(tile.title.uppercased()).font(.caption.weight(.bold)).tracking(1.5).lineLimit(1)
-              .minimumScaleFactor(0.7)
-            Spacer(minLength: 0)
-          }
-        }
+      if WidgetEdition.isStore {
+        SingleValueView(display: display, value: value, corners: corners)
+      } else {
+        rings(display, value)
       }
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel("\(tile.title) \(value.value)")
     } else {
       RingsMissingView(display: display)
+    }
+  }
+
+  private func rings(_ display: WidgetSnapshot.Display, _ value: TileValue) -> some View {
+    ZStack {
+      ZStack {
+        ProgressRing(fraction: value.fraction ?? 0, color: value.tint, lineWidth: 6)
+        RingValueText(text: value.short, size: 28).padding(.horizontal, 12)
+      }
+      .frame(width: 84, height: 84)
+      VStack {
+        RingHeader(display: display, stacked: true, corners: corners)
+        Spacer(minLength: 0)
+        HStack(spacing: 8) {
+          RingBadge()
+          Text(tile.title.uppercased()).font(.caption.weight(.bold)).tracking(1.5).lineLimit(1)
+            .minimumScaleFactor(0.7)
+          Spacer(minLength: 0)
+        }
+      }
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("\(tile.title) \(value.value)")
+  }
+}
+
+struct ValueBar: View {
+  let fraction: Double
+  let color: Color
+  var growsLeft = false
+  var track = RingStyle.track
+
+  var body: some View {
+    let share = min(max(fraction, 0), 1)
+    GeometryReader { proxy in
+      ZStack(alignment: growsLeft ? .trailing : .leading) {
+        Capsule().fill(track)
+        if share > 0 {
+          Capsule().fill(color).frame(width: max(proxy.size.width * share, proxy.size.height)).widgetAccentable()
+        }
+      }
+    }
+  }
+}
+
+struct BalanceBars: View {
+  let left: TileValue
+  let right: TileValue
+
+  var body: some View {
+    VStack(spacing: 0) {
+      HStack(spacing: 4) {
+        ValueBar(fraction: left.fraction ?? 0, color: left.tint, growsLeft: true).frame(height: 12)
+        Rectangle().fill(Color.primary).frame(width: 2, height: 20)
+        ValueBar(fraction: right.fraction ?? 0, color: right.tint).frame(height: 12)
+      }
+      Image(systemName: "triangle.fill").font(.system(size: 6)).foregroundStyle(.secondary)
+    }
+    .accessibilityHidden(true)
+  }
+}
+
+struct BalanceOverview: View {
+  let display: WidgetSnapshot.Display
+  let left: TileValue
+  let right: TileValue
+  let details: (left: WidgetTile, right: WidgetTile)
+  let corners: (left: WidgetTile, right: WidgetTile)
+  @Environment(\.widgetFamily) private var family
+
+  var body: some View {
+    let isSmall = family == .systemSmall
+    VStack(spacing: 4) {
+      RingHeader(display: display, stacked: false, corners: corners, links: !isSmall)
+      Spacer(minLength: 0)
+      HStack(alignment: .bottom, spacing: 8) {
+        column(left, alignment: .leading, isLink: !isSmall)
+        if !isSmall {
+          detail(details.left)
+          detail(details.right)
+        }
+        column(right, alignment: .trailing, isLink: !isSmall)
+      }
+      BalanceBars(left: left, right: right)
+      Spacer(minLength: 0)
+      sleepRow(isLink: !isSmall)
+    }
+  }
+
+  @ViewBuilder private func column(_ value: TileValue, alignment: HorizontalAlignment, isLink: Bool) -> some View {
+    let content = VStack(alignment: alignment, spacing: 0) {
+      Text(value.title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+      RingValueText(text: value.short, size: 24, color: value.tint)
+    }
+    .frame(maxWidth: .infinity, alignment: alignment == .leading ? .leading : .trailing)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(value.title) \(value.value)")
+    if isLink {
+      Link(destination: value.route.url) { content }
+    } else {
+      content
+    }
+  }
+
+  @ViewBuilder private func detail(_ tile: WidgetTile) -> some View {
+    if tile != .hidden {
+      let value = tile.value(in: display)
+      Link(destination: value.route.url) {
+        VStack(spacing: 2) {
+          Text(value.title).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+          Text(value.short).font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity)
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(value.title) \(value.value)")
+    }
+  }
+
+  @ViewBuilder private func sleepRow(isLink: Bool) -> some View {
+    let value = WidgetTile.sleep.value(in: display)
+    let content = HStack(spacing: 6) {
+      Image(systemName: value.symbol).font(.caption).foregroundStyle(.secondary)
+      Text(value.title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+      ValueBar(fraction: value.fraction ?? 0, color: value.tint).frame(maxWidth: 72).frame(height: 6)
+      Spacer(minLength: 0)
+      RingValueText(text: value.short, size: 15, color: value.tint)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(value.title) \(value.value)")
+    if isLink {
+      Link(destination: value.route.url) { content }
+    } else {
+      content
+    }
+  }
+}
+
+struct ValueRows: View {
+  let values: [TileValue]
+
+  var body: some View {
+    VStack(spacing: 0) {
+      ForEach(Array(values.enumerated()), id: \.offset) { _, value in
+        Link(destination: value.route.url) {
+          HStack(spacing: 10) {
+            Text(value.title).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+              .frame(width: 84, alignment: .leading)
+            ValueBar(fraction: value.fraction ?? 0, color: value.tint).frame(height: 10)
+            RingValueText(text: value.short, size: 19)
+              .frame(width: 66, alignment: .trailing)
+          }
+          .frame(maxHeight: .infinity)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(value.title) \(value.value)")
+      }
+    }
+    .frame(maxHeight: .infinity)
+  }
+}
+
+struct SingleValueView: View {
+  let display: WidgetSnapshot.Display
+  let value: TileValue
+  let corners: (left: WidgetTile, right: WidgetTile)
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      RingHeader(display: display, stacked: false, corners: corners)
+      Spacer(minLength: 0)
+      VStack(alignment: .leading, spacing: 4) {
+        Text(value.title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+        RingValueText(text: value.short, size: 38)
+        ValueBar(fraction: value.fraction ?? 0, color: value.tint).frame(height: 12)
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(value.title) \(value.value)")
     }
   }
 }
@@ -2572,7 +2839,9 @@ struct LockTileView: View {
     if let display {
       let value = tile.value(in: display)
       Group {
-        if tile == .stress {
+        if value.isBar {
+          label(value.short, size: 17)
+        } else if tile == .stress {
           Gauge(value: value.fraction ?? 0) {
             Image(systemName: tile.symbol)
           } currentValueLabel: {
@@ -2601,10 +2870,10 @@ struct LockTileView: View {
     }
   }
 
-  private func label(_ text: String) -> some View {
+  private func label(_ text: String, size: CGFloat = 13) -> some View {
     VStack(spacing: 0) {
-      Image(systemName: tile.symbol).font(.system(size: 11, weight: .semibold))
-      Text(text).font(.system(size: 13, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+      Image(systemName: tile.symbol).font(.system(size: size - 2, weight: .semibold))
+      Text(text).font(.system(size: size, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
     }
     .padding(.horizontal, 4)
   }
@@ -2630,6 +2899,7 @@ private struct LockColumns: View {
               .widgetAccentable()
             Text(value.short).font(.system(size: 14, weight: .bold)).monospacedDigit().lineLimit(1)
               .minimumScaleFactor(0.6)
+            if value.isBar { LockBar(fraction: value.fraction).padding(.horizontal, 6) }
           }
           .frame(maxWidth: .infinity)
           .accessibilityElement(children: .ignore)

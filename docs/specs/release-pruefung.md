@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-28 (2e530a523f)
+Geprüft: 2026-12-28 (8cbe6c8e1e)
 
 ## Ziel
 
@@ -509,7 +509,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T20: Store: eigenständige Widgets ohne Ringe und ohne Werte, die es dort nicht gibt
 
-- **Status:** in Arbeit
+- **Status:** erledigt
+- **Verbrauch:** 646152
 - **Abhängig von:** T14
 - **UI:** nein
 - **Modell:** opus
@@ -537,7 +538,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T21: Ohne Garmin bleibt nichts leer: Fitness & Form rechnet selbst, Kacheln ohne Quelle verschwinden
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 307398
 - **Abhängig von:** T12
 - **UI:** ja
 - **Modell:** opus
@@ -551,7 +553,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 **Akzeptanzkriterien:**
 
 - [ ] `FitnessForm` und Wochenbericht nehmen je Aktivität den Wert der Uhr; fehlt er und stammt die Aktivität nicht von Garmin, die Schätzung aus `WeekLoad.load`. Eine Stunde lockerer Lauf aus Health zählt 60. Garmin-Aktivitäten ohne Belastung zählen weiter nicht
-- [ ] Gym-Einheiten der App zählen wie in `WeekLoad` (Minuten × `strengthPerMinute`), aber nur, wenn im Zeitraum der Kurve keine Belastung von Garmin vorliegt und am selben Tag keine Kraft-Aktivität einer anderen Quelle zählt; alle Aufrufer von `FitnessForm` geben die Einheiten mit
+- [ ] Gym-Einheiten der App zählen wie in `WeekLoad` (Minuten × `strengthPerMinute`), aber nur, wenn in den 42 Tagen vor und nach der Einheit keine Belastung von Garmin vorliegt und am selben Tag keine Kraft-Aktivität einer anderen Quelle zählt; alle Aufrufer von `FitnessForm` geben die Einheiten mit
 - [ ] Stammt mehr als die Hälfte der Belastung der letzten 42 Tage aus Schätzungen, setzt die Form die Tagesampel nicht herab (`Recommendation.limitedByForm`)
 - [ ] Doppelt gemeldete Trainings zählen weiter einmal
 - [ ] Beruht mehr als die Hälfte der Belastung der letzten 42 Tage auf Schätzungen, steht bei „Fitness & Form“ „Aus Dauer und Intensität deiner Trainings geschätzt.“; die Hinweise „zählt nicht für Fitness & Form“ stehen nur noch bei Aktivitäten, die wirklich nicht zählen, und Texte, die Belastung nur der Uhr zuschreiben (`training_screen.dart:433`, `training_trend_pages.dart:168,250`), nennen beide Wege

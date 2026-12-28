@@ -124,8 +124,29 @@ const _oldIds = ['io.github.hkrb7p794w.coach', 'io.github.hkrb7p794w.gym'];
 /// Texte, die im Store anders heißen (wie `AppTerms`), deutsch → deutsch; die englische Fassung kommt aus dem Katalog.
 const _terms = {'Body Battery': 'Energiereserve', 'AIronQuads': 'Indoor Ride', '0–21': '0–100'};
 
+const _widgetTexts = {
+  'Body Battery, Schlaf, HRV, Erholung, Ruhepuls oder Stress der letzten Nacht.':
+      'Ruhepuls, Schlaf, HRV oder Erholung der letzten Nacht.',
+  'Body Battery, Schlaf, HRV und mehr aus dem Morgenbericht': 'Ruhepuls, Schlaf, HRV und mehr aus dem Morgenbericht',
+  'Erholung, Belastung und Body Battery – mittelgroß mit zwei frei wählbaren Zusatzwerten.':
+      'Erholung, Belastung und Schlaf – mittelgroß mit zwei frei wählbaren Zusatzwerten.',
+  'Schlaf, Erholung, Belastung oder andere Werte – jeder Ring öffnet seine Seite.':
+      'Schlaf, Erholung, Belastung oder andere Werte – jeder Wert öffnet seine Seite.',
+  'Die drei Ringe von „Heute“ mit Body Battery': 'Schlaf, Erholung und Belastung oder drei andere Werte',
+  'Schlaf der letzten Nacht und Body Battery': 'Schlaf der letzten Nacht und Schritte',
+  'Erholung von heute und Body Battery': 'Erholung von heute und Schritte',
+  'Belastung von heute (0–21) und Body Battery': 'Belastung von heute (0–21) und Schritte',
+  'Drei Ringe': 'Drei Werte',
+  'Ring außen': 'Wert links',
+  'Ring innen': 'Wert rechts',
+  'Ring 1': 'Wert 1',
+  'Ring 2': 'Wert 2',
+  'Ring 3': 'Wert 3',
+};
+
 String _german(String text, StoreBrand brand) {
   var result = text;
+  _widgetTexts.forEach((from, to) => result = result.replaceAll(from, to));
   _terms.forEach((from, to) => result = result.replaceAll(from, to));
   // Nicht in Bezeichnern wie `AIronLudiShortcuts`.
   return result
@@ -133,8 +154,11 @@ String _german(String text, StoreBrand brand) {
       .replaceAll(RegExp(r'(?<![\w/])AIRONLUDI(?!\w)'), brand.name.toUpperCase());
 }
 
-String _english(String text, StoreBrand brand) =>
-    _german(text.replaceAll('Body Battery', englishCatalog['Energiereserve']!), brand);
+String _english(String text, StoreBrand brand) {
+  var result = text;
+  _widgetTexts.forEach((from, to) => result = result.replaceAll(englishCatalog[from]!, englishCatalog[to]!));
+  return _german(result.replaceAll('Body Battery', englishCatalog['Energiereserve']!), brand);
+}
 
 String _identifiers(String text, StoreBrand brand) =>
     _oldIds.fold(text, (result, id) => result.replaceAll(id, brand.id));
@@ -158,7 +182,7 @@ Map<String, String> storeFiles(StoreBrand brand) {
     final english = path.contains('en.lproj') || path.contains('values-en') || path.endsWith('native_en.json');
     change(path, (source) {
       final text = english ? _translated(source, brand) : _german(source, brand);
-      return _signIn(path, _identifiers(text, brand), brand);
+      return _signIn(path, _identifiers(_widgets(path, text), brand), brand);
     });
   }
   for (final path in _files(const ['lib', 'packages/coach_core/lib'])) {
@@ -175,6 +199,51 @@ String _translated(String source, StoreBrand brand) => source
       return entry == null ? _english(line, brand) : _german(entry[1]!, brand) + _english(entry[2]!, brand);
     })
     .join('\n');
+
+String _widgets(String path, String source) {
+  final name = p.posix.joinAll(p.split(path));
+  return switch (p.posix.basename(name)) {
+    'HomeWidgets.swift' => _swiftWidgets(source),
+    'HomeWidgets.kt' => _replaced(source, 'const val IS_STORE = false', 'const val IS_STORE = true'),
+    'AndroidManifest.xml' when name.contains('/main/') => _replaced(
+      source,
+      RegExp(r'        <receiver android:name="\.FitnessAgeWidget"[\s\S]*?</receiver>\n'),
+      '',
+    ),
+    'widget_vitals_info.xml' => _replaced(source, '@layout/widget_vitals"', '@layout/widget_balance"'),
+    'widget_rings_info.xml' => _replaced(source, '@layout/widget_rings_three"', '@layout/widget_values_three"'),
+    'widget_sleep_ring_info.xml' ||
+    'widget_recovery_ring_info.xml' ||
+    'widget_strain_ring_info.xml' => _replaced(source, '@layout/widget_ring_single"', '@layout/widget_value_single"'),
+    'widget_strings.xml' => _replaced(
+      source,
+      RegExp(r'(?<=<string name="widget_rings_overview_label">)[^<]*'),
+      name.contains('values-en') ? englishCatalog['Drei Werte']! : 'Drei Werte',
+    ),
+    _ => source,
+  };
+}
+
+String _swiftWidgets(String source) {
+  final changes = <(Pattern, String)>[
+    ('static let isStore = false', 'static let isStore = true'),
+    ('    FitnessAgeWidget()\n', ''),
+    ('    LockStressWidget()\n', ''),
+    (RegExp(r'default: \.bodyBattery\)(?= var \w+: HealthWidgetMetric)'), 'default: .restingHeartRate)'),
+    (RegExp(r'default: \.bodyBattery\)(?= var \w+: WidgetTile)'), 'default: .steps)'),
+    ('(.streak, .bodyBattery)', '(.streak, .steps)'),
+    ('[.training, .calories, .bodyBattery, .week]', '[.training, .calories, .steps, .week]'),
+    (
+      '.init(metric: .bodyBattery, value: "72", gauge: 72,',
+      '.init(metric: .restingHeartRate, value: "52 bpm", gauge: nil,',
+    ),
+    ('strain: "15,6"', 'strain: "74"'),
+  ];
+  return changes.fold(source, (result, change) => _replaced(result, change.$1, change.$2));
+}
+
+String _replaced(String source, Pattern from, String to) =>
+    source.contains(from) ? source.replaceAll(from, to) : throw StateError('Nicht gefunden: $from');
 
 /// „Mit Apple anmelden“ braucht eine Berechtigung, die der private Build nicht haben darf, Google ein eigenes Link-Schema.
 String _signIn(String path, String source, StoreBrand brand) {
