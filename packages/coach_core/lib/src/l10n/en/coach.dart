@@ -176,4 +176,22 @@ const coachEnglish = <String, String>{
   'Motivation und Begleiter': 'Motivation and companion',
   'Gewohnheiten (offene Fragen)': 'Habits (open questions)',
   'Woche und Ziele': 'Week and goals',
+  'Erschöpft': 'Exhausted',
+  'Müde': 'Tired',
+  'Okay': 'Okay',
+  'Topfit': 'Great',
+  '{0} Schlaf · {1}': '{0} sleep · {1}',
+  'Deine Angabe': 'Your entry',
+  'Deine Angabe: {0}': 'Your entry: {0}',
+  '{0} Deine Angabe, nicht gemessen.': '{0} Your entry, not measured.',
+  'Wie geht es dir heute?': 'How are you today?',
+  'Für heute fehlen Messwerte. Mit deiner Angabe zeigt die App trotzdem Schlaf, Erholung und Tagesampel.':
+      'There are no readings for today. With your entry the app still shows sleep, recovery and daily status.',
+  'Deine Schlafdauer ist inzwischen gemessen. Dein Gefühl zählt weiter für die Tagesampel.':
+      'Your sleep duration has now been measured. How you feel still counts for the daily status.',
+  'Heute ausblenden': 'Hide for today',
+  'Gefühl: {0}': 'Feeling: {0}',
+  'Angabe nachtragen': 'Add your entry',
+  'Deine Angabe von heute steht auf „Heute“ und im Morgenbericht.':
+      'Your entry for today is on “Today” and in the morning report.',
 };

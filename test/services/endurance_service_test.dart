@@ -289,6 +289,34 @@ void main() {
       expect(garmin.count('DELETE'), greaterThan(1));
     });
 
+    test('Morgen-Check während eines Abgleichs: der Plan rechnet danach mit der neuen Eingabe', () async {
+      final today = CalendarDay(2026, 11, 17);
+      var gate = Completer<void>()..complete();
+      var log = const MorningCheckLog();
+      final controller = EnduranceController(
+        store: EndurancePlanStore(settings, username: 'anna'),
+        exporter: exporter(FakeGarmin()),
+        activities: (_, _) async => const [],
+        metrics: (_, to) async {
+          final days = log.applyTo(const [], today: to);
+          await gate.future;
+          return days;
+        },
+        clock: () => DateTime(2026, 11, 17, 7),
+      );
+      await controller.create(request('anna'));
+      expect(controller.recovery, isNull);
+
+      gate = Completer<void>();
+      final running = controller.refresh();
+      log = log.saving(MorningCheck(day: today, sleepMinutes: 480, feeling: MorningFeeling.exhausted));
+      final changed = controller.recoveryChanged();
+      gate.complete();
+      await Future.wait([running, changed]);
+      expect(controller.recovery?.level, RecoveryLevel.pause);
+      expect(controller.plan!.slotsOn(today).single.current.isRest, isTrue);
+    });
+
     test('Vorschlag der Schwellen nur im Saisonplan', () {
       final season = SeasonConfig.standard;
       final personal = EnduranceController.suggestedThresholds(UserProfile(mode: ProfileMode.personal), season);

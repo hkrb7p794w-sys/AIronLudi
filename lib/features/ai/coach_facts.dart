@@ -49,6 +49,7 @@ abstract final class CoachFacts {
     DateTime? now,
   }) {
     final today = CalendarDay.fromDate(now ?? DateTime.now());
+    final checked = settings.morningChecks.applyTo(metrics, today: today);
     final gymItems = [for (final session in gym) GymItem.fromSession(session)];
     final form = FitnessForm.seriesUntil(activities, gym: gymItems, today: today);
     final facts = ChatFacts(profile: settings.coachingProfile, privacy: settings.privacy)
@@ -93,7 +94,7 @@ abstract final class CoachFacts {
       settings: settings,
       profile: sync.profile,
       hasGarminData: metrics.isNotEmpty,
-      recovery: RecoveryEvaluator.today(days: metrics, form: form, today: today).level,
+      recovery: RecoveryEvaluator.today(days: checked, form: form, today: today).level,
     );
     final todaysMeals = [
       for (final meal in meals)
@@ -117,7 +118,7 @@ abstract final class CoachFacts {
         for (final activity in activities)
           if ((activity.day ?? today) >= today.adding(-56)) activity,
       ]
-      ..todayMetrics = metrics.where((day) => day.day == today).lastOrNull;
+      ..todayMetrics = checked.where((day) => day.day == today).lastOrNull;
     final tomorrow = today.adding(1);
     facts.tomorrowSessions = [for (final slot in settings.schedule(tomorrow).slots(Weekday.of(tomorrow))) slot.title];
     final weekDays = <CalendarDay, List<MealItem>>{};

@@ -268,11 +268,16 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
               )
             else if (visible.isEmpty)
               _Card(
-                child: MissingValuesNotice(
-                  loaded: _loaded,
-                  unconnected: addable ?? healthSourcesText,
-                  connected: addable ?? noValuesText(days: WatchValues.windowDays),
-                  onFetch: _fetch,
+                child: Column(
+                  children: [
+                    MissingValuesNotice(
+                      loaded: _loaded,
+                      unconnected: addable ?? healthSourcesText,
+                      connected: addable ?? noValuesText(days: WatchValues.windowDays),
+                      onFetch: _fetch,
+                    ),
+                    const ReportedTodayNote(),
+                  ],
                 ),
               )
             else
@@ -315,6 +320,13 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
                     ],
                   );
                 },
+              ),
+            if (visible.isNotEmpty &&
+                settings.morningChecks.on(today) != null &&
+                missing.any((entry) => entry.kind == HealthWidget.sleep))
+              const Padding(
+                padding: EdgeInsets.only(top: 16),
+                child: _Card(child: ReportedTodayNote()),
               ),
             if (_loaded && missing.isNotEmpty)
               Padding(

@@ -35,7 +35,6 @@ import '../game/trophy_views.dart';
 import '../gym/gym_providers.dart';
 import '../gym/gym_screen.dart';
 import '../health/habits_screen.dart';
-import '../health/health_screen.dart';
 import '../health/morning_report_views.dart';
 import '../nutrition/supplements_screen.dart';
 import '../plan/my_week_screen.dart';
@@ -43,11 +42,13 @@ import '../routes/routes_screen.dart';
 import '../settings/data_sources_screen.dart';
 import '../subscription/plus_views.dart';
 import 'backup_reminder_section.dart';
+import 'morning_check_section.dart';
 import 'now_views.dart';
 import 'sync_status_section.dart';
 import 'today_controller.dart';
 import 'today_dashboard_editor.dart';
 import 'today_nutrition.dart';
+import 'today_overview.dart';
 import 'week_overview.dart';
 
 /// Tagesempfehlung, Wochen-Soll/Ist und Rennvorbereitung (Port von `TodayView.swift`).
@@ -89,6 +90,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   JsonValue? _watchZones;
   List<StoredGymSession> _gym = const [];
   bool _loaded = false;
+  bool _sourcesChecked = false;
 
   /// Gespeicherte Tageswerte, Aktivitäten oder Gym-Einheiten ließen sich nicht lesen: Fehlerkarte statt leerer Seite.
   Object? _loadError;
@@ -143,6 +145,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
 
   Future<void> _reload({bool loadNote = false}) async {
     final today = CalendarDay.today();
+    final sourcesChecked = ref.read(appModelProvider).hasCheckedSourcesToday;
     final (List<DailyMetrics>, List<GarminActivity>, List<StoredGymSession>, JsonValue?) results;
     try {
       results = await (
@@ -165,6 +168,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     _gym = results.$3;
     _watchZones = results.$4;
     _loaded = true;
+    _sourcesChecked = sourcesChecked;
     _update();
     unawaited(ref.read(gameServiceProvider).update());
     if (loadNote) {
@@ -281,7 +285,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ref.listen(gymControllerProvider, (_, _) => _update());
     // Ausdauerplan angepasst oder neu: „Jetzt dran“ zeigt dessen Einheiten.
     ref.listen(enduranceControllerProvider, (_, _) => _update());
-    ref.listen(appModelProvider.select((model) => model.lastSync), (_, _) => unawaited(_reload()));
+    ref.listen(
+      appModelProvider.select((model) => (model.lastSync, model.hasCheckedSourcesToday)),
+      (_, _) => unawaited(_reload()),
+    );
     final model = ref.watch(appModelProvider);
     final settings = ref.watch(coachSettingsProvider);
     final snapshot = _controller.snapshot;
@@ -426,8 +433,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     );
   }
 
-  /// Bereiche in fester Reihenfolge, je nach Auswahl unter „Heute anpassen“: oben Schlaf, Erholung und Strain,
-  /// darunter das Training des Tages; alles Weitere lässt sich zuschalten.
   List<Widget> _sections(
     BuildContext context,
     TodaySnapshot snapshot,
@@ -455,17 +460,28 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         gymDays: {for (final record in _gym) record.session.day},
       ),
     );
-    return [
+    final lacksEntry =
+        _sourcesChecked &&
+        ref.read(appModelProvider).hasCheckedSourcesToday &&
+        settings.morningChecks.lacks(_days, today: today);
+    final asks = lacksEntry && settings.morningChecks.asks(_days, today: today);
+    final overview = [
       if (shows(TodayModule.kpis))
-        FormSection(
-          footer: snapshot.isFromYesterday ? tr('Schlaf und Erholung von gestern – heute noch keine Werte.') : null,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: _overview(context, snapshot, settings, strain),
-            ),
-          ],
-        ),
+        TodayOverview(
+          snapshot: snapshot,
+          targetHours: settings.sleep.targetHours,
+          strain: strain,
+          lacksEntry: lacksEntry && !asks,
+        )
+      else if (snapshot.metrics case final metrics? when metrics.morningCheck != null)
+        FormSection(children: [MorningCheckRow(metrics: metrics, showsSleep: true)])
+      else if (lacksEntry && !asks)
+        FormSection(children: [MorningCheckLaterRow(today: today)]),
+    ];
+    final overviewFollows = asks && shows(TodayModule.training) && snapshot.focus != null;
+    return [
+      if (asks) MorningCheckSection(today: today) else const SizedBox.shrink(),
+      if (!overviewFollows) ...overview,
       if (shows(TodayModule.habits)) HabitsTodaySection(today: today),
       if (shows(TodayModule.supplements)) SupplementsTodaySection(today: today),
       if (shows(TodayModule.training)) ...[
@@ -476,6 +492,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             openDone: (item) => _doneScreen(item, snapshot.plan.today),
             ranToday: ranToday,
           ),
+        if (overviewFollows) ...overview,
         const PlannedRoutesTodaySection(),
         MissedSessionSection(week: snapshot.sessions, onSaved: _reload),
         if (settings.profile.mode == ProfileMode.season)
@@ -585,44 +602,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         ),
       ),
     ];
-  }
-
-  Widget _overview(BuildContext context, TodaySnapshot snapshot, CoachSettings settings, DailyStrain strain) {
-    final sleep = TodayKpis.sleep(snapshot.metrics, targetHours: settings.sleep.targetHours);
-    final recovery = TodayKpis.recovery(snapshot.metrics, snapshot.recovery?.level);
-    final load = TodayKpis.strain(strain);
-    void openHealth() =>
-        unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HealthScreen())));
-    void openStrain() => unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        builder: (_) => DailyStrainDetails(strain: strain),
-      ),
-    );
-    if (!ref.watch(editionProvider).usesRings) {
-      return BalanceCard(
-        sleep: sleep,
-        recovery: recovery,
-        strain: load,
-        onSleep: openHealth,
-        onRecovery: openHealth,
-        onStrain: openStrain,
-      );
-    }
-    return Row(
-      children: [
-        Expanded(
-          child: KpiRing(kpi: sleep, onTap: openHealth),
-        ),
-        Expanded(
-          child: KpiRing(kpi: recovery, onTap: openHealth),
-        ),
-        Expanded(
-          child: KpiRing(kpi: load, onTap: openStrain),
-        ),
-      ],
-    );
   }
 
   static String _relative(DateTime date) {

@@ -351,6 +351,14 @@ class _RootShellState extends ConsumerState<RootShell> {
     if (!model.isDemo) await _step('Zurückkehren: Wochenanalyse', () => ref.read(weeklyAnalysisProvider).runIfDue());
   }
 
+  Future<void> _morningCheckChanged() async {
+    final widgets = ref.read(widgetPublisherProvider);
+    await _step('Morgen-Check: Widgets', widgets.publish);
+    await _step('Morgen-Check: Ausdauerplan', () => ref.read(enduranceControllerProvider).recoveryChanged());
+    await _step('Morgen-Check: Erinnerungen', () => ref.read(appModelProvider).refreshReminders());
+    await _step('Morgen-Check: Widgets', widgets.publish);
+  }
+
   bool _trained = false;
   bool _synced = false;
 
@@ -558,6 +566,10 @@ class _RootShellState extends ConsumerState<RootShell> {
       ..listen(
         coachSettingsProvider.select((settings) => (settings.reminders, settings.sleep.reminder, settings.supplements)),
         (_, _) => unawaited(ref.read(appModelProvider).refreshReminders()),
+      )
+      ..listen(
+        coachSettingsProvider.select((settings) => settings.morningChecks.checks.lastOrNull),
+        (_, _) => unawaited(_morningCheckChanged()),
       )
       ..listen(
         coachSettingsProvider.select((settings) => settings.reminders.squadEvent),

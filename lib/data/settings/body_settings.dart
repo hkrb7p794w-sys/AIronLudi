@@ -3,11 +3,25 @@ part of 'coach_settings.dart';
 /// Gewohnheiten, Supplemente und Körpermaße.
 mixin _BodySettings {
   void _changed(String key, Object? json);
+  CalendarDay get _today;
 
   void _loadBody(SettingsStore store) {
+    _morningChecks = store.read(
+      SettingsKeys.morningChecks,
+      (json) => MorningCheckLog.fromJson(json, today: _today),
+      const MorningCheckLog(),
+    );
     _habits = store.read(SettingsKeys.habits, HabitLog.fromJson, const HabitLog());
     _supplements = store.read(SettingsKeys.supplements, SupplementLog.fromJson, const SupplementLog());
     _bodyMeasures = store.read(SettingsKeys.bodyMeasures, BodyMeasureLog.fromJson, const BodyMeasureLog());
+  }
+
+  late MorningCheckLog _morningChecks;
+
+  MorningCheckLog get morningChecks => _morningChecks;
+  set morningChecks(MorningCheckLog v) {
+    _morningChecks = v;
+    _changed(SettingsKeys.morningChecks, v.toJson());
   }
 
   late HabitLog _habits;

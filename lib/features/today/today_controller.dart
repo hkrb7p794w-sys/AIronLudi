@@ -10,6 +10,7 @@ import '../endurance/endurance_controller.dart';
 final class TodaySnapshot {
   TodaySnapshot({
     required this.metrics,
+    required this.measured,
     required this.isFromYesterday,
     required this.recommendation,
     required this.plan,
@@ -20,13 +21,16 @@ final class TodaySnapshot {
     this.focus,
     this.load,
     this.hasRecovery = true,
+    this.isReported = false,
   });
 
   final DailyMetrics? metrics;
+  final DailyMetrics? measured;
 
   /// Gibt es Werte zur Erholung (Schlaf, HRV …)? Ein Tag nur mit Schritten hat keine – dann zeigt die App „unbekannt“
   /// statt „Gut“.
   final bool hasRecovery;
+  final bool isReported;
 
   /// Ampel nur mit Erholungswerten, sonst `null`.
   Recommendation? get recovery => hasRecovery ? recommendation : null;
@@ -127,9 +131,10 @@ final class TodayController extends ChangeNotifier {
     DateTime? now,
   }) {
     final today = CalendarDay.fromDate(now ?? DateTime.now());
+    final form = FitnessForm.seriesUntil(activities, gym: gym, today: today);
     final state = RecoveryEvaluator.today(
-      days: days,
-      form: FitnessForm.seriesUntil(activities, gym: gym, today: today),
+      days: settings.morningChecks.applyTo(days, today: today),
+      form: form,
       today: today,
     );
     final metrics = state.metrics;
@@ -191,7 +196,11 @@ final class TodayController extends ChangeNotifier {
     }
     snapshot = TodaySnapshot(
       metrics: metrics,
+      measured: metrics?.morningCheck == null
+          ? metrics
+          : RecoveryEvaluator.today(days: days, form: form, today: today).metrics,
       hasRecovery: hasRecovery,
+      isReported: state.isReported,
       isFromYesterday: metrics != null && metrics.day < today,
       recommendation: recommendation,
       plan: plan,

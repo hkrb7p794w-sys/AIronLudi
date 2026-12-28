@@ -186,14 +186,17 @@ final class WidgetPublisher {
     final todaySnapshot = controller.snapshot;
     final focus = todaySnapshot?.focus;
     controller.dispose();
-    final report = MorningReportBuilder.make(
+    MorningReport morningReport({required bool usesMorningCheck}) => MorningReportBuilder.make(
       settings: settings,
       days: days,
       activities: yearActivities,
       gym: gymItems,
       focus: focus,
       now: current,
+      usesMorningCheck: usesMorningCheck,
     );
+    final report = morningReport(usesMorningCheck: true);
+    final measuredReport = settings.morningChecks.on(today) == null ? null : morningReport(usesMorningCheck: false);
 
     final todayPart = WidgetToday(
       level: focus?.level ?? report.level,
@@ -306,10 +309,10 @@ final class WidgetPublisher {
           .firstOrNull
           ?.fitnessAge;
       vitals = WidgetVitals.from(
-        recovery: TodayKpis.recovery(metrics, todaySnapshot.recovery?.level),
+        recovery: TodayKpis.recovery(metrics, todaySnapshot.recovery?.level, isReported: todaySnapshot.isReported),
         strain: TodayKpis.strain(strain),
         sleep: TodayKpis.sleep(metrics, targetHours: settings.sleep.targetHours),
-        hrv: metrics?.hrvLastNightAverage,
+        hrv: todaySnapshot.measured?.hrvLastNightAverage,
         // Garmin liefert teils nur Gesamt- und Grundumsatz: Aktivkalorien = Gesamt − Grundumsatz.
         activeKilocalories:
             todayMetrics?.activeKilocalories ??
@@ -332,7 +335,7 @@ final class WidgetPublisher {
       today: todayPart,
       nutrition: nutrition,
       gym: gymPart,
-      health: WidgetSnapshot.healthFrom(report, bodyBattery: battery),
+      health: WidgetSnapshot.healthFrom(report, bodyBattery: battery, fallback: measuredReport),
       vitals: vitals,
       upcoming: _upcoming(today, activities: recentActivities, gymDays: gymDays, hasGarminData: days.isNotEmpty),
       races: WidgetRace.upcoming(profile: settings.profile, season: settings.season, today: today),

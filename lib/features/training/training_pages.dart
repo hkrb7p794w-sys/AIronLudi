@@ -94,6 +94,7 @@ class RecoveryScreen extends StatelessWidget {
                       connected: noValuesText(days: TrainingController.recoveryDays),
                       onFetch: onRefresh,
                     ),
+                    const ReportedTodayNote(),
                   ],
                 ),
               for (final card in controller.recovery) FormSection(children: [TrendCardView(card: card)]),

@@ -4,6 +4,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/day_change.dart';
 import '../../services/providers.dart';
 import '../../ui/platform_names.dart';
 import '../../ui/state_views.dart';
@@ -47,6 +48,21 @@ class ConnectSourceNotice extends StatelessWidget {
     onAction: () =>
         unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DataSourcesScreen()))),
   );
+}
+
+class ReportedTodayNote extends ConsumerWidget {
+  const ReportedTodayNote({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(currentDayProvider);
+    final isReported = ref.watch(coachSettingsProvider.select((settings) => settings.morningChecks.on(today) != null));
+    if (!isReported) return const SizedBox.shrink();
+    return ListTile(
+      leading: const Icon(Icons.edit_note),
+      title: Text(tr('Deine Angabe von heute steht auf „Heute“ und im Morgenbericht.')),
+    );
+  }
 }
 
 class MissingValuesNotice extends ConsumerWidget {

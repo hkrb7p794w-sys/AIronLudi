@@ -6,6 +6,7 @@ import '../analysis/activity_report.dart';
 import '../analysis/activity_source.dart';
 import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
+import '../coach/morning_check.dart';
 import '../endurance/endurance_plan.dart';
 import '../evidence/user_sources.dart';
 import '../fit/fit_decoder.dart';
@@ -52,6 +53,8 @@ final class CoachExportInput {
     this.insights = const [],
     this.season,
     this.now,
+    this.reportedToday,
+    this.includesReportedNumbers = false,
   });
 
   final UserProfile profile;
@@ -77,6 +80,24 @@ final class CoachExportInput {
 
   /// Zeitpunkt des Exports (welche Empfehlungen noch gelten); ohne Angabe gibt es keinen Abschnitt dazu.
   final DateTime? now;
+
+  final DailyMetrics? reportedToday;
+  final bool includesReportedNumbers;
+
+  String? reported({
+    required CalendarDay from,
+    required CalendarDay to,
+    bool includesSleep = true,
+    bool includesFeeling = true,
+  }) {
+    final day = reportedToday?.day;
+    if (day == null || day < from || day > to) return null;
+    return reportedToday!.reportedContext(
+      includesNumbers: includesReportedNumbers,
+      includesSleep: includesSleep,
+      includesFeeling: includesFeeling,
+    );
+  }
 
   /// Saisonplan nur, wenn die Person ihn nutzt.
   SeasonExchange? get seasonPlan => profile.mode == ProfileMode.season ? season : null;
@@ -142,6 +163,7 @@ abstract final class CoachExport {
       ...profile(input),
       ...seasonPlan(input),
       ...metrics(sorted(input.metrics.where((m) => inRange(m.day)), (a, b) => a.day.compareTo(b.day))),
+      ...reported(input, input.reported(from: from, to: to)),
       ...activities(
         sorted(
           input.activities.where((a) => inRange(a.day)),
@@ -265,11 +287,19 @@ abstract final class CoachExport {
         '- `${insight.id}` (${insight.origin == InsightOrigin.rules ? 'Regeln' : 'KI${insight.model == null ? '' : ', ${insight.model}'}'}, '
             'Priorität ${insight.priority}, Richtung ${insight.direction.rawValue}'
             '${insight.uncertain ? ', unsichere Datenlage' : ''}): **${insight.title}** – ${insight.text}',
-        if (insight.basis.isNotEmpty) '  - Belege: ${insight.basis.take(4).join('; ')}',
+        if (_basis(insight) case final basis when basis.isNotEmpty) '  - Belege: ${basis.take(4).join('; ')}',
       ],
       '',
     ];
   }
+
+  static List<String> _basis(Insight insight) => [
+    for (final line in insight.basis)
+      if (!MorningCheck.isReason(line)) MorningCheck.withoutValues(line),
+  ];
+
+  static List<String> reported(CoachExportInput input, String? context) =>
+      context == null ? [] : ['## Eigene Angabe', '', '- ${input.reportedToday!.day.iso}: $context', ''];
 
   /// Saisonplan der kommenden Wochen zum Prüfen (Abschnitt von [SeasonPlanExport]).
   static List<String> seasonPlan(CoachExportInput input) {
