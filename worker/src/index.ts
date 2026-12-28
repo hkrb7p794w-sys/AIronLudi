@@ -232,7 +232,6 @@ export async function handle(
         env,
         deps,
         principal: principalKey(principal),
-        fromStore: openIdentity(principal) !== null,
         cache: cache ?? defaultCache(),
         counters: env.LEAGUE as unknown as CounterStore | undefined,
       })) ?? json(404, { error: "Nicht gefunden" })

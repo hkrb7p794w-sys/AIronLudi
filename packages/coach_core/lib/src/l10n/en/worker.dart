@@ -248,7 +248,6 @@ const workerEnglish = <String, String>{
   'Du hast schon sehr viel geteilt. Zieh etwas zurück oder warte ein paar Tage.':
       'You’ve already shared a lot. Withdraw something or wait a few days.',
   'Dieser Kartendienst ist nicht eingerichtet.': 'This map service isn’t set up.',
-  'Dieser Kartendienst ist hier nicht freigegeben.': 'This map service isn’t available here.',
   'Der Kartendienst ist gerade nicht erreichbar.': 'The map service isn’t available right now.',
   'Der Kartendienst ist gerade ausgelastet. Bitte versuche es gleich noch einmal.':
       'The map service is busy right now. Please try again in a moment.',
