@@ -187,6 +187,21 @@ class _Ride3dViewState extends ConsumerState<_Ride3dView> {
   /// So lange darf die 3D-Karte laden, bevor die App zur 2D-Karte wechselt.
   static const patience = Duration(seconds: 25);
 
+  static const _parts = {
+    'CSS': 'maplibre-gl.css',
+    'LIBRARY': 'maplibre-gl.js',
+    'THREE': 'three.js',
+    'STAGE': 'stage.js',
+    'SKY': 'sky.js',
+    'WATER': 'water.js',
+    'RELIEF': 'relief.js',
+    'ROAD': 'road.js',
+    'RIDER': 'rider.js',
+    'FILM': 'film.js',
+    'WORLD': 'world.js',
+    'RIDE': 'ride.js',
+  };
+
   final _web = WebViewController();
   Timer? _timeout;
   bool _page = false;
@@ -202,26 +217,15 @@ class _Ride3dViewState extends ConsumerState<_Ride3dView> {
   Future<void> _load() async {
     try {
       Future<String> asset(String name) => rootBundle.loadString('assets/map3d/$name', cache: false);
-      final [page, css, library, three, world, ride] = await [
-        asset('ride.html'),
-        asset('maplibre-gl.css'),
-        asset('maplibre-gl.js'),
-        asset('three.js'),
-        asset('world.js'),
-        asset('ride.js'),
-      ].wait;
+      final page = await asset('ride.html');
+      final contents = await [for (final name in _parts.values) asset(name)].wait;
+      final values = {'DARK': '${widget.dark}', ...Map.fromIterables(_parts.keys, contents)};
       if (!mounted) return;
       await _web.setJavaScriptMode(JavaScriptMode.unrestricted);
       await _web.addJavaScriptChannel('Ride3d', onMessageReceived: (message) => _onMessage(message.message));
       // Mit einer https-Adresse als Herkunft, sonst dürfen die Kacheln nicht geladen werden.
       await _web.loadHtmlString(
-        page
-            .replaceFirst('{{DARK}}', '${widget.dark}')
-            .replaceFirst('{{CSS}}', css)
-            .replaceFirst('{{LIBRARY}}', library)
-            .replaceFirst('{{THREE}}', three)
-            .replaceFirst('{{WORLD}}', world)
-            .replaceFirst('{{RIDE}}', ride),
+        page.replaceAllMapped(RegExp(r'\{\{([A-Z]+)\}\}'), (match) => values[match[1]] ?? match[0]!),
         baseUrl: 'https://aironludi.invalid/',
       );
     } on Object catch (error) {

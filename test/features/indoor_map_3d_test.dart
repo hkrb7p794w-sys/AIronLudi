@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/indoor/indoor_providers.dart';
@@ -83,7 +85,25 @@ void main() {
     expect(first.baseUrl, startsWith('https://'));
     expect(first.page, contains('maplibregl'));
     expect(first.page, contains('rideWorld'));
-    expect(first.page, isNot(contains('{{')));
+    expect(first.page, isNot(matches(RegExp(r'\{\{[A-Z_]+\}\}'))));
+    var last = -1;
+    for (final name in const [
+      'maplibre-gl.js',
+      'three.js',
+      'stage.js',
+      'sky.js',
+      'water.js',
+      'relief.js',
+      'road.js',
+      'rider.js',
+      'film.js',
+      'world.js',
+      'ride.js',
+    ]) {
+      final at = first.page!.indexOf('<script>${File('assets/map3d/$name').readAsStringSync()}</script>');
+      expect(at, greaterThan(last), reason: name);
+      last = at;
+    }
     first.say('page');
     expect(first.scripts.single, startsWith('ride3d.setRoute([[8.0,50.0],'));
     expect(first.scripts.single, contains('ride3d.start({"lng":8.0,"lat":50.0,"bearing":0.0,'));

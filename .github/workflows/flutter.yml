@@ -39,6 +39,9 @@ jobs:
       - name: Store-Upload (Trockenlauf)
         run: node --test store/upload/play.test.mjs
 
+      - name: 3D-Ansicht der Fahrt
+        run: node --test tool/map3d/*.test.mjs
+
       - name: Format
         id: format
         continue-on-error: true
