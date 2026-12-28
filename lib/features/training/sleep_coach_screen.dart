@@ -141,17 +141,7 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
               ],
             ),
           ] else
-            FormSection(
-              footer: sleepSourcesText,
-              children: [
-                ListTile(
-                  title: Text(
-                    tr('Für den Schlaf-Coach braucht die App Schlafdaten von mindestens drei Nächten.'),
-                    style: secondary,
-                  ),
-                ),
-              ],
-            ),
+            FormSection(children: [ConnectSourceNotice(text: sleepSourcesText)]),
           if (recent.isNotEmpty)
             FormSection(
               header: tr('Letzte 14 Nächte'),

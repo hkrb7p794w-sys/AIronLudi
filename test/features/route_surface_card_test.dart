@@ -73,6 +73,9 @@ void main() {
   testWidgets('Antippen einer Kategorie hebt sie hervor, nochmal antippen hebt auf', (tester) async {
     final planned = route();
     await pumpCard(tester, planned, FakeSurface());
+    final bands = find.descendant(of: find.byType(ClipRRect), matching: find.byType(ColoredBox));
+    expect(bands, findsWidgets);
+    expect(bands.evaluate().every((element) => element.size!.height == 12), isTrue);
     final container = ProviderScope.containerOf(tester.element(find.byType(RouteSurfaceCard)));
     await tester.tap(find.text('Feldweg'));
     await tester.pump();

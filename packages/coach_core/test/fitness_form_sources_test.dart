@@ -107,25 +107,30 @@ void main() {
       expect(FitnessForm.isMostlyEstimated(points), isFalse);
     });
 
-    test('ein einzelner geschätzter Lauf ergibt keine Einstufung, ein gemessener wie bisher', () {
+    test('ein einzelner Lauf ergibt keine Einstufung, weder geschätzt noch gemessen', () {
       List<FormPoint> single(int id, double? load) => FitnessForm.seriesUntil(
         [workout(id, today.adding(-1), load: load)],
         gym: const [],
         today: today,
       );
       expect(FitnessForm.zone(single(-1, null)), isNull);
-      expect(FitnessForm.zone(single(1, 60)), FormZone.high);
+      expect(FitnessForm.zone(single(1, 60)), isNull);
       expect(FitnessForm.zone(const []), isNull);
     });
 
-    test('nach 42 Tagen bekommt auch die geschätzte Kurve eine Einstufung', () {
-      List<FormPoint> daily(int days) => FitnessForm.seriesUntil(
-        [for (var offset = 0; offset < days; offset++) workout(-offset - 1, today.adding(-offset))],
+    test('eine Einstufung gibt es ab 42 Tagen, geschätzt wie gemessen', () {
+      List<FormPoint> daily(int days, {bool measured = false}) => FitnessForm.seriesUntil(
+        [
+          for (var offset = 0; offset < days; offset++)
+            workout(measured ? offset + 1 : -offset - 1, today.adding(-offset), load: measured ? 60 : null),
+        ],
         gym: const [],
         today: today,
       );
       expect(FitnessForm.zone(daily(41)), isNull);
       expect(FitnessForm.zone(daily(42)), isNotNull);
+      expect(FitnessForm.zone(daily(41, measured: true)), isNull);
+      expect(FitnessForm.zone(daily(42, measured: true)), isNotNull);
     });
   });
 
@@ -215,10 +220,21 @@ void main() {
       final measured = load(spike(measured: true));
       expect((measured.status, measured.note), (MorningStatus.attention, 'Sehr hohe Belastung in den letzten Tagen.'));
       final estimated = load(spike(measured: false));
+      expect(measured.value, 'Sehr hohe Belastung');
+      expect(estimated.value, 'Sehr hoch (geschätzt)');
       expect(
         (estimated.status, estimated.note),
         (MorningStatus.normal, 'Aus Dauer und Intensität deiner Trainings geschätzt.'),
       );
+    });
+
+    test('Morgenbericht: Belastung unter 42 Tagen ist da, nur noch nicht eingeordnet', () {
+      final points = FitnessForm.seriesUntil([workout(-1, today.adding(-10))], gym: const [], today: today);
+      final report = MorningReport.make(days: const [], today: today, sleep: SleepSettings(), formSeries: points);
+      final item = report.items.single;
+      expect((item.metric, item.value, item.status), (MorningMetric.load, null, MorningStatus.normal));
+      expect(item.note, 'Einordnung ab 42 Tagen mit Trainings.');
+      expect(report.missing, isEmpty);
     });
 
     test('KI erfährt, dass die Form geschätzt ist', () {
@@ -265,6 +281,7 @@ void main() {
       );
       expect(report.monday, sunday.adding(-6));
       expect((report.week.load, report.previous.load), (110, 50));
+      expect((report.week.isLoadEstimated, report.previous.isLoadEstimated), (true, true));
     });
 
     test('mit Garmin unverändert, auch in einer Woche ohne Belastung der Uhr', () {
@@ -276,6 +293,7 @@ void main() {
         today: today,
       );
       expect((report.week.load, report.previous.load), (40, 81));
+      expect((report.week.isLoadEstimated, report.previous.isLoadEstimated), (false, false));
       final pause = WeeklyReport.lastWeek(
         activities: [workout(2, sunday.adding(-30), load: 81)],
         days: const [],
@@ -313,7 +331,18 @@ void main() {
       expect(metrics(without), isNot(contains(MorningMetric.bodyBattery)));
       expect(metrics(without), isNot(contains(MorningMetric.stress)));
       expect(without.missing, isNot(contains('Stress')));
-      expect(without.missing, contains('HRV'));
+      expect(without.items.map((item) => item.metric), isNot(contains(MorningMetric.hrv)));
+    });
+
+    test('Zeilen der Nacht: fehlend nur mit einem Wert in 30 Tagen, sonst gar nicht', () {
+      DailyMetrics scored(DailyMetrics day) => day
+        ..sleepScore = 80
+        ..hrvLastNightAverage = 55;
+      expect(report(scored).missing, containsAll(['Schlafqualität', 'HRV']));
+      final old = metrics(report(scored, age: 30));
+      expect(old, isNot(contains(MorningMetric.sleepQuality)));
+      expect(old, isNot(contains(MorningMetric.hrv)));
+      expect(old, containsAll([MorningMetric.sleepDuration, MorningMetric.restingHeartRate, MorningMetric.recovery]));
     });
 
     test('ein Wert vor 29 Tagen reicht, vor 30 nicht mehr', () {

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/activities/activity_parts.dart' show ZoneShareBar;
 import 'package:aironludi/features/ai/coach_facts.dart';
+import 'package:aironludi/features/gym/exercise_history_charts.dart';
 import 'package:aironludi/features/health/health_screen.dart';
 import 'package:aironludi/features/health/morning_report_views.dart';
 import 'package:aironludi/features/training/sleep_coach_screen.dart';
@@ -11,6 +13,7 @@ import 'package:aironludi/features/training/training_screen.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:aironludi/ui/platform_names.dart';
+import 'package:aironludi/ui/state_views.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +43,7 @@ Future<void> _open(
   List<DailyMetrics> days = const [],
   List<GarminActivity> activities = const [],
   List<GymSession> gym = const [],
+  void Function(ProviderContainer container)? prepare,
 }) async {
   tester.view.physicalSize = const Size(1170, 15000);
   tester.view.devicePixelRatio = 3;
@@ -47,6 +51,7 @@ Future<void> _open(
   await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
   await tester.pumpAndSettle();
   final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+  prepare?.call(container);
   for (final day in days) {
     unawaited(container.read(metricsRepositoryProvider).merge(day));
   }
@@ -90,7 +95,7 @@ void main() {
         gym: const [],
       );
       await _pump(tester, FitnessFormScreen(points: points));
-      expect(find.text(_estimated), measured ? findsNothing : findsOneWidget);
+      expect(find.textContaining(_estimated), measured ? findsNothing : findsOneWidget);
       expect(find.text('HEUTE'), findsOneWidget);
     }
   });
@@ -113,7 +118,7 @@ void main() {
   for (final edition in AppEdition.values) {
     testWidgets('Leere Zustände nennen die Wege zu Werten (${edition.name})', (tester) async {
       AppTerms.edition = edition;
-      Future<void> expectSources(Widget screen) async {
+      Future<void> expectSources(Widget screen, {String action = 'Quelle verbinden'}) async {
         await _open(tester, screen);
         final sources = find.textContaining('Apple Health, wenn deine Uhr dort hineinschreibt');
         expect(sources, findsOneWidget, reason: '$screen');
@@ -121,11 +126,18 @@ void main() {
         for (final way in ['aufzeichnen', 'Pulsgurt', 'nachtragen']) {
           expect(text, contains(way), reason: '$screen');
         }
+        expect('.'.allMatches(text), hasLength(1), reason: '$screen');
+        final notice = find.ancestor(of: sources, matching: find.byType(EmptyNotice));
+        expect(
+          find.descendant(of: notice, matching: find.text(action)),
+          findsOneWidget,
+          reason: '$screen',
+        );
         expect(text.contains('Garmin'), edition == AppEdition.private);
         await tester.pumpWidget(const SizedBox());
       }
 
-      await expectSources(const FitnessFormScreen(points: []));
+      await expectSources(const FitnessFormScreen(points: []), action: 'Training aufzeichnen');
       await expectSources(const HealthScreen());
       await expectSources(RecoveryScreen(controller: TrainingController(), onRefresh: () async {}));
       await expectSources(const SleepCoachScreen());
@@ -158,8 +170,9 @@ void main() {
 
     await _open(tester, const MorningReportScreen(), days: days);
     expectNoWatchValues();
-    expect(find.text('FEHLT HEUTE'), findsOneWidget);
-    expect(find.text('Fehlende Werte werden nicht geschätzt.'), findsOneWidget);
+    expect(find.text('Schlafdauer'), findsOneWidget);
+    expect(find.text('Schlafqualität'), findsNothing);
+    expect(find.text('FEHLT HEUTE'), findsNothing);
   });
 
   testWidgets('Morgenbericht mit allen Werten der Uhr behält seine Texte', (tester) async {
@@ -176,7 +189,7 @@ void main() {
             ..trainingReadiness = 60,
       ],
     );
-    expect(find.text('Body Battery'), findsOneWidget);
+    expect(find.text('Body Battery'), findsNWidgets(2));
     expect(find.text('Keine Body Battery (nicht jede Uhr misst sie)'), findsOneWidget);
     expect(find.textContaining('Stress vom Vortag.'), findsOneWidget);
     expect(
@@ -197,15 +210,17 @@ void main() {
     ];
     await _open(tester, const TrainingScreen(section: TrainingSection.history), gym: gym);
     expect(find.text('Morgenbericht und Schlaf'), findsOneWidget);
-    expect(find.textContaining('Uhr oder Schätzung'), findsOneWidget);
+    expect(find.textContaining('(geschätzt)'), findsOneWidget);
+    expect(find.textContaining('Fitness, Ermüdung, Form'), findsOneWidget);
     await tester.tap(find.text('Fitness & Form'));
     await tester.pumpAndSettle();
     expect(find.text('HEUTE'), findsOneWidget);
-    expect(find.text(_estimated), findsOneWidget);
+    expect(find.textContaining(_estimated), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
 
     await _open(tester, const HealthScreen(), gym: gym);
     expect(find.text('Trainingsbelastung'), findsOneWidget);
+    expect(find.textContaining('geschätzt · '), findsOneWidget);
   });
 
   testWidgets('Ein einzelner lockerer Lauf ergibt keine Einstufung der Form', (tester) async {
@@ -215,7 +230,7 @@ void main() {
       const TrainingScreen(section: TrainingSection.history),
       activities: [_run(today.adding(-1), -1)],
     );
-    expect(find.textContaining('Uhr oder Schätzung'), findsOneWidget);
+    expect(find.textContaining('Einordnung ab 42 Tagen'), findsOneWidget);
     expect(find.textContaining('Sehr hohe Belastung'), findsNothing);
   });
 
@@ -234,16 +249,16 @@ void main() {
         ),
     ];
     final now = DateTime(_today.year, _today.month, _today.day, 20);
-    MorningItem load(List<GymSession> sessions) => MorningReportBuilder.make(
+    MorningItem? load(List<GymSession> sessions) => MorningReportBuilder.make(
       settings: settings,
       days: [DailyMetrics(_today)..sleepSeconds = 8 * 3600],
       activities: const [],
       gym: [for (final session in sessions) GymItem.fromSession(session)],
       focus: null,
       now: now,
-    ).items.singleWhere((item) => item.metric == MorningMetric.load);
-    expect((load(gym).status, load(gym).note), (MorningStatus.normal, _estimated));
-    expect(load(const []).status, MorningStatus.missing);
+    ).items.where((item) => item.metric == MorningMetric.load).firstOrNull;
+    expect((load(gym)?.status, load(gym)?.note), (MorningStatus.normal, _estimated));
+    expect(load(const []), isNull);
 
     ChatFacts facts(List<GymSession> sessions) => CoachFacts.chat(
       settings: settings,
@@ -258,5 +273,117 @@ void main() {
     );
     expect((facts(gym).formZone, facts(gym).formIsEstimated), (FormZone.productive, true));
     expect(facts(const []).formZone, isNull);
+  });
+
+  testWidgets('Gesundheit: Empfehlung kennt die geplante Einheit, nur Gewicht gilt nicht als ausgeblendet', (
+    tester,
+  ) async {
+    final today = CalendarDay.today();
+    Future<void> show(Widget screen) => _open(
+      tester,
+      screen,
+      days: [DailyMetrics(today)..sleepSeconds = 9 * 3600],
+      prepare: (container) => container.read(coachSettingsProvider).profile = UserProfile(
+        mode: ProfileMode.personal,
+        onboardingDone: true,
+        sports: const [TrainingSport.run],
+        schedule: WeekSchedule([
+          for (var weekday = 0; weekday < 7; weekday++) const [SessionSlot(TrainingSport.run)],
+        ]),
+      ),
+    );
+    await show(const HealthScreen());
+    expect(find.text('Empfehlung: Training wie geplant.'), findsOneWidget);
+    expect(find.textContaining('Kein Training geplant'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await _open(
+      tester,
+      const HealthScreen(),
+      prepare: (container) => container.read(coachSettingsProvider).weights = [
+        WeightEntry(day: today, kilograms: 80, source: WeightSource.manual),
+      ],
+    );
+    expect(find.text('Alle Widgets ausgeblendet'), findsNothing);
+    expect(find.textContaining('Gewicht kannst du über „Anpassen“ hinzufügen'), findsOneWidget);
+  });
+
+  testWidgets('Balken aus Farbflächen füllen ihre Höhe', (tester) async {
+    final night = DailyMetrics(_today)
+      ..deepSleepSeconds = 3600
+      ..lightSleepSeconds = 14400
+      ..remSleepSeconds = 5400
+      ..awakeSleepSeconds = 600;
+    for (final (bar, count, height) in [
+      (SleepStages(metrics: night), 4, 12.0),
+      (const ZoneShareBar(shares: [0.2, 0.4, 0.2, 0.1, 0.1]), 5, 10.0),
+    ]) {
+      await _pump(tester, Scaffold(body: bar));
+      final parts = find.descendant(
+        of: find.byWidget(bar),
+        matching: find.descendant(of: find.byType(ClipRRect), matching: find.byType(ColoredBox)),
+      );
+      expect(parts, findsNWidgets(count));
+      for (final element in parts.evaluate()) {
+        expect(element.size!.height, height);
+      }
+    }
+  });
+
+  testWidgets('Herzfrequenz: Zonenband sichtbar, Intensität nur mit Zonendaten der Uhr', (tester) async {
+    HeartRateZoneReport report(List<GarminActivity> activities) => HeartRateZoneCalculator.report(
+      activities: activities,
+      watchZonesJSON: null,
+      profile: null,
+      overrides: const HeartRateOverrides(maxHeartRate: 182),
+      today: _today,
+    );
+    await _pump(tester, HeartRateScreen(report: report([_run(_today, -1)])));
+    expect(find.textContaining('INTENSITÄT'), findsNothing);
+    final band = find.descendant(of: find.byType(ClipRRect), matching: find.byType(ColoredBox));
+    expect(band, findsNWidgets(10));
+    expect(band.evaluate().every((element) => element.size!.height == 10), isTrue);
+    await _pump(
+      tester,
+      HeartRateScreen(
+        report: report([
+          _run(_today, 1, load: 60)..secondsInZones = [600, 1800, 600, 300, 300],
+        ]),
+      ),
+    );
+    expect(find.textContaining('INTENSITÄT'), findsOneWidget);
+  });
+
+  testWidgets('Übungsverlauf: bewegte Last nur erklärt, wenn das Diagramm da ist', (tester) async {
+    List<GymStatsPoint> history(String id) => GymStats.history(
+      id,
+      sessions: [
+        for (final daysAgo in [7, 0])
+          GymSession(
+            workoutKey: null,
+            title: 'Core',
+            start: DateTime(_today.year, _today.month, _today.day - daysAgo, 18),
+            exercises: [
+              LoggedExercise(
+                exerciseID: id,
+                name: id,
+                group: MuscleGroup.core,
+                sets: [LoggedSet(reps: 40, weightKg: 10)],
+              ),
+            ],
+          ),
+      ],
+    );
+    for (final (id, shown) in [('plank', false), ('bankdruecken', true)]) {
+      await _pump(
+        tester,
+        Scaffold(
+          body: ListView(children: [ExerciseHistoryCharts(history: history(id))]),
+        ),
+      );
+      expect(find.text('Bewegte Last je Einheit'), shown ? findsOneWidget : findsNothing);
+      expect(find.textContaining('bewegte Last ='), shown ? findsOneWidget : findsNothing);
+      expect(find.textContaining('1RM geschätzt nach Epley'), findsOneWidget);
+    }
   });
 }

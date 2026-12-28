@@ -222,16 +222,20 @@ class FitnessFormScreen extends StatelessWidget {
     final last = points.lastOrNull;
     final percent = last?.formPercent;
     final zone = FitnessForm.zone(points);
+    final isEstimated = FitnessForm.isMostlyEstimated(points);
     final secondary = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
       appBar: AppBar(title: Text(tr('Fitness & Form'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          if (last != null && percent != null && zone != null && FitnessForm.isReliable(points))
+          if (last != null && percent != null && zone != null)
             FormSection(
               header: tr('Heute'),
-              footer: tr('Die Grenzen der Einordnung sind Praxiswerte aus Trainingssoftware, keine Studienergebnisse.'),
+              footer: [
+                if (isEstimated) _estimatedNote,
+                tr('Die Grenzen der Einordnung sind Praxiswerte aus Trainingssoftware, keine Studienergebnisse.'),
+              ].join(' '),
               children: [
                 ListTile(
                   title: Text(zone.label, style: AppText.title(context).copyWith(fontWeight: FontWeight.bold)),
@@ -244,16 +248,13 @@ class FitnessFormScreen extends StatelessWidget {
             )
           else
             FormSection(
-              footer: trainingSourcesText,
               children: [
-                ListTile(
-                  title: Text(
-                    tr(
-                      'Für eine aussagekräftige Kurve braucht die App Belastung aus mindestens {0} Tagen, von der Uhr oder '
-                      'aus Dauer und Intensität geschätzt.',
-                      [FitnessForm.warmUpDays],
-                    ),
-                    style: secondary,
+                Consumer(
+                  builder: (context, ref, _) => EmptyNotice(
+                    text: points.isEmpty ? trainingSourcesText : FitnessForm.classificationNote,
+                    action: tr('Training aufzeichnen'),
+                    icon: Icons.my_location,
+                    onAction: () => RecordScreen.open(context, ref),
                   ),
                 ),
               ],
@@ -261,7 +262,7 @@ class FitnessFormScreen extends StatelessWidget {
           if (recent.isNotEmpty)
             FormSection(
               header: tr('Letzte 90 Tage'),
-              footer: FitnessForm.isMostlyEstimated(points) ? _estimatedNote : null,
+              footer: isEstimated && zone == null ? _estimatedNote : null,
               children: [
                 Semantics(
                   label: tr('Fitness, Ermüdung und Form der letzten 90 Tage'),
@@ -402,7 +403,13 @@ class WeeklyReportScreen extends StatelessWidget {
             children: [
               row(tr('Einheiten'), '${week.sessions}', '${previous.sessions}'),
               row(tr('Trainingszeit'), minutes(week.minutes), minutes(previous.minutes)),
-              row(tr('Belastung'), GermanFormat.number(week.load), GermanFormat.number(previous.load)),
+              row(
+                (week.load > 0 ? week : previous).isLoadEstimated
+                    ? tr('{0} (geschätzt)', [tr('Belastung')])
+                    : tr('Belastung'),
+                GermanFormat.number(week.load),
+                GermanFormat.number(previous.load),
+              ),
               for (final sport in const [ActivitySport.run, ActivitySport.bike, ActivitySport.swim])
                 if (week.kilometers[sport] case final kilometers?)
                   row(sportLabel(sport), unit(kilometers, 'km'), unit(previous.kilometers[sport], 'km')),

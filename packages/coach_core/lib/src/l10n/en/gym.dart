@@ -71,6 +71,7 @@ const gymEnglish = <String, String>{
   'Zuletzt trainiert': 'Recently trained',
   'Eigene Übungen': 'Custom exercises',
   'Eigene Übung anlegen': 'Create custom exercise',
+  '{0} – {1} · Mit zwei Fingern zoomen, seitlich wischen zum Verschieben. 1RM geschätzt nach Epley aus Sätzen mit bis zu 12 Wiederholungen.': '{0} – {1} · Pinch to zoom, swipe sideways to move. 1RM estimated with the Epley formula from sets of up to 12 reps.',
   '{0} – {1} · Mit zwei Fingern zoomen, seitlich wischen zum Verschieben. 1RM geschätzt nach Epley aus Sätzen mit bis zu 12 Wiederholungen; bewegte Last = Gewicht × Wiederholungen aller Sätze.': '{0} – {1} · Pinch to zoom, swipe sideways to move. 1RM estimated with the Epley formula from sets of up to 12 reps; volume = weight × reps across all sets.',
   'Geschätztes 1RM': 'Estimated 1RM',
   'Höchstgewicht': 'Top weight',

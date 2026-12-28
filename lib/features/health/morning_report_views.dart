@@ -10,6 +10,7 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
 import '../../ui/tokens.dart';
+import '../endurance/endurance_controller.dart';
 import '../today/today_controller.dart';
 import '../training/sleep_coach_screen.dart';
 import 'hrv_measurement_screen.dart';
@@ -44,6 +45,26 @@ abstract final class MorningReportBuilder {
       formSeries: form,
     );
   }
+}
+
+TodayFocus? plannedFocus(
+  WidgetRef ref, {
+  required List<DailyMetrics> days,
+  required List<GarminActivity> activities,
+  required List<GymItem> gym,
+}) {
+  final controller = TodayController(store: ref.read(settingsStoreProvider), schedule: ref.read(seasonScheduleProvider))
+    ..update(
+      days: days,
+      activities: activities,
+      settings: ref.read(coachSettingsProvider),
+      gymDays: [for (final item in gym) CalendarDay.fromDate(item.start.toLocal())],
+      gym: gym,
+      enduranceToday: ref.read(enduranceControllerProvider).plan?.slotsOn(CalendarDay.today()) ?? const [],
+    );
+  final focus = controller.snapshot?.focus;
+  controller.dispose();
+  return focus;
 }
 
 extension MorningStatusStyle on MorningStatus {
@@ -107,7 +128,10 @@ class MorningReportHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 2,
           children: [
-            Text(report.headline, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+            WholeWordsText(
+              report.headline,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+            ),
             Text(
               dateFormat('EEEE, d. MMMM').format(report.day.referenceDate),
               style: AppText.footnote(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
@@ -136,7 +160,8 @@ class MorningReportRow extends StatelessWidget {
           spacing: 8,
           children: [
             WholeWordsText(item.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text(item.value ?? '–', style: TextStyle(color: item.value == null ? secondary : null)),
+            if (item.value != null || item.status == MorningStatus.missing)
+              Text(item.value ?? '–', style: TextStyle(color: item.value == null ? secondary : null)),
           ],
         ),
       ),
@@ -259,24 +284,8 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
       ref.read(gymRepositoryProvider).all(),
     ).wait;
     if (!mounted) return;
-    final sessions = [for (final record in results.$3) record.session];
-    final gym = [for (final session in sessions) GymItem.fromSession(session)];
-    TodayFocus? focus;
-    if (widget.focus == null) {
-      final controller = TodayController(
-        store: ref.read(settingsStoreProvider),
-        schedule: ref.read(seasonScheduleProvider),
-      );
-      controller.update(
-        days: results.$1,
-        activities: results.$2,
-        settings: ref.read(coachSettingsProvider),
-        gymDays: [for (final session in sessions) session.day],
-        gym: gym,
-      );
-      focus = controller.snapshot?.focus;
-      controller.dispose();
-    }
+    final gym = [for (final record in results.$3) GymItem.fromSession(record.session)];
+    final focus = widget.focus == null ? plannedFocus(ref, days: results.$1, activities: results.$2, gym: gym) : null;
     setState(() {
       _days = results.$1;
       _activities = results.$2;
@@ -298,8 +307,8 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
       if (watch.readiness) tr('Trainingsbereitschaft'),
     ];
     return names.isEmpty
-        ? tr('Fehlende Werte werden nicht geschätzt.')
-        : tr('Fehlende Werte werden nicht geschätzt. Nur von Uhren mit diesen Werten: {0}.', [names.join(', ')]);
+        ? tr('Fehlende Messwerte ergänzt die App nicht.')
+        : tr('Fehlende Messwerte ergänzt die App nicht. Nur von Uhren mit diesen Werten: {0}.', [names.join(', ')]);
   }
 
   @override
@@ -326,63 +335,66 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
-            FormSection(
-              footer: report.isFromYesterday
-                  ? tr(
-                      'Für heute liegen noch keine Werte vor – gezeigt wird die letzte Nacht davor. Ziehe zum Abrufen '
-                      'nach unten.',
-                    )
-                  : report.dataDay == null
-                  ? healthSourcesText
-                  : null,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 10,
-                    children: [
-                      MorningReportHeader(report: report),
-                      for (final finding in report.findings)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 6,
-                          children: [
-                            Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution, size: 18),
-                            Expanded(child: Text(finding)),
-                          ],
-                        ),
-                      Text(report.recommendation, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            FormSection(
-              header: tr('Werte der Nacht'),
-              footer: watch.stress
-                  ? tr(
-                      'Eingeordnet gegen deinen üblichen Bereich der letzten 30 Tage (ab 7 Tagen mit Werten), HRV gegen '
-                      'den Normalbereich deiner Uhr. Stress vom Vortag.',
-                    )
-                  : tr('Eingeordnet gegen deinen üblichen Bereich der letzten 30 Tage (ab 7 Tagen mit Werten).'),
-              children: [
-                for (final item in report.items) MorningReportRow(item: item),
-                // Mit Pulssender: HRV selbst messen (Verbesserung 23), z. B. ohne Uhr mit nächtlicher HRV.
-                if (paired) ...[
-                  FormSection.rowDivider(),
-                  ListTile(
-                    title: Text(tr('HRV mit Pulssender messen')),
-                    textColor: Theme.of(context).colorScheme.primary,
-                    trailing: const DisclosureChevron(),
-                    onTap: () =>
-                        Navigator.of(context)
-                            .push(MaterialPageRoute<void>(builder: (_) => const HrvMeasurementScreen()))
-                            .then((_) => _reload()),
+            if (report.items.isEmpty)
+              FormSection(children: [ConnectSourceNotice(text: healthSourcesText)])
+            else
+              FormSection(
+                footer: report.isFromYesterday
+                    ? tr(
+                        'Für heute liegen noch keine Werte vor – gezeigt wird die letzte Nacht davor. Ziehe zum Abrufen '
+                        'nach unten.',
+                      )
+                    : report.dataDay == null
+                    ? nightSourcesText
+                    : null,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 10,
+                      children: [
+                        MorningReportHeader(report: report),
+                        for (final finding in report.findings)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 6,
+                            children: [
+                              Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution, size: 18),
+                              Expanded(child: Text(finding)),
+                            ],
+                          ),
+                        Text(report.recommendation, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      ],
+                    ),
                   ),
                 ],
-              ],
-            ),
+              ),
+            if (report.items.isNotEmpty || paired)
+              FormSection(
+                header: tr('Werte der Nacht'),
+                footer: watch.stress
+                    ? tr(
+                        'Eingeordnet gegen deinen üblichen Bereich der letzten 30 Tage (ab 7 Tagen mit Werten), HRV gegen '
+                        'den Normalbereich deiner Uhr. Stress vom Vortag.',
+                      )
+                    : tr('Eingeordnet gegen deinen üblichen Bereich der letzten 30 Tage (ab 7 Tagen mit Werten).'),
+                children: [
+                  for (final item in report.items) MorningReportRow(item: item),
+                  if (paired) ...[
+                    if (report.items.isNotEmpty) FormSection.rowDivider(),
+                    ListTile(
+                      title: Text(tr('HRV mit Pulssender messen')),
+                      textColor: Theme.of(context).colorScheme.primary,
+                      trailing: const DisclosureChevron(),
+                      onTap: () =>
+                          Navigator.of(context)
+                              .push(MaterialPageRoute<void>(builder: (_) => const HrvMeasurementScreen()))
+                              .then((_) => _reload()),
+                    ),
+                  ],
+                ],
+              ),
             FormSection(
               header: tr('Heute geplant'),
               children: [

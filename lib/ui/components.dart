@@ -722,6 +722,10 @@ class WholeWordsText extends StatelessWidget {
         Text(text, style: style, textScaler: scalerFor(context, text, style, constraints.maxWidth)),
   );
 
+  static TextScaler scalerForAll(BuildContext context, List<(String, TextStyle?)> texts, double maxWidth) => texts
+      .map((text) => scalerFor(context, text.$1, text.$2, maxWidth))
+      .reduce((a, b) => a.scale(100) <= b.scale(100) ? a : b);
+
   static TextScaler scalerFor(BuildContext context, String text, TextStyle? style, double maxWidth) {
     final fontSize = DefaultTextStyle.of(context).style.merge(style).fontSize ?? 14;
     final preferred = MediaQuery.textScalerOf(context);

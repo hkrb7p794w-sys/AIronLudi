@@ -15,10 +15,13 @@ final class WeeklyTotals {
   int sessions = 0;
   double minutes = 0;
   double load = 0;
+  double estimatedLoad = 0;
   Map<ActivitySport, double> kilometers = {};
   double? averageSleepHours;
   double? averageHRV;
   double? averageRestingHeartRate;
+
+  bool get isLoadEstimated => estimatedLoad > load / 2;
 }
 
 /// Wochenbericht: was in der letzten Kalenderwoche passiert ist, im Vergleich zur Woche davor. Nur Zahlen aus
@@ -103,6 +106,10 @@ final class WeeklyReport {
     totals.load = inWeek
         .fold(gymLoad, (sum, activity) => sum + FitnessForm.countedLoad(activity).value)
         .roundToDouble();
+    totals.estimatedLoad = inWeek
+        .map(FitnessForm.countedLoad)
+        .where((load) => load.estimated)
+        .fold(gymLoad, (sum, load) => sum + load.value);
     for (final activity in inWeek) {
       if (activity.sport == ActivitySport.other || activity.sport == ActivitySport.strength) continue;
       totals.kilometers[activity.sport] =

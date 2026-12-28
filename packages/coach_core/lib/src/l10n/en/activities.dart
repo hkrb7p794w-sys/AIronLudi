@@ -150,6 +150,7 @@ const activitiesEnglish = <String, String>{
   'Ohne Puls: Koppele einen Pulsgurt oder eine Uhr, die Puls sendet, dann zeichnet das Telefon ihn mit auf.':
       'No heart rate: pair a chest strap or a watch that broadcasts heart rate and your phone will record it too.',
   'Keine Strecke – das Telefon hatte kein GPS-Signal.': 'No route – the phone had no GPS signal.',
+  'nachgetragen': 'added by hand',
   'Nachgetragen: Belastung aus Dauer × Anstrengung, keine Herzfrequenz oder Strecke.':
       'Added by hand: load from duration × effort, no heart rate or route.',
   'Keine Herzfrequenz – Intensität nur aus dem Namen der Einheit geschätzt.':

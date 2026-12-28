@@ -179,7 +179,12 @@ final class MorningReport {
           );
     items
       ..add(recovery(metrics, evaluated: evaluated))
-      ..add(load(metrics, form: form, isEstimated: FitnessForm.isMostlyEstimated(formSeries)));
+      ..add(load(metrics, form: form, series: formSeries))
+      ..removeWhere(
+        (item) =>
+            item.status == MorningStatus.missing &&
+            !_wasMeasured(item.metric, days: sorted, form: formSeries, today: today),
+      );
 
     // Dieselbe Ampel wie überall. Auffälligkeiten stehen als Hinweise da und ändern die Stufe nicht.
     final level = RecoveryEvaluator.today(days: sorted, form: formSeries, today: today).level;
@@ -214,6 +219,30 @@ final class MorningReport {
           if (item.status == MorningStatus.missing) item.title,
       ],
     );
+  }
+
+  static bool _wasMeasured(
+    MorningMetric metric, {
+    required List<DailyMetrics> days,
+    required List<FormPoint> form,
+    required CalendarDay today,
+  }) {
+    final start = today.adding(-(WatchValues.windowDays - 1));
+    bool recently(bool Function(DailyMetrics metrics) test) =>
+        days.any((metrics) => start <= metrics.day && metrics.day <= today && test(metrics));
+    return switch (metric) {
+      MorningMetric.sleepDuration => recently((metrics) => metrics.sleepSeconds != null),
+      MorningMetric.sleepQuality => recently((metrics) => metrics.sleepScore != null),
+      MorningMetric.sleepStages => recently(
+        (metrics) => metrics.deepSleepSeconds != null && metrics.remSleepSeconds != null,
+      ),
+      MorningMetric.restingHeartRate => recently((metrics) => metrics.restingHeartRate != null),
+      MorningMetric.hrv => recently((metrics) => (metrics.hrvLastNightAverage ?? metrics.hrvStatus) != null),
+      MorningMetric.recovery => recently(_hasNight),
+      MorningMetric.load =>
+        recently((metrics) => metrics.acuteLoad != null) || form.any((point) => start <= point.day && point.load > 0),
+      MorningMetric.stress || MorningMetric.bodyBattery => true,
+    };
   }
 
   static bool _hasNight(DailyMetrics metrics) =>
@@ -506,7 +535,7 @@ final class MorningReport {
 
   /// Akute zu chronischer Last der Uhr (0,8–1,3 üblich, über 1,5 deutlich mehr als gewohnt; Gabbett 2016), sonst die
   /// Form aus den eigenen Aktivitäten.
-  static MorningItem load(DailyMetrics? metrics, {required FormPoint? form, bool isEstimated = false}) {
+  static MorningItem load(DailyMetrics? metrics, {required FormPoint? form, List<FormPoint> series = const []}) {
     final (acute, chronic) = (metrics?.acuteLoad, metrics?.chronicLoad);
     if (acute != null && chronic != null && chronic > 0) {
       final ratio = acute / chronic;
@@ -526,10 +555,10 @@ final class MorningReport {
     }
     if (form?.formPercent case final percent?) {
       final zone = FormZone.of(percent);
-      if (isEstimated) {
+      if (FitnessForm.isMostlyEstimated(series)) {
         return _item(
           MorningMetric.load,
-          zone.label,
+          zone.estimatedLabel,
           MorningStatus.normal,
           tr('Aus Dauer und Intensität deiner Trainings geschätzt.'),
         );
@@ -540,6 +569,9 @@ final class MorningReport {
         zone == FormZone.high ? MorningStatus.attention : MorningStatus.normal,
         zone == FormZone.high ? tr('Sehr hohe Belastung in den letzten Tagen.') : zone.explanation,
       );
+    }
+    if (series.isNotEmpty && !FitnessForm.isReliable(series)) {
+      return _item(MorningMetric.load, null, MorningStatus.normal, FitnessForm.classificationNote);
     }
     return _item(MorningMetric.load, null, MorningStatus.missing, tr('Keine Belastungswerte'));
   }

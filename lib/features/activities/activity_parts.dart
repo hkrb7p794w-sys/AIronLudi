@@ -87,6 +87,7 @@ class ZoneShareBar extends StatelessWidget {
             child: SizedBox(
               height: 10,
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 1,
                 children: [
                   for (final (index, share) in shares.indexed)

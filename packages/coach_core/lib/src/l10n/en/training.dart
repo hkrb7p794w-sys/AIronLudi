@@ -197,8 +197,6 @@ const trainingEnglish = <String, String>{
   'Unter deinem Ziel': 'Below your target',
   'Schwankung Einschlafzeit': 'Bedtime variation',
   '± {0} min': '± {0} min',
-  'Für den Schlaf-Coach braucht die App Schlafdaten von mindestens drei Nächten.':
-      'The sleep coach needs sleep data from at least three nights.',
   'Letzte 14 Nächte': 'Last 14 nights',
   'Schlafdauer der letzten 14 Nächte': 'Sleep duration over the last 14 nights',
   'Erwachsene brauchen regelmäßig 7–9 Stunden. Gleichmäßige Zeiten helfen am meisten.':
@@ -239,8 +237,6 @@ const trainingEnglish = <String, String>{
   'Puls tief / hoch': 'Heart rate low / high',
   'Erholungszeit': 'Recovery time',
   'Belastung akut / chronisch': 'Load acute / chronic',
-  'Noch keine Werte deiner Datenquellen. Ziehe nach unten, um abzurufen.':
-      'No values from your data sources yet. Pull down to fetch.',
   'Werte von heute': 'Today’s values',
   'Trainingsbereitschaft, Trainingsstatus und Endurance Score liefern nur Uhren mit diesen Werten (Garmin-Konto in den Einstellungen).': 'Training readiness, training status and endurance score only come from watches with these values (Garmin account in the settings).',
   'Schlafphasen ({0})': 'Sleep stages ({0})',
@@ -263,7 +259,6 @@ const trainingEnglish = <String, String>{
   'Intensität (letzte {0} Wochen)': 'Intensity (last {0} weeks)',
   'Zeit in den Zonen der Uhr. Richtwert: ca. 80 % locker (Z1–2).':
       'Time in your watch’s zones. Guide value: approx. 80% easy (Z1–2).',
-  'Keine Zonendaten der Uhr in den letzten {0} Wochen.': 'No zone data from the watch in the last {0} weeks.',
   'Je Woche': 'Per week',
   'Woche ab {0}': 'Week from {0}',
   'locker {0} % · mittel {1} % · hart {2} %': 'easy {0}% · moderate {1}% · hard {2}%',
@@ -290,7 +285,11 @@ const trainingEnglish = <String, String>{
   'Schwelle Laufen': 'Running threshold',
   'Schlafenszeit heute': 'Bedtime tonight',
   'Fitness & Form': 'Fitness & form',
-  'Uhr oder Schätzung': 'Watch or estimate',
+  'Einordnung ab {0} Tagen': 'Rated after {0} days',
+  'Einordnung ab {0} Tagen mit Trainings.': 'Rated after {0} days of workouts.',
+  'Sehr hoch (geschätzt)': 'Very high (estimated)',
+  '{0} (geschätzt)': '{0} (estimated)',
+  'Training aufzeichnen': 'Record a workout',
   '1 Wechsel fällig': '1 replacement due',
   '{0} Wechsel fällig': '{0} replacements due',
   'Kilometer je Schuh, Rad und Teil': 'Distance per shoe, bike and part',
@@ -322,9 +321,6 @@ const trainingEnglish = <String, String>{
       'This needs at least two easy runs of 20 minutes or more with heart rate and distance.',
   'Die Grenzen der Einordnung sind Praxiswerte aus Trainingssoftware, keine Studienergebnisse.':
       'The thresholds are practical values from training software, not study results.',
-  'Für eine aussagekräftige Kurve braucht die App Belastung aus mindestens {0} Tagen, von der Uhr oder aus Dauer und Intensität geschätzt.': 'For a meaningful curve, the app needs training load from at least {0} days, from the watch or estimated from duration and intensity.',
-  'Ohne Uhr: Trainings aufzeichnen, auf Wunsch mit Pulsgurt, oder nachtragen.':
-      'Without a watch: record workouts, with a chest strap if you like, or add them by hand.',
   'Letzte 90 Tage': 'Last 90 days',
   'Fitness, Ermüdung und Form der letzten 90 Tage': 'Fitness, fatigue and form over the last 90 days',
   'Fitness ist der Schnitt deiner Belastung über 42 Tage, Ermüdung über 7 Tage. Form ist die Differenz: positiv, wenn du erholter bist, als dein Training gewohnt ist. Es zählt der Belastungswert der Uhr; fehlt er, schätzt die App ihn aus Dauer und Intensität.': 'Fitness is your average load over 42 days, fatigue over 7 days. Form is the difference: positive when you’re fresher than your training usually leaves you. The load value from the watch counts; without one, the app estimates it from duration and intensity.',

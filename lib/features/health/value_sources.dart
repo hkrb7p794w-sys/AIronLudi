@@ -1,20 +1,46 @@
+import 'dart:async';
+
 import 'package:coach_core/coach_core.dart';
+import 'package:flutter/material.dart';
 
 import '../../ui/platform_names.dart';
+import '../../ui/state_views.dart';
+import '../settings/data_sources_screen.dart';
 
-String get _connectedSources => AppTerms.pick(
-  tr('Werte kommen von Garmin, WHOOP oder aus {0}, wenn deine Uhr dort hineinschreibt.', [healthStoreName]),
-  tr('Werte kommen aus {0}, wenn deine Uhr dort hineinschreibt.', [healthStoreName]),
+String get _sources =>
+    AppTerms.pick(tr('von Garmin, WHOOP oder aus {0}', [healthStoreName]), tr('aus {0}', [healthStoreName]));
+
+String get healthSourcesText => tr(
+  'Noch keine Werte: Sie kommen {0}, wenn deine Uhr dort hineinschreibt; ohne Uhr kannst du Trainings aufzeichnen oder '
+  'nachtragen und die HRV mit einem Pulsgurt messen.',
+  [_sources],
 );
 
-String get healthSourcesText =>
-    '$_connectedSources '
-    '${tr('Ohne Uhr: Trainings aufzeichnen oder nachtragen und die HRV mit einem Pulsgurt messen.')}';
+String get nightSourcesText => tr('Werte der Nacht kommen {0}, wenn deine Uhr dort hineinschreibt.', [_sources]);
 
-String get sleepSourcesText =>
-    '$_connectedSources '
-    '${tr('Ohne Uhr misst die App keinen Schlaf. Trainings aufzeichnen oder nachtragen und die HRV mit einem Pulsgurt messen geht trotzdem.')}';
+String get sleepSourcesText => tr(
+  'Noch keine Schlafdaten von drei Nächten: Sie kommen {0}, wenn deine Uhr dort hineinschreibt; ohne Uhr kannst du nur '
+  'Trainings aufzeichnen oder nachtragen und die HRV mit einem Pulsgurt messen.',
+  [_sources],
+);
 
-String get trainingSourcesText =>
-    '$_connectedSources '
-    '${tr('Ohne Uhr: Trainings aufzeichnen, auf Wunsch mit Pulsgurt, oder nachtragen.')}';
+String get trainingSourcesText => tr(
+  'Noch keine Trainings für die Kurve: Sie kommen {0}, wenn deine Uhr dort hineinschreibt; ohne Uhr kannst du sie '
+  'aufzeichnen, auch mit Pulsgurt, oder nachtragen.',
+  [_sources],
+);
+
+class ConnectSourceNotice extends StatelessWidget {
+  const ConnectSourceNotice({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => EmptyNotice(
+    text: text,
+    action: tr('Quelle verbinden'),
+    icon: Icons.link,
+    onAction: () =>
+        unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DataSourcesScreen()))),
+  );
+}

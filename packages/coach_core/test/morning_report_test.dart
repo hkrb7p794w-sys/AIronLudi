@@ -239,8 +239,8 @@ void main() {
       expect(report.level, isNull);
       expect(report.headline, 'Zu wenig Daten für eine Einschätzung');
       expect(report.recommendation, contains('Gefühl'));
-      expect(report.missing, containsAll(['Schlafdauer', 'HRV', 'Trainingsbelastung']));
-      expect(report.items.every((item) => item.status == MorningStatus.missing), isTrue);
+      expect(report.missing, isEmpty);
+      expect(report.items, isEmpty);
       expect(report.sleepAdvice, isNull);
     });
 
@@ -254,7 +254,7 @@ void main() {
         report.items.firstWhere((item) => item.metric == MorningMetric.restingHeartRate).note,
         contains('ab 7 Tagen'),
       );
-      expect(report.missing, contains('HRV'));
+      expect(report.items.map((item) => item.metric), isNot(contains(MorningMetric.hrv)));
       expect(report.missing, isNot(contains('Ruhepuls')));
     });
 

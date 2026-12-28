@@ -7,6 +7,7 @@ import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/users/user_storage.dart';
 import 'package:aironludi/features/activities/activity_parts.dart';
 import 'package:aironludi/features/gym/exercise_picker.dart';
+import 'package:aironludi/features/health/morning_report_views.dart';
 import 'package:aironludi/features/plan/my_week_screen.dart';
 import 'package:aironludi/features/record/record_providers.dart';
 import 'package:aironludi/features/record/record_ready_view.dart';
@@ -14,6 +15,8 @@ import 'package:aironludi/features/record/record_screen.dart';
 import 'package:aironludi/features/routes/route_draw_screen.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/features/settings/users_screen.dart';
+import 'package:aironludi/features/training/training_screen.dart';
+import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/routing/location_source.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/ui/components.dart';
@@ -178,6 +181,45 @@ void main() {
   testWidgets('„Training nachtragen“: kein Wortbruch bei Schrift 2,0', (tester) async {
     await _show(tester, const ManualActivityScreen(), scale: 2);
     expect(_brokenWords(tester, find.byType(ManualActivityScreen)), isEmpty);
+  });
+
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('Auswertungen: kein Wortbruch in den Kacheln bei Schrift $scale', (tester) async {
+      await _show(tester, const TrainingScreen(section: TrainingSection.history), scale: scale);
+      final page = find.byType(TrainingScreen).last;
+      final settings = ProviderScope.containerOf(tester.element(page)).read(coachSettingsProvider);
+      settings.profile = settings.profile.copy()..sports = [TrainingSport.bike];
+      await tester.pump();
+      final list = find.descendant(of: page, matching: find.byType(Scrollable)).first;
+      for (final title in ['Herzfrequenz', 'Leistungskurve', 'Wochenbericht', 'Gewohnheiten']) {
+        await tester.scrollUntilVisible(
+          find.descendant(of: page, matching: find.text(title)),
+          200,
+          scrollable: list,
+        );
+        expect(_brokenWords(tester, page), isEmpty, reason: title);
+      }
+      final title = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.text('Gewohnheiten'), matching: find.byType(RichText)),
+      );
+      expect(title.textScaler.scale(17), greaterThanOrEqualTo(12));
+    });
+  }
+
+  testWidgets('Morgenbericht: „Einschätzung“ bleibt bei Schrift 2,0 ganz', (tester) async {
+    final report = MorningReport.make(days: const [], today: CalendarDay(2026, 11, 29), sleep: SleepSettings());
+    await _show(
+      tester,
+      Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.all(32),
+          child: MorningReportHeader(report: report),
+        ),
+      ),
+      scale: 2,
+    );
+    expect(find.textContaining('Einschätzung'), findsOneWidget);
+    expect(_brokenWords(tester, find.byType(MorningReportHeader)), isEmpty);
   });
 
   testWidgets('Verlauf: Zahl und „bpm“ bleiben zusammen', (tester) async {

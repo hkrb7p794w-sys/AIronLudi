@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:coach_core/coach_core.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../ui/chart_axes.dart';
@@ -10,9 +11,11 @@ import '../../ui/compared_row.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
 import '../../ui/sport_style.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../../ui/zoomable_chart.dart';
 import '../health/value_sources.dart';
+import '../record/record_screen.dart';
 import 'training_controller.dart';
 
 part 'training_trend_pages.dart';
@@ -83,17 +86,7 @@ class RecoveryScreen extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 32),
             children: [
               if (controller.recovery.isEmpty && controller.tiles.isEmpty)
-                FormSection(
-                  footer: healthSourcesText,
-                  children: [
-                    ListTile(
-                      title: Text(
-                        tr('Noch keine Werte deiner Datenquellen. Ziehe nach unten, um abzurufen.'),
-                        style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-                      ),
-                    ),
-                  ],
-                ),
+                FormSection(children: [ConnectSourceNotice(text: healthSourcesText)]),
               for (final card in controller.recovery) FormSection(children: [TrendCardView(card: card)]),
               if (controller.tiles.isNotEmpty)
                 FormSection(
@@ -288,6 +281,7 @@ class SleepStages extends StatelessWidget {
           child: SizedBox(
             height: 12,
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 2,
               children: [
                 for (final (_, seconds, color) in stages)
@@ -358,7 +352,8 @@ class HeartRateScreen extends StatelessWidget {
                 ),
                 _CoachZoneSection(title: tr('Laufen'), zones: report.run),
                 _CoachZoneSection(title: tr('Rad'), zones: report.bike),
-                _IntensitySection(distribution: report.distribution),
+                if (report.distribution.run != null || report.distribution.bike != null)
+                  _IntensitySection(distribution: report.distribution),
                 for (final watch in report.watch)
                   FormSection(
                     header: tr('Uhr-Zonen {0}{1} ({2})', [
@@ -456,6 +451,7 @@ class _ZoneBand extends StatelessWidget {
         child: SizedBox(
           height: 10,
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 2,
             children: [
               for (var index = 0; index < zones.length; index++)
@@ -513,13 +509,6 @@ class _IntensitySection extends StatelessWidget {
     header: tr('Intensität (letzte {0} Wochen)', [distribution.weeks]),
     footer: tr('Zeit in den Zonen der Uhr. Richtwert: ca. 80 % locker (Z1–2).'),
     children: [
-      if (distribution.run == null && distribution.bike == null)
-        ListTile(
-          title: Text(
-            tr('Keine Zonendaten der Uhr in den letzten {0} Wochen.', [distribution.weeks]),
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
-        ),
       if (distribution.run case final share?) _ShareRow(title: tr('Laufen'), share: share),
       if (distribution.bike case final share?) _ShareRow(title: tr('Rad'), share: share),
       if (distribution.perWeek.isNotEmpty)
@@ -573,6 +562,7 @@ class _ShareRow extends StatelessWidget {
           child: SizedBox(
             height: 10,
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 2,
               children: [
                 for (final (index, percent) in share.zonePercent.indexed)

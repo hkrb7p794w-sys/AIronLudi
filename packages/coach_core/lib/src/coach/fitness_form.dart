@@ -51,6 +51,7 @@ enum FormZone {
   String get label => tr(_label);
   final String _explanation;
   String get explanation => tr(_explanation);
+  String get estimatedLabel => this == high ? tr('Sehr hoch (geschätzt)') : tr('{0} (geschätzt)', [label]);
 
   static FormZone of(double percent) {
     if (percent > 5) return fresh;
@@ -181,6 +182,8 @@ abstract final class FitnessForm {
     return recent.fold(0.0, (sum, point) => sum + point.estimated) > total / 2;
   }
 
+  static String get classificationNote => tr('Einordnung ab {0} Tagen mit Trainings.', [warmUpDays]);
+
   static bool _isFromGarmin(GarminActivity activity) => ActivityMerge.provider(activity) == DataProvider.garmin;
 
   /// Ob die Kurve schon aussagekräftig ist.
@@ -188,7 +191,7 @@ abstract final class FitnessForm {
 
   static FormZone? zone(List<FormPoint> points) {
     final percent = points.lastOrNull?.formPercent;
-    if (percent == null || (isMostlyEstimated(points) && !isReliable(points))) return null;
+    if (percent == null || !isReliable(points)) return null;
     return FormZone.of(percent);
   }
 

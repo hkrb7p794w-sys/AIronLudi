@@ -244,6 +244,7 @@ class _ShareBlock extends StatelessWidget {
             child: SizedBox(
               height: 12,
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final (fraction, color) in bands)
                     if (fraction > 0)
