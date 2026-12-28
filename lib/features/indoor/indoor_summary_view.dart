@@ -44,7 +44,7 @@ class RideMetricGrid extends StatelessWidget {
                         container: true,
                         label: Units.text('${metric.label}: ${metric.value} ${metric.unit ?? ''}').trim(),
                         excludeSemantics: true,
-                        child: LiquidMetric(value: metric.value, unit: metric.unit, label: metric.label),
+                        child: LiquidMetric(value: metric.value, unit: metric.unit, label: metric.label, fitted: true),
                       ),
                     ),
                   ),

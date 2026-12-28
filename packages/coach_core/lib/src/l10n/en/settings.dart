@@ -750,10 +750,10 @@ const settingsEnglish = <String, String>{
   'Ein Tagebuch für Training und Ernährung mit Empfehlungen für gesunde Erwachsene. Kein Medizinprodukt, keine Diagnose, keine Behandlung.': 'A training and food diary with recommendations for healthy adults. Not a medical device, no diagnosis, no treatment.',
   'Verwendete Daten': 'Data used',
   'Karten': 'Maps',
-  '© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, © MapTiler.':
-      '© OpenStreetMap contributors (ODbL), © OpenMapTiles, OpenFreeMap, © MapTiler.',
-  '© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap.':
-      '© OpenStreetMap contributors (ODbL), © OpenMapTiles, OpenFreeMap.',
+  '© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, Mapzen, © MapTiler.':
+      '© OpenStreetMap contributors (ODbL), © OpenMapTiles, OpenFreeMap, Mapzen, © MapTiler.',
+  '© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, Mapzen.':
+      '© OpenStreetMap contributors (ODbL), © OpenMapTiles, OpenFreeMap, Mapzen.',
   'Lizenzen': 'Licences',
   'Freie Software, die in der App steckt': 'Free software used in the app',
   'vegan vegetarisch': 'vegan vegetarian',

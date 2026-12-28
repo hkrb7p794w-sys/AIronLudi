@@ -70,36 +70,42 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
     );
     final attribution = [ref.watch(map3dProvider).shown ? const Map3dAttribution() : osmAttribution()];
 
-    /// Hochformat: unten die wichtigsten Werte, so hoch wie nötig (die Spalte füllt sonst die ganze Höhe).
-    List<Widget> portrait() => [
-      Positioned(
-        top: 0,
-        left: 0,
-        child: SafeArea(
-          child: Padding(padding: const EdgeInsets.all(LiquidSpacing.m), child: close),
-        ),
-      ),
-      Positioned(
-        left: 0,
-        right: 0,
-        bottom: 0,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(LiquidSpacing.m),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              spacing: LiquidSpacing.s,
-              children: [
-                ...attribution,
-                PowerBandCard(ride: ride, height: 40),
-                RideMetricGrid(metrics: [power, time, slope, rest]),
-              ],
-            ),
+    const tools = Column(children: [Map3dToggle(), SquadJumpButton()]);
+
+    Widget portrait() => Positioned.fill(
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(LiquidSpacing.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            spacing: LiquidSpacing.s,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [close, tools],
+              ),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: SingleChildScrollView(
+                    reverse: true,
+                    child: Column(
+                      spacing: LiquidSpacing.s,
+                      children: [
+                        PowerBandCard(ride: ride, height: 40),
+                        RideMetricGrid(metrics: [power, time, slope, rest]),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              ...attribution,
+            ],
           ),
         ),
       ),
-    ];
+    );
 
     /// Querformat auf dem Tablet: links alle Werte, unten Leistung und Höhenprofil, die Mitte bleibt frei.
     List<Widget> landscape() {
@@ -198,17 +204,17 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
                 radius: 0,
                 attribution: false,
               ),
-              const Positioned(
-                top: 0,
-                right: 0,
-                child: SafeArea(
-                  child: Padding(
-                    padding: EdgeInsets.all(LiquidSpacing.m),
-                    child: Column(children: [Map3dToggle(), SquadJumpButton()]),
+              if (WideContent.fits(constraints)) ...[
+                const Positioned(
+                  top: 0,
+                  right: 0,
+                  child: SafeArea(
+                    child: Padding(padding: EdgeInsets.all(LiquidSpacing.m), child: tools),
                   ),
                 ),
-              ),
-              if (WideContent.fits(constraints)) ...landscape() else ...portrait(),
+                ...landscape(),
+              ] else
+                portrait(),
             ],
           ),
         ),

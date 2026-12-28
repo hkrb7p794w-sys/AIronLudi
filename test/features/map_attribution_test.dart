@@ -18,6 +18,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_test.dart' show app;
 import '../support/fake_store.dart';
+import '../support/inter_font.dart';
 import '../support/map_attribution.dart';
 import 'route_planner_screen_test.dart' show FakeLocation, FakeRouting, FakeWeather;
 
@@ -40,14 +41,26 @@ final _route = PlannedRoute(
 );
 
 void main() {
-  setUpAll(() => initializeDateFormatting('de_DE'));
+  setUpAll(() async {
+    await initializeDateFormatting('de_DE');
+    await loadInter();
+  });
 
-  Future<void> open(WidgetTester tester, AppEdition edition, double textScale, Widget screen) async {
+  late FakeLocation location;
+
+  Future<void> open(
+    WidgetTester tester,
+    AppEdition edition,
+    double textScale,
+    Widget screen, {
+    RouteDirections directions = RouteDirections.empty,
+  }) async {
+    location = FakeLocation();
     OsmTiles.cacheDisabled = true;
     AppTerms.edition = edition;
     addTearDown(() => AppTerms.edition = AppEdition.private);
-    tester.view.physicalSize = const Size(1080, 2340);
-    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(720, 1280);
+    tester.view.devicePixelRatio = 2;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -60,9 +73,9 @@ void main() {
           appStoreProvider.overrideWith((ref) => FakeStore()),
           releasedMapServicesProvider.overrideWith((ref) async => MapServices.all),
           routingBackendProvider.overrideWithValue(FakeRouting()),
-          locationSourceProvider.overrideWithValue(FakeLocation()),
+          locationSourceProvider.overrideWithValue(location),
           weatherSourceProvider.overrideWithValue(FakeWeather()),
-          routeDirectionsProvider.overrideWith((ref, route) async => RouteDirections.empty),
+          routeDirectionsProvider.overrideWith((ref, route) async => directions),
           routeSurfaceProvider.overrideWith((ref, route) async => RouteSurface.empty),
           routePoisProvider.overrideWith((ref, route) async => const []),
           workerTilesProvider.overrideWith((ref) async => tiles),
@@ -88,7 +101,7 @@ void main() {
     'Meine Karte': () => const ExplorationScreen(),
   };
   for (final edition in [AppEdition.private, AppEdition.store]) {
-    for (final textScale in [1.0, 1.3]) {
+    for (final textScale in [1.0, 1.3, 2.0]) {
       final name = '${edition.name}, Schrift $textScale';
 
       testWidgets('Zeichnen ($name): Quellenangabe frei, auch mit gewähltem Punkt', (tester) async {
@@ -112,6 +125,26 @@ void main() {
           expectReadableAttribution(tester);
         });
       }
+
+      testWidgets('Route folgen ($name): Werte einzeilig, „Beenden“ erreichbar', (tester) async {
+        const directions = RouteDirections([
+          RouteManeuver(type: ManeuverType.sharpRight, atMeters: 600),
+        ], fromStreetData: true);
+        await open(tester, edition, textScale, FollowRouteScreen(route: _route), directions: directions);
+        location.positions.add(_start);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byType(ManeuverBanner), findsOneWidget);
+        expectReadableAttribution(tester);
+        for (final metric in find.byType(LiquidMetric).evaluate()) {
+          expectWholeLines(tester, find.byWidget(metric.widget));
+        }
+        await tester.tap(find.byTooltip('Beenden'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byType(FollowRouteScreen), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
     }
   }
 }

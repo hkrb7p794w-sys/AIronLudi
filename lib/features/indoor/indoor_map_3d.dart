@@ -12,6 +12,7 @@ import '../../data/storage.dart';
 import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
+import '../routes/route_parts.dart';
 import 'indoor_route_views.dart';
 
 /// Wahl zwischen 3D und 2D; [failed]: 3D ließ sich nicht laden, bis zum nächsten Einschalten gilt 2D.
@@ -66,22 +67,8 @@ class Map3dAttribution extends StatelessWidget {
   const Map3dAttribution({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return LiquidSurface(
-      radius: LiquidRadii.pill,
-      strong: true,
-      shadow: false,
-      blur: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        child: Text(
-          '© OpenStreetMap © OpenMapTiles · OpenFreeMap · Mapzen',
-          textAlign: TextAlign.end,
-          style: AppText.caption(context),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      const MapAttributionLabel('© OpenStreetMap © OpenMapTiles · OpenFreeMap · Mapzen');
 }
 
 /// Karte während der Fahrt (Wunsch vom 22.12.2026): 3D aus der Sicht hinter dem Fahrer, sonst die Navigationskarte.

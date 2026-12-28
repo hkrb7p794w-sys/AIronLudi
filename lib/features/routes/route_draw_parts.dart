@@ -1,5 +1,82 @@
 part of 'route_draw_screen.dart';
 
+class _DrawOverlay extends StatelessWidget {
+  const _DrawOverlay({
+    required this.tools,
+    required this.hint,
+    required this.routingSource,
+    required this.mapButtons,
+    required this.editBar,
+    required this.values,
+  });
+
+  final Widget tools;
+  final Widget hint;
+  final String? routingSource;
+  final List<Widget> mapButtons;
+  final Widget? editBar;
+  final Widget values;
+
+  static const _roomyHeight = 480.0;
+  static const _smallestHintHeight = 28.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final bottom = LiquidSpacing.page + MediaQuery.paddingOf(context).bottom;
+      final tight = constraints.maxHeight - bottom < _roomyHeight;
+      final large = MediaQuery.textScalerOf(context).scale(1) > 1.15;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(10, 10, 10, bottom),
+        child: Column(
+          children: [
+            tools,
+            const SizedBox(height: 8),
+            Expanded(
+              child: IgnorePointer(
+                child: LayoutBuilder(
+                  builder: (context, room) => room.maxHeight < _smallestHintHeight
+                      ? const SizedBox.shrink()
+                      : Align(
+                          alignment: Alignment.topCenter,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.topCenter,
+                            child: SizedBox(
+                              width: room.maxWidth,
+                              child: MediaQuery.withClampedTextScaling(
+                                maxScaleFactor: 1.3,
+                                child: LiquidSwitcher(child: hint),
+                              ),
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: LiquidSpacing.page - 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: 10,
+                children: [
+                  MapControls(
+                    routingSource: routingSource,
+                    buttonAxis: tight && large ? Axis.horizontal : Axis.vertical,
+                    buttons: tight && editBar != null ? const [] : mapButtons,
+                  ),
+                  ?editBar,
+                  values,
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
 class _ToolSwitch extends StatelessWidget {
   const _ToolSwitch({required this.tool, required this.onChanged});
 
@@ -42,7 +119,6 @@ class _Hint extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: Alignment.topCenter,
     child: LiquidSurface(
-      radius: LiquidRadii.pill,
       strong: true,
       shadow: false,
       child: Padding(
@@ -62,6 +138,7 @@ class _TelemetryBar extends StatelessWidget {
   const _TelemetryBar({
     required this.distance,
     required this.ascent,
+    required this.showsAscent,
     required this.duration,
     required this.pendingMeters,
     required this.busy,
@@ -77,6 +154,7 @@ class _TelemetryBar extends StatelessWidget {
 
   final double distance;
   final double? ascent;
+  final bool showsAscent;
   final Duration duration;
   final double? pendingMeters;
   final bool busy;
@@ -102,16 +180,18 @@ class _TelemetryBar extends StatelessWidget {
       children: [
         Semantics(
           liveRegion: true,
-          label: tr(
-            'Distanz {0}, '
-            '{1}, '
-            'Dauer {2}',
-            [
-              RouteFormat.distance(distance),
-              ascent == null ? tr('Höhe unbekannt') : tr('Anstieg {0}', [RouteFormat.elevation(ascent!)]),
-              RouteFormat.duration(duration),
-            ],
-          ),
+          label: !showsAscent
+              ? tr('Distanz {0}, Dauer {1}', [RouteFormat.distance(distance), RouteFormat.duration(duration)])
+              : tr(
+                  'Distanz {0}, '
+                  '{1}, '
+                  'Dauer {2}',
+                  [
+                    RouteFormat.distance(distance),
+                    ascent == null ? tr('Höhe unbekannt') : tr('Anstieg {0}', [RouteFormat.elevation(ascent!)]),
+                    RouteFormat.duration(duration),
+                  ],
+                ),
           excludeSemantics: true,
           child: Row(
             spacing: 8,
@@ -124,9 +204,10 @@ class _TelemetryBar extends StatelessWidget {
                       : tr('+ {0} Entwurf', [RouteFormat.distance(pendingMeters!)]),
                 ),
               ),
-              Expanded(
-                child: _Value(value: ascent == null ? '–' : tr('↑ {0} hm', [ascent!.round()]), label: tr('Anstieg')),
-              ),
+              if (showsAscent)
+                Expanded(
+                  child: _Value(value: ascent == null ? '–' : tr('↑ {0} hm', [ascent!.round()]), label: tr('Anstieg')),
+                ),
               Expanded(
                 child: _Value(value: RouteFormat.duration(duration), label: tr('geschätzt')),
               ),

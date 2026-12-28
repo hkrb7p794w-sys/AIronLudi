@@ -11,7 +11,19 @@ void expectReadableAttribution(WidgetTester tester) {
     find.descendant(of: find.byWidget(text.widget), matching: find.byType(RichText)),
   );
   expect(paragraph.didExceedMaxLines, isFalse, reason: 'abgeschnitten');
-  final source = tester.getRect(find.byWidget(text.widget));
+  final surface = tester.getRect(
+    find.ancestor(of: find.byWidget(text.widget), matching: find.byType(LiquidSurface)).first,
+  );
+  final shape = LiquidRadii.cardAll.toRRect(surface).scaleRadii();
+  final length = paragraph.text.toPlainText().length;
+  for (final box in paragraph.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: length))) {
+    final line = box.toRect().shift(paragraph.localToGlobal(Offset.zero));
+    for (final corner in [line.topLeft, line.topRight, line.bottomLeft, line.bottomRight]) {
+      expect(shape.contains(corner), isTrue, reason: '$corner liegt außerhalb der Fläche $surface');
+    }
+  }
+  expect(paragraph.textScaler.scale(paragraph.text.style!.fontSize!), greaterThanOrEqualTo(12));
+  final source = surface;
   final screen = Offset.zero & (tester.view.physicalSize / tester.view.devicePixelRatio);
   expect(screen.contains(source.topLeft) && screen.contains(source.bottomRight), isTrue, reason: '$source');
   final around = <Element>{};
@@ -27,5 +39,16 @@ void expectReadableAttribution(WidgetTester tester) {
     final box = cover.renderObject! as RenderBox;
     final rect = box.localToGlobal(Offset.zero) & box.size;
     expect(rect.overlaps(source), isFalse, reason: '${cover.widget} $rect verdeckt $source');
+  }
+}
+
+void expectWholeLines(WidgetTester tester, Finder within) {
+  final texts = find.descendant(of: within, matching: find.byType(RichText));
+  for (final paragraph in tester.renderObjectList<RenderParagraph>(texts)) {
+    expect(
+      paragraph.size.width,
+      greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity) - 0.5),
+      reason: paragraph.text.toPlainText(),
+    );
   }
 }

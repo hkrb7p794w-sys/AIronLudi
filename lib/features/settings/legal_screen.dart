@@ -111,8 +111,8 @@ class LegalScreen extends ConsumerWidget {
                 title: Text(tr('Karten')),
                 subtitle: Text(
                   ref.watch(mapServicesProvider).tiles
-                      ? tr('© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, © MapTiler.')
-                      : tr('© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap.'),
+                      ? tr('© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, Mapzen, © MapTiler.')
+                      : tr('© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, Mapzen.'),
                 ),
               ),
               ListTile(

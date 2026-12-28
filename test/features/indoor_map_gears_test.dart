@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/indoor/indoor_map_fullscreen.dart';
@@ -89,6 +91,38 @@ void main() {
     expect(find.byType(IndoorMapFullscreen), findsNothing);
     expect(find.byType(IndoorScreen), findsOneWidget);
   });
+
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('Vollbild auf kleinem Android, Schrift $scale: Quellenangabe frei, Werte ganz, schließbar', (
+      tester,
+    ) async {
+      final container = await open(tester);
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      container
+          .read(indoorRideProvider)
+          .start(
+            kind: RideKind.route,
+            route: IndoorRoute.fromPoints(const [GeoPoint(50, 8), GeoPoint(50.01, 8), GeoPoint(50.02, 8)], title: 'T'),
+          );
+      await tester.pumpAndSettle();
+      unawaited(
+        Navigator.of(tester.element(find.byType(IndoorScreen)))
+            .push(MaterialPageRoute<void>(builder: (_) => const IndoorMapFullscreen())),
+      );
+      await tester.pumpAndSettle();
+      expectReadableAttribution(tester);
+      for (final metric in find.byType(LiquidMetric).evaluate()) {
+        expectWholeLines(tester, find.byWidget(metric.widget));
+      }
+      await tester.tap(find.byTooltip('Vollbild beenden'));
+      await tester.pumpAndSettle();
+      expect(find.byType(IndoorMapFullscreen), findsNothing);
+      container.read(indoorRideProvider).finish();
+      await tester.pumpAndSettle();
+    });
+  }
 
   testWidgets('Querformat auf dem Tablet: Karte und Werte nebeneinander, im Vollbild links alle Werte', (tester) async {
     final container = await open(tester);

@@ -505,12 +505,15 @@ class LiquidSwitcher extends StatelessWidget {
 
 /// Große Kennzahl („KPI“): prägnante Zahl mit gleich breiten Ziffern, darunter ein dezentes Label.
 class LiquidMetric extends StatelessWidget {
-  const LiquidMetric({super.key, required this.value, required this.label, this.color, this.unit});
+  const LiquidMetric({super.key, required this.value, required this.label, this.color, this.unit, this.fitted = false});
 
   final String value;
   final String label;
   final String? unit;
   final Color? color;
+  final bool fitted;
+
+  Widget _line(Widget text) => fitted ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
 
   @override
   Widget build(BuildContext context) {
@@ -520,17 +523,20 @@ class LiquidMetric extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text.rich(
-          TextSpan(
-            text: value,
-            children: [
-              if (unit case final unit?)
-                TextSpan(text: ' $unit', style: LiquidText.label(context).copyWith(fontSize: 15)),
-            ],
+        _line(
+          Text.rich(
+            TextSpan(
+              text: value,
+              children: [
+                if (unit case final unit?)
+                  TextSpan(text: ' $unit', style: LiquidText.label(context).copyWith(fontSize: 15)),
+              ],
+            ),
+            maxLines: fitted ? 1 : null,
+            style: LiquidText.kpi(context).copyWith(color: color ?? theme.colorScheme.onSurface),
           ),
-          style: LiquidText.kpi(context).copyWith(color: color ?? theme.colorScheme.onSurface),
         ),
-        Text(label, style: LiquidText.label(context)),
+        _line(Text(label, maxLines: fitted ? 1 : null, style: LiquidText.label(context))),
       ],
     );
   }

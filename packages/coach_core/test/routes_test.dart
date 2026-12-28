@@ -1100,6 +1100,29 @@ void main() {
       expect(FreehandStroke.waypoints([berlin, Geo.destination(berlin, 0, 50)]).length, 2);
     });
 
+    test('Herkunft: gezeichnet oder aus einer GPX-Datei, auch nach dem Speichern', () {
+      PlannedRoute route({required String engine, required bool imported}) => PlannedRoute(
+        id: 'r',
+        username: 'anna',
+        name: 'Runde',
+        request: const RouteRequest(
+          discipline: RouteDiscipline.run,
+          shape: RouteShape.drawn,
+          start: berlin,
+          distanceMeters: 1000,
+        ),
+        variant: RouteVariant.balanced,
+        points: [berlin, Geo.destination(berlin, 0, 1000)],
+        engine: engine,
+        createdAt: DateTime.utc(2026, 12, 28),
+        heightsRefined: imported,
+      );
+      String label(PlannedRoute route) => PlannedRoute.fromJson(route.toJson(), username: 'anna')!.originLabel;
+      expect(label(route(engine: '', imported: false)), 'Gezeichnet');
+      expect(label(route(engine: 'Valhalla', imported: true)), 'Gezeichnet');
+      expect(label(route(engine: '', imported: true)), 'GPX');
+    });
+
     test('Frei geplante Route: Abschnitte, Rückgängig, Rundweg schließen', () {
       final route = DrawnRoute();
       expect(route.isEmpty, isTrue);

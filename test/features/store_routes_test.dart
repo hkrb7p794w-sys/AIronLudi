@@ -156,6 +156,9 @@ void main() {
       expect(find.text('Schwierigkeit'), hidden);
       expect(find.text('Wegdaten: OpenStreetMap'), shown);
       expect(find.text('Gut begehbare Wege'), shown);
+      expect(find.text('Anstieg'), shown);
+      expect(find.text('Kein Höhenprofil verfügbar'), shown);
+      expect(find.text('Gezeichnet'), findsOneWidget);
     });
   }
 
@@ -186,6 +189,7 @@ void main() {
     expect(find.byTooltip('Adresse suchen'), findsNothing);
     expect(find.byTooltip('Nächste Punkte als Luftlinie verbinden'), findsNothing);
     expect(find.text('Automatisch'), findsNothing);
+    expect(find.text('Anstieg'), findsNothing);
     await tester.tapAt(tester.getCenter(find.byType(FlutterMap)) + const Offset(60, -60));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
