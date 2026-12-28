@@ -404,7 +404,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T16: Aktivitäten, Nachtragen, Atmen, Route und Räder: nichts geht verloren, nichts zählt doppelt
 
 - **Status:** in Arbeit
-- **Verbrauch:** 465411
+- **Verbrauch:** 781748
 - **Abhängig von:** T12
 - **UI:** ja
 - **Modell:** sonnet
@@ -460,8 +460,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T18: KI: Fehler bleiben Fehler und neue Empfehlungen werden gezählt
 
-- **Status:** in Arbeit
-- **Verbrauch:** 651715
+- **Status:** erledigt
+- **Verbrauch:** 764012
 - **Abhängig von:** T13
 - **UI:** ja
 - **Modell:** sonnet
