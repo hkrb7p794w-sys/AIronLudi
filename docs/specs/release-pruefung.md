@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-28 (b33a8ee7ac)
+Geprüft: 2026-12-28 (2e530a523f)
 
 ## Ziel
 
@@ -404,7 +404,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T16: Aktivitäten, Nachtragen, Atmen, Route und Räder: nichts geht verloren, nichts zählt doppelt
 
 - **Status:** in Arbeit
-- **Verbrauch:** 781748
+- **Verbrauch:** 841748
 - **Abhängig von:** T12
 - **UI:** ja
 - **Modell:** sonnet
@@ -542,7 +542,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - **UI:** ja
 - **Modell:** opus
 - **Umfang:** normal
-- **Dateien:** `packages/coach_core/lib/src/coach/fitness_form.dart`, `packages/coach_core/lib/src/profile/week_load.dart`, `packages/coach_core/lib/src/coach/weekly_report.dart`, `packages/coach_core/lib/src/analysis/activity_feed.dart`, `packages/coach_core/lib/src/health/morning_report.dart`, `packages/coach_core/lib/src/health/health_dashboard.dart`, `lib/features/training`, `lib/features/health`, `packages/coach_core/test`, `test/features/training_screen_test.dart`, `test/features/health_screen_test.dart`, `packages/coach_core/lib/src/l10n/en/activities.dart`, `packages/coach_core/lib/src/l10n/en/coach.dart`, `packages/coach_core/lib/src/l10n/store_texts.dart`, `packages/coach_core/lib/src/coach/recommendation.dart`, `lib/features/gym/gym_controller.dart`, `lib/features/ai/coach_facts.dart`, `lib/features/indoor/workout_library_screen.dart`, `lib/features/nutrition/nutrition_screen.dart`, `lib/features/today`
+- **Dateien:** `packages/coach_core/lib/src/gym/gym_session.dart`, `packages/coach_core/lib/src/coach/fitness_form.dart`, `packages/coach_core/lib/src/profile/week_load.dart`, `packages/coach_core/lib/src/coach/weekly_report.dart`, `packages/coach_core/lib/src/analysis/activity_feed.dart`, `packages/coach_core/lib/src/health/morning_report.dart`, `packages/coach_core/lib/src/health/health_dashboard.dart`, `lib/features/training`, `lib/features/health`, `packages/coach_core/test`, `test/features/training_screen_test.dart`, `test/features/health_screen_test.dart`, `packages/coach_core/lib/src/l10n/en/activities.dart`, `packages/coach_core/lib/src/l10n/en/coach.dart`, `packages/coach_core/lib/src/l10n/store_texts.dart`, `packages/coach_core/lib/src/coach/recommendation.dart`, `lib/features/gym/gym_controller.dart`, `lib/features/ai/coach_facts.dart`, `lib/features/indoor/workout_library_screen.dart`, `lib/features/nutrition/nutrition_screen.dart`, `lib/features/today`
 
 **Ziel:** Wer nur Apple Health oder Health Connect hat, bekommt Fitness, Ermüdung, Form und Wochenbelastung aus den eigenen Trainings und sieht keine Kacheln, die nie einen Wert bekommen.
 
@@ -559,6 +559,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Die leeren Zustände von Fitness & Form, Gesundheit, Erholung, Schlaf-Coach und Morgenbericht sagen, woher Werte kommen können: im Store Apple Health bzw. Health Connect mit Uhr, dazu Aufzeichnen, Pulsgurt und Nachtragen ohne Uhr
 - [ ] Mit Garmin-Werten ändern sich Zahlen und Anzeige nicht
 - [ ] Herzfrequenz (`training_pages.dart`): Zonenbereiche bei Schrift 2,0 mit sichtbarem Abstand; „Schätzung (90 % HFmax)“ bricht nicht zwischen „90“ und „%“ um
+- [ ] `GymSession.volumeKg` lässt eingebaute Halteübungen aus (`ExerciseLibrary`, `ExerciseTracking.time`); heute zählt eine Plank mit 10 kg und 60 s als 600 kg. Eigene Halteübungen bleiben unberührt, gespeicherte Daten ändern sich nicht
 
 **Tests:** `coach_core`: Kurve nur aus Health-Trainings, gemischt, nur Garmin (unverändert), Doppelte. Widget-Tests: Training und Gesundheit ohne Garmin-Werte. Bilder: `38-fitness-form`, `33-gesundheit`, `03-plan`.
 
