@@ -84,7 +84,7 @@ Future<ProviderContainer> _start(
   List<StoredMeal> meals, {
   QueryInterceptor? interceptor,
   DateTime Function()? clock,
-  Size size = const Size(1170, 4800),
+  Size size = const Size(1170, 6600),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 3;

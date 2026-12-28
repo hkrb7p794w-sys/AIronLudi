@@ -166,6 +166,17 @@ void main() {
     expect(vitals.averageHeartRate, 70);
   });
 
+  test('Morgen-Check: Stand zeigt Schlaf und Erholung aus der Eingabe von heute', () async {
+    final host = DirectoryWidgetHost(folder);
+    CoachSettings(store).morningChecks = const MorningCheckLog().saving(
+      MorningCheck(day: today, sleepMinutes: 450, feeling: MorningFeeling.tired),
+    );
+    await publisher(host).publish(now: now);
+    final vitals = (await WidgetStore(host).loadSnapshot())!.vitals!;
+    expect(vitals.recovery.value, 'Mäßig');
+    expect(vitals.sleep?.value, '7,5 h');
+  });
+
   test('Ampel der Widgets rechnet die Form über denselben Zeitraum wie die Screens', () async {
     final activities = [
       for (var offset = 0; offset < 175; offset++)

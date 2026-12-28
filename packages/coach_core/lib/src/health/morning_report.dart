@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/fitness_form.dart';
-import '../coach/hrv_trend.dart';
+import '../coach/morning_check.dart';
 import '../coach/recommendation.dart';
 import '../coach/recovery_level.dart';
 import '../coach/sleep_coach.dart';
@@ -132,7 +132,7 @@ final class MorningReport {
         PersonalNorm.fromDays(previous, today: reference, field: field);
 
     final items = <MorningItem>[
-      sleepDuration(metrics, need: sleep.targetHours, norm: norm((metrics) => metrics.sleepHours)),
+      _sleepWithOrigin(metrics, need: sleep.targetHours, norm: norm((metrics) => metrics.sleepHours)),
       sleepQuality(metrics),
       sleepStages(metrics, deepNorm: norm((metrics) => metrics.deepSleepSeconds)),
       restingHeartRate(metrics, norm: norm((metrics) => metrics.restingHeartRate)),
@@ -175,7 +175,7 @@ final class MorningReport {
         : RecoveryEvaluator.evaluate(
             metrics,
             restingHeartRate7DayAverage: restingAverage,
-            hrvTrend: HrvTrend.of(sorted, day: metrics.day),
+            hrvTrend: RecoveryEvaluator.hrvTrendFor(metrics, sorted),
           );
     items
       ..add(recovery(metrics, evaluated: evaluated))
@@ -257,6 +257,13 @@ final class MorningReport {
 
   static MorningItem _item(MorningMetric metric, String? value, MorningStatus status, String note) =>
       MorningItem(metric: metric, value: value, status: status, note: note);
+
+  static MorningItem _sleepWithOrigin(DailyMetrics? metrics, {required double need, required PersonalNorm? norm}) {
+    final item = sleepDuration(metrics, need: need, norm: norm);
+    if (metrics == null || !metrics.sleepIsReported) return item;
+    final value = durationText(metrics.sleepSeconds ?? 0);
+    return _item(item.metric, value, item.status, tr('{0} Deine Angabe, nicht gemessen.', [item.note]));
+  }
 
   static MorningItem sleepDuration(DailyMetrics? metrics, {required double need, required PersonalNorm? norm}) {
     final seconds = metrics?.sleepSeconds;
@@ -527,9 +534,10 @@ final class MorningReport {
       MorningMetric.recovery,
       parts.isEmpty ? evaluated.label : parts.join(' · '),
       status,
-      evaluated.level == RecoveryLevel.normal
-          ? tr('Erholungswerte unauffällig.')
-          : tr('Erholung: {0}.', [evaluated.label.toLowerCase()]),
+      metrics?.reportedReason ??
+          (evaluated.level == RecoveryLevel.normal
+              ? tr('Erholungswerte unauffällig.')
+              : tr('Erholung: {0}.', [evaluated.label.toLowerCase()])),
     );
   }
 

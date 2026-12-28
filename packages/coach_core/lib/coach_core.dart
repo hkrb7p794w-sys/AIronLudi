@@ -45,6 +45,7 @@ export 'src/coach/hrv_measurement.dart';
 export 'src/coach/hrv_trend.dart';
 export 'src/coach/live_heart_rate.dart';
 export 'src/coach/max_heart_rate.dart';
+export 'src/coach/morning_check.dart';
 export 'src/coach/period_review.dart';
 export 'src/coach/personal_note.dart';
 export 'src/coach/recommendation.dart';

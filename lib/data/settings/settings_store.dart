@@ -48,6 +48,7 @@ abstract final class SettingsKeys {
   static const recipes = 'coach.recipes';
   static const weights = 'coach.weights';
   static const sleep = 'coach.sleep';
+  static const morningChecks = 'coach.morningChecks';
   static const healthDashboard = 'coach.healthDashboard';
   static const todayDashboard = 'coach.todayDashboard';
   static const mobility = 'coach.mobility';

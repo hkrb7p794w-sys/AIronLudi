@@ -97,7 +97,7 @@ abstract final class TodayKpis {
             : hours >= targetHours - 1
             ? KpiStatus.moderate
             : KpiStatus.critical,
-        caption: tr('Ziel {0} h', [_decimal(targetHours)]),
+        caption: metrics!.sleepIsReported ? tr('Deine Angabe') : tr('Ziel {0} h', [_decimal(targetHours)]),
       );
     }
     return Kpi(title: tr('Schlaf'), value: '–', fraction: 0, status: KpiStatus.unknown, caption: tr('keine Daten'));
@@ -117,7 +117,8 @@ abstract final class TodayKpis {
     final (score, caption) = switch ((metrics?.trainingReadiness, metrics?.bodyBatteryAtWake)) {
       (final readiness?, _) => (readiness, ''),
       (_, final battery?) => (battery, AppTerms.bodyBattery),
-      _ => (null, level == null ? tr('keine Daten') : tr('Tagesampel')),
+      _ when level == null => (null, tr('keine Daten')),
+      _ => (null, metrics?.sleepIsReported ?? false ? tr('Deine Angabe') : tr('Tagesampel')),
     };
     if (score != null) {
       final measured = score >= 67

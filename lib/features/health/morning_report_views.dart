@@ -36,7 +36,7 @@ abstract final class MorningReportBuilder {
     ];
     final form = FitnessForm.seriesUntil(activities, gym: gym, today: today);
     return MorningReport.make(
-      days: days,
+      days: settings.morningChecks.applyTo(days, today: today),
       today: today,
       sleep: settings.sleep,
       goal: settings.profile.goal,

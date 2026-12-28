@@ -128,7 +128,7 @@ final class TodayController extends ChangeNotifier {
   }) {
     final today = CalendarDay.fromDate(now ?? DateTime.now());
     final state = RecoveryEvaluator.today(
-      days: days,
+      days: settings.morningChecks.applyTo(days, today: today),
       form: FitnessForm.seriesUntil(activities, gym: gym, today: today),
       today: today,
     );

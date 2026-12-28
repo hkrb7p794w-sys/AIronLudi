@@ -136,6 +136,25 @@ void main() {
     expect(app.connectedSources, isEmpty);
   });
 
+  test('Quellen gelten erst nach dem Abruf von heute als geprüft, auch wenn er scheitert', () async {
+    expect(model().hasCheckedSourcesToday, isTrue);
+    for (final app in [model(garminKey: 'k'), model(whoop: whoop(offline: () => true))]) {
+      await app.start();
+      expect(app.hasCheckedSourcesToday, isFalse);
+      await app.syncNow();
+      expect(app.hasCheckedSourcesToday, isTrue);
+    }
+  });
+
+  test('Morgenbericht als Mitteilung nutzt den Morgen-Check', () async {
+    final app = model();
+    expect(await app.morningSummary(), isNull);
+    app.settings.morningChecks = const MorningCheckLog().saving(
+      MorningCheck(day: CalendarDay.today(), sleepMinutes: 480, feeling: MorningFeeling.exhausted),
+    );
+    expect(await app.morningSummary(), RecoveryLevel.pause.headline);
+  });
+
   test('erfasste Mahlzeiten ohne Wasser und Planerfüllung', () async {
     final app = model();
     final today = CalendarDay.today();

@@ -21,6 +21,7 @@ import '../util/german_format.dart';
 import '../util/text_prefix.dart';
 import 'coaching_note.dart';
 import 'fitness_form.dart';
+import 'morning_check.dart';
 import 'sleep_coach.dart';
 
 final _digit = RegExp(r'\p{N}', unicode: true);
@@ -570,6 +571,7 @@ abstract final class ChatContext {
       lines.add('Zu wenige Schlafdaten für eine Einschätzung.');
     }
     final metrics = facts.todayMetrics;
+    if (metrics?.reportedContext(includesNumbers: full) case final context?) lines.add('Heute $context.');
     if (full && metrics != null) {
       if (metrics.restingHeartRate case final value?) lines.add('Ruhepuls heute: ${value.truncate()} (gemessen).');
       if (metrics.hrvLastNightAverage case final value?) {

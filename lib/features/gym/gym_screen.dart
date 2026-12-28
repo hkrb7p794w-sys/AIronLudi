@@ -121,7 +121,7 @@ class _GymScreenState extends ConsumerState<GymScreen> {
     gym.update(
       sessions: [for (final record in records) record.session],
       activities: results.$2,
-      days: days.take(3).toList(),
+      days: settings.morningChecks.applyTo(days.take(3).toList(), today: today),
       gym: settings.gym,
     );
     if (loadHints && !gym.hintSource.startsWith(tr('KI'))) {
@@ -194,6 +194,7 @@ class _GymScreenState extends ConsumerState<GymScreen> {
   Widget build(BuildContext context) {
     // Neuer Kalendertag (Mitternacht, Rückkehr in die App): neu laden wie `onDayChange`.
     ref.listen(currentDayProvider, (_, _) => unawaited(_reload()));
+    ref.listen(coachSettingsProvider.select((settings) => settings.morningChecks), (_, _) => unawaited(_reload()));
     final gym = ref.watch(gymControllerProvider);
     final settings = ref.watch(coachSettingsProvider);
     final active = gym.active;

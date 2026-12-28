@@ -263,7 +263,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
       activities: _activities,
       profile: ref.read(appModelProvider).sync.profile,
       hasGarminData: _days.isNotEmpty,
-      recovery: RecoveryEvaluator.today(days: _days, form: form, today: today).level,
+      recovery: RecoveryEvaluator.today(days: _checkedDays(today), form: form, today: today).level,
     );
   }
 
@@ -290,9 +290,12 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
     ),
   );
 
+  List<DailyMetrics> _checkedDays(CalendarDay day) =>
+      ref.read(coachSettingsProvider).morningChecks.applyTo(_days, today: day);
+
   String get _recoveryText {
     final state = RecoveryEvaluator.today(
-      days: _days,
+      days: _checkedDays(_controller.day),
       form: FitnessForm.seriesUntil(_activities, gym: _gym, today: _controller.day),
       today: _controller.day,
     );
@@ -322,6 +325,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
     listenPendingRoutes();
     // Neuer Kalendertag (Mitternacht, Rückkehr in die App): neu laden wie `onDayChange`.
     ref.listen(currentDayProvider, (_, _) => unawaited(_reload()));
+    ref.listen(coachSettingsProvider.select((settings) => settings.morningChecks), (_, _) => unawaited(_reload()));
     // Neuer oder angepasster Ausdauerplan ändert die Tagesziele.
     ref.listen(enduranceControllerProvider, (_, _) => unawaited(_reload()));
     final settings = ref.watch(coachSettingsProvider);

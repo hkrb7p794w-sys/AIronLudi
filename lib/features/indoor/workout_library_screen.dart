@@ -48,6 +48,7 @@ typedef WorkoutDay = ({
 final workoutDayProvider = FutureProvider.autoDispose<WorkoutDay>((ref) async {
   ref.watch(appModelProvider.select((model) => model.lastSync));
   final sickDay = ref.watch(coachSettingsProvider).illnessDay;
+  final checks = ref.watch(coachSettingsProvider).morningChecks;
   final today = CalendarDay.today();
   final (days, activities, gym) = await (
     ref.watch(metricsRepositoryProvider).range(from: today.adding(-400), to: today),
@@ -55,7 +56,7 @@ final workoutDayProvider = FutureProvider.autoDispose<WorkoutDay>((ref) async {
     ref.watch(gymRepositoryProvider).sessions(),
   ).wait;
   return workoutDay(
-    days: days,
+    days: checks.applyTo(days, today: today),
     activities: activities,
     gym: [for (final session in gym) GymItem.fromSession(session)],
     today: today,

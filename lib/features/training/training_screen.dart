@@ -186,7 +186,11 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     final settings = ref.read(coachSettingsProvider);
     final endurance = ref.read(enduranceControllerProvider).plan;
     final days = [..._days]..sort((a, b) => b.day.compareTo(a.day));
-    final state = RecoveryEvaluator.today(days: days, form: formPoints, today: today);
+    final state = RecoveryEvaluator.today(
+      days: settings.morningChecks.applyTo(days, today: today),
+      form: formPoints,
+      today: today,
+    );
     final strengthRecorded = _activities.any(
       (activity) => activity.day == today && activity.sport == ActivitySport.strength,
     );

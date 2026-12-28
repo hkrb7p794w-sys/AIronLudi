@@ -184,7 +184,12 @@ final class AppModel extends ChangeNotifier {
     final today = CalendarDay.fromDate(now ?? _clock());
     final days = await metrics.range(from: today.adding(-60), to: today);
     return MorningReportReminder.morningSummary(
-      MorningReport.make(days: days, today: today, sleep: settings.sleep, goal: settings.profile.goal),
+      MorningReport.make(
+        days: settings.morningChecks.applyTo(days, today: today),
+        today: today,
+        sleep: settings.sleep,
+        goal: settings.profile.goal,
+      ),
     );
   }
 
@@ -220,6 +225,12 @@ final class AppModel extends ChangeNotifier {
   /// Schutzgrenzen mit den neuesten Wägungen und Gesundheitsangaben abgleichen.
   void refreshGoalGuards() => settings.refreshGoalGuards(allWeights, garmin: sync.profile);
 
+  CalendarDay? _sourcesCheckedOn;
+
+  bool get hasCheckedSourcesToday => connectedSources.isEmpty || _sourcesCheckedOn == CalendarDay.fromDate(_clock());
+
+  void _markSourcesChecked() => _sourcesCheckedOn = CalendarDay.fromDate(_clock());
+
   /// Verbundene Quellen (für Vorrang und Doppelte).
   Set<DataProvider> get connectedSources => {
     if (garmin.isConfigured) DataProvider.garmin,
@@ -251,8 +262,17 @@ final class AppModel extends ChangeNotifier {
         SyncPlan.isDue(lastSync: whoop.lastSync, now: now);
     if ((garmin.isConfigured && garminDue && SyncPlan.isDue(lastSync: sync.lastSync, now: now)) || whoopDue) {
       await syncNow();
-    } else if (health.isEnabled && SyncPlan.isDue(lastSync: health.lastImport, now: now)) {
-      await health.importNow(garminConnected: garmin.isConfigured);
+      return;
+    }
+    try {
+      if (health.isEnabled && SyncPlan.isDue(lastSync: health.lastImport, now: now)) {
+        await health.importNow(garminConnected: garmin.isConfigured);
+      }
+    } finally {
+      if (!hasCheckedSourcesToday && !isSyncing) {
+        _markSourcesChecked();
+        notifyListeners();
+      }
     }
   }
 
@@ -312,6 +332,7 @@ final class AppModel extends ChangeNotifier {
       await transferSeasonPlan();
     } finally {
       isSyncing = false;
+      _markSourcesChecked();
       notifyListeners();
     }
   }

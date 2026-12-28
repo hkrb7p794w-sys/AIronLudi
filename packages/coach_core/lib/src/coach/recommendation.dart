@@ -9,6 +9,7 @@ import '../util/german_format.dart';
 import '../whoop/whoop.dart';
 import 'fitness_form.dart';
 import 'hrv_trend.dart';
+import 'morning_check.dart';
 import 'recovery_level.dart';
 
 /// Regelbasierte Tagesempfehlung – deterministisch, ohne Netzwerk. Die KI formuliert nur den Text dazu und darf die
@@ -152,7 +153,9 @@ abstract final class RecoveryEvaluator {
 
     // Die Schwellen prüfen die ungerundeten Sekunden. Die Anzeige rundet ab, sonst stünden 4:57 h als „5 h“ da.
     final seconds = metrics.sleepSeconds;
-    if (seconds != null) {
+    if (seconds != null && metrics.sleepIsReported) {
+      if (seconds < 6 * 3600) worsen(seconds < 5 * 3600 ? RecoveryLevel.pause : RecoveryLevel.locker);
+    } else if (seconds != null) {
       final hours = GermanFormat.decimal((seconds / 360).floorToDouble() / 10);
       if (seconds < 5 * 3600) {
         worsen(RecoveryLevel.pause);
@@ -162,6 +165,9 @@ abstract final class RecoveryEvaluator {
         reasons.add(tr('kurzer Schlaf ({0} h)', [hours]));
       }
     }
+
+    if (metrics.morningCheck case final check?) worsen(check.feeling.level);
+    if (metrics.reportedReason case final reason?) reasons.insert(0, reason);
 
     if (reasons.isEmpty) reasons.add(tr('keine Erholungswerte auffällig'));
     return Recommendation(level: level, reasons: reasons);
@@ -173,6 +179,7 @@ abstract final class RecoveryEvaluator {
     return (status != null && status != 'NONE') ||
         metrics.trainingReadiness != null ||
         metrics.sleepSeconds != null ||
+        metrics.morningCheck != null ||
         (metrics.restingHeartRate != null && restingHeartRate7DayAverage != null);
   }
 
@@ -196,7 +203,7 @@ abstract final class RecoveryEvaluator {
     final recommendation = evaluate(
       metrics ?? DailyMetrics(today),
       restingHeartRate7DayAverage: averageFor(metrics?.day ?? today),
-      hrvTrend: HrvTrend.of(days, day: metrics?.day ?? today),
+      hrvTrend: hrvTrendFor(metrics ?? DailyMetrics(today), days),
     ).limitedByForm(form);
     return TodayState(
       metrics: metrics,
@@ -204,6 +211,9 @@ abstract final class RecoveryEvaluator {
       isKnown: usable != null || recommendation.isLimitedByForm,
     );
   }
+
+  static HrvTrend? hrvTrendFor(DailyMetrics metrics, List<DailyMetrics> days) =>
+      metrics.morningCheck != null && metrics.hrvLastNightAverage == null ? null : HrvTrend.of(days, day: metrics.day);
 
   static TodayState todayFromActivities({
     required List<DailyMetrics> days,

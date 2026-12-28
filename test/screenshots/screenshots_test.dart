@@ -438,6 +438,22 @@ void _benchHistory(WidgetTester tester) {
   ];
 }
 
+Future<void> _toTop(WidgetTester tester) async {
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+  await settle(tester);
+}
+
+Future<void> _todayWithoutWatch(WidgetTester tester) async {
+  final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+  final metrics = container.read(metricsRepositoryProvider);
+  await tester.runAsync(() async {
+    for (final day in await metrics.all()) {
+      await metrics.replace(DailyMetrics(day.day));
+    }
+  });
+  await settle(tester);
+}
+
 List<Override> _fakeBluetooth() => [
   trainerTransportProvider.overrideWithValue(FakeTrainerTransport()..services['T1'] = {Ftms.service}),
   heartRateTransportProvider.overrideWithValue(FakeHeartRateTransport()),
@@ -456,6 +472,19 @@ final shots = <Shot>[
   Shot('01-heute', (t) async {
     if (_listing) await listingDay(t);
   }, long: true),
+  Shot('01-heute-ohne-uhr', _todayWithoutWatch, long: true),
+  Shot('01-heute-ohne-uhr-angabe', (t) async {
+    await _todayWithoutWatch(t);
+    await tapText(t, 'Müde');
+    await tapText(t, 'Speichern');
+    await _toTop(t);
+  }, long: true),
+  Shot('01-heute-ohne-uhr-aendern', (t) async {
+    await _todayWithoutWatch(t);
+    await tapText(t, 'Speichern');
+    await _toTop(t);
+    await tapText(t, 'Ändern');
+  }),
   Shot('02-verlauf', (t) => tab(t, 'Verlauf'), long: true),
   Shot('03-plan', (t) => tab(t, 'Training'), long: true),
   Shot('04-ernaehrung', (t) => tab(t, 'Ernährung'), long: true),

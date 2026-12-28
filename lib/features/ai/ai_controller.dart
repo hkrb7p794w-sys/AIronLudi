@@ -68,10 +68,11 @@ final class AIController extends ChangeNotifier {
     );
     snapshot = _today.snapshot;
     final day = CalendarDay.fromDate(time);
+    final checked = settings.morningChecks.applyTo(data.metrics, today: day);
     final rules = InsightRules.build(
       InsightRulesInput(
         now: time,
-        recommendation: data.metrics.any((metrics) => metrics.day >= day.adding(-1)) ? snapshot?.recommendation : null,
+        recommendation: checked.any((metrics) => metrics.day >= day.adding(-1)) ? snapshot?.recommendation : null,
         sleep: SleepCoach.report(days: data.metrics, settings: settings.sleep, goal: settings.profile.goal, today: day),
         gymObservations: GymCoach.observations(sessions: data.gym, today: day),
         nutritionGaps: nutritionGaps(meals: data.meals, settings: settings, garminProfile: sync.profile, today: day),
@@ -85,7 +86,7 @@ final class AIController extends ChangeNotifier {
     inbox = InsightInbox.merge(inbox, rules, now: time);
     if (!listEquals(inbox, settings.insights)) settings.insights = inbox;
     missing = CoachFacts.missing(
-      metrics: data.metrics,
+      metrics: checked,
       activities: data.activities,
       meals: data.meals,
       gym: data.gym,
