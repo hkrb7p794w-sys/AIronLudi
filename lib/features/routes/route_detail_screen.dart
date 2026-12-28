@@ -287,19 +287,17 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
   }
 
   Future<void> _rename(PlannedRoute route) async {
-    final controller = TextEditingController(text: route.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('Route umbenennen')),
-        content: TextField(controller: controller, autofocus: true, textCapitalization: TextCapitalization.sentences),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Abbrechen'))),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(tr('Sichern'))),
-        ],
-      ),
+    final name = await showTextDialog<String>(
+      context,
+      initial: route.name,
+      title: tr('Route umbenennen'),
+      content: (context, controller) =>
+          TextField(controller: controller, autofocus: true, textCapitalization: TextCapitalization.sentences),
+      actions: (context, controller) => [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Abbrechen'))),
+        FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(tr('Sichern'))),
+      ],
     );
-    controller.dispose();
     if (name == null || name.isEmpty) return;
     route.name = name;
     await ref.read(routeStoreProvider).save(route);

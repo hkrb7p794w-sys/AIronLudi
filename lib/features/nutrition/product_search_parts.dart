@@ -297,33 +297,11 @@ class _BottomBar extends StatelessWidget {
                 spacing: 10,
                 children: [
                   Expanded(
-                    child: TextField(
+                    child: AppSearchField(
                       controller: query,
                       autofocus: searchNow,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: tr('Suchen'),
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: ListenableBuilder(
-                          listenable: query,
-                          builder: (_, _) => query.text.isEmpty
-                              ? const SizedBox.shrink()
-                              : IconButton(
-                                  tooltip: tr('Leeren'),
-                                  icon: const Icon(Icons.clear),
-                                  onPressed: () {
-                                    query.clear();
-                                    onChanged();
-                                  },
-                                ),
-                        ),
-                        isDense: true,
-                        filled: true,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(99),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
+                      hint: tr('Suchen'),
+                      clearTooltip: tr('Leeren'),
                       onChanged: (_) => onChanged(),
                       onSubmitted: (_) => onSubmitted(),
                     ),

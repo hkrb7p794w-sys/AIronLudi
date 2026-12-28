@@ -178,7 +178,7 @@ const gymEnglish = <String, String>{
   'Beine bisher nicht erfasst.': 'No leg training logged yet.',
   'Beine zuletzt vor {0} Tagen.': 'Legs last trained {0} days ago.',
   'Übungen': 'Exercises',
-  'Übung oder Muskel suchen': 'Search exercise or muscle',
+  'Übung oder Muskel': 'Exercise or muscle',
   'Übung': 'Exercise',
   'Nächste Einheit': 'Next workout',
   'Dein nächstes Gewicht': 'Your next weight',

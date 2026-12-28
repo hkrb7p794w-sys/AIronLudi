@@ -458,28 +458,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// Suchfeld über allen Einstellungen (Verbesserungen Punkt 12).
   Widget _searchField() => Padding(
     padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-    child: TextField(
+    child: AppSearchField(
       key: const ValueKey('einstellungen-suche'),
       controller: _search,
-      textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
-        hintText: tr('Einstellungen durchsuchen'),
-        prefixIcon: const Icon(Icons.search),
-        isDense: true,
-        // Wie die Suche beim Erfassen: gefüllte Pille.
-        filled: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide.none),
-        suffixIcon: _query.isEmpty
-            ? null
-            : IconButton(
-                tooltip: tr('Suche leeren'),
-                icon: const Icon(Icons.cancel),
-                onPressed: () => setState(() {
-                  _search.clear();
-                  _query = '';
-                }),
-              ),
-      ),
+      hint: tr('Einstellungen durchsuchen'),
       onChanged: (text) => setState(() => _query = text),
     ),
   );

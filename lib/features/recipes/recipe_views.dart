@@ -530,19 +530,12 @@ class _RecipePreferencesScreenState extends ConsumerState<RecipePreferencesScree
         children: [
           FormSection(
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: DropdownButtonFormField<Diet>(
-                  initialValue: settings.nutrition.diet,
-                  isExpanded: true,
-                  decoration: InputDecoration(labelText: tr('Ernährungsweise')),
-                  items: [for (final diet in Diet.values) DropdownMenuItem(value: diet, child: Text(diet.label))],
-                  onChanged: (diet) {
-                    if (diet == null) return;
-                    final nutrition = settings.nutrition..diet = diet;
-                    settings.nutrition = nutrition;
-                  },
-                ),
+              MenuPickerTile<Diet>(
+                title: tr('Ernährungsweise'),
+                value: settings.nutrition.diet,
+                values: Diet.values,
+                label: (diet) => diet.label,
+                onChanged: (diet) => settings.nutrition = settings.nutrition..diet = diet,
               ),
             ],
           ),

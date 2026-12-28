@@ -98,10 +98,10 @@ class _WorkoutTextScreenState extends ConsumerState<WorkoutTextScreen> {
                 maxLines: null,
                 keyboardType: TextInputType.multiline,
                 autocorrect: false,
-                decoration: InputDecoration(
+                decoration: appFieldDecoration(
+                  context,
                   labelText: tr('Ein Abschnitt je Zeile'),
                   alignLabelWithHint: true,
-                  border: OutlineInputBorder(),
                 ),
               ),
             ),

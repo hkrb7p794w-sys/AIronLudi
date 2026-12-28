@@ -113,16 +113,10 @@ class _IndoorRaceCatalogScreenState extends ConsumerState<IndoorRaceCatalogScree
           preferredSize: const Size.fromHeight(56),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: TextField(
+            child: AppSearchField(
               key: const ValueKey('quads:rennen-suche'),
               controller: _search,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: tr('Rennen, Ort oder Land'),
-                prefixIcon: Icon(Icons.search),
-                isDense: true,
-                border: OutlineInputBorder(),
-              ),
+              hint: tr('Rennen, Ort oder Land'),
             ),
           ),
         ),

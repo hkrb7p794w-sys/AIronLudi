@@ -141,27 +141,24 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
   }
 
   Future<void> _pickDuration() async {
-    final controller = TextEditingController(text: _clock(_s.minutes));
-    final minutes = await showDialog<int>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('Dauer')),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.datetime,
-          decoration: InputDecoration(helperText: tr('h:mm oder Minuten, z. B. 1:45 oder 105')),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(_parseDuration(controller.text)),
-            child: const Text('OK'),
-          ),
-        ],
+    final minutes = await showTextDialog<int>(
+      context,
+      initial: _clock(_s.minutes),
+      title: tr('Dauer'),
+      content: (context, controller) => TextField(
+        controller: controller,
+        autofocus: true,
+        keyboardType: TextInputType.datetime,
+        decoration: InputDecoration(helperText: tr('h:mm oder Minuten, z. B. 1:45 oder 105')),
       ),
+      actions: (context, controller) => [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_parseDuration(controller.text)),
+          child: const Text('OK'),
+        ),
+      ],
     );
-    controller.dispose();
     if (minutes != null && minutes >= 10 && minutes <= 24 * 60) _set(_s.copyWith(minutes: minutes));
   }
 

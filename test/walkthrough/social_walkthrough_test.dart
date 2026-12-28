@@ -28,7 +28,11 @@ void main() {
     step('Konto erstellen');
     await tapText(tester, 'Konto erstellen');
     Future<void> fill(String label, String text) async {
-      final field = find.widgetWithText(TextField, label);
+      var field = find.widgetWithText(TextField, label);
+      final above = find.ancestor(of: find.text(label), matching: find.byType(MergeSemantics));
+      if (field.evaluate().isEmpty && above.evaluate().isNotEmpty) {
+        field = find.descendant(of: above.first, matching: find.byType(TextField));
+      }
       if (field.evaluate().isEmpty) return;
       await tester.enterText(await reveal(tester, field), text);
       await tester.pump();

@@ -219,17 +219,8 @@ class _FriendListState extends ConsumerState<FriendList> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: TextField(
-              controller: _query,
-              autocorrect: false,
-              decoration: InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: tr('Benutzername suchen'),
-                border: OutlineInputBorder(),
-              ),
-            ),
+            child: AppSearchField(controller: _query, autocorrect: false, hint: tr('Benutzername suchen')),
           ),
-          if (_failed?.section == _FriendSection.search) FormSection(children: _failureFor(_FriendSection.search)),
           if (_query.text.isNotEmpty)
             FormSection(
               header: tr('Suche'),
@@ -242,12 +233,14 @@ class _FriendListState extends ConsumerState<FriendList> {
                       style: TextStyle(color: secondary),
                     ),
                   ),
-                for (final person in _results)
+                for (final person in _results) ...[
+                  ..._failureFor(_FriendSection.search, person.username),
                   _PersonActionTile(
                     person: person,
                     onTap: person.relation == SocialRelation.me ? null : () => _open(person),
                     actions: [Flexible(child: _searchAction(person))],
                   ),
+                ],
               ],
             ),
           if (friends.incoming.isNotEmpty)

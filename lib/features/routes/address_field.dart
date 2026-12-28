@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../services/routing/routing_providers.dart';
+import '../../ui/components.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 
@@ -219,43 +220,38 @@ class _AddressFieldState extends ConsumerState<AddressField> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: TextField(
+          child: AppSearchField(
             controller: _controller,
             focusNode: _focus,
             enabled: widget.enabled,
             autofocus: widget.autofocus,
-            textInputAction: TextInputAction.search,
-            keyboardType: TextInputType.streetAddress,
             autocorrect: false,
+            keyboardType: TextInputType.streetAddress,
             onChanged: _changed,
             onSubmitted: (text) => unawaited(_search(text, typing: false)),
-            decoration: InputDecoration(
-              hintText: widget.hint,
-              // Bei großer Schrift umbrechen statt „Startadresse oder …“.
-              hintMaxLines: 2,
-              border: InputBorder.none,
-              prefixIcon: Icon(widget.icon, color: widget.color),
-              suffixIcon: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_searching)
-                    const Padding(
-                      padding: EdgeInsets.all(14),
-                      child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                    )
-                  else if (_controller.text.isNotEmpty && _focus.hasFocus)
-                    IconButton(tooltip: tr('Leeren'), icon: const Icon(Icons.cancel, size: 18), onPressed: _clear),
-                  if (point != null && !_focus.hasFocus)
-                    IconButton(
-                      tooltip: isFavorite ? tr('Aus Favoriten entfernen') : tr('Als Favorit speichern'),
-                      icon: Icon(
-                        isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
-                        color: isFavorite ? AppPalette.amber : secondary,
-                      ),
-                      onPressed: widget.enabled ? () => unawaited(_toggleFavorite(point)) : null,
+            hint: widget.hint,
+            hintMaxLines: 2,
+            prefixIcon: Icon(widget.icon, color: widget.color),
+            suffix: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_searching)
+                  const Padding(
+                    padding: EdgeInsets.all(14),
+                    child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                  )
+                else if (_controller.text.isNotEmpty && _focus.hasFocus)
+                  IconButton(tooltip: tr('Leeren'), icon: const Icon(Icons.cancel, size: 18), onPressed: _clear),
+                if (point != null && !_focus.hasFocus)
+                  IconButton(
+                    tooltip: isFavorite ? tr('Aus Favoriten entfernen') : tr('Als Favorit speichern'),
+                    icon: Icon(
+                      isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                      color: isFavorite ? AppPalette.amber : secondary,
                     ),
-                ],
-              ),
+                    onPressed: widget.enabled ? () => unawaited(_toggleFavorite(point)) : null,
+                  ),
+              ],
             ),
           ),
         ),
@@ -295,47 +291,21 @@ Future<String?> askFavoriteName(BuildContext context, {String initial = ''}) => 
 
 /// Namen erfragen; `null` bei Abbruch oder leerem Namen.
 Future<String?> askName(BuildContext context, {required String title, String initial = '', String? hint}) async {
-  final name = await showDialog<String>(
-    context: context,
-    builder: (_) => _NameDialog(title: title, initial: initial, hint: hint),
-  );
-  return name == null || name.isEmpty ? null : name;
-}
-
-/// Eigenes Widget, damit das Textfeld erst nach dem Ausblenden des Dialogs freigegeben wird.
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.title, required this.initial, this.hint});
-
-  final String title;
-  final String initial;
-  final String? hint;
-
-  @override
-  State<_NameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<_NameDialog> {
-  late final _controller = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: TextField(
-      controller: _controller,
+  final name = await showTextDialog<String>(
+    context,
+    title: title,
+    initial: initial,
+    content: (dialog, controller) => TextField(
+      controller: controller,
       autofocus: true,
       textCapitalization: TextCapitalization.sentences,
-      decoration: InputDecoration(hintText: widget.hint),
-      onSubmitted: (text) => Navigator.pop(context, text.trim()),
+      decoration: InputDecoration(hintText: hint),
+      onSubmitted: (text) => Navigator.pop(dialog, text.trim()),
     ),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Abbrechen'))),
-      FilledButton(onPressed: () => Navigator.pop(context, _controller.text.trim()), child: Text(tr('Sichern'))),
+    actions: (dialog, controller) => [
+      TextButton(onPressed: () => Navigator.pop(dialog), child: Text(tr('Abbrechen'))),
+      FilledButton(onPressed: () => Navigator.pop(dialog, controller.text.trim()), child: Text(tr('Sichern'))),
     ],
   );
+  return name == null || name.isEmpty ? null : name;
 }

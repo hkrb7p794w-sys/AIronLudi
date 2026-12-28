@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/repositories/meal_repository.dart';
 import '../../data/storage.dart';
+import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import 'meal_editor.dart';
 
@@ -127,10 +128,7 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: TextField(
-                controller: _search,
-                decoration: InputDecoration(hintText: tr('Lebensmittel suchen'), prefixIcon: Icon(Icons.search)),
-              ),
+              child: AppSearchField(controller: _search, hint: tr('Lebensmittel suchen')),
             ),
             Expanded(
               child: shown.isEmpty

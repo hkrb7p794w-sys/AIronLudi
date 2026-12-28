@@ -362,7 +362,7 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         border: InputBorder.none,
-        hintStyle: TextStyle(color: ios.tertiaryLabel),
+        hintStyle: TextStyle(color: dark ? ios.secondaryLabel.withValues(alpha: 0.68) : scheme.onSurfaceVariant),
         labelStyle: TextStyle(color: scheme.onSurfaceVariant),
         floatingLabelStyle: TextStyle(color: scheme.onSurfaceVariant),
       ),

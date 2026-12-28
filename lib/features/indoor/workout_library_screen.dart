@@ -247,11 +247,10 @@ class _WorkoutLibraryScreenState extends ConsumerState<WorkoutLibraryScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextField(
+                AppSearchField(
                   key: const ValueKey('quads:bib-suche'),
                   controller: _search,
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(labelText: tr('Workout suchen'), prefixIcon: Icon(Icons.search)),
+                  hint: tr('Workout suchen'),
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: LiquidSpacing.m),

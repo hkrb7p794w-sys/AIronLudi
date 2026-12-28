@@ -353,12 +353,7 @@ class _PromptEditorState extends ConsumerState<PromptEditor> {
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: TextField(
-                  controller: _text,
-                  minLines: 6,
-                  maxLines: 16,
-                  decoration: const InputDecoration(border: OutlineInputBorder()),
-                ),
+                child: TextField(controller: _text, minLines: 6, maxLines: 16, decoration: appFieldDecoration(context)),
               ),
             ],
           ),

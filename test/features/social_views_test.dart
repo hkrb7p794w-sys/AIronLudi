@@ -79,6 +79,7 @@ final class _Worker {
     _comment('c2', 'lena', 'Lena', 'Nein!'),
   ];
   final blocked = <String>{};
+  int hits = 1;
 
   late final transport = FakeHttpTransport(_handle);
 
@@ -127,6 +128,7 @@ final class _Worker {
       }),
       'GET /v1/social/search' => _json({
         'people': [
+          for (var i = 1; i < hits; i++) {'username': 'p$i', 'displayName': 'Person $i', 'relation': 'none'},
           {
             'username': '${query}x',
             'displayName': 'Treffer $query',
@@ -394,6 +396,20 @@ void main() {
     worker.failing.clear();
     await _tap(tester, find.text('Erneut versuchen'));
     expect(find.text('Anfrage nicht zurückgezogen'), findsNothing);
+  });
+
+  testWidgets('Suche: Scheitert der zehnte Treffer, steht der Fehler direkt über ihm und ist zu sehen', (tester) async {
+    final worker = _Worker()
+      ..hits = 10
+      ..failing.add('POST /v1/social/friends/nex');
+    await _signedIn(tester, worker, const FriendsScreen(initialPage: FriendsPage.friends));
+    await _search(tester, 'ne');
+    await _tap(tester, find.text('Hinzufügen').last);
+    final failure = find.text('Anfrage nicht gesendet');
+    expect(failure.hitTestable(), findsOneWidget);
+    final top = tester.getTopLeft(failure).dy;
+    expect(top, greaterThan(tester.getTopLeft(find.text('Person 9')).dy));
+    expect(top, lessThan(tester.getTopLeft(find.text('Treffer ne')).dy));
   });
 
   testWidgets('Challenge ohne Freunde: Fußtext widerspricht der laufenden Challenge nicht', (tester) async {

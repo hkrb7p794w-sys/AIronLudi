@@ -76,24 +76,21 @@ class _UserList extends StatelessWidget {
   }
 
   Future<void> _rename(BuildContext context, LocalUser user) async {
-    final controller = TextEditingController(text: user.displayName);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('Anzeigename')),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 40,
-          decoration: InputDecoration(hintText: user.username),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
-          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text), child: Text(tr('Sichern'))),
-        ],
+    final name = await showTextDialog<String>(
+      context,
+      initial: user.displayName,
+      title: tr('Anzeigename'),
+      content: (context, controller) => TextField(
+        controller: controller,
+        autofocus: true,
+        maxLength: 40,
+        decoration: InputDecoration(hintText: user.username),
       ),
+      actions: (context, controller) => [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
+        FilledButton(onPressed: () => Navigator.of(context).pop(controller.text), child: Text(tr('Sichern'))),
+      ],
     );
-    controller.dispose();
     if (name == null) return;
     try {
       await session.rename(user.id, name);
@@ -231,6 +228,7 @@ class _AddUserDialogState extends State<_AddUserDialog> {
   Widget build(BuildContext context) {
     final valid = _username.text.trim().isNotEmpty && _problem == null;
     return AlertDialog(
+      scrollable: true,
       title: Text(tr('Neuer Benutzer')),
       content: Column(
         mainAxisSize: MainAxisSize.min,

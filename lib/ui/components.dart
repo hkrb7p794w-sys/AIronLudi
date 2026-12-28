@@ -189,6 +189,192 @@ class AppChip extends StatelessWidget {
 /// hinter dem Symbol.
 abstract interface class LeadingFormRow {}
 
+InputDecoration appFieldDecoration(
+  BuildContext context, {
+  String? hintText,
+  String? labelText,
+  Widget? prefixIcon,
+  Widget? suffixIcon,
+  int? hintMaxLines,
+  bool alignLabelWithHint = false,
+  double radius = LiquidRadii.inner,
+}) {
+  final scheme = Theme.of(context).colorScheme;
+  OutlineInputBorder border([BorderSide side = BorderSide.none]) =>
+      OutlineInputBorder(borderRadius: BorderRadius.circular(radius), borderSide: side);
+  return InputDecoration(
+    hintText: hintText,
+    labelText: labelText,
+    prefixIcon: prefixIcon,
+    suffixIcon: suffixIcon,
+    hintMaxLines: hintMaxLines,
+    alignLabelWithHint: alignLabelWithHint,
+    isDense: true,
+    filled: true,
+    fillColor: scheme.surfaceContainerHighest,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    border: border(),
+    enabledBorder: border(),
+    disabledBorder: border(),
+    focusedBorder: border(BorderSide(color: scheme.primary, width: 2)),
+  );
+}
+
+class AppSearchField extends StatefulWidget {
+  const AppSearchField({
+    super.key,
+    required this.hint,
+    this.controller,
+    this.focusNode,
+    this.onChanged,
+    this.onSubmitted,
+    this.autofocus = false,
+    this.enabled = true,
+    this.autocorrect = true,
+    this.keyboardType,
+    this.hintMaxLines,
+    this.prefixIcon = const Icon(Icons.search),
+    this.suffix,
+    this.clearTooltip,
+  });
+
+  final String hint;
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final bool autofocus;
+  final bool enabled;
+  final bool autocorrect;
+  final TextInputType? keyboardType;
+  final int? hintMaxLines;
+  final Widget prefixIcon;
+
+  final Widget? suffix;
+  final String? clearTooltip;
+
+  @override
+  State<AppSearchField> createState() => _AppSearchFieldState();
+}
+
+class _AppSearchFieldState extends State<AppSearchField> {
+  TextEditingController? _own;
+
+  TextEditingController get _controller => widget.controller ?? (_own ??= TextEditingController());
+
+  @override
+  void dispose() {
+    _own?.dispose();
+    super.dispose();
+  }
+
+  void _clear() {
+    _controller.clear();
+    widget.onChanged?.call('');
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _controller,
+    builder: (context, _) => TextField(
+      controller: _controller,
+      focusNode: widget.focusNode,
+      autofocus: widget.autofocus,
+      enabled: widget.enabled,
+      autocorrect: widget.autocorrect,
+      keyboardType: widget.keyboardType,
+      textInputAction: TextInputAction.search,
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      decoration: appFieldDecoration(
+        context,
+        hintText: widget.hint,
+        hintMaxLines: widget.hintMaxLines,
+        radius: LiquidRadii.pill,
+        prefixIcon: widget.prefixIcon,
+        suffixIcon:
+            widget.suffix ??
+            (_controller.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: widget.clearTooltip ?? tr('Suche leeren'),
+                    icon: const Icon(Icons.cancel),
+                    onPressed: _clear,
+                  )),
+      ),
+    ),
+  );
+}
+
+Future<T?> showTextDialog<T>(
+  BuildContext context, {
+  required String title,
+  String initial = '',
+  required Widget Function(BuildContext dialog, TextEditingController controller) content,
+  required List<Widget> Function(BuildContext dialog, TextEditingController controller) actions,
+}) => showDialog<T>(
+  context: context,
+  builder: (_) => _TextDialog(
+    initial: initial,
+    builder: (dialog, controller) => AlertDialog(
+      scrollable: true,
+      title: Text(title),
+      content: content(dialog, controller),
+      actions: actions(dialog, controller),
+    ),
+  ),
+);
+
+class _TextDialog extends StatefulWidget {
+  const _TextDialog({required this.initial, required this.builder});
+
+  final String initial;
+  final Widget Function(BuildContext dialog, TextEditingController controller) builder;
+
+  @override
+  State<_TextDialog> createState() => _TextDialogState();
+}
+
+class _TextDialogState extends State<_TextDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _controller);
+}
+
+double searchRowHeight(BuildContext context) => math.max(56, MediaQuery.textScalerOf(context).scale(17) * 1.25 + 32);
+
+class SearchRow extends StatelessWidget implements PreferredSizeWidget {
+  const SearchRow({super.key, required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Size get preferredSize => Size.fromHeight(height);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+    child: Center(child: child),
+  );
+}
+
+ButtonStyle filledIconButtonStyle(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  return IconButton.styleFrom(
+    backgroundColor: Theme.of(context).filledButtonTheme.style?.backgroundColor?.resolve({}) ?? scheme.primary,
+    foregroundColor: scheme.onPrimary,
+    disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.38),
+  );
+}
+
 /// Gruppierter Abschnitt wie `Section` in einem `Form`: Überschrift, Inhalt auf einer Glasfläche ([LiquidSurface]) mit
 /// Trennlinien zwischen den Zeilen (eingerückt bis zum Text, wie bei iOS), Fußnote.
 class FormSection extends StatelessWidget {
@@ -235,7 +421,9 @@ class FormSection extends StatelessWidget {
           if (header case final header?)
             Padding(
               padding: const EdgeInsets.only(left: 18, right: 18, bottom: 8),
-              child: Text(header.toUpperCase(), style: LiquidText.sectionHeader(context)),
+              child: hasLargeText(context)
+                  ? WholeWordsText(header.toUpperCase(), style: LiquidText.sectionHeader(context))
+                  : Text(header.toUpperCase(), style: LiquidText.sectionHeader(context)),
             ),
           if (children.isNotEmpty)
             LiquidSurface(
@@ -297,16 +485,25 @@ class LabeledRow extends StatelessWidget {
 /// Zeile mit einem breiten Knopf, Menü oder Status rechts. Bei großer Schrift rückt er unter den Text, sonst bliebe für den Titel nur
 /// eine Spalte mit einzelnen Buchstaben.
 class StackingTile extends StatelessWidget {
-  const StackingTile({super.key, this.leading, required this.title, this.subtitle, required this.trailing, this.onTap});
+  const StackingTile({
+    super.key,
+    this.leading,
+    required this.title,
+    this.subtitle,
+    required this.trailing,
+    this.onTap,
+    this.stacked,
+  });
 
   final Widget? leading;
   final Widget title;
   final Widget? subtitle;
   final Widget trailing;
   final VoidCallback? onTap;
+  final bool? stacked;
 
   @override
-  Widget build(BuildContext context) => hasLargeText(context)
+  Widget build(BuildContext context) => stacked ?? hasLargeText(context)
       ? ListTile(
           leading: leading,
           title: title,
@@ -359,44 +556,72 @@ class MenuPickerTile<T extends Object> extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final theme = Theme.of(context);
+      final rowStyle = theme.textTheme.bodyLarge;
+      final rowWidth = constraints.maxWidth - 2 * _tilePadding;
+      final text = label(value);
+      final valueRoom = rowWidth - 2 * _gap - _iconSize - widestWordWidth(context, title, rowStyle);
+      final valueWord = widestWordWidth(context, text, rowStyle);
+      return hasLargeText(context) || valueWord + 1 > valueRoom
+          ? _stacked(context, text)
+          : _sideBySide(context, text, math.max(valueWord + 1, math.min(valueRoom, rowWidth * 0.55)));
+    },
+  );
+
+  static const _tilePadding = 16.0;
+  static const _gap = 8.0;
+  static const _iconSize = 18.0;
+
+  Widget _arrow(BuildContext context) =>
+      Icon(Icons.unfold_more, size: _iconSize, color: Theme.of(context).colorScheme.primary);
+
+  Widget _stacked(BuildContext context, String text) {
     final theme = Theme.of(context);
-    if (hasLargeText(context)) {
-      return ListTile(
-        title: Text(title),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label(value), style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.primary)),
-            if (detail case final detail?) Text(detail),
-          ],
-        ),
-        trailing: Icon(Icons.unfold_more, size: 18, color: theme.colorScheme.primary),
-        onTap: () => unawaited(_open(context)),
-      );
-    }
     return ListTile(
-      title: Row(
-        spacing: 8,
+      title: WholeWordsText(title),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(title)),
-          Flexible(
-            child: Text(
-              label(value),
-              textAlign: TextAlign.end,
-              style: TextStyle(color: theme.colorScheme.primary),
-            ),
+          Row(
+            spacing: _gap,
+            children: [
+              Flexible(
+                child: Text(text, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.primary)),
+              ),
+              _arrow(context),
+            ],
           ),
-          Icon(Icons.unfold_more, size: 18, color: theme.colorScheme.primary),
+          if (detail case final detail?) Text(detail),
         ],
       ),
-      subtitle: switch (detail) {
-        final detail? => Text(detail),
-        null => null,
-      },
       onTap: () => unawaited(_open(context)),
     );
   }
+
+  Widget _sideBySide(BuildContext context, String text, double valueWidth) => ListTile(
+    title: Row(
+      spacing: _gap,
+      children: [
+        Expanded(child: Text(title)),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: valueWidth),
+          child: Text(
+            text,
+            textAlign: TextAlign.end,
+            style: TextStyle(color: Theme.of(context).colorScheme.primary),
+          ),
+        ),
+        _arrow(context),
+      ],
+    ),
+    subtitle: switch (detail) {
+      final detail? => Text(detail),
+      null => null,
+    },
+    onTap: () => unawaited(_open(context)),
+  );
 }
 
 /// Zahlenfeld mit deutscher Tastatur (Komma).

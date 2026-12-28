@@ -3,6 +3,7 @@ import 'package:aironludi/app/user_providers.dart';
 import 'package:aironludi/features/endurance/endurance_controller.dart';
 import 'package:aironludi/features/endurance/endurance_screens.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:aironludi/ui/weekday_picker.dart';
 import 'package:coach_core/coach_core.dart';
@@ -46,8 +47,8 @@ void main() {
     expect(find.text('Schwerpunkt'), findsOneWidget);
 
     // Lange Einheit: nur gewählte Trainingstage; fällt ihr Tag weg, rückt sie auf einen gewählten Tag.
-    DropdownButton<Weekday> longDay() => tester.widget(find.byType(DropdownButton<Weekday>));
-    List<Weekday?> offered() => [for (final item in longDay().items!) item.value];
+    MenuPickerTile<Weekday> longDay() => tester.widget(find.byType(MenuPickerTile<Weekday>));
+    List<Weekday?> offered() => longDay().values;
     final chips = find.byType(WeekdayPicker);
     await tester.scrollUntilVisible(chips, 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
@@ -58,7 +59,7 @@ void main() {
     expect(chosen, isNotEmpty);
     expect(offered(), contains(longDay().value));
     if (chosen.length >= 2) {
-      final removed = longDay().value!;
+      final removed = longDay().value;
       await tester.tap(find.descendant(of: chips, matching: find.text(removed.short)));
       await tester.pumpAndSettle();
       expect(offered(), isNot(contains(removed)));
