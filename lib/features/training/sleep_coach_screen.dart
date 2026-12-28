@@ -27,6 +27,7 @@ class SleepCoachScreen extends ConsumerStatefulWidget {
 class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
   List<DailyMetrics> _days = const [];
   String? _scheduled;
+  bool _loaded = false;
 
   @override
   void initState() {
@@ -37,7 +38,16 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
   Future<void> _load() async {
     final today = CalendarDay.today();
     final days = await ref.read(metricsRepositoryProvider).range(from: today.adding(-60), to: today);
-    if (mounted) setState(() => _days = days);
+    if (!mounted) return;
+    setState(() {
+      _days = days;
+      _loaded = true;
+    });
+  }
+
+  Future<void> _fetch() async {
+    await ref.read(appModelProvider).syncNow();
+    if (mounted) await _load();
   }
 
   void _change(CoachSettings settings, void Function(SleepSettings sleep) update) {
@@ -141,7 +151,16 @@ class _SleepCoachScreenState extends ConsumerState<SleepCoachScreen> {
               ],
             ),
           ] else
-            FormSection(children: [ConnectSourceNotice(text: sleepSourcesText)]),
+            FormSection(
+              children: [
+                MissingValuesNotice(
+                  loaded: _loaded,
+                  unconnected: sleepSourcesText,
+                  connected: tr('In den letzten 7 Tagen weniger als drei Nächte mit Schlafdaten.'),
+                  onFetch: _fetch,
+                ),
+              ],
+            ),
           if (recent.isNotEmpty)
             FormSection(
               header: tr('Letzte 14 Nächte'),

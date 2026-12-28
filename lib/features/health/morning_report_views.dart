@@ -9,7 +9,6 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
-import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../endurance/endurance_controller.dart';
 import '../today/today_controller.dart';
@@ -302,26 +301,6 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
     if (mounted) await _reload();
   }
 
-  Widget _emptyNotice() {
-    if (!_loaded) return ListTile(title: Text(tr('Werte werden geladen …')));
-    final (:connected, :syncing, :error) = ref.watch(
-      appModelProvider.select(
-        (model) => (connected: model.connectedSources.isNotEmpty, syncing: model.isSyncing, error: model.lastError),
-      ),
-    );
-    if (!connected) return ConnectSourceNotice(text: healthSourcesText);
-    void retry() => unawaited(_fetch());
-    if (error != null) {
-      return ErrorNotice(title: tr('Abruf hat nicht geklappt'), message: error, onRetry: retry, busy: syncing);
-    }
-    return EmptyNotice(
-      text: tr('Seit 30 Tagen keine Werte.'),
-      action: syncing ? tr('Wird abgerufen …') : tr('Erneut abrufen'),
-      icon: Icons.refresh,
-      onAction: retry,
-    );
-  }
-
   String _missingFooter(WatchValues watch) {
     if (watch.bodyBattery && watch.stress && watch.readiness) {
       return tr(
@@ -361,7 +340,16 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             if (report.items.isEmpty)
-              FormSection(children: [_emptyNotice()])
+              FormSection(
+                children: [
+                  MissingValuesNotice(
+                    loaded: _loaded,
+                    unconnected: healthSourcesText,
+                    connected: noValuesText(days: WatchValues.windowDays),
+                    onFetch: _fetch,
+                  ),
+                ],
+              )
             else
               FormSection(
                 footer: report.isFromYesterday

@@ -127,6 +127,8 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
   List<GymItem> _gym = const [];
   TodayFocus? _focus;
 
+  bool _loaded = false;
+
   @override
   void initState() {
     super.initState();
@@ -146,7 +148,13 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
       _activities = results.$2;
       _gym = [for (final session in results.$3) GymItem.fromSession(session)];
       _focus = plannedFocus(ref, days: _days, activities: _activities, gym: _gym);
+      _loaded = true;
     });
+  }
+
+  Future<void> _fetch() async {
+    await ref.read(appModelProvider).syncNow();
+    if (mounted) await _reload();
   }
 
   void _push(Widget screen) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)));
@@ -186,6 +194,11 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
       for (final entry in settings.healthDashboard.entries)
         if (!entry.hidden && !entry.kind.isWatchOnly && !available.contains(entry.kind)) entry,
     ];
+    final addable = available.isEmpty
+        ? null
+        : tr('Für deine Übersicht fehlen noch Werte; {0} kannst du über „Anpassen“ hinzufügen.', [
+            available.map((kind) => kind.title).join(', '),
+          ]);
     final theme = Theme.of(context);
     final secondary = theme.colorScheme.onSurfaceVariant;
     return Scaffold(
@@ -204,10 +217,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          await model.syncNow();
-          await _reload();
-        },
+        onRefresh: _fetch,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -258,12 +268,11 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
               )
             else if (visible.isEmpty)
               _Card(
-                child: ConnectSourceNotice(
-                  text: available.isEmpty
-                      ? healthSourcesText
-                      : tr('Für deine Übersicht fehlen noch Werte; {0} kannst du über „Anpassen“ hinzufügen.', [
-                          available.map((kind) => kind.title).join(', '),
-                        ]),
+                child: MissingValuesNotice(
+                  loaded: _loaded,
+                  unconnected: addable ?? healthSourcesText,
+                  connected: addable ?? noValuesText(days: WatchValues.windowDays),
+                  onFetch: _fetch,
                 ),
               )
             else
@@ -307,7 +316,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
                   );
                 },
               ),
-            if (missing.isNotEmpty)
+            if (_loaded && missing.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 16),
                 child: Text(

@@ -37,6 +37,10 @@ List<GarminActivity> _runs(CalendarDay today, {required bool measured}) => [
     _run(today.adding(-offset), measured ? offset + 1 : -offset - 1, load: measured ? 60 : null),
 ];
 
+TrainingController _emptyTraining() =>
+    TrainingController()
+      ..update(days: [], activities: [], profile: null, watchZones: null, overrides: const HeartRateOverrides());
+
 Future<void> _open(
   WidgetTester tester,
   Widget screen, {
@@ -139,7 +143,7 @@ void main() {
 
       await expectSources(const FitnessFormScreen(points: []), action: 'Training aufzeichnen');
       await expectSources(const HealthScreen());
-      await expectSources(RecoveryScreen(controller: TrainingController(), onRefresh: () async {}));
+      await expectSources(RecoveryScreen(controller: _emptyTraining(), onRefresh: () async {}));
       await expectSources(const SleepCoachScreen());
       await expectSources(const MorningReportScreen());
     });
@@ -406,43 +410,80 @@ void main() {
     expect(find.text('MEINE SPORTARTEN'), findsOneWidget);
   });
 
-  testWidgets('Morgenbericht ohne Werte: verbundene Quelle bietet erneutes Abrufen statt Verbinden', (tester) async {
-    await _open(
-      tester,
-      const MorningReportScreen(),
-      prepare: (container) => container.read(healthImportServiceProvider).isEnabled = true,
-    );
-    expect(find.text('Seit 30 Tagen keine Werte.'), findsOneWidget);
-    expect(find.text('Quelle verbinden'), findsNothing);
-
-    final container = ProviderScope.containerOf(tester.element(find.byType(MorningReportScreen)));
-    unawaited(
-      container.read(metricsRepositoryProvider).merge(DailyMetrics(CalendarDay.today())..sleepSeconds = 8 * 3600),
-    );
-    await tester.tap(find.text('Erneut abrufen'));
-    for (var round = 0; round < 5; round++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump();
+  for (final (name, screen, text, returned) in [
+    ('Morgenbericht', const MorningReportScreen(), 'Seit 30 Tagen keine Werte.', 'Schlafdauer'),
+    ('Gesundheit', const HealthScreen(), 'Seit 30 Tagen keine Werte.', 'Schlaf'),
+    (
+      'Schlaf-Coach',
+      const SleepCoachScreen(),
+      'In den letzten 7 Tagen weniger als drei Nächte mit Schlafdaten.',
+      'HEUTE NACHT',
+    ),
+    ('Erholung', null, 'Seit 28 Tagen keine Werte.', 'Schlaf'),
+  ]) {
+    Future<void> show(WidgetTester tester, {String? error}) async {
+      await _open(
+        tester,
+        screen ?? const TrainingScreen(section: TrainingSection.history),
+        prepare: (container) {
+          container.read(healthImportServiceProvider).isEnabled = true;
+          if (error != null) container.read(appModelProvider).syncErrors[DataProvider.appleHealth] = error;
+        },
+      );
+      if (screen == null) {
+        await tester.tap(find.text('Erholung'));
+        await tester.pumpAndSettle();
+      }
     }
-    await tester.pumpAndSettle();
-    expect(find.text('Schlafdauer'), findsOneWidget);
-    expect(find.text('Seit 30 Tagen keine Werte.'), findsNothing);
-  });
 
-  testWidgets('Morgenbericht ohne Werte: ein fehlgeschlagener Abruf nennt den Fehler', (tester) async {
-    await _open(
-      tester,
-      const MorningReportScreen(),
-      prepare: (container) {
-        container.read(healthImportServiceProvider).isEnabled = true;
-        container.read(appModelProvider).syncErrors[DataProvider.appleHealth] = 'Zugriff fehlt';
-      },
-    );
-    expect(find.text('Abruf hat nicht geklappt'), findsOneWidget);
-    expect(find.textContaining('Zugriff fehlt'), findsOneWidget);
-    expect(find.text('Erneut versuchen'), findsOneWidget);
-    expect(find.text('Quelle verbinden'), findsNothing);
-  });
+    testWidgets('$name ohne Werte: verbundene Quelle bietet erneutes Abrufen statt Verbinden', (tester) async {
+      await show(tester);
+      expect(find.text(text), findsOneWidget);
+      expect(find.text('Quelle verbinden'), findsNothing);
+
+      final container = ProviderScope.containerOf(tester.element(find.text(text)));
+      for (var night = 0; night < 3; night++) {
+        unawaited(
+          container
+              .read(metricsRepositoryProvider)
+              .merge(DailyMetrics(CalendarDay.today().adding(-night))..sleepSeconds = 8 * 3600),
+        );
+      }
+      await tester.tap(find.text('Erneut abrufen'));
+      for (var round = 0; round < 5; round++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(find.text(returned), findsOneWidget);
+      expect(find.text(text), findsNothing);
+    });
+
+    testWidgets('$name ohne Werte: ein fehlgeschlagener Abruf nennt den Fehler', (tester) async {
+      await show(tester, error: 'Zugriff fehlt');
+      expect(find.text('Abruf hat nicht geklappt'), findsOneWidget);
+      expect(find.textContaining('Zugriff fehlt'), findsOneWidget);
+      expect(find.text('Erneut versuchen'), findsOneWidget);
+      expect(find.text('Quelle verbinden'), findsNothing);
+    });
+
+    testWidgets('$name: vor dem Laden steht kein Hinweis auf fehlende Werte', (tester) async {
+      await _open(tester, const SizedBox());
+      final page = screen ?? RecoveryScreen(controller: TrainingController(), onRefresh: () async {});
+      unawaited(
+        Navigator.of(tester.element(find.byType(SizedBox).last)).push(MaterialPageRoute<void>(builder: (_) => page)),
+      );
+      await tester.pump();
+      Finder onPage(String text) => find.descendant(
+        of: find.byWidget(page, skipOffstage: false),
+        matching: find.text(text, skipOffstage: false),
+        skipOffstage: false,
+      );
+      expect(onPage('Werte werden geladen …'), findsOneWidget);
+      expect(onPage('Quelle verbinden'), findsNothing);
+      await tester.pumpAndSettle();
+    });
+  }
 
   testWidgets('Wochenbericht: „geschätzt“, sobald eine der beiden Wochen überwiegend geschätzt ist', (tester) async {
     final sunday = _today.adding(-_today.weekdayIndex - 1);

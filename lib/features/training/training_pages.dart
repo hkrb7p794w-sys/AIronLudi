@@ -86,7 +86,16 @@ class RecoveryScreen extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 32),
             children: [
               if (controller.recovery.isEmpty && controller.tiles.isEmpty)
-                FormSection(children: [ConnectSourceNotice(text: healthSourcesText)]),
+                FormSection(
+                  children: [
+                    MissingValuesNotice(
+                      loaded: controller.hasLoaded,
+                      unconnected: healthSourcesText,
+                      connected: noValuesText(days: TrainingController.recoveryDays),
+                      onFetch: onRefresh,
+                    ),
+                  ],
+                ),
               for (final card in controller.recovery) FormSection(children: [TrendCardView(card: card)]),
               if (controller.tiles.isNotEmpty)
                 FormSection(

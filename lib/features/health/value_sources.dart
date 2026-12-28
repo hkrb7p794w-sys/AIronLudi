@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../services/providers.dart';
 import '../../ui/platform_names.dart';
 import '../../ui/state_views.dart';
 import '../settings/data_sources_screen.dart';
@@ -30,6 +32,8 @@ String get trainingSourcesText => tr(
   [_sources],
 );
 
+String noValuesText({required int days}) => tr('Seit {0} Tagen keine Werte.', [days]);
+
 class ConnectSourceNotice extends StatelessWidget {
   const ConnectSourceNotice({super.key, required this.text});
 
@@ -43,4 +47,40 @@ class ConnectSourceNotice extends StatelessWidget {
     onAction: () =>
         unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DataSourcesScreen()))),
   );
+}
+
+class MissingValuesNotice extends ConsumerWidget {
+  const MissingValuesNotice({
+    super.key,
+    required this.loaded,
+    required this.unconnected,
+    required this.connected,
+    required this.onFetch,
+  });
+
+  final bool loaded;
+  final String unconnected;
+  final String connected;
+  final Future<void> Function() onFetch;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (:hasSource, :syncing, :error) = ref.watch(
+      appModelProvider.select(
+        (model) => (hasSource: model.connectedSources.isNotEmpty, syncing: model.isSyncing, error: model.lastError),
+      ),
+    );
+    if (!loaded) return ListTile(title: Text(tr('Werte werden geladen …')));
+    if (!hasSource) return ConnectSourceNotice(text: unconnected);
+    void fetch() => unawaited(onFetch());
+    if (error != null) {
+      return ErrorNotice(title: tr('Abruf hat nicht geklappt'), message: error, onRetry: fetch, busy: syncing);
+    }
+    return EmptyNotice(
+      text: connected,
+      action: syncing ? tr('Wird abgerufen …') : tr('Erneut abrufen'),
+      icon: Icons.refresh,
+      onAction: fetch,
+    );
+  }
 }
