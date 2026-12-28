@@ -425,7 +425,14 @@ void main() {
       gate.complete();
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
       await tester.pumpAndSettle();
-      expect(find.text('Nicht gespeichert. Tippe noch einmal auf Sichern.'), findsOneWidget);
+      expect(
+        find.text(
+          leaves
+              ? 'Das Training wurde nicht gespeichert. Trage es noch einmal nach.'
+              : 'Nicht gespeichert. Tippe noch einmal auf Sichern.',
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining('Sqlite'), findsNothing);
       expect(find.byType(ManualActivityScreen), leaves ? findsNothing : findsOneWidget);
       expect(tester.takeException(), isNull);

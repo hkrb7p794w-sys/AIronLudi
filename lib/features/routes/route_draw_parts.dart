@@ -112,6 +112,7 @@ class _TelemetryBar extends StatelessWidget {
           ),
           excludeSemantics: true,
           child: Row(
+            spacing: 8,
             children: [
               Expanded(
                 child: _Value(
@@ -203,8 +204,14 @@ class _Value extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: LiquidText.kpi(context, size: 20)),
-      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: LiquidText.label(context)),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(value, maxLines: 1, style: LiquidText.kpi(context, size: 20)),
+      ),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(label, maxLines: 1, style: LiquidText.label(context)),
+      ),
     ],
   );
 }

@@ -69,7 +69,16 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
     try {
       await ref.read(activityRepositoryProvider).upsert(activity);
     } on Object {
-      messenger.showSnackBar(SnackBar(content: Text(tr('Nicht gespeichert. Tippe noch einmal auf Sichern.'))));
+      final stays = mounted && (ModalRoute.of(context)?.isActive ?? false);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            stays
+                ? tr('Nicht gespeichert. Tippe noch einmal auf Sichern.')
+                : tr('Das Training wurde nicht gespeichert. Trage es noch einmal nach.'),
+          ),
+        ),
+      );
       if (mounted) setState(() => _saving = false);
       return;
     }

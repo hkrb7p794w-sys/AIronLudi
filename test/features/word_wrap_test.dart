@@ -12,8 +12,10 @@ import 'package:aironludi/features/record/record_providers.dart';
 import 'package:aironludi/features/record/record_ready_view.dart';
 import 'package:aironludi/features/record/record_screen.dart';
 import 'package:aironludi/features/routes/route_draw_screen.dart';
+import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/features/settings/users_screen.dart';
 import 'package:aironludi/services/routing/location_source.dart';
+import 'package:aironludi/services/routing/routing_providers.dart';
 import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
@@ -27,6 +29,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import '../app_test.dart' show app;
 import '../support/fake_track_location.dart';
 import '../support/inter_font.dart';
+import 'route_planner_screen_test.dart' show FakeDirections, FakePois, FakeRouting, FakeSurface, tapMap;
 
 List<String> _brokenWords(WidgetTester tester, Finder within) {
   final broken = <String>[];
@@ -126,6 +129,40 @@ void main() {
           reason: text,
         );
       }
+    });
+  }
+
+  for (final scale in [1.3, 2.0]) {
+    testWidgets('„Frei planen“: Die Werte bleiben bei Schrift $scale ganz', (tester) async {
+      OsmTiles.cacheDisabled = true;
+      await _show(
+        tester,
+        const RouteDrawScreen(),
+        scale: scale,
+        overrides: [
+          routingBackendProvider.overrideWithValue(FakeRouting()),
+          routeSurfaceSourceProvider.overrideWithValue(FakeSurface()),
+          routeDirectionsSourceProvider.overrideWithValue(FakeDirections()),
+          routePoiSourceProvider.overrideWithValue(FakePois()),
+        ],
+      );
+      await tester.pumpAndSettle();
+      await tapMap(tester, offset: const Offset(-60, 0));
+      await tapMap(tester, offset: const Offset(60, 20));
+      for (final label in ['Distanz', 'Anstieg', 'geschätzt']) {
+        final column = find.ancestor(of: find.text(label), matching: find.byType(Column)).first;
+        for (final element in find.descendant(of: column, matching: find.byType(RichText)).evaluate()) {
+          final paragraph = element.renderObject! as RenderParagraph;
+          final text = paragraph.text.toPlainText();
+          expect(paragraph.didExceedMaxLines, isFalse, reason: text);
+          expect(
+            paragraph.size.width,
+            greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity) - 0.5),
+            reason: text,
+          );
+        }
+      }
+      expect(find.text('0 m'), findsNothing);
     });
   }
 

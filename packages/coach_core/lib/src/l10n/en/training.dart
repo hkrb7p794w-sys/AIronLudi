@@ -330,6 +330,7 @@ const trainingEnglish = <String, String>{
   'J.': 'yrs',
   'Satz {0}, Dauer': 'Set {0}, duration',
   'Nicht gespeichert. Tippe noch einmal auf Sichern.': 'Not saved. Tap Save again.',
+  'Das Training wurde nicht gespeichert. Trage es noch einmal nach.': 'The workout was not saved. Add it again.',
   'Kilometer nicht geladen': 'Distance not loaded',
   'Die Aktivitäten ließen sich nicht lesen. Deine Schuhe und Räder sind gespeichert.':
       'The activities couldn’t be read. Your shoes and bikes are saved.',
