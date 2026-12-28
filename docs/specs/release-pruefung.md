@@ -1,7 +1,7 @@
 # Spec: Letzte Prüfung vor dem Release
 
 Stand: 2026-12-27
-Geprüft: 2026-12-28 (8cbe6c8e1e)
+Geprüft: 2026-12-28 (3027107f18)
 
 ## Ziel
 
@@ -567,7 +567,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T22: Morgen-Check ohne Uhr: Schlaf und Gefühl in zwei Tipps
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T19, T21
 - **UI:** ja
 - **Modell:** opus
@@ -618,7 +618,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T24: Fehlermeldungen ohne technischen Rohtext
 
 - **Status:** offen
-- **Abhängig von:** T14, T16, T18, T21, T22
+- **Abhängig von:** T14, T16, T18, T21, T22, T25
 - **UI:** ja
 - **Modell:** sonnet
 - **Umfang:** normal
@@ -635,3 +635,29 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 - [ ] Ein Test durchsucht `lib` nach neuen Anzeigen von Rohtext und schlägt dort fehl, mit kurzer begründeter Ausnahmeliste
 
 **Tests:** `userErrorText` je bekannter Klasse und für Unbekanntes; der Suchtest; je ein Screen-Test für Sicherung, Ernährung und Rezepte mit `SqliteException`.
+
+### T25: Kartendienste im Store nur über den eigenen Server und nur mit gewerblicher Erlaubnis
+
+- **Status:** offen
+- **Abhängig von:** T16, T21
+- **UI:** ja
+- **Modell:** opus
+- **Umfang:** normal
+- **Dateien:** `worker/src/maps.ts`, `worker/src/routing.ts`, `worker/src/index.ts`, `worker/src/types.ts`, `worker/src/legal.ts`, `worker/test`, `worker/package.json`, `worker/package-lock.json`, `worker/wrangler.jsonc`, `packages/coach_core/lib/src/app/app_edition.dart`, `packages/coach_core/lib/src/routes`, `packages/coach_core/lib/src/l10n/en/routes.dart`, `packages/coach_core/test`, `lib/services/routing`, `lib/features/routes`, `lib/features/settings/legal_screen.dart`, `lib/features/subscription`, `store/ready.sh`, `test/services`, `test/features/route_planner_screen_test.dart`, `test/app/edition_test.dart`
+
+**Ziel:** Die Store-Ausgabe benutzt keinen Karten- oder Routendienst, dessen Bedingungen gewerbliche Nutzung ausschließen. Der Betreiber kann jeden Dienst ohne App-Update wechseln oder abschalten.
+
+**Kontext:** Der Routenplaner ruft `valhalla1.openstreetmap.de` (Route, Höhen, Untergrund, Abbiegehinweise) direkt auf. FOSSGIS erlaubt gewerbliche Nutzung nur, wenn der Dienst keinen wesentlichen Teil des Angebots darstellt, und höchstens 10 Anfragen je Minute über alle Nutzer. Der kostenlose Tarif von MapTiler (`/v1/maps/tiles`, auch für Offline-Karten) gilt nur für nicht gewerbliche Nutzung. Nominatim verlangt, dass sich der Dienst ohne Update umstellen lässt, und empfiehlt einen Zwischenserver. OpenFreeMap erlaubt gewerbliche Nutzung, Offline-Downloads bis 3.000 Kacheln, 50 MB und vier Anfragen gleichzeitig. Bezahlte Anbieter mit Valhalla-Format gibt es (z. B. Stadia Maps), je Funktion mit eigener Adresse. `STORE_TEST` ist die nicht verkaufte Testversion.
+
+**Akzeptanzkriterien:**
+
+- [ ] Private App und `STORE_TEST` verhalten sich unverändert; der Schalter steht als Eigenschaft in `AppEdition` mit Test für beide Ausgaben
+- [ ] Der Worker leitet Route, Höhen, Untergrund, Abbiegehinweise, Ortssuche und Overpass weiter: feste Liste erlaubter Vorgänge, Adresse je Vorgang aus der Umgebung (Schlüssel nur als Secret, nie in Antwort oder Protokoll), Größen- und Zeitgrenzen, geprüfte Eingaben, Zwischenspeicher ohne Personenbezug
+- [ ] Ohne Anmeldung nutzbar mit Grenze je Anschluss und Tagesdeckel für alle zusammen; Begründung in `routing.ts`; ist der Deckel erreicht, kommt eine verständliche Meldung
+- [ ] Route, Höhen, Untergrund und Abbiegehinweise haben keine voreingestellte Adresse: Ohne Einrichtung sind sie aus. `/v1/health` meldet, was für den Store freigegeben ist; Kacheln und Rundwege von MapTiler und openrouteservice nur, wenn der Betreiber sie dafür freigibt
+- [ ] Im Store ruft die App Valhalla, BRouter, Photon, Nominatim und Overpass nie direkt auf (Suchtest oder Transport-Test). Fehlt die Routenberechnung, verschwinden Planer und davon abhängige Knöpfe; GPX laden, gespeicherte Routen, Karte, „Route folgen“ und Freihand zeichnen bleiben
+- [ ] Offline-Karten im Store nur mit freigegebenen Kacheln; Kaufbildschirm und Store-Texte versprechen nichts, was dann fehlt
+- [ ] Datenschutzseiten (deutsch, englisch) nennen genau die Empfänger der Store-Ausgabe: Kartendienste über unseren Server, OpenFreeMap direkt, Amazon Web Services für Geländedaten; Polar und intervals.icu nur, wenn der Store sie wirklich anbietet
+- [ ] `store/ready.sh` warnt, wenn der Server keine freigegebene Routenberechnung meldet; Worker-Version um eine Nebenversion erhöht
+
+**Tests:** Worker: erlaubte und unerlaubte Vorgänge, fehlende Adresse, Grenzen, Schlüssel nie in der Antwort. App: Store mit und ohne Routenberechnung, privat unverändert.
