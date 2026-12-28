@@ -509,7 +509,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T20: Store: eigenständige Widgets ohne Ringe und ohne Werte, die es dort nicht gibt
 
-- **Status:** in Arbeit
+- **Status:** erledigt
+- **Verbrauch:** 646152
 - **Abhängig von:** T14
 - **UI:** nein
 - **Modell:** opus
@@ -537,7 +538,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T21: Ohne Garmin bleibt nichts leer: Fitness & Form rechnet selbst, Kacheln ohne Quelle verschwinden
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 91567
 - **Abhängig von:** T12
 - **UI:** ja
 - **Modell:** opus
