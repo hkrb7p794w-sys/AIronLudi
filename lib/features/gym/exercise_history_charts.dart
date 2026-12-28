@@ -172,14 +172,16 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
           padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
           child: SizedBox(height: 180, child: gestures(_chart(strength, includesZero: false, bars: false))),
         ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: Text(tr('Bewegte Last je Einheit'), style: TextStyle(fontWeight: FontWeight.w600)),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-          child: SizedBox(height: 140, child: gestures(_chart(volume, includesZero: true, bars: true))),
-        ),
+        if (volume.any((point) => point.value > 0)) ...[
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Text(tr('Bewegte Last je Einheit'), style: TextStyle(fontWeight: FontWeight.w600)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+            child: SizedBox(height: 140, child: gestures(_chart(volume, includesZero: true, bars: true))),
+          ),
+        ],
       ],
     );
   }

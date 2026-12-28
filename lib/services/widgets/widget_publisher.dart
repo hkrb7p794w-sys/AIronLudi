@@ -175,7 +175,7 @@ final class WidgetPublisher {
     final controller = TodayController(store: settingsStore, schedule: schedule)
       ..update(
         days: days,
-        activities: recentActivities,
+        activities: yearActivities,
         settings: settings,
         gymDays: gymDays,
         gym: gymItems,
@@ -189,7 +189,7 @@ final class WidgetPublisher {
     final report = MorningReportBuilder.make(
       settings: settings,
       days: days,
-      activities: recentActivities,
+      activities: yearActivities,
       gym: gymItems,
       focus: focus,
       now: current,

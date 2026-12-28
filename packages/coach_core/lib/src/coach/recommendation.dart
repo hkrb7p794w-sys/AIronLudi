@@ -208,7 +208,7 @@ abstract final class RecoveryEvaluator {
   static TodayState todayFromActivities({
     required List<DailyMetrics> days,
     required List<GarminActivity> activities,
-    List<GymItem> gym = const [],
+    required List<GymItem> gym,
     required CalendarDay today,
   }) => RecoveryEvaluator.today(
     days: days,

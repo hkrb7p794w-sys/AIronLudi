@@ -205,6 +205,7 @@ final class ChatFacts {
   NutritionTargets? targets;
   double? eatenKilocalories;
   FormZone? formZone;
+  bool formIsEstimated = false;
   List<String> weekHighlights = [];
   WeightTrendResult? weightTrend;
   RunWeek? runWeek;
@@ -318,7 +319,7 @@ abstract final class ChatContext {
       }
     }
     final zone = facts.formZone;
-    if (zone != null) lines.add('Form (Fitness gegen Ermüdung): ${zone.label}.');
+    if (zone != null) lines.add(_formLine(zone, isEstimated: facts.formIsEstimated));
     final mobility = facts.mobilityLine;
     if (mobility != null) lines.add(mobility);
     for (final finding in facts.activityFindings.take(3)) {
@@ -332,6 +333,10 @@ abstract final class ChatContext {
     }
     return lines;
   }
+
+  static String _formLine(FormZone zone, {required bool isEstimated}) =>
+      'Form (Fitness gegen Ermüdung): ${zone.label}'
+      '${isEstimated ? ', überwiegend aus Dauer und Intensität der Trainings geschätzt, nicht gemessen' : ''}.';
 
   static Map<String, Object?> input(
     ChatFacts facts, {
@@ -572,7 +577,7 @@ abstract final class ChatContext {
       }
     }
     final zone = facts.formZone;
-    if (zone != null) lines.add('Form (Fitness gegen Ermüdung): ${zone.label}.');
+    if (zone != null) lines.add(_formLine(zone, isEstimated: facts.formIsEstimated));
     final lastDays = facts.gymSessions.where((session) => session.day >= today.adding(-3)).toList();
     for (final session in _suffix(lastDays, 3)) {
       lines.add('Krafteinheit am ${_short(session.day)}: ${session.title} (erfasst).');

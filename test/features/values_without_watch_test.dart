@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/ai/coach_facts.dart';
 import 'package:aironludi/features/health/health_screen.dart';
 import 'package:aironludi/features/health/morning_report_views.dart';
 import 'package:aironludi/features/training/sleep_coach_screen.dart';
 import 'package:aironludi/features/training/training_controller.dart';
 import 'package:aironludi/features/training/training_pages.dart';
 import 'package:aironludi/features/training/training_screen.dart';
+import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:aironludi/ui/platform_names.dart';
 import 'package:coach_core/coach_core.dart';
@@ -82,7 +84,11 @@ void main() {
 
   testWidgets('Fitness & Form nennt eine geschätzte Grundlage, eine gemessene nicht', (tester) async {
     for (final measured in [true, false]) {
-      final points = FitnessForm.seriesUntil(_runs(_today, measured: measured), today: _today);
+      final points = FitnessForm.seriesUntil(
+        _runs(_today, measured: measured),
+        today: _today,
+        gym: const [],
+      );
       await _pump(tester, FitnessFormScreen(points: points));
       expect(find.text(_estimated), measured ? findsNothing : findsOneWidget);
       expect(find.text('HEUTE'), findsOneWidget);
@@ -200,5 +206,57 @@ void main() {
 
     await _open(tester, const HealthScreen(), gym: gym);
     expect(find.text('Trainingsbelastung'), findsOneWidget);
+  });
+
+  testWidgets('Ein einzelner lockerer Lauf ergibt keine Einstufung der Form', (tester) async {
+    final today = CalendarDay.today();
+    await _open(
+      tester,
+      const TrainingScreen(section: TrainingSection.history),
+      activities: [_run(today.adding(-1), -1)],
+    );
+    expect(find.textContaining('Uhr oder Schätzung'), findsOneWidget);
+    expect(find.textContaining('Sehr hohe Belastung'), findsNothing);
+  });
+
+  testWidgets('Nur Gym-Einheiten: Morgenbericht und KI kennen die geschätzte Form', (tester) async {
+    await _open(tester, const SizedBox());
+    final container = ProviderScope.containerOf(tester.element(find.byType(SizedBox).first));
+    final settings = container.read(coachSettingsProvider);
+    final gym = [
+      for (var offset = 0; offset < 60; offset += 3)
+        GymSession(
+          workoutKey: null,
+          title: 'Push',
+          start: DateTime(_today.year, _today.month, _today.day - offset, 17),
+          end: DateTime(_today.year, _today.month, _today.day - offset, 18),
+          exercises: [],
+        ),
+    ];
+    final now = DateTime(_today.year, _today.month, _today.day, 20);
+    MorningItem load(List<GymSession> sessions) => MorningReportBuilder.make(
+      settings: settings,
+      days: [DailyMetrics(_today)..sleepSeconds = 8 * 3600],
+      activities: const [],
+      gym: [for (final session in sessions) GymItem.fromSession(session)],
+      focus: null,
+      now: now,
+    ).items.singleWhere((item) => item.metric == MorningMetric.load);
+    expect((load(gym).status, load(gym).note), (MorningStatus.normal, _estimated));
+    expect(load(const []).status, MorningStatus.missing);
+
+    ChatFacts facts(List<GymSession> sessions) => CoachFacts.chat(
+      settings: settings,
+      sync: container.read(garminSyncServiceProvider),
+      weights: const [],
+      snapshot: null,
+      metrics: const [],
+      activities: const [],
+      meals: const [],
+      gym: sessions,
+      now: now,
+    );
+    expect((facts(gym).formZone, facts(gym).formIsEstimated), (FormZone.productive, true));
+    expect(facts(const []).formZone, isNull);
   });
 }

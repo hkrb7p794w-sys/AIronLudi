@@ -119,7 +119,7 @@ abstract final class GymStats {
               sets.map((set) => estimatedOneRepMax(weightKg: set.weightKg, reps: set.reps)).nonNulls,
             ),
             bestReps: sets.map((set) => set.reps).reduce(math.max),
-            volumeKg: sets.fold(0, (sum, set) => sum + set.loadKg * set.reps),
+            volumeKg: LoggedExercise.movedKg(exerciseID, sets),
             sets: sets,
           ),
     ];

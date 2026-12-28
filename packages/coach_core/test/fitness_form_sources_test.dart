@@ -69,10 +69,11 @@ List<(CalendarDay, double, double, double, double)> values(List<FormPoint> point
 void main() {
   group('Fitness & Form ohne Uhr', () {
     test('eine Stunde lockerer Lauf aus Health zählt 60, Intervalle doppelt', () {
-      final points = FitnessForm.seriesUntil([
-        workout(-1, today.adding(-1)),
-        workout(-2, today, name: 'Intervalle'),
-      ], today: today);
+      final points = FitnessForm.seriesUntil(
+        [workout(-1, today.adding(-1)), workout(-2, today, name: 'Intervalle')],
+        today: today,
+        gym: const [],
+      );
       expect([for (final point in points) point.load], [60, 120]);
       expect([for (final point in points) point.estimated], [60, 120]);
       expect(FitnessForm.isMostlyEstimated(points), isTrue);
@@ -88,25 +89,43 @@ void main() {
     });
 
     test('Garmin ohne Belastung zählt nicht, auch nicht mit Dauer', () {
-      expect(FitnessForm.seriesUntil([workout(1, today)], today: today), isEmpty);
+      expect(FitnessForm.seriesUntil([workout(1, today)], today: today, gym: const []), isEmpty);
       expect(FitnessForm.countedLoad(workout(-1, today, provider: DataProvider.garmin)).value, 0);
     });
 
     test('gemischt: Wert der Uhr und Schätzung je Aktivität', () {
-      final points = FitnessForm.seriesUntil([
-        workout(1, today.adding(-1), load: 90),
-        workout(-1, today.adding(-1), minutes: 30, type: 'cycling', time: '18:00:00'),
-        workout(-2, today, load: 75, minutes: 30, provider: DataProvider.polar),
-      ], today: today);
+      final points = FitnessForm.seriesUntil(
+        [
+          workout(1, today.adding(-1), load: 90),
+          workout(-1, today.adding(-1), minutes: 30, type: 'cycling', time: '18:00:00'),
+          workout(-2, today, load: 75, minutes: 30, provider: DataProvider.polar),
+        ],
+        today: today,
+        gym: const [],
+      );
       expect([for (final point in points) (point.load, point.estimated)], [(120, 30), (75, 0)]);
       expect(FitnessForm.isMostlyEstimated(points), isFalse);
     });
 
-    test('Zweitaufzeichnung zählt einmal, ohne ihre Hauptaufzeichnung wieder', () {
-      final main = workout(1, today, load: 90);
-      final second = workout(-5, today, provider: DataProvider.whoop)..parallelOf = 1;
-      expect(FitnessForm.seriesUntil([main, second], today: today).single.load, 90);
-      expect(FitnessForm.seriesUntil([second], today: today).single.load, 60);
+    test('ein einzelner geschätzter Lauf ergibt keine Einstufung, ein gemessener wie bisher', () {
+      List<FormPoint> single(int id, double? load) => FitnessForm.seriesUntil(
+        [workout(id, today.adding(-1), load: load)],
+        gym: const [],
+        today: today,
+      );
+      expect(FitnessForm.zone(single(-1, null)), isNull);
+      expect(FitnessForm.zone(single(1, 60)), FormZone.high);
+      expect(FitnessForm.zone(const []), isNull);
+    });
+
+    test('nach 42 Tagen bekommt auch die geschätzte Kurve eine Einstufung', () {
+      List<FormPoint> daily(int days) => FitnessForm.seriesUntil(
+        [for (var offset = 0; offset < days; offset++) workout(-offset - 1, today.adding(-offset))],
+        gym: const [],
+        today: today,
+      );
+      expect(FitnessForm.zone(daily(41)), isNull);
+      expect(FitnessForm.zone(daily(42)), isNotNull);
     });
   });
 
@@ -129,25 +148,52 @@ void main() {
       expect([for (final point in points) point.load], [50, 40]);
     });
 
-    test('zählen nicht, solange Garmin im Zeitraum Belastung liefert', () {
-      final gym = [gymItem(today)];
-      double last(int daysAgo) =>
-          FitnessForm.seriesUntil([workout(1, today.adding(-daysAgo), load: 80)], gym: gym, today: today).last.load;
-      expect(last(180), 0);
-      expect(last(181), 50);
+    test('zählen erst ab dem 43. Tag vor und nach einer Belastung von Garmin', () {
+      double load({required int gymAgo, required int garminAgo, double? garminLoad = 80}) => FitnessForm.series(
+        [workout(1, today.adding(-garminAgo), load: garminLoad)],
+        gym: [gymItem(today.adding(-gymAgo))],
+        from: today.adding(-100),
+        to: today,
+      ).singleWhere((point) => point.day == today.adding(-gymAgo)).load;
+      expect(load(gymAgo: 0, garminAgo: 42), 0);
+      expect(load(gymAgo: 0, garminAgo: 43), 50);
+      expect(load(gymAgo: 42, garminAgo: 0), 0);
+      expect(load(gymAgo: 43, garminAgo: 0), 50);
+      expect(load(gymAgo: 0, garminAgo: 10, garminLoad: null), 50);
+    });
+
+    test('nach dem Ablegen der Garmin zählt jede Einheit für sich', () {
+      final points = FitnessForm.seriesUntil(
+        [workout(1, today.adding(-60), load: 80)],
+        gym: [
+          for (final daysAgo in [50, 20, 10, 0]) gymItem(today.adding(-daysAgo)),
+        ],
+        today: today,
+      );
+      expect(
+        [
+          for (final point in points)
+            if (point.load > 0) (point.day.daysUntil(today), point.load),
+        ],
+        [(60, 80), (10, 50), (0, 50)],
+      );
     });
   });
 
   group('Tagesampel und geschätzte Form', () {
-    List<FormPoint> spike({required bool measured}) => FitnessForm.seriesUntil([
-      for (var offset = 0; offset < 60; offset++)
-        workout(
-          measured ? offset + 1 : -offset - 1,
-          today.adding(-offset),
-          minutes: offset < 7 ? 240 : 30,
-          load: measured ? (offset < 7 ? 240 : 30) : null,
-        ),
-    ], today: today);
+    List<FormPoint> spike({required bool measured}) => FitnessForm.seriesUntil(
+      [
+        for (var offset = 0; offset < 60; offset++)
+          workout(
+            measured ? offset + 1 : -offset - 1,
+            today.adding(-offset),
+            minutes: offset < 7 ? 240 : 30,
+            load: measured ? (offset < 7 ? 240 : 30) : null,
+          ),
+      ],
+      today: today,
+      gym: const [],
+    );
     const rested = Recommendation(level: RecoveryLevel.normal, reasons: []);
 
     test('gemessen setzt die Form herab, geschätzt nicht', () {
@@ -156,6 +202,36 @@ void main() {
       expect(values(estimated), values(measured));
       expect(rested.limitedByForm(measured).level, RecoveryLevel.locker);
       expect(rested.limitedByForm(estimated), rested);
+    });
+
+    test('Morgenbericht: geschätzte sehr hohe Belastung ist keine Auffälligkeit', () {
+      MorningItem load(List<FormPoint> points) => MorningReport.make(
+        days: [DailyMetrics(today)..sleepSeconds = 8 * 3600],
+        today: today,
+        sleep: SleepSettings(),
+        form: points.last,
+        formSeries: points,
+      ).items.singleWhere((item) => item.metric == MorningMetric.load);
+      final measured = load(spike(measured: true));
+      expect((measured.status, measured.note), (MorningStatus.attention, 'Sehr hohe Belastung in den letzten Tagen.'));
+      final estimated = load(spike(measured: false));
+      expect(
+        (estimated.status, estimated.note),
+        (MorningStatus.normal, 'Aus Dauer und Intensität deiner Trainings geschätzt.'),
+      );
+    });
+
+    test('KI erfährt, dass die Form geschätzt ist', () {
+      List<String> lines({required bool estimated}) => ChatContext.lines(
+        ChatFacts(profile: UserProfile(), privacy: PrivacyMode.reduced)
+          ..formZone = FormZone.high
+          ..formIsEstimated = estimated,
+      );
+      expect(lines(estimated: false), contains('Form (Fitness gegen Ermüdung): Sehr hohe Belastung.'));
+      expect(
+        lines(estimated: true).singleWhere((line) => line.startsWith('Form')),
+        contains('geschätzt, nicht gemessen'),
+      );
     });
 
     test('nur die letzten 42 Tage entscheiden', () {
@@ -267,5 +343,14 @@ void main() {
     expect(session([exercise('plank', 10, 60), exercise('bankdruecken', 50, 10)]).volumeKg, 500);
     expect(session([exercise('eigene_halteuebung', 10, 60)]).volumeKg, 600);
     expect(session([exercise('seitstuetz', 5, 30)]).volumeKg, 0);
+    double history(String id) => GymStats.history(
+      id,
+      sessions: [
+        session([exercise(id, 10, 60)]),
+      ],
+    ).single.volumeKg;
+    expect(history('plank'), 0);
+    expect(history('eigene_halteuebung'), 600);
+    expect(history('bankdruecken'), 600);
   });
 }

@@ -166,6 +166,26 @@ void main() {
     expect(vitals.averageHeartRate, 70);
   });
 
+  test('Ampel der Widgets rechnet die Form über denselben Zeitraum wie die Screens', () async {
+    final activities = [
+      for (var offset = 0; offset < 175; offset++)
+        GarminActivity(offset + 1)
+          ..typeKey = 'running'
+          ..startLocal = '${today.adding(-offset).iso} 07:00:00'
+          ..durationSeconds = 3600
+          ..trainingLoad = offset > 120 ? 400 : (offset < 7 ? 55 : 30),
+    ];
+    final day = DailyMetrics(today)..sleepSeconds = 8 * 3600;
+    await ActivityRepository(db).upsertAll(activities);
+    await MetricsRepository(db).merge(day);
+    RecoveryLevel? level(Iterable<GarminActivity> known) =>
+        RecoveryEvaluator.todayFromActivities(days: [day], activities: [...known], gym: const [], today: today).level;
+    expect(level(activities.take(121)), RecoveryLevel.locker);
+    expect(level(activities), RecoveryLevel.normal);
+    final snapshot = await publisher(DirectoryWidgetHost(folder)).snapshot(now: now);
+    expect(snapshot.today.level, RecoveryLevel.normal);
+  });
+
   test('Aktivkalorien aus Gesamt- und Grundumsatz, wenn Garmin sie nicht direkt liefert', () async {
     final host = DirectoryWidgetHost(folder);
     await MetricsRepository(db).merge(

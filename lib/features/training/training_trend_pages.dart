@@ -221,23 +221,21 @@ class FitnessFormScreen extends StatelessWidget {
     final recent = points.length > 90 ? points.sublist(points.length - 90) : points;
     final last = points.lastOrNull;
     final percent = last?.formPercent;
+    final zone = FitnessForm.zone(points);
     final secondary = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
       appBar: AppBar(title: Text(tr('Fitness & Form'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          if (last != null && percent != null && FitnessForm.isReliable(points))
+          if (last != null && percent != null && zone != null && FitnessForm.isReliable(points))
             FormSection(
               header: tr('Heute'),
               footer: tr('Die Grenzen der Einordnung sind Praxiswerte aus Trainingssoftware, keine Studienergebnisse.'),
               children: [
                 ListTile(
-                  title: Text(
-                    FormZone.of(percent).label,
-                    style: AppText.title(context).copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(FormZone.of(percent).explanation),
+                  title: Text(zone.label, style: AppText.title(context).copyWith(fontWeight: FontWeight.bold)),
+                  subtitle: Text(zone.explanation),
                 ),
                 LabeledRow(label: tr('Fitness'), value: GermanFormat.number(last.fitness)),
                 LabeledRow(label: tr('Ermüdung'), value: GermanFormat.number(last.fatigue)),

@@ -66,7 +66,7 @@ final workoutDayProvider = FutureProvider.autoDispose<WorkoutDay>((ref) async {
 WorkoutDay workoutDay({
   required List<DailyMetrics> days,
   required List<GarminActivity> activities,
-  List<GymItem> gym = const [],
+  required List<GymItem> gym,
   required CalendarDay today,
   CalendarDay? sickDay,
 }) {

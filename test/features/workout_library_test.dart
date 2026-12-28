@@ -198,12 +198,13 @@ void main() {
       ],
       today: today,
       sickDay: today.adding(-1),
+      gym: const [],
     );
     expect(
       (result.level, result.hardDaysAgo, result.trainedToday, result.rodeThisWeek, result.sick),
       (null, 2, false, true, false),
     );
-    final sick = workoutDay(days: const [], activities: const [], today: today, sickDay: today);
+    final sick = workoutDay(days: const [], activities: const [], today: today, sickDay: today, gym: const []);
     expect((sick.sick, sick.hardDaysAgo, sick.rodeThisWeek), (true, null, false));
   });
 

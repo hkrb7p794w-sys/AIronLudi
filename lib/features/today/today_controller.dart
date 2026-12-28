@@ -122,7 +122,7 @@ final class TodayController extends ChangeNotifier {
     required List<GarminActivity> activities,
     required CoachSettings settings,
     List<CalendarDay> gymDays = const [],
-    List<GymItem> gym = const [],
+    required List<GymItem> gym,
     List<PlanSlot> enduranceToday = const [],
     DateTime? now,
   }) {

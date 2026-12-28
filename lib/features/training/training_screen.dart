@@ -249,7 +249,6 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     final sleep = SleepCoach.report(days: _days, settings: settings.sleep, goal: settings.profile.goal, today: today);
     final showsBattery = WatchValues.recent(_days, today: today).bodyBattery;
     final form = FitnessForm.seriesUntil(_activities, gym: gym, today: today);
-    final formPercent = form.lastOrNull?.formPercent;
     final report = WeeklyReport.lastWeek(
       activities: _activities,
       days: _days,
@@ -434,7 +433,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     title: tr('Fitness & Form'),
                     symbol: 'chart.line.uptrend.xyaxis',
                     color: AppColors.of(context).info,
-                    value: formPercent == null ? '–' : FormZone.of(formPercent).label,
+                    value: FitnessForm.zone(form)?.label ?? '–',
                     caption: tr('Uhr oder Schätzung'),
                     onTap: () => _open((_) => FitnessFormScreen(points: form)),
                   ),

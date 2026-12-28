@@ -44,7 +44,7 @@ final class WeeklyReport {
     required List<GarminActivity> activities,
     required List<DailyMetrics> days,
     required List<CalendarDay> gymDays,
-    List<GymItem> gym = const [],
+    required List<GymItem> gym,
     required CalendarDay today,
   }) {
     final thisMonday = PlanAdjustments.monday(today);
@@ -74,7 +74,7 @@ final class WeeklyReport {
     required List<GarminActivity> activities,
     required List<DailyMetrics> days,
     required List<CalendarDay> gymDays,
-    Map<CalendarDay, double> gymLoads = const {},
+    required Map<CalendarDay, double> gymLoads,
     required CalendarDay from,
     CalendarDay? to,
   }) {

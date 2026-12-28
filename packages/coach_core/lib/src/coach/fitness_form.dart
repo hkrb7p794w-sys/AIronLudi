@@ -73,6 +73,8 @@ abstract final class FitnessForm {
 
   static const historyDays = 180;
 
+  static const gymGapDays = 42;
+
   /// Unter dieser Form (in % der Fitness, Zone „sehr hohe Belastung“) rät die Ampel zu lockerem Training. Praxiswert;
   /// nie zu einer Pause, denn als Vorhersage taugt die Kurve nicht.
   static const lockerBelowPercent = -30.0;
@@ -81,7 +83,7 @@ abstract final class FitnessForm {
   /// Tageswerte von [start] bis [end]; Tage ohne Aktivität zählen mit Belastung 0.
   static List<FormPoint> series(
     List<GarminActivity> activities, {
-    List<GymItem> gym = const [],
+    required List<GymItem> gym,
     required CalendarDay from,
     required CalendarDay to,
   }) {
@@ -91,7 +93,7 @@ abstract final class FitnessForm {
       loads[day] = (value: sum.value + value, estimated: sum.estimated + (estimated ? value : 0));
     }
 
-    for (final activity in _withoutSecondRecordings(activities)) {
+    for (final activity in activities) {
       final day = activity.day;
       final load = countedLoad(activity);
       if (day == null || load.value <= 0) continue;
@@ -124,7 +126,7 @@ abstract final class FitnessForm {
   /// Verlauf ab der ersten Aktivität mit Belastung (höchstens 180 Tage zurück) bis heute.
   static List<FormPoint> seriesUntil(
     List<GarminActivity> activities, {
-    List<GymItem> gym = const [],
+    required List<GymItem> gym,
     required CalendarDay today,
   }) {
     final earliest = today.adding(-historyDays);
@@ -152,9 +154,13 @@ abstract final class FitnessForm {
     if (gym.isEmpty) return const {};
     final counted = [
       for (final activity in activities)
-        if (activity.day case final day? when from <= day && day <= to && countedLoad(activity).value > 0) activity,
+        if (activity.day != null && countedLoad(activity).value > 0) activity,
     ];
-    if (counted.any(_isFromGarmin)) return const {};
+    final garminDays = {
+      for (final activity in counted)
+        if (_isFromGarmin(activity)) activity.day!,
+    };
+    bool isNearGarmin(CalendarDay day) => garminDays.any((other) => other.daysUntil(day).abs() <= gymGapDays);
     final strengthDays = {
       for (final activity in counted)
         if (activity.sport == ActivitySport.strength) activity.day,
@@ -162,7 +168,7 @@ abstract final class FitnessForm {
     final loads = <CalendarDay, double>{};
     for (final item in gym) {
       final day = CalendarDay.fromDate(item.start.toLocal());
-      if (day < from || to < day || strengthDays.contains(day)) continue;
+      if (day < from || to < day || strengthDays.contains(day) || isNearGarmin(day)) continue;
       final load = WeekLoad.gymLoad(item);
       if (load > 0) loads[day] = (loads[day] ?? 0) + load;
     }
@@ -177,13 +183,14 @@ abstract final class FitnessForm {
 
   static bool _isFromGarmin(GarminActivity activity) => ActivityMerge.provider(activity) == DataProvider.garmin;
 
-  static Iterable<GarminActivity> _withoutSecondRecordings(List<GarminActivity> activities) {
-    final ids = {for (final activity in activities) activity.id};
-    return activities.where((activity) => !ids.contains(activity.parallelOf));
-  }
-
   /// Ob die Kurve schon aussagekräftig ist.
   static bool isReliable(List<FormPoint> points) => points.length >= warmUpDays;
+
+  static FormZone? zone(List<FormPoint> points) {
+    final percent = points.lastOrNull?.formPercent;
+    if (percent == null || (isMostlyEstimated(points) && !isReliable(points))) return null;
+    return FormZone.of(percent);
+  }
 
   /// Grund für die Ampel, wenn die Ermüdung weit über der Fitness liegt (nur bei eingeschwungener Kurve).
   static String? recoveryReason(List<FormPoint> points) {

@@ -135,7 +135,9 @@ abstract final class CoachFacts {
     }
     facts.weightTrend = WeightTrend.trend(WeightTrend.merged(weights), today: today);
     if (FitnessForm.isReliable(form)) {
-      if (form.lastOrNull?.formPercent case final percent?) facts.formZone = FormZone.of(percent);
+      facts
+        ..formZone = FitnessForm.zone(form)
+        ..formIsEstimated = FitnessForm.isMostlyEstimated(form);
     }
     facts.weekHighlights = WeeklyReport.lastWeek(
       activities: activities,
