@@ -216,6 +216,19 @@ void main() {
     final sent = jsonEncode(requests.single);
     expect(sent, contains('Heute locker.'));
     expect(sent, isNot(contains('Kontingent leer')));
+
+    final pending = Completer<HttpResponse>();
+    reply = () => pending.future;
+    await tester.enterText(find.byType(TextField), 'Und nächste Woche?');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Senden'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pump();
+    Navigator.of(tester.element(find.byType(ChatScreen))).pop();
+    await tester.pumpAndSettle();
+    pending.complete(HttpResponse(503, utf8.encode('{"error": "zu spät"}')));
+    await wait(tester);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Chat ohne Worker: nach dem Einrichten holt „Erneut versuchen“ die Antwort', (tester) async {
@@ -229,21 +242,6 @@ void main() {
     await tester.tap(find.text('Erneut versuchen'));
     await wait(tester);
     expect(find.text('Jetzt geht es.'), findsOneWidget);
-  });
-
-  testWidgets('Chat: Antwort und Fehler nach dem Schließen bleiben folgenlos', (tester) async {
-    final pending = Completer<HttpResponse>();
-    reply = () => pending.future;
-    await openScreen(tester, const ChatScreen(snapshot: null));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(ChatScreen.suggestions.first));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-    await tester.pump();
-    Navigator.of(tester.element(find.byType(ChatScreen))).pop();
-    await tester.pumpAndSettle();
-    pending.complete(HttpResponse(503, utf8.encode('{"error": "zu spät"}')));
-    await wait(tester);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('KI: Schließen während des Ladens beim Schnellstart löst keinen Fehler aus', (tester) async {

@@ -2,23 +2,35 @@ import 'dart:async';
 
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/settings/data_sources_screen.dart';
+import 'package:aironludi/services/health/health_source.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_test.dart' show app;
 
+final class _PendingSource implements HealthSource {
+  _PendingSource(this.isAvailable);
+
+  @override
+  final Future<bool> isAvailable;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   setUpAll(() => initializeDateFormatting('de_DE'));
 
-  Future<ProviderContainer> open(WidgetTester tester) async {
+  Future<ProviderContainer> open(WidgetTester tester, {List<Override> overrides = const []}) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true, overrides: overrides)) as Widget);
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
     container.read(healthImportServiceProvider).isEnabled = true;
@@ -73,12 +85,16 @@ void main() {
   });
 
   testWidgets('Schließen während des Abrufs löst keinen Fehler aus', (tester) async {
-    await open(tester);
+    final available = Completer<bool>();
+    await open(tester, overrides: [healthSourceProvider.overrideWithValue(_PendingSource(available.future))]);
     await tapFetch(tester);
+    await tester.pump();
     Navigator.of(tester.element(find.byType(DataSourcesScreen))).pop();
-    await tester.pumpAndSettle();
-    await wait(tester);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(find.byType(DataSourcesScreen), findsNothing);
+    available.complete(false);
+    await wait(tester);
     expect(tester.takeException(), isNull);
   });
 }

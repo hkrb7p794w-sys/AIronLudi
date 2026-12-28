@@ -158,8 +158,10 @@ void main() {
     await tester.pump();
     Navigator.of(tester.element(find.byType(CoachImportScreen))).pop();
     await tester.pumpAndSettle();
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-    await tester.pumpAndSettle();
+    for (var turn = 0; turn < 20; turn++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
     expect(find.byType(CoachImportScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
