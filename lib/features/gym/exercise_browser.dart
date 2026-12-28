@@ -11,13 +11,14 @@ import 'gym_providers.dart';
 
 /// Suchfeld in der Leiste von Bibliothek und Übungsauswahl, mit Löschen-Knopf.
 class ExerciseSearchBar extends StatelessWidget implements PreferredSizeWidget {
-  const ExerciseSearchBar({super.key, required this.controller, required this.hint});
+  const ExerciseSearchBar({super.key, required this.controller, required this.hint, required this.height});
 
+  final double height;
   final TextEditingController controller;
   final String hint;
 
   @override
-  Size get preferredSize => const Size.fromHeight(56);
+  Size get preferredSize => Size.fromHeight(height);
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -120,7 +121,7 @@ class _ExerciseBrowserState extends ConsumerState<ExerciseBrowser> {
 
   Widget _filters() => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.symmetric(horizontal: 16),
+    padding: EdgeInsets.symmetric(horizontal: 16, vertical: hasLargeText(context) ? 6 : 0),
     child: Row(
       spacing: 8,
       children: [

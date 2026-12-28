@@ -329,6 +329,7 @@ const trainingEnglish = <String, String>{
   'Erholung (Vorwoche)': 'Recovery (previous week)',
   'J.': 'yrs',
   'Satz {0}, Dauer': 'Set {0}, duration',
+  'Nicht gespeichert. Tippe noch einmal auf Sichern.': 'Not saved. Tap Save again.',
   'Kilometer nicht geladen': 'Distance not loaded',
   'Die Aktivitäten ließen sich nicht lesen. Deine Schuhe und Räder sind gespeichert.':
       'The activities couldn’t be read. Your shoes and bikes are saved.',

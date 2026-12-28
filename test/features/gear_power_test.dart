@@ -149,7 +149,15 @@ void main() {
     container.read(coachSettingsProvider).gear = GearLibrary(
       items: [
         GearItem(id: 'rad', name: 'Altes Rad', kind: GearKind.bike, start: today, end: today),
-        GearItem(id: 'kette', name: 'Kette vom alten Rad', kind: GearKind.chain, start: today, bikeID: 'rad'),
+        GearItem(
+          id: 'kette',
+          name: 'Kette vom alten Rad',
+          kind: GearKind.chain,
+          start: today,
+          bikeID: 'rad',
+          startKilometers: 5000,
+          limitKilometers: 3000,
+        ),
       ],
     );
     await tester.runAsync(() => database.customStatement('ALTER TABLE activity_records RENAME TO weg'));
@@ -164,5 +172,9 @@ void main() {
     final retired = find.ancestor(of: find.text('ABGELEGT'), matching: find.byType(FormSection));
     expect(find.descendant(of: retired, matching: find.text('Kette vom alten Rad')), findsOneWidget);
     expect(find.descendant(of: retired, matching: find.text('Altes Rad')), findsOneWidget);
+    expect(find.descendant(of: retired, matching: find.text('Kette · Altes Rad')), findsOneWidget);
+    expect(find.textContaining('Wechsel fällig'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(dueGear(container.read(coachSettingsProvider).gear, const []), isEmpty);
   });
 }

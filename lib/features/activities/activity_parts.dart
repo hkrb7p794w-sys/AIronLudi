@@ -214,7 +214,7 @@ class FeedRow extends StatelessWidget {
                   if (dateBelow) date,
                   if (entry.values.isNotEmpty || extra != null)
                     Text(
-                      [...entry.values, ?extra].join(' · '),
+                      [...entry.values, ?extra].join(' · ').replaceAll(' bpm', '\u00a0bpm').replaceAll('Ø ', 'Ø\u00a0'),
                       style: AppText.caption(context).copyWith(color: secondary),
                     ),
                   Wrap(

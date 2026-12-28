@@ -339,7 +339,7 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
     child: Stack(
       children: [
         page,
-        if (_route.hasSegments && Theme.of(context).platform == TargetPlatform.iOS)
+        if (_route.hasSegments && _tool != DrawTool.freehand && Theme.of(context).platform == TargetPlatform.iOS)
           Positioned(
             left: 0,
             top: 0,
@@ -348,8 +348,12 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               excludeFromSemantics: true,
+              onHorizontalDragStart: (_) => _edgeDrag = 0,
+              onHorizontalDragUpdate: (details) => _edgeDrag += details.delta.dx,
               onHorizontalDragEnd: (details) {
-                if ((details.primaryVelocity ?? 0) > 0) unawaited(_leave());
+                if (_edgeDrag >= _swipeDistance && (details.primaryVelocity ?? 0) >= _swipeVelocity) {
+                  unawaited(_leave());
+                }
               },
             ),
           ),
@@ -358,6 +362,9 @@ class _RouteDrawScreenState extends ConsumerState<RouteDrawScreen> {
   );
 
   static const _backEdgeWidth = 20.0;
+  static const _swipeDistance = 80.0;
+  static const _swipeVelocity = 300.0;
+  double _edgeDrag = 0;
 
   Future<void> _save() async {
     final points = _route.points;

@@ -14,9 +14,10 @@ import 'package:aironludi/features/plan/my_week_screen.dart';
 import 'package:aironludi/features/plan/plan_screen.dart';
 import 'package:aironludi/features/training/training_controller.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
-import 'package:drift/native.dart';
+import 'package:drift/drift.dart' show LazyDatabase;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -403,18 +404,33 @@ void main() {
     expect(find.text('Darunter'), findsOneWidget);
   });
 
-  testWidgets('Nachtragen: Ein Fehler beim Speichern wird gemeldet, die Seite bleibt offen', (tester) async {
-    final broken = CoachDatabase(NativeDatabase.memory());
-    addTearDown(broken.close);
-    await tester.runAsync(() => broken.customStatement('DROP TABLE activity_records'));
-    await openManual(tester, overrides: [activityRepositoryProvider.overrideWithValue(ActivityRepository(broken))]);
-    await tester.tap(find.text('Sichern'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Speichern fehlgeschlagen'), findsOneWidget);
-    expect(find.byType(ManualActivityScreen), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  for (final leaves in [false, true]) {
+    final how = leaves ? 'auch nach dem Verlassen' : 'die Seite bleibt offen';
+    testWidgets('Nachtragen: Ein Fehler beim Speichern wird ohne Rohtext gemeldet, $how', (tester) async {
+      final gate = Completer<void>();
+      final broken = CoachDatabase(
+        LazyDatabase(() async {
+          await gate.future;
+          throw StateError('Sqlite kaputt');
+        }),
+      );
+      await openManual(tester, overrides: [activityRepositoryProvider.overrideWithValue(ActivityRepository(broken))]);
+      await tester.tap(find.text('Sichern'));
+      await tester.pump();
+      expect(tester.widget<BarTextButton>(find.byType(BarTextButton)).onPressed, isNull);
+      if (leaves) {
+        Navigator.of(tester.element(find.byType(ManualActivityScreen))).pop();
+        await tester.pump(const Duration(seconds: 1));
+      }
+      gate.complete();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      expect(find.text('Nicht gespeichert. Tippe noch einmal auf Sichern.'), findsOneWidget);
+      expect(find.textContaining('Sqlite'), findsNothing);
+      expect(find.byType(ManualActivityScreen), leaves ? findsNothing : findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   test('Fitnessalter steht auf Englisch mit englischer Einheit', () {
     final metrics = DailyMetrics(CalendarDay(2026, 10, 1))..fitnessAge = 31.5;

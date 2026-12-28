@@ -234,4 +234,40 @@ void main() {
     expect(find.text('-20 kg × 8'), findsOneWidget);
     expect(find.text('45 s'), findsOneWidget);
   });
+
+  testWidgets('Automatisches Teilen: eigene Zeit-Übung ist gekennzeichnet', (tester) async {
+    final social = await _open(tester, const SizedBox(), () async => null);
+    final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar, skipOffstage: false)));
+    final custom = ExerciseInfo.custom(
+      name: 'Wandsitz',
+      group: MuscleGroup.legs,
+      equipment: Equipment.bodyweight,
+      tracking: ExerciseTracking.time,
+    );
+    final coach = container.read(coachSettingsProvider);
+    coach.gym = coach.gym..addCustom(custom);
+    final autoShare = container.read(socialAutoShareProvider);
+    await tester.runAsync(() async {
+      final now = DateTime.now();
+      await autoShare.setEnabled(true, now: now.subtract(const Duration(hours: 3)));
+      final session = GymSession(
+        workoutKey: null,
+        title: 'Halten',
+        start: now.subtract(const Duration(hours: 1)),
+        exercises: [
+          LoggedExercise(
+            exerciseID: custom.id,
+            name: custom.name,
+            group: custom.group,
+            sets: [LoggedSet(reps: 45, weightKg: 0, done: true)],
+          ),
+        ],
+      )..end = now.subtract(const Duration(minutes: 30));
+      await container.read(gymRepositoryProvider).save(session);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await autoShare.run(now: now);
+    });
+    final detail = WorkoutDetail.fromJson(social.shared.single['detail'])!;
+    expect(detail.exercises.single.timed, isTrue);
+  });
 }

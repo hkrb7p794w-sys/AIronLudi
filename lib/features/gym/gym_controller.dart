@@ -575,7 +575,9 @@ final class GymController extends ChangeNotifier {
     final position = currentPosition;
     final session = active;
     if (position == null || session == null) return;
-    complete(set: position.set, of: session.exercises[position.exercise].id, now: now);
+    final of = session.exercises[position.exercise].id;
+    if (holding == (exercise: of, set: position.set)) return stopHold(now: now);
+    complete(set: position.set, of: of, now: now);
   }
 
   /// Gewicht bzw. Wiederholungen des aktuellen Satzes ändern (Knöpfe auf dem Sperrbildschirm).

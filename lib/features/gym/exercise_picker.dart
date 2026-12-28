@@ -182,7 +182,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
               child: CompactText(tr('Hinzufügen')),
             ),
         ],
-        bottom: ExerciseSearchBar(controller: _search, hint: tr('Übung suchen')),
+        bottom: ExerciseSearchBar(controller: _search, hint: tr('Übung suchen'), height: searchRowHeight(context)),
       ),
       // Im Daumenbereich, sobald etwas gewählt ist.
       bottomNavigationBar: _selected.isEmpty

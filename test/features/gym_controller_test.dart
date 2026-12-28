@@ -626,5 +626,33 @@ void main() {
       expect(gym.hold, isNull);
       gym.dispose();
     });
+
+    test('„Satz erledigt“ der Live-Aktivität übernimmt beim Haltesatz die gemessene Zeit', () {
+      final gym = benchPress();
+      final exercise = gym.active!.exercises.first;
+      gym
+        ..startHold(set: 0, of: exercise.id, now: now)
+        ..completeCurrent(now: now.add(const Duration(seconds: 37)));
+      final set = gym.active!.exercises.first.sets.first;
+      expect((set.reps, set.done), (37, true));
+      expect(gym.hold, isNull);
+      gym.dispose();
+    });
+
+    test('eigene Zeit-Übung: die geteilte Einheit kennzeichnet sie', () async {
+      final custom = ExerciseInfo.custom(
+        name: 'Wandsitz',
+        group: MuscleGroup.legs,
+        equipment: Equipment.bodyweight,
+        tracking: ExerciseTracking.time,
+      );
+      final gym = controller()..startEmpty(now: now);
+      gym.gym = GymSettings()..addCustom(custom);
+      gym.addExercise(custom);
+      gym.complete(set: 0, of: gym.active!.exercises.single.id, now: now);
+      await gym.finish(repository: repository, writer: StubWriter(), now: now.add(const Duration(minutes: 5)));
+      expect(gym.finished!.share!.detail!.exercises.single.timed, isTrue);
+      gym.dispose();
+    });
   });
 }

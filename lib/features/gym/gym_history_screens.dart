@@ -601,6 +601,7 @@ class _ProgressRow extends StatelessWidget {
       ProgressStatus.restart => (tr('Wiedereinstieg'), AppColors.of(context).caution),
       _ => null,
     };
+    final unit = gym.gym.exercise(item.exerciseID)?.tracking == ExerciseTracking.time ? ' s' : '';
     return ListTile(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -614,9 +615,9 @@ class _ProgressRow extends StatelessWidget {
           '{1} · Ziel {2}–{3}',
           [
             item.weightKg > 0 ? tr('{0} kg', [GermanFormat.number(item.weightKg)]) : tr('Körpergewicht'),
-            item.reps.join('/'),
+            '${item.reps.join('/')}$unit',
             item.target.lower,
-            item.target.upper,
+            '${item.target.upper}$unit',
           ],
         ),
       ),

@@ -360,4 +360,28 @@ void main() {
     expect(field('gym:wdh-${plank.id}').suffixText, 's');
     expect(find.bySemanticsLabel('Satz 1, Dauer'), findsOneWidget);
   });
+
+  testWidgets('Fortschritt: Halteübungen in Sekunden', (tester) async {
+    final container = await openGym(tester);
+    final gym = container.read(gymControllerProvider)
+      ..progress = [
+        ExerciseProgress(
+          exerciseID: 'plank',
+          name: ExerciseLibrary.byID['plank']!.name,
+          group: MuscleGroup.core,
+          lastDay: const CalendarDay(2026, 10, 1),
+          daysSince: 2,
+          weightKg: 0,
+          reps: [60, 45],
+          target: const IntRange(20, 60),
+          sessions: 3,
+          status: ProgressStatus.check,
+        ),
+      ];
+    expect(gym.progress, hasLength(1));
+    await show(tester, const GymAnalysisScreen());
+    final list = find.descendant(of: find.byType(GymAnalysisScreen), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.textContaining('60/45'), 300, scrollable: list);
+    expect(find.text('Körpergewicht × 60/45 s · Ziel 20–60 s'), findsOneWidget);
+  });
 }

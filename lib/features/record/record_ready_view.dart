@@ -310,10 +310,9 @@ class RecordSignalNotice extends StatelessWidget {
           final actionWidth = action == null
               ? 0.0
               : textWidth(context, label, Theme.of(context).textTheme.labelLarge) + _buttonPadding + LiquidSpacing.s;
-          final textRoom = besideIcon - actionWidth;
           final below =
               action != null &&
-              (hasLargeText(context) || textRoom < actionWidth || widestWordWidth(context, text, style) + 1 > textRoom);
+              (hasLargeText(context) || widestWordWidth(context, text, style) + 1 > besideIcon - actionWidth);
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,

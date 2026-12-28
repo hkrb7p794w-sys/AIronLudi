@@ -80,7 +80,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
         ),
         IconButton(tooltip: tr('Eigene Übung'), icon: const Icon(Icons.add), onPressed: () => unawaited(_create())),
       ],
-      bottom: ExerciseSearchBar(controller: _search, hint: tr('Übung oder Muskel')),
+      bottom: ExerciseSearchBar(controller: _search, hint: tr('Übung oder Muskel'), height: searchRowHeight(context)),
     ),
     body: ExerciseBrowser(
       search: _search,

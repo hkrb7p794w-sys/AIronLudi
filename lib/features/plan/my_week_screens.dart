@@ -58,6 +58,7 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
   Future<void> _save() async {
     if (_saving) return;
     setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.of(context);
     final activity = ManualActivity.make(
       sport: _sport,
       start: _start.isAfter(DateTime.now()) ? DateTime.now() : _start,
@@ -67,10 +68,9 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
     );
     try {
       await ref.read(activityRepositoryProvider).upsert(activity);
-    } on Object catch (error) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Speichern fehlgeschlagen: {0}', [error]))));
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(tr('Nicht gespeichert. Tippe noch einmal auf Sichern.'))));
+      if (mounted) setState(() => _saving = false);
       return;
     }
     if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop(true);
@@ -81,8 +81,8 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
     final load = ManualActivity.estimatedLoad(minutes: _minutes, effort: _effort).round();
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('Training nachtragen')),
-        leading: BarTextButton(tr('Abbrechen'), onPressed: () => Navigator.of(context).pop(false)),
+        title: CompactText(tr('Training nachtragen')),
+        leading: BarTextButton(tr('Abbrechen'), onPressed: _saving ? null : () => Navigator.of(context).pop(false)),
         leadingWidth: 100,
         actions: [TextButton(onPressed: _saving ? null : _save, child: CompactText(tr('Sichern')))],
       ),
@@ -107,7 +107,7 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
                   onChanged: (sport) => setState(() => _sport = sport ?? _sport),
                 ),
               ),
-              ListTile(
+              StackingTile(
                 title: Text(tr('Beginn')),
                 trailing: Text(
                   '${GermanFormat.date(CalendarDay.fromDate(_start))}, ${GermanFormat.clock(_start.hour, _start.minute, padded: true)}',
@@ -148,7 +148,7 @@ class _ManualActivityScreenState extends ConsumerState<ManualActivityScreen> {
               [load],
             ),
             children: [
-              ListTile(title: Text(tr('Anstrengung')), trailing: Text('$_effort – ${effortLabel(_effort)}')),
+              StackingTile(title: Text(tr('Anstrengung')), trailing: Text('$_effort – ${effortLabel(_effort)}')),
               Slider(
                 value: _effort.toDouble(),
                 min: 1,

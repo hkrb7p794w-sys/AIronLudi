@@ -132,41 +132,64 @@ class _TelemetryBar extends StatelessWidget {
           ),
         ),
         Text(surroundings, style: LiquidText.label(context), maxLines: 1, overflow: TextOverflow.ellipsis),
-        Row(
-          children: [
-            IconButton(tooltip: tr('Rückgängig'), onPressed: onUndo, icon: const Icon(Icons.undo)),
-            IconButton(tooltip: tr('Rundweg schließen'), onPressed: onClose, icon: const Icon(Icons.loop)),
-            IconButton(tooltip: tr('Zurücksetzen'), onPressed: onReset, icon: const Icon(Icons.delete_sweep_outlined)),
-            IconButton(
-              tooltip: followPaths
-                  ? tr('Nächste Punkte als Luftlinie verbinden')
-                  : tr('Nächste Punkte wieder auf Wegen'),
-              isSelected: !followPaths,
-              onPressed: onToggleFollow,
-              icon: const Icon(Icons.straight),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton(
-                  onPressed: onSave,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 6,
-                    children: [
-                      Icon(Icons.bookmark_add_outlined, size: 18),
-                      Flexible(child: Text(tr('Sichern'), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final room = constraints.maxWidth - _toolCount * kMinInteractiveDimension;
+            final label = textWidth(
+              context,
+              tr('Sichern'),
+              Theme.of(context).textTheme.labelLarge,
+              scaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+            );
+            final showsIcon = label + _iconSpace + 2 * _buttonPadding <= room;
+            return Row(
+              children: [
+                IconButton(tooltip: tr('Rückgängig'), onPressed: onUndo, icon: const Icon(Icons.undo)),
+                IconButton(tooltip: tr('Rundweg schließen'), onPressed: onClose, icon: const Icon(Icons.loop)),
+                IconButton(
+                  tooltip: tr('Zurücksetzen'),
+                  onPressed: onReset,
+                  icon: const Icon(Icons.delete_sweep_outlined),
+                ),
+                IconButton(
+                  tooltip: followPaths
+                      ? tr('Nächste Punkte als Luftlinie verbinden')
+                      : tr('Nächste Punkte wieder auf Wegen'),
+                  isSelected: !followPaths,
+                  onPressed: onToggleFollow,
+                  icon: const Icon(Icons.straight),
+                ),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton(
+                      onPressed: onSave,
+                      style: showsIcon
+                          ? null
+                          : FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: _compactPadding)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 6,
+                        children: [
+                          if (showsIcon) const Icon(Icons.bookmark_add_outlined, size: 18),
+                          Flexible(child: CompactText(tr('Sichern'))),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ],
     ),
   );
+
+  static const _toolCount = 4;
+  static const _iconSpace = 24.0;
+  static const _buttonPadding = 24.0;
+  static const _compactPadding = 12.0;
 }
 
 class _Value extends StatelessWidget {

@@ -585,6 +585,19 @@ void main() {
         expect(find.byType(RouteDrawScreen), findsOneWidget);
       }
 
+      if (platform == TargetPlatform.iOS) {
+        await tester.timedDragFrom(const Offset(5, 500), const Offset(250, 0), const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+        await tester.flingFrom(const Offset(5, 500), const Offset(50, 0), 1500);
+        await tester.pumpAndSettle();
+        expect(find.text('Route verwerfen?'), findsNothing);
+        await tester.tap(find.text('Zeichnen'));
+        await tester.pumpAndSettle();
+        await leave();
+        expect(find.text('Route verwerfen?'), findsNothing);
+        await tester.tap(find.text('Punkte'));
+        await tester.pumpAndSettle();
+      }
       await leave();
       await expectQuestion();
       await tester.tap(find.byType(BackButtonIcon));
