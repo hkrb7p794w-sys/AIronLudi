@@ -45,19 +45,32 @@ window.rideStage = (dark) => {
     map?.painter?.context?.setDirty();
     map?.triggerRepaint();
   };
-  const drop = (part, hook, error) => {
+  const tidy = (part) => {
+    try {
+      const result = part.drop && part.drop();
+      if (result && result.then) result.then(undefined, () => {});
+    } catch {}
+  };
+  const discard = (part, hook, error) => {
     if (failed.has(part)) return;
     failed.add(part);
     console.warn(`AIronQuads: Baustein ${part.name} fällt aus (${hook}): ${error && error.stack ? error.stack : error}`);
+    tidy(part);
     restoreGraphics();
+  };
+  const inTime = (hook, result) => {
+    if (hook !== 'arrange') return result;
+    let timer;
+    const late = new Promise((_, fail) => { timer = setTimeout(() => fail(new Error('nach 6 s nicht fertig')), 6000); });
+    return Promise.race([result, late]).finally(() => clearTimeout(timer));
   };
   const call = (part, hook, args) => {
     if (failed.has(part) || !part[hook]) return { done: false };
     try {
       const result = part[hook](...args);
-      return { done: true, pending: result && result.then ? result.then(undefined, (error) => drop(part, hook, error)) : null };
+      return { done: true, pending: result && result.then ? inTime(hook, result).then(undefined, (error) => discard(part, hook, error)) : null };
     } catch (error) {
-      drop(part, hook, error);
+      discard(part, hook, error);
       return { done: false };
     }
   };
@@ -91,6 +104,10 @@ window.rideStage = (dark) => {
       applyEnvironment();
     },
     run,
+    shadow() {
+      const { x, y, z } = stage.sun, flat = Math.hypot(x, y), away = flat || 1;
+      return { sx: -x / away, sy: -y / away, stretch: flat / z };
+    },
     restyle(style) {
       return parts.reduce((current, part) => {
         if (!part.style || failed.has(part)) return current;
@@ -126,7 +143,8 @@ window.rideStage = (dark) => {
 
   (window.rideParts || []).forEach((make, index) => {
     try {
-      parts.push(make(stage));
+      const part = make(stage);
+      if (part) parts.push(part);
     } catch (error) {
       console.warn(`AIronQuads: Baustein ${index + 1} fällt aus (Anlegen): ${error && error.stack ? error.stack : error}`);
     }

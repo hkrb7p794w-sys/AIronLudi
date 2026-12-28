@@ -4,14 +4,35 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 const read = (name) => readFileSync(new URL(`../../assets/map3d/${name}`, import.meta.url), 'utf8');
-const scripts = new Map(['three.js', 'stage.js', 'sky.js', 'water.js', 'relief.js', 'road.js', 'film.js', 'rider.js', 'world.js', 'ride.js'].map((name) => [name, new vm.Script(read(name), { filename: name })]));
+const embedded = ['DARK', 'CSS', 'LIBRARY'];
+const scripts = [...read('ride.html').matchAll(/\{\{([A-Z]+)\}\}/g)]
+  .filter(([, name]) => !embedded.includes(name))
+  .map(([, name]) => `${name.toLowerCase()}.js`)
+  .map((name) => [name, new vm.Script(read(name), { filename: name })]);
 
-function load(names = [], extra = {}) {
-  const warnings = [];
-  const context = vm.createContext({ console: { warn: (text) => warnings.push(text), log() {}, error() {} }, performance, ...extra });
+const anything = () => {
+  const target = function () {};
+  const proxy = new Proxy(target, { get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : key === 'then' ? undefined : proxy), apply: () => proxy, set: () => true });
+  return proxy;
+};
+const fakeDocument = (dark, properties) => ({
+  documentElement: { dataset: { dark: String(dark) }, style: { setProperty: (name, value) => properties.set(name, value) } },
+  getElementById: anything,
+  createElement: () => ({ getContext: anything }),
+});
+
+function load({ beforeRide, ...extra } = {}) {
+  const warnings = [], properties = new Map();
+  const context = vm.createContext({
+    console: { warn: (text) => warnings.push(text), log() {}, error() {} }, document: fakeDocument(false, properties),
+    performance, setTimeout, clearTimeout, setInterval() {}, requestAnimationFrame() {}, devicePixelRatio: 2, ...extra,
+  });
   context.window = context;
-  for (const name of ['three.js', 'stage.js', ...names]) scripts.get(name).runInContext(context);
-  return { context, warnings };
+  for (const [name, script] of scripts) {
+    if (name === 'ride.js') beforeRide?.(context);
+    script.runInContext(context);
+  }
+  return { context, warnings, properties };
 }
 
 function fakeRenderer(calls) {
@@ -24,8 +45,9 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 const close = (actual, expected) => actual.forEach((value, i) => assert.ok(Math.abs(value - expected[i]) < 1e-6, `${actual} != ${expected}`));
 
 test('Bausteine tragen sich in der Reihenfolge der Skripte ein', () => {
-  const { context } = load(['sky.js', 'water.js', 'relief.js', 'road.js', 'film.js']);
-  const names = context.rideParts.map((make) => make({}).name);
+  const { context } = load();
+  const stage = context.rideStage(false);
+  const names = context.rideParts.map((make) => make(stage).name);
   assert.deepEqual(plain(names), ['sky', 'water', 'relief', 'road', 'film']);
 });
 
@@ -166,20 +188,9 @@ test('three.js ist 0.188.0 mit allen Exporten', () => {
   for (const name of ['MeshPhysicalMaterial', 'Data3DTexture', 'FramebufferTexture', 'CatmullRomCurve3']) assert.equal(typeof context.THREE[name], 'function', name);
 });
 
-const anything = () => {
-  const target = function () {};
-  const proxy = new Proxy(target, { get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : key === 'then' ? undefined : proxy), apply: () => proxy, set: () => true });
-  return proxy;
-};
-const fakeDocument = (dark, properties) => ({
-  documentElement: { dataset: { dark: String(dark) }, style: { setProperty: (name, value) => properties.set(name, value) } },
-  getElementById: anything,
-  createElement: () => ({ getContext: anything }),
-});
-
 test('Licht und Sonne der Welt kommen aus stage', () => {
   const lights = [];
-  const { context } = load(['rider.js', 'world.js'], { document: fakeDocument(false, new Map()) });
+  const { context } = load();
   context.THREE = { ...context.THREE };
   for (const name of ['HemisphereLight', 'DirectionalLight']) {
     const Light = context.THREE[name];
@@ -199,16 +210,18 @@ test('Licht und Sonne der Welt kommen aus stage', () => {
 });
 
 test('Karte, Schummerung, Häuserlicht und HTML-Himmel folgen stage', () => {
-  const properties = new Map();
   let options;
   const maplibregl = { Map: class { constructor(given) { options = given; return anything(); } } };
-  const { context } = load([], { document: fakeDocument(false, properties), maplibregl, devicePixelRatio: 2, setInterval() {} });
-  context.rideParts = [(stage) => {
-    stage.light.fog.set('#123456');
-    stage.sun.set(1, 0, 1).normalize();
-    return { name: 'a', style: (style) => { style.layers.push({ id: 'rock' }); } };
-  }];
-  for (const name of ['rider.js', 'world.js', 'ride.js']) scripts.get(name).runInContext(context);
+  const { context, properties } = load({
+    maplibregl,
+    beforeRide: (window) => {
+      window.rideParts = [(stage) => {
+        stage.light.fog.set('#123456');
+        stage.sun.set(1, 0, 1).normalize();
+        return { name: 'a', style: (style) => { style.layers.push({ id: 'rock' }); } };
+      }];
+    },
+  });
   context.ride3d.start({ lat: 50, lng: 8, bearing: 0 });
   const { style } = options;
   assert.equal(style.sky['fog-color'], '#123456');
@@ -216,4 +229,102 @@ test('Karte, Schummerung, Häuserlicht und HTML-Himmel folgen stage', () => {
   close(style.light.position, [1.4, 90, 45]);
   assert.equal(style.layers.find((layer) => layer.id === 'relief').paint['hillshade-illumination-direction'], 90);
   assert.equal(style.layers.at(-1).id, 'rock');
+});
+
+test('Der Schatten folgt live der Sonne', () => {
+  const { context } = load();
+  const stage = context.rideStage(false), { x, y, z } = stage.sun;
+  const usual = stage.shadow();
+  assert.ok(usual.sx > 0 && usual.sy > 0);
+  close([usual.sx, usual.sy, usual.stretch], [-x / Math.hypot(x, y), -y / Math.hypot(x, y), Math.hypot(x, y) / z]);
+  stage.sun.set(1, 0, 1).normalize();
+  const moved = stage.shadow();
+  close([moved.sx, moved.sy, moved.stretch], [-1, 0, 1]);
+  stage.sun.set(0, 0, 1);
+  const zenith = stage.shadow();
+  close([zenith.sx, zenith.sy, zenith.stretch], [0, 0, 0]);
+});
+
+test('Beim Umbau bekommen Bausteine Straßenmaße und Lagepläne, Häuserschatten folgen der Sonne', async () => {
+  const sources = new Map(), handlers = new Map();
+  let given, settled = false;
+  const house = { id: 1, properties: { render_height: 10 }, geometry: { type: 'Polygon', coordinates: [[[8.0005, 50.0005], [8.0007, 50.0005], [8.0007, 50.0006], [8.0005, 50.0006], [8.0005, 50.0005]]] } };
+  const map = {
+    on: (name, handler) => handlers.set(name, handler), getContainer: () => ({ clientHeight: 780 }), jumpTo() {}, addLayer() {}, setFeatureState() {}, triggerRepaint() {},
+    terrain: { tileManager: {} }, isSourceLoaded: () => true, queryTerrainElevation: () => 0,
+    getSource: (id) => ({ setData: (data) => sources.set(id, data) }),
+    querySourceFeatures: (_, { sourceLayer }) => (sourceLayer === 'building' ? [house] : []),
+  };
+  const world = {
+    ready: () => settled, survey: async () => ({}), settle: () => { settled = true; }, ground: () => 0,
+    trees() {}, verge() {}, ride() {}, friends() {}, build() {}, layer: {},
+  };
+  const { context, warnings } = load({
+    maplibregl: { Map: class { constructor() { return map; } } },
+    beforeRide: (window) => {
+      window.rideWorld = () => world;
+      window.rideParts = [(stage) => {
+        stage.sun.set(1, 0, 1).normalize();
+        return { name: 'a', arrange: (site) => { given = site; } };
+      }];
+    },
+  });
+  context.ride3d.setRoute([[8, 50], [8, 50.01]], [0, 1105]);
+  context.ride3d.start({ lat: 50, lng: 8, bearing: 0, distance: 0, others: [] });
+  handlers.get('load')();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(warnings, []);
+  assert.equal(given.own, 5.6);
+  assert.equal(given.widths.primary, 9);
+  const near = given.mask(({ areas, line, pen }) => { areas('water', null, () => true); line([[8, 50], [8, 50.01]], given.own); assert.ok(pen); });
+  const wide = given.mask(() => {}, { size: 1200, cell: 2 });
+  assert.deepEqual([near.size, near.cell, wide.size, wide.cell], [900, 1.5, 1200, 2]);
+  assert.equal(near(8, 50), false);
+  const points = sources.get('shadows').features[0].geometry.coordinates[0];
+  const metres = (lng) => (lng - 8) * 111320 * Math.cos((50 * Math.PI) / 180);
+  close([metres(Math.min(...points.map(([lng]) => lng)))], [metres(8.0005) - 10]);
+  close([Math.min(...points.map(([, lat]) => lat)), Math.max(...points.map(([, lat]) => lat))], [50.0005, 50.0006]);
+});
+
+test('Ein nie endendes arrange fällt nach 6 s aus', async () => {
+  const timers = new Map();
+  let count = 0;
+  const { context, warnings } = load({ setTimeout: (run, delay) => { timers.set(++count, { run, delay }); return count; }, clearTimeout: (id) => timers.delete(id) });
+  const seen = [];
+  register(context,
+    { name: 'haengt', arrange: () => new Promise(() => {}), settle: () => seen.push('haengt'), drop: () => seen.push('weg') },
+    { name: 'heil', arrange: async () => {}, settle: () => seen.push('heil') });
+  const stage = context.rideStage(false), pending = stage.run('arrange', {});
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual([...timers.values()].map(({ delay }) => delay), [6000]);
+  assert.deepEqual(warnings, []);
+  [...timers.values()][0].run();
+  await pending;
+  stage.run('settle', {}, () => 0);
+  assert.deepEqual(seen, ['weg', 'heil']);
+  assert.match(warnings[0], /haengt.*arrange.*6 s/s);
+});
+
+test('Beim Ausfall räumt der Baustein mit drop auf, Fehler darin werden geschluckt', async () => {
+  const { context, warnings } = load();
+  const seen = [];
+  register(context,
+    { name: 'a', images: () => { throw new Error('Peng'); }, drop: () => { seen.push('a'); throw new Error('auch kaputt'); } },
+    { name: 'b', images: () => { throw new Error('Peng'); }, drop: async () => { seen.push('b'); throw new Error('auch kaputt'); } },
+    { name: 'c', images: () => seen.push('c'), drop: () => seen.push('c weg') });
+  const stage = context.rideStage(false);
+  stage.run('images', {});
+  stage.run('images', {});
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(seen, ['a', 'b', 'c', 'c']);
+  assert.equal(warnings.length, 2);
+});
+
+test('Eine Fabrik ohne Ergebnis wird nicht eingetragen', () => {
+  const { context, warnings } = load();
+  context.rideParts = [() => undefined, () => ({ name: 'heil', style: (style) => { style.layers.push('rock'); } })];
+  const stage = context.rideStage(false);
+  assert.deepEqual(plain(stage.restyle({ layers: [] }).layers), ['rock']);
+  stage.run('images', {});
+  assert.deepEqual(warnings, []);
 });

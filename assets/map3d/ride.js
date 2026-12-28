@@ -158,26 +158,30 @@
   /// Lageplan als kleines Bild (1,5 m je Punkt): Nachsehen kostet fast nichts, egal wie verwinkelt ein Wald ist.
   const plan = document.createElement('canvas'), cell = 1.5;
   plan.width = plan.height = 900;
-  function mask(here, kx, ky, draw) {
-    const pen = plan.getContext('2d', { willReadFrequently: true }), half = plan.width / 2;
-    pen.clearRect(0, 0, plan.width, plan.height);
+  function mask(here, kx, ky, draw, { size = 900, cell: step = cell } = {}) {
+    if (plan.width !== size) plan.width = plan.height = size;
+    const pen = plan.getContext('2d', { willReadFrequently: true }), half = size / 2;
+    pen.globalCompositeOperation = 'source-over';
+    pen.clearRect(0, 0, size, size);
     pen.fillStyle = pen.strokeStyle = '#000';
     pen.lineJoin = pen.lineCap = 'round';
-    const trace = (points) => points.forEach((p, i) => { const x = half + ((p[0] - here.lng) * kx) / cell, y = half - ((p[1] - here.lat) * ky) / cell; if (i) pen.lineTo(x, y); else pen.moveTo(x, y); });
+    const trace = (points) => points.forEach((p, i) => { const x = half + ((p[0] - here.lng) * kx) / step, y = half - ((p[1] - here.lat) * ky) / step; if (i) pen.lineTo(x, y); else pen.moveTo(x, y); });
     draw({
-      areas(layer, classes) {
+      pen,
+      areas(layer, classes, keep = () => true) {
         for (const f of map.querySourceFeatures('osm', { sourceLayer: layer })) {
-          if ((classes && !classes.includes(f.properties.class)) || !f.geometry.type.endsWith('Polygon')) continue;
+          if ((classes && !classes.includes(f.properties.class)) || !f.geometry.type.endsWith('Polygon') || !keep(f)) continue;
           for (const polygon of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates) { pen.beginPath(); polygon.forEach(trace); pen.fill('evenodd'); }
         }
       },
-      line(points, wide) { pen.lineWidth = wide / cell; pen.beginPath(); trace(points); pen.stroke(); },
+      line(points, wide) { pen.lineWidth = wide / step; pen.beginPath(); trace(points); pen.stroke(); },
     });
-    const pixels = pen.getImageData(0, 0, plan.width, plan.height).data;
-    return (lng, lat) => {
-      const x = Math.floor(half + ((lng - here.lng) * kx) / cell), y = Math.floor(half - ((lat - here.lat) * ky) / cell);
-      return x >= 0 && y >= 0 && x < plan.width && y < plan.height && pixels[(y * plan.width + x) * 4 + 3] > 100;
+    const pixels = pen.getImageData(0, 0, size, size).data;
+    const lookup = (lng, lat) => {
+      const x = Math.floor(half + ((lng - here.lng) * kx) / step), y = Math.floor(half - ((lat - here.lat) * ky) / step);
+      return x >= 0 && y >= 0 && x < size && y < size && pixels[(y * size + x) * 4 + 3] > 100;
     };
+    return Object.assign(lookup, { pixels, size, cell: step });
   }
   const pause = () => new Promise((done) => setTimeout(done, 0));
 
@@ -227,7 +231,7 @@
     const trees = [], shades = [], step = 10, reach = 330;
     const cellX = Math.round((here.lng * kx) / step), cellY = Math.round((here.lat * ky) / step), cells = Math.ceil(reach / step);
     // Sonne im Südwesten: Schatten fallen nach Nordosten, gut so lang wie der Gegenstand hoch ist.
-    const flat = Math.hypot(stage.sun.x, stage.sun.y), sx = -stage.sun.x / flat, sy = -stage.sun.y / flat, stretch = flat / stage.sun.z;
+    const { sx, sy, stretch } = stage.shadow();
     for (let i = -cells; i <= cells; i++) {
       for (let j = -cells; j <= cells; j++) {
         const far = Math.hypot(i, j) / cells;
@@ -284,7 +288,7 @@
       }
     });
     await breathe();
-    await stage.run('arrange', { here, kx, ky, map, breathe, route: nearby });
+    await stage.run('arrange', { here, kx, ky, map, breathe, route: nearby, widths, own, mask: (draw, options) => mask(here, kx, ky, draw, options) });
     const site = await world.survey(here, breathe);
     // Ab hier gilt der neue Bezugspunkt: alles in einem Zug tauschen.
     world.settle(site);
