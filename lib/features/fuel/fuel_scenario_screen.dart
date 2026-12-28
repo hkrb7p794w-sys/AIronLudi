@@ -141,10 +141,10 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
   }
 
   Future<void> _pickDuration() async {
-    final controller = TextEditingController(text: _clock(_s.minutes));
-    final minutes = await showDialog<int>(
-      context: context,
-      builder: (context) => AlertDialog(
+    final minutes = await showTextDialog<int>(
+      context,
+      initial: _clock(_s.minutes),
+      builder: (context, controller) => AlertDialog(
         title: Text(tr('Dauer')),
         content: TextField(
           controller: controller,
@@ -161,7 +161,6 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
         ],
       ),
     );
-    controller.dispose();
     if (minutes != null && minutes >= 10 && minutes <= 24 * 60) _set(_s.copyWith(minutes: minutes));
   }
 

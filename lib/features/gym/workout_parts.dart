@@ -277,10 +277,10 @@ class ExerciseMenu extends ConsumerWidget {
 
   Future<void> _editNote(BuildContext context, WidgetRef ref) async {
     final settings = ref.read(coachSettingsProvider);
-    final controller = TextEditingController(text: settings.gym.notes[exercise.exerciseID] ?? '');
-    final text = await showDialog<String>(
-      context: context,
-      builder: (dialog) => AlertDialog(
+    final text = await showTextDialog<String>(
+      context,
+      initial: settings.gym.notes[exercise.exerciseID] ?? '',
+      builder: (dialog, controller) => AlertDialog(
         title: Text(tr('Notiz zu {0}', [tr(exercise.name)])),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -299,7 +299,6 @@ class ExerciseMenu extends ConsumerWidget {
         ],
       ),
     );
-    controller.dispose();
     if (text == null) return;
     final trimmed = text.trim();
     changeGym(settings, (gym) {

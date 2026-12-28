@@ -159,6 +159,24 @@ Map<String, Widget> _charts() {
 void main() {
   setUpAll(() => initializeDateFormatting('de_DE'));
 
+  testWidgets('Jede Beschriftung wird je Diagramm nur einmal gemessen, neu erst bei anderer Schrift oder Sprache', (
+    tester,
+  ) async {
+    AxisLabel.forgetWidths();
+    addTearDown(() => L10n.language = AppLanguage.german);
+    String german(int index) => 'Woche $index';
+    String english(int index) => 'Week $index';
+    await _pumpChart(tester, _bars(26, german), width: 393, scale: 1);
+    expect(AxisLabel.measurements, 26);
+    await _pumpChart(tester, _bars(26, german), width: 360, scale: 1);
+    expect(AxisLabel.measurements, 26);
+    await _pumpChart(tester, _bars(26, german), width: 360, scale: 1.2);
+    await tester.pumpAndSettle();
+    expect(AxisLabel.measurements, 52);
+    await _pumpChart(tester, _bars(26, english), width: 360, scale: 1.2);
+    expect(AxisLabel.measurements, 78);
+  });
+
   testWidgets('Untere Achsen: Beschriftungen überlappen bei keiner Breite und Schriftgröße', (tester) async {
     await tester.runAsync(loadInter);
     addTearDown(tester.view.reset);
@@ -176,6 +194,37 @@ void main() {
             expect(label.left, greaterThanOrEqualTo(0), reason: reason);
             expect(label.right, lessThanOrEqualTo(width), reason: reason);
           }
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      }
+    }
+  });
+
+  testWidgets('Untere Achsen: Beschriftungen stehen in festem Schritt', (tester) async {
+    await tester.runAsync(loadInter);
+    addTearDown(tester.view.reset);
+    final charts = {
+      ..._charts()..remove('Erholung'),
+      'Minuten': _line(
+        min: 0,
+        max: 62,
+        titles: _bottom(
+          (value, meta) => AxisTick(meta: meta, value: value, label: (value) => '${value.round()} min'),
+          interval: 5,
+        ),
+      ),
+    };
+    for (final MapEntry(key: name, value: chart) in charts.entries) {
+      for (final width in _widths) {
+        for (final scale in _scales) {
+          await _pumpChart(tester, chart, width: width, scale: scale);
+          final values = [
+            for (final element in find.byType(AxisTick).evaluate())
+              if (find.descendant(of: find.byWidget(element.widget), matching: find.byType(Text)).evaluate().isNotEmpty)
+                (element.widget as AxisTick).value,
+          ]..sort();
+          final steps = {for (var i = 0; i + 1 < values.length; i++) (values[i + 1] - values[i]).toStringAsFixed(3)};
+          expect(steps.length, lessThanOrEqualTo(1), reason: '$name, $width pt, Schrift $scale: $values');
           await tester.pumpWidget(const SizedBox.shrink());
         }
       }

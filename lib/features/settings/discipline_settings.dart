@@ -370,10 +370,7 @@ class _ExerciseSettingsScreenState extends ConsumerState<ExerciseSettingsScreen>
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr('Übung suchen')),
-              onChanged: (text) => setState(() => _search = text),
-            ),
+            child: AppSearchField(hint: tr('Übung suchen'), onChanged: (text) => setState(() => _search = text)),
           ),
           if (own.isNotEmpty)
             FormSection(header: tr('Meine Übungen'), children: [for (final exercise in own) _row(gym, exercise)]),

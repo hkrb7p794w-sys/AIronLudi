@@ -47,14 +47,12 @@ class NutritionSettingsScreen extends ConsumerWidget {
                 onTap: () =>
                     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NutritionGoalScreen())),
               ),
-              StackingTile(
-                title: Text(tr('Ernährungsweise')),
-                trailing: DropdownButton<Diet>(
-                  value: nutrition.diet,
-                  underline: const SizedBox.shrink(),
-                  items: [for (final diet in Diet.values) DropdownMenuItem(value: diet, child: Text(diet.label))],
-                  onChanged: (diet) => change((value) => value.diet = diet ?? value.diet),
-                ),
+              MenuPickerTile<Diet>(
+                title: tr('Ernährungsweise'),
+                value: nutrition.diet,
+                values: Diet.values,
+                label: (diet) => diet.label,
+                onChanged: (diet) => change((value) => value.diet = diet),
               ),
             ],
           ),

@@ -174,7 +174,7 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
                           focusNode: _textFocus,
                           minLines: 1,
                           maxLines: 4,
-                          decoration: InputDecoration(hintText: tr('Kommentar …'), border: OutlineInputBorder()),
+                          decoration: appFieldDecoration(context, hintText: tr('Kommentar …')),
                         ),
                       ),
                       IconButton.filled(

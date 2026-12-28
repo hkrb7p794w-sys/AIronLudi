@@ -214,9 +214,9 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
           onPressed: _openFriends,
         ),
         title: _searching && _scope == ActivitiesScope.mine
-            ? TextField(
+            ? AppSearchField(
                 autofocus: true,
-                decoration: InputDecoration(hintText: tr('Name, Sportart, Wert'), border: InputBorder.none),
+                hint: tr('Name, Sportart, Wert'),
                 onChanged: (text) => setState(() => _filter = _copy(_filter, search: text)),
               )
             : CollapsingTitle(child: Text(tr('Verlauf'))),

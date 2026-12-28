@@ -162,9 +162,10 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
               focusNode: _focus,
               minLines: 2,
               maxLines: 8,
-              decoration: InputDecoration(
+              decoration: appFieldDecoration(
+                context,
                 hintText: tr('z. B. 200 g Hähnchen, 1 EL Öl, 150 g Reis – oder „halbe Portion, ohne Soße“'),
-                border: OutlineInputBorder(),
+                hintMaxLines: 4,
               ),
             ),
           ),
@@ -550,7 +551,7 @@ class _BarcodeEntryScreenState extends State<BarcodeEntryScreen> with WidgetsBin
                     controller: _manual,
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: InputDecoration(hintText: tr('Barcode eingeben'), border: OutlineInputBorder()),
+                    decoration: appFieldDecoration(context, hintText: tr('Barcode eingeben')),
                     onSubmitted: _submit,
                   ),
                 ),

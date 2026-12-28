@@ -22,23 +22,7 @@ class ExerciseSearchBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-    child: ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) => TextField(
-        controller: controller,
-        textInputAction: TextInputAction.search,
-        autocorrect: false,
-        decoration: InputDecoration(
-          hintText: hint,
-          prefixIcon: const Icon(Icons.search),
-          suffixIcon: controller.text.isEmpty
-              ? null
-              : IconButton(tooltip: tr('Suche leeren'), icon: const Icon(Icons.clear), onPressed: controller.clear),
-          isDense: true,
-          border: const OutlineInputBorder(),
-        ),
-      ),
-    ),
+    child: AppSearchField(controller: controller, autocorrect: false, hint: hint),
   );
 }
 

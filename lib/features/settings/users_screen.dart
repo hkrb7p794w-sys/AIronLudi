@@ -76,10 +76,10 @@ class _UserList extends StatelessWidget {
   }
 
   Future<void> _rename(BuildContext context, LocalUser user) async {
-    final controller = TextEditingController(text: user.displayName);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
+    final name = await showTextDialog<String>(
+      context,
+      initial: user.displayName,
+      builder: (context, controller) => AlertDialog(
         title: Text(tr('Anzeigename')),
         content: TextField(
           controller: controller,
@@ -93,7 +93,6 @@ class _UserList extends StatelessWidget {
         ],
       ),
     );
-    controller.dispose();
     if (name == null) return;
     try {
       await session.rename(user.id, name);

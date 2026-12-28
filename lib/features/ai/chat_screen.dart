@@ -188,7 +188,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             minLines: 1,
                             maxLines: 4,
                             textInputAction: TextInputAction.send,
-                            decoration: InputDecoration(hintText: tr('Frage stellen'), border: OutlineInputBorder()),
+                            decoration: appFieldDecoration(context, hintText: tr('Frage stellen')),
                             onSubmitted: _send,
                           ),
                         ),

@@ -102,12 +102,28 @@ class AxisLabel extends StatelessWidget {
 
   static const maxTextScale = 1.3;
 
-  static double width(BuildContext context, String text) => textWidth(
-    context,
-    text,
-    AppText.caption(context),
-    scaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: maxTextScale),
-  );
+  static double width(BuildContext context, String text) {
+    final style = AppText.caption(context);
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: maxTextScale);
+    final key = (text, DefaultTextStyle.of(context).style.merge(style), scaler, MediaQuery.boldTextOf(context));
+    if (_widths[key] case final cached?) return cached;
+    if (_widths.length >= _cachedWidths) _widths.clear();
+    measurements++;
+    return _widths[key] = textWidth(context, text, style, scaler: scaler);
+  }
+
+  static const _cachedWidths = 500;
+
+  static final _widths = <(String, TextStyle, TextScaler, bool), double>{};
+
+  @visibleForTesting
+  static int measurements = 0;
+
+  @visibleForTesting
+  static void forgetWidths() {
+    _widths.clear();
+    measurements = 0;
+  }
 
   static int stride(BuildContext context, {required int labels, required double width, required String sample}) {
     final needed = AxisLabel.width(context, sample) * 1.5 + LiquidSpacing.page / 2;
@@ -176,42 +192,56 @@ class AxisTick extends StatelessWidget {
     );
   }
 
-  List<double> _ticks() {
+  List<double> _gridTicks() {
     final interval = meta.appliedInterval;
-    final ticks = [
+    return [
       for (var step = (meta.min / interval - 1e-9).ceil(); step * interval <= meta.max + 1e-9; step++) step * interval,
-    ];
-    if (edges) {
-      for (final edge in [meta.min, meta.max]) {
-        if (ticks.every((tick) => (tick - edge).abs() > 1e-6) &&
-            !isCrowdedEdge(edge, min: meta.min, max: meta.max, interval: interval)) {
-          ticks.add(edge);
-        }
-      }
-    }
-    ticks.removeWhere(
-      (tick) =>
-          !meta.sideTitles.minIncluded && (tick - meta.min).abs() < 1e-6 ||
-          !meta.sideTitles.maxIncluded && (tick - meta.max).abs() < 1e-6,
-    );
-    return ticks..sort();
+    ]..removeWhere(_isExcluded);
   }
 
+  bool _isExcluded(double tick) =>
+      !meta.sideTitles.minIncluded && (tick - meta.min).abs() < 1e-6 ||
+      !meta.sideTitles.maxIncluded && (tick - meta.max).abs() < 1e-6;
+
   List<double> _fitting(BuildContext context) {
+    final grid = _gridTicks();
+    var stride = 1;
+    var shown = grid;
+    while (!_apart(context, shown)) {
+      stride++;
+      shown = [for (var index = (grid.length - 1) % stride; index < grid.length; index += stride) grid[index]];
+    }
+    return edges ? _withEdges(context, shown, spacing: stride * meta.appliedInterval) : shown;
+  }
+
+  List<double> _withEdges(BuildContext context, List<double> ticks, {required double spacing}) {
+    var shown = ticks;
+    for (final edge in [meta.max, meta.min]) {
+      final candidate = [...shown, edge]..sort();
+      if (_isExcluded(edge) ||
+          shown.any((tick) => (tick - edge).abs() < spacing * 0.7) ||
+          isCrowdedEdge(edge, min: meta.min, max: meta.max, interval: meta.appliedInterval) ||
+          !_apart(context, candidate)) {
+        continue;
+      }
+      shown = candidate;
+    }
+    return shown;
+  }
+
+  bool _apart(BuildContext context, List<double> ascending) {
     final range = meta.max - meta.min;
     final axis = meta.parentAxisSize;
-    final shown = <double>[];
     var right = double.infinity;
-    for (final tick in _ticks().reversed) {
+    for (final tick in ascending.reversed) {
       final width = AxisLabel.width(context, label(tick));
       final center = range > 0 ? (tick - meta.min) / range * axis : 0.0;
       var left = center - width / 2;
       if (left < 0 && center < axis / 2) left = _edgeDistance;
       if (left + width > axis && center >= axis / 2) left = axis - _edgeDistance - width;
-      if (left + width + _gap > right) continue;
+      if (left + width + _gap > right) return false;
       right = left;
-      shown.add(tick);
     }
-    return shown;
+    return true;
   }
 }

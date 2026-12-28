@@ -287,10 +287,10 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
   }
 
   Future<void> _rename(PlannedRoute route) async {
-    final controller = TextEditingController(text: route.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
+    final name = await showTextDialog<String>(
+      context,
+      initial: route.name,
+      builder: (context, controller) => AlertDialog(
         title: Text(tr('Route umbenennen')),
         content: TextField(controller: controller, autofocus: true, textCapitalization: TextCapitalization.sentences),
         actions: [
@@ -299,7 +299,6 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
         ],
       ),
     );
-    controller.dispose();
     if (name == null || name.isEmpty) return;
     route.name = name;
     await ref.read(routeStoreProvider).save(route);

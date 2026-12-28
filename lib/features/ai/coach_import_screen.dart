@@ -299,7 +299,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                   minLines: 6,
                   maxLines: 14,
                   style: AppText.footnote(context).copyWith(fontFamily: 'monospace'),
-                  decoration: InputDecoration(border: OutlineInputBorder(), hintText: tr('Antwort einfügen')),
+                  decoration: appFieldDecoration(context, hintText: tr('Antwort einfügen')),
                 ),
               ),
               ListTile(
