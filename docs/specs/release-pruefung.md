@@ -328,6 +328,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 ### T13: Formulare: Eingabefelder und Auswahlzeilen sehen überall gleich aus
 
 - **Status:** in Arbeit
+- **Verbrauch:** 243101
 - **Abhängig von:** T11, T9, T5
 - **UI:** ja
 - **Modell:** sonnet
@@ -476,8 +477,8 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T19: Store: eigene Übersicht auf „Heute“ statt drei Ringen
 
-- **Status:** in Arbeit
-- **Verbrauch:** 155097
+- **Status:** erledigt
+- **Verbrauch:** 509867
 - **Abhängig von:** T12
 - **UI:** ja
 - **Modell:** sonnet
