@@ -380,13 +380,12 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
                     onSelectionChanged: (value) => setState(() => _weeks = value.single),
                   ),
                 ),
-                _Choice<PeriodFocus>(
-                  label: tr('Schwerpunkt'),
+                MenuPickerTile<PeriodFocus>(
+                  title: tr('Schwerpunkt'),
                   value: _focus,
-                  items: [
-                    for (final focus in PeriodFocus.values) DropdownMenuItem(value: focus, child: Text(focus.label)),
-                  ],
-                  onChanged: (value) => setState(() => _focus = value ?? _focus),
+                  values: PeriodFocus.values,
+                  label: (focus) => focus.label,
+                  onChanged: (value) => setState(() => _focus = value),
                 ),
               ],
             ),
@@ -427,13 +426,12 @@ class _EndurancePlanSetupScreenState extends ConsumerState<EndurancePlanSetupScr
               if (trainingDays.isEmpty)
                 ListTile(title: Text(tr('Lange Einheit')), subtitle: Text(tr('Erst Trainingstage wählen.')))
               else
-                _Choice<Weekday>(
-                  // Neu aufbauen, wenn sich Tage oder Auswahl ändern (das Feld merkt sich sonst seinen Startwert).
-                  key: ValueKey('long-${_longDay.index}-${trainingDays.map((day) => day.index).join(',')}'),
-                  label: tr('Lange Einheit'),
+                MenuPickerTile<Weekday>(
+                  title: tr('Lange Einheit'),
                   value: _longDay,
-                  items: [for (final day in trainingDays) DropdownMenuItem(value: day, child: Text(day.long))],
-                  onChanged: (value) => setState(() => _longDay = value ?? _longDay),
+                  values: trainingDays,
+                  label: (day) => day.long,
+                  onChanged: (value) => setState(() => _longDay = value),
                 ),
               ListTile(
                 title: Text(tr('Zeit je Woche')),

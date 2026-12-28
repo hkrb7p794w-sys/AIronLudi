@@ -206,8 +206,12 @@ class AxisTick extends StatelessWidget {
   List<double> _fitting(BuildContext context) {
     final grid = _gridTicks();
     var stride = 1;
-    var shown = grid;
+    var shown = [...grid];
     while (!_apart(context, shown)) {
+      if (shown.length > 2 && _isPushedInwards(context, shown.first) && _apart(context, shown.sublist(1))) {
+        shown.removeAt(0);
+        break;
+      }
       stride++;
       shown = [for (var index = (grid.length - 1) % stride; index < grid.length; index += stride) grid[index]];
     }
@@ -229,13 +233,19 @@ class AxisTick extends StatelessWidget {
     return shown;
   }
 
-  bool _apart(BuildContext context, List<double> ascending) {
+  double _center(double tick) {
     final range = meta.max - meta.min;
+    return range > 0 ? (tick - meta.min) / range * meta.parentAxisSize : 0.0;
+  }
+
+  bool _isPushedInwards(BuildContext context, double tick) => _center(tick) < AxisLabel.width(context, label(tick)) / 2;
+
+  bool _apart(BuildContext context, List<double> ascending) {
     final axis = meta.parentAxisSize;
     var right = double.infinity;
     for (final tick in ascending.reversed) {
       final width = AxisLabel.width(context, label(tick));
-      final center = range > 0 ? (tick - meta.min) / range * axis : 0.0;
+      final center = _center(tick);
       var left = center - width / 2;
       if (left < 0 && center < axis / 2) left = _edgeDistance;
       if (left + width > axis && center >= axis / 2) left = axis - _edgeDistance - width;

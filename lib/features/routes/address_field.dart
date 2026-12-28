@@ -291,47 +291,21 @@ Future<String?> askFavoriteName(BuildContext context, {String initial = ''}) => 
 
 /// Namen erfragen; `null` bei Abbruch oder leerem Namen.
 Future<String?> askName(BuildContext context, {required String title, String initial = '', String? hint}) async {
-  final name = await showDialog<String>(
-    context: context,
-    builder: (_) => _NameDialog(title: title, initial: initial, hint: hint),
-  );
-  return name == null || name.isEmpty ? null : name;
-}
-
-/// Eigenes Widget, damit das Textfeld erst nach dem Ausblenden des Dialogs freigegeben wird.
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.title, required this.initial, this.hint});
-
-  final String title;
-  final String initial;
-  final String? hint;
-
-  @override
-  State<_NameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<_NameDialog> {
-  late final _controller = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: TextField(
-      controller: _controller,
+  final name = await showTextDialog<String>(
+    context,
+    title: title,
+    initial: initial,
+    content: (dialog, controller) => TextField(
+      controller: controller,
       autofocus: true,
       textCapitalization: TextCapitalization.sentences,
-      decoration: InputDecoration(hintText: widget.hint),
-      onSubmitted: (text) => Navigator.pop(context, text.trim()),
+      decoration: InputDecoration(hintText: hint),
+      onSubmitted: (text) => Navigator.pop(dialog, text.trim()),
     ),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Abbrechen'))),
-      FilledButton(onPressed: () => Navigator.pop(context, _controller.text.trim()), child: Text(tr('Sichern'))),
+    actions: (dialog, controller) => [
+      TextButton(onPressed: () => Navigator.pop(dialog), child: Text(tr('Abbrechen'))),
+      FilledButton(onPressed: () => Navigator.pop(dialog, controller.text.trim()), child: Text(tr('Sichern'))),
     ],
   );
+  return name == null || name.isEmpty ? null : name;
 }

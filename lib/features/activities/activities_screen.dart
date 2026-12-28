@@ -213,13 +213,17 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
           ),
           onPressed: _openFriends,
         ),
-        title: _searching && _scope == ActivitiesScope.mine
-            ? AppSearchField(
-                autofocus: true,
-                hint: tr('Name, Sportart, Wert'),
-                onChanged: (text) => setState(() => _filter = _copy(_filter, search: text)),
+        title: _searching ? Text(tr('Verlauf')) : CollapsingTitle(child: Text(tr('Verlauf'))),
+        bottom: _searching && _scope == ActivitiesScope.mine
+            ? SearchRow(
+                height: searchRowHeight(context),
+                child: AppSearchField(
+                  autofocus: true,
+                  hint: tr('Name, Sportart, Wert'),
+                  onChanged: (text) => setState(() => _filter = _copy(_filter, search: text)),
+                ),
               )
-            : CollapsingTitle(child: Text(tr('Verlauf'))),
+            : null,
         actions: [
           // Auswertungen (früher im Reiter Training): Gesundheit, Erholung, Trends, Schlaf, Form, Wochenbericht.
           IconButton(
@@ -231,7 +235,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen>
           if (_scope == ActivitiesScope.mine) ...[
             IconButton(
               tooltip: _searching ? tr('Suche schließen') : tr('Suchen'),
-              icon: Icon(_searching ? Icons.close : Icons.search),
+              icon: Icon(_searching ? Icons.search_off : Icons.search),
               onPressed: () => setState(() {
                 _searching = !_searching;
                 if (!_searching) _filter = _copy(_filter, search: '');

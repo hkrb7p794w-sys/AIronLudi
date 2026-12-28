@@ -52,10 +52,14 @@ class _BLSPickerScreenState extends State<BLSPickerScreen> {
     final results = BLS.search(query, limit: 40);
     return Scaffold(
       appBar: AppBar(
-        title: AppSearchField(
-          controller: _query,
-          autofocus: widget.initialQuery.isEmpty,
-          hint: tr('Lebensmittel im BLS'),
+        title: Text(tr('Lebensmittel suchen')),
+        bottom: SearchRow(
+          height: searchRowHeight(context),
+          child: AppSearchField(
+            controller: _query,
+            autofocus: widget.initialQuery.isEmpty,
+            hint: tr('Lebensmittel im BLS'),
+          ),
         ),
       ),
       body: ListView(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:coach_core/coach_core.dart';
 import 'package:file_picker/file_picker.dart';
@@ -691,39 +692,48 @@ class HeartRateRow extends StatelessWidget {
   final ValueChanged<int?> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    final current = value;
-    if (current == null) {
-      return StackingTile(
-        title: Text(title),
-        subtitle: Text(tr('automatisch')),
-        trailing: TextButton(
-          style: TextButton.styleFrom(textStyle: Theme.of(context).textTheme.bodyMedium),
-          onPressed: () => onChanged((min + max) ~/ 2 + 10),
-          child: Text(tr('eigenen Wert setzen')),
-        ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final theme = Theme.of(context);
+      final current = value;
+      final name = current == null ? title : '$title $current bpm';
+      final words = math.max(
+        widestWordWidth(context, name, theme.textTheme.bodyLarge),
+        current == null ? widestWordWidth(context, tr('automatisch'), theme.textTheme.bodyMedium) : 0.0,
       );
-    }
-    return ListTile(
-      title: Text('$title $current bpm'),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: tr('Weniger'),
-            icon: const Icon(Icons.remove),
-            onPressed: current > min ? () => onChanged(current - 1) : null,
-          ),
-          IconButton(
-            tooltip: tr('Mehr'),
-            icon: const Icon(Icons.add),
-            onPressed: current < max ? () => onChanged(current + 1) : null,
-          ),
-          TextButton(onPressed: () => onChanged(null), child: Text(tr('Auto'))),
-        ],
-      ),
-    );
-  }
+      final controls = current == null
+          ? textWidth(context, tr('eigenen Wert setzen'), theme.textTheme.bodyMedium) + 24
+          : 2 * kMinInteractiveDimension + textWidth(context, tr('Auto'), theme.textTheme.labelLarge) + 24;
+      final stacked = words + controls + 14 + 32 > constraints.maxWidth;
+      return StackingTile(
+        stacked: stacked,
+        title: Text(name),
+        subtitle: current == null ? Text(tr('automatisch')) : null,
+        trailing: current == null
+            ? TextButton(
+                style: TextButton.styleFrom(textStyle: theme.textTheme.bodyMedium),
+                onPressed: () => onChanged((min + max) ~/ 2 + 10),
+                child: Text(tr('eigenen Wert setzen')),
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: tr('Weniger'),
+                    icon: const Icon(Icons.remove),
+                    onPressed: current > min ? () => onChanged(current - 1) : null,
+                  ),
+                  IconButton(
+                    tooltip: tr('Mehr'),
+                    icon: const Icon(Icons.add),
+                    onPressed: current < max ? () => onChanged(current + 1) : null,
+                  ),
+                  TextButton(onPressed: () => onChanged(null), child: Text(tr('Auto'))),
+                ],
+              ),
+      );
+    },
+  );
 }
 
 /// Laufen › Routenvorschläge: an/aus, bevorzugtes Gelände, Start der Runden.

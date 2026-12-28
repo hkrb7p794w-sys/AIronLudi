@@ -178,6 +178,7 @@ class _CommentsScreenState extends ConsumerState<CommentsScreen> {
                         ),
                       ),
                       IconButton.filled(
+                        style: filledIconButtonStyle(context),
                         tooltip: tr('Senden'),
                         icon: const Icon(Icons.send),
                         onPressed: _text.text.trim().isEmpty ? null : _send,

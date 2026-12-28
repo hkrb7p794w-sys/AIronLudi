@@ -169,6 +169,16 @@ void main() {
     offline = true;
     await tester.tap(find.text('Konto löschen'));
     await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    tester.view.resetViewInsets();
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    tester.view.physicalSize = const Size(1170, 9000);
+    await tester.pumpAndSettle();
     await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), 'geheim');
     await tester.tap(find.text('Endgültig löschen'));
     await tester.pumpAndSettle();
@@ -195,28 +205,34 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Registrieren bei großer Schrift auf schmalem Gerät: nichts abgeschnitten', (tester) async {
-    await loadInter();
-    tester.view.physicalSize = const Size(1080, 6000);
-    tester.view.devicePixelRatio = 3;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
-    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
-    await tester.pumpAndSettle();
-    unawaited(
-      Navigator.of(
-        tester.element(find.byType(LiquidTabBar)),
-      ).push(MaterialPageRoute<void>(builder: (_) => const AccountAuthScreen(initialMode: AccountAuthMode.register))),
-    );
-    await tester.pumpAndSettle();
-    final cut = [
-      for (final paragraph in tester.renderObjectList<RenderParagraph>(
-        find.descendant(of: find.byType(AccountAuthScreen), matching: find.byType(RichText)),
-      ))
-        if (paragraph.didExceedMaxLines) paragraph.text.toPlainText(),
-    ];
-    expect(cut, isEmpty);
-    expect(find.text('Anzeigename (z. B. Vorname)'), findsOneWidget);
-  });
+  for (final scale in [1.3, 2.0]) {
+    testWidgets('Registrieren bei Schrift $scale auf schmalem Gerät: nichts abgeschnitten', (tester) async {
+      await loadInter();
+      tester.view.physicalSize = const Size(1080, 6000);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+      await tester.pumpAndSettle();
+      unawaited(
+        Navigator.of(
+          tester.element(find.byType(LiquidTabBar)),
+        ).push(MaterialPageRoute<void>(builder: (_) => const AccountAuthScreen(initialMode: AccountAuthMode.register))),
+      );
+      await tester.pumpAndSettle();
+      final cut = [
+        for (final paragraph in tester.renderObjectList<RenderParagraph>(
+          find.descendant(of: find.byType(AccountAuthScreen), matching: find.byType(RichText)),
+        ))
+          if (paragraph.didExceedMaxLines) paragraph.text.toPlainText(),
+      ];
+      expect(cut, isEmpty);
+      final label = find.text('Anzeigename (z. B. Vorname)');
+      final field = find.ancestor(of: label, matching: find.byType(MergeSemantics)).first;
+      final input = find.descendant(of: field, matching: find.byType(TextField));
+      expect(tester.getRect(input).top, greaterThanOrEqualTo(tester.getRect(label).bottom));
+      expect(tester.widget<TextField>(input).decoration!.filled, isNot(true));
+    });
+  }
 }

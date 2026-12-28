@@ -290,14 +290,13 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
     final name = await showTextDialog<String>(
       context,
       initial: route.name,
-      builder: (context, controller) => AlertDialog(
-        title: Text(tr('Route umbenennen')),
-        content: TextField(controller: controller, autofocus: true, textCapitalization: TextCapitalization.sentences),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Abbrechen'))),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(tr('Sichern'))),
-        ],
-      ),
+      title: tr('Route umbenennen'),
+      content: (context, controller) =>
+          TextField(controller: controller, autofocus: true, textCapitalization: TextCapitalization.sentences),
+      actions: (context, controller) => [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Abbrechen'))),
+        FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(tr('Sichern'))),
+      ],
     );
     if (name == null || name.isEmpty) return;
     route.name = name;

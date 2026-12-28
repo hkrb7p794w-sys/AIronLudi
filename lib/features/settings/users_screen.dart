@@ -79,19 +79,17 @@ class _UserList extends StatelessWidget {
     final name = await showTextDialog<String>(
       context,
       initial: user.displayName,
-      builder: (context, controller) => AlertDialog(
-        title: Text(tr('Anzeigename')),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 40,
-          decoration: InputDecoration(hintText: user.username),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
-          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text), child: Text(tr('Sichern'))),
-        ],
+      title: tr('Anzeigename'),
+      content: (context, controller) => TextField(
+        controller: controller,
+        autofocus: true,
+        maxLength: 40,
+        decoration: InputDecoration(hintText: user.username),
       ),
+      actions: (context, controller) => [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
+        FilledButton(onPressed: () => Navigator.of(context).pop(controller.text), child: Text(tr('Sichern'))),
+      ],
     );
     if (name == null) return;
     try {
@@ -230,6 +228,7 @@ class _AddUserDialogState extends State<_AddUserDialog> {
   Widget build(BuildContext context) {
     final valid = _username.text.trim().isNotEmpty && _problem == null;
     return AlertDialog(
+      scrollable: true,
       title: Text(tr('Neuer Benutzer')),
       content: Column(
         mainAxisSize: MainAxisSize.min,

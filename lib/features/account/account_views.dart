@@ -249,26 +249,36 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
           'betreibt, dir einen neuen ausstellen.',
         ),
     ];
-    Widget field(TextEditingController controller, String label, {bool secret = false, bool code = false}) {
-      final large = hasLargeText(context);
-      final input = TextField(
-        controller: controller,
-        obscureText: secret,
-        autocorrect: false,
-        enableSuggestions: !secret && !code,
-        textCapitalization: code ? TextCapitalization.characters : TextCapitalization.none,
-        style: code ? const TextStyle(fontFamily: 'monospace') : null,
-        decoration: large ? appFieldDecoration(context) : InputDecoration(labelText: label),
-      );
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: large
-            ? MergeSemantics(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [WholeWordsText(label), input]),
-              )
-            : input,
-      );
-    }
+    Widget field(TextEditingController controller, String label, {bool secret = false, bool code = false}) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final style = code ? const TextStyle(fontFamily: 'monospace') : null;
+          final labelStyle = Theme.of(context).textTheme.bodyLarge?.merge(style);
+          final above = textWidth(context, label, labelStyle) + 1 > constraints.maxWidth;
+          final input = TextField(
+            controller: controller,
+            obscureText: secret,
+            autocorrect: false,
+            enableSuggestions: !secret && !code,
+            textCapitalization: code ? TextCapitalization.characters : TextCapitalization.none,
+            style: style,
+            decoration: InputDecoration(labelText: above ? null : label),
+          );
+          return above
+              ? MergeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [WholeWordsText(label), input],
+                    ),
+                  ),
+                )
+              : input;
+        },
+      ),
+    );
 
     return PopScope(
       canPop: !_working,
@@ -509,33 +519,31 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     if (!ref.read(accountServiceProvider).hasPassword) return _deleteWithProvider();
     final password = await showTextDialog<String>(
       context,
-      builder: (context, controller) => AlertDialog(
-        title: Text(tr('Konto löschen?')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            Text(
-              tr(
-                'Konto, Anmeldungen und offene Einladungen werden auf dem Server gelöscht. Deine Daten auf diesem Gerät '
-                'bleiben.',
-              ),
+      title: tr('Konto löschen?'),
+      content: (context, controller) => Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 12,
+        children: [
+          Text(
+            tr(
+              'Konto, Anmeldungen und offene Einladungen werden auf dem Server gelöscht. Deine Daten auf diesem Gerät '
+              'bleiben.',
             ),
-            TextField(
-              controller: controller,
-              obscureText: true,
-              decoration: InputDecoration(labelText: tr('Passwort')),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: Text(tr('Endgültig löschen'), style: TextStyle(color: AppColors.of(context).alert)),
+          ),
+          TextField(
+            controller: controller,
+            obscureText: true,
+            decoration: InputDecoration(labelText: tr('Passwort')),
           ),
         ],
       ),
+      actions: (context, controller) => [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(controller.text),
+          child: Text(tr('Endgültig löschen'), style: TextStyle(color: AppColors.of(context).alert)),
+        ),
+      ],
     );
     if (password == null) return;
     try {

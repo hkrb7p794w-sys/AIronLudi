@@ -193,6 +193,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           ),
                         ),
                         IconButton.filled(
+                          style: filledIconButtonStyle(context),
                           tooltip: tr('Senden'),
                           icon: const Icon(Icons.arrow_upward),
                           onPressed: _draft.text.trim().isEmpty || _sending ? null : () => _send(_draft.text),

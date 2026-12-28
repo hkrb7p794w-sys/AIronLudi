@@ -308,11 +308,21 @@ class _AppSearchFieldState extends State<AppSearchField> {
 
 Future<T?> showTextDialog<T>(
   BuildContext context, {
+  required String title,
   String initial = '',
-  required Widget Function(BuildContext dialog, TextEditingController controller) builder,
+  required Widget Function(BuildContext dialog, TextEditingController controller) content,
+  required List<Widget> Function(BuildContext dialog, TextEditingController controller) actions,
 }) => showDialog<T>(
   context: context,
-  builder: (_) => _TextDialog(initial: initial, builder: builder),
+  builder: (_) => _TextDialog(
+    initial: initial,
+    builder: (dialog, controller) => AlertDialog(
+      scrollable: true,
+      title: Text(title),
+      content: content(dialog, controller),
+      actions: actions(dialog, controller),
+    ),
+  ),
 );
 
 class _TextDialog extends StatefulWidget {
@@ -336,6 +346,33 @@ class _TextDialogState extends State<_TextDialog> {
 
   @override
   Widget build(BuildContext context) => widget.builder(context, _controller);
+}
+
+double searchRowHeight(BuildContext context) => math.max(56, MediaQuery.textScalerOf(context).scale(17) * 1.25 + 32);
+
+class SearchRow extends StatelessWidget implements PreferredSizeWidget {
+  const SearchRow({super.key, required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Size get preferredSize => Size.fromHeight(height);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+    child: Center(child: child),
+  );
+}
+
+ButtonStyle filledIconButtonStyle(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  return IconButton.styleFrom(
+    backgroundColor: Theme.of(context).filledButtonTheme.style?.backgroundColor?.resolve({}) ?? scheme.primary,
+    foregroundColor: scheme.onPrimary,
+    disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.38),
+  );
 }
 
 /// Gruppierter Abschnitt wie `Section` in einem `Form`: Überschrift, Inhalt auf einer Glasfläche ([LiquidSurface]) mit
@@ -448,16 +485,25 @@ class LabeledRow extends StatelessWidget {
 /// Zeile mit einem breiten Knopf, Menü oder Status rechts. Bei großer Schrift rückt er unter den Text, sonst bliebe für den Titel nur
 /// eine Spalte mit einzelnen Buchstaben.
 class StackingTile extends StatelessWidget {
-  const StackingTile({super.key, this.leading, required this.title, this.subtitle, required this.trailing, this.onTap});
+  const StackingTile({
+    super.key,
+    this.leading,
+    required this.title,
+    this.subtitle,
+    required this.trailing,
+    this.onTap,
+    this.stacked,
+  });
 
   final Widget? leading;
   final Widget title;
   final Widget? subtitle;
   final Widget trailing;
   final VoidCallback? onTap;
+  final bool? stacked;
 
   @override
-  Widget build(BuildContext context) => hasLargeText(context)
+  Widget build(BuildContext context) => stacked ?? hasLargeText(context)
       ? ListTile(
           leading: leading,
           title: title,
@@ -510,55 +556,72 @@ class MenuPickerTile<T extends Object> extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final theme = Theme.of(context);
+      final rowStyle = theme.textTheme.bodyLarge;
+      final rowWidth = constraints.maxWidth - 2 * _tilePadding;
+      final text = label(value);
+      final valueRoom = rowWidth - 2 * _gap - _iconSize - widestWordWidth(context, title, rowStyle);
+      final valueWord = widestWordWidth(context, text, rowStyle);
+      return hasLargeText(context) || valueWord + 1 > valueRoom
+          ? _stacked(context, text)
+          : _sideBySide(context, text, math.max(valueWord + 1, math.min(valueRoom, rowWidth * 0.55)));
+    },
+  );
+
+  static const _tilePadding = 16.0;
+  static const _gap = 8.0;
+  static const _iconSize = 18.0;
+
+  Widget _arrow(BuildContext context) =>
+      Icon(Icons.unfold_more, size: _iconSize, color: Theme.of(context).colorScheme.primary);
+
+  Widget _stacked(BuildContext context, String text) {
     final theme = Theme.of(context);
-    if (hasLargeText(context)) {
-      return ListTile(
-        title: WholeWordsText(title),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              spacing: 8,
-              children: [
-                Flexible(
-                  child: Text(
-                    label(value),
-                    style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.primary),
-                  ),
-                ),
-                Icon(Icons.unfold_more, size: 18, color: theme.colorScheme.primary),
-              ],
-            ),
-            if (detail case final detail?) Text(detail),
-          ],
-        ),
-        onTap: () => unawaited(_open(context)),
-      );
-    }
     return ListTile(
-      title: Row(
-        spacing: 8,
+      title: WholeWordsText(title),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(title)),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.45),
-            child: Text(
-              label(value),
-              textAlign: TextAlign.end,
-              style: TextStyle(color: theme.colorScheme.primary),
-            ),
+          Row(
+            spacing: _gap,
+            children: [
+              Flexible(
+                child: Text(text, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.primary)),
+              ),
+              _arrow(context),
+            ],
           ),
-          Icon(Icons.unfold_more, size: 18, color: theme.colorScheme.primary),
+          if (detail case final detail?) Text(detail),
         ],
       ),
-      subtitle: switch (detail) {
-        final detail? => Text(detail),
-        null => null,
-      },
       onTap: () => unawaited(_open(context)),
     );
   }
+
+  Widget _sideBySide(BuildContext context, String text, double valueWidth) => ListTile(
+    title: Row(
+      spacing: _gap,
+      children: [
+        Expanded(child: Text(title)),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: valueWidth),
+          child: Text(
+            text,
+            textAlign: TextAlign.end,
+            style: TextStyle(color: Theme.of(context).colorScheme.primary),
+          ),
+        ),
+        _arrow(context),
+      ],
+    ),
+    subtitle: switch (detail) {
+      final detail? => Text(detail),
+      null => null,
+    },
+    onTap: () => unawaited(_open(context)),
+  );
 }
 
 /// Zahlenfeld mit deutscher Tastatur (Komma).

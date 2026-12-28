@@ -280,24 +280,22 @@ class ExerciseMenu extends ConsumerWidget {
     final text = await showTextDialog<String>(
       context,
       initial: settings.gym.notes[exercise.exerciseID] ?? '',
-      builder: (dialog, controller) => AlertDialog(
-        title: Text(tr('Notiz zu {0}', [tr(exercise.name)])),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(tr('Steht ab jetzt bei jeder Einheit unter der Übung.')),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              decoration: InputDecoration(hintText: tr('z. B. Sitz 4, Griff weit')),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(tr('Abbrechen'))),
-          TextButton(onPressed: () => Navigator.of(dialog).pop(controller.text), child: Text(tr('Sichern'))),
+      title: tr('Notiz zu {0}', [tr(exercise.name)]),
+      content: (dialog, controller) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(tr('Steht ab jetzt bei jeder Einheit unter der Übung.')),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(hintText: tr('z. B. Sitz 4, Griff weit')),
+          ),
         ],
       ),
+      actions: (dialog, controller) => [
+        TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(tr('Abbrechen'))),
+        TextButton(onPressed: () => Navigator.of(dialog).pop(controller.text), child: Text(tr('Sichern'))),
+      ],
     );
     if (text == null) return;
     final trimmed = text.trim();

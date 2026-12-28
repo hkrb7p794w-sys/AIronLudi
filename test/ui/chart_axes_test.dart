@@ -200,6 +200,13 @@ void main() {
     }
   });
 
+  testWidgets('Erste, eingerückte Beschriftung fällt weg, statt den Schritt zu vergrößern', (tester) async {
+    await tester.runAsync(loadInter);
+    addTearDown(tester.view.reset);
+    await _pumpChart(tester, _charts()['Gewicht']!, width: 360, scale: 1);
+    expect(_bottomLabels(tester), hasLength(3));
+  });
+
   testWidgets('Untere Achsen: Beschriftungen stehen in festem Schritt', (tester) async {
     await tester.runAsync(loadInter);
     addTearDown(tester.view.reset);

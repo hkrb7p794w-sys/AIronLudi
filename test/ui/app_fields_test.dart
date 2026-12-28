@@ -1,8 +1,18 @@
+import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:aironludi/app/user_providers.dart';
+import 'package:aironludi/app/user_session.dart';
+import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/appearance.dart';
+import 'package:aironludi/data/users/user_storage.dart';
+import 'package:aironludi/features/activities/activities_screen.dart';
+import 'package:aironludi/features/ai/chat_screen.dart';
+import 'package:aironludi/features/gym/exercise_picker.dart';
+import 'package:aironludi/features/nutrition/bls_views.dart';
 import 'package:aironludi/features/settings/discipline_settings.dart';
 import 'package:aironludi/features/settings/nutrition_settings_screen.dart';
+import 'package:aironludi/features/settings/users_screen.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
@@ -10,6 +20,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -23,6 +34,7 @@ Future<ProviderContainer> _show(
   double scale = 1,
   Brightness brightness = Brightness.light,
   AppDesign? design,
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
@@ -30,7 +42,7 @@ Future<ProviderContainer> _show(
   tester.platformDispatcher.platformBrightnessTestValue = brightness;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
-  await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+  await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true, overrides: overrides)) as Widget);
   await tester.pumpAndSettle();
   final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
   if (design != null) {
@@ -162,8 +174,98 @@ void main() {
     expect(_brokenWords(tester), isNot(contains('Ernährungsweise')));
   });
 
-  testWidgets('Einstellungen „Laufen“ bei großer Schrift: kein Wort bricht in der Mitte um', (tester) async {
-    await _show(tester, const EnduranceSettingsScreen(sport: TrainingSport.run), size: const Size(360, 3000), scale: 2);
-    expect(_brokenWords(tester), isEmpty);
+  for (final scale in [1.3, 2.0]) {
+    testWidgets('Einstellungen „Laufen“ bei Schrift $scale: kein Wort bricht in der Mitte um', (tester) async {
+      await _show(
+        tester,
+        const EnduranceSettingsScreen(sport: TrainingSport.run),
+        size: const Size(360, 3000),
+        scale: scale,
+      );
+      expect(_brokenWords(tester), isEmpty);
+    });
+  }
+
+  for (final (width, scale) in [(320.0, 1.15), (320.0, 1.3), (360.0, 1.15), (360.0, 1.3)]) {
+    testWidgets('Eigene Übung bei $width pt und Schrift $scale: kein Wort bricht in der Mitte um', (tester) async {
+      await _show(tester, const CustomExerciseEditor(), size: Size(width, 2000), scale: scale);
+      expect(_brokenWords(tester), isEmpty);
+    });
+  }
+
+  testWidgets('Ernährungsweise „Pescetarisch“ bei 360 pt und Schrift 1,3 steht ganz unter dem Titel', (tester) async {
+    final container = await _show(tester, const NutritionSettingsScreen(), size: const Size(360, 2000), scale: 1.3);
+    final settings = container.read(coachSettingsProvider);
+    settings.nutrition = settings.nutrition..diet = Diet.pescetarian;
+    await tester.pumpAndSettle();
+    expect(_brokenWords(tester), isNot(anyOf(contains('Pescetarisch'), contains('Ernährungsweise'))));
+    expect(
+      tester.getRect(find.text(Diet.pescetarian.label)).top,
+      greaterThanOrEqualTo(tester.getRect(find.text('Ernährungsweise')).bottom),
+    );
+  });
+
+  for (final (name, brightness, design) in [
+    ('hell', Brightness.light, AppDesign.clean),
+    ('dunkel', Brightness.dark, AppDesign.clean),
+    ('Athletisch', Brightness.dark, AppDesign.athletic),
+    ('Ausdauer', Brightness.dark, AppDesign.endurance),
+  ]) {
+    testWidgets('Senden-Pfeil im Chat hebt sich 3 : 1 vom Knopf ab ($name)', (tester) async {
+      await _show(tester, const ChatScreen(snapshot: null), brightness: brightness, design: design);
+      await tester.enterText(find.byType(TextField), 'Hallo');
+      await tester.pumpAndSettle();
+      final button = find.widgetWithIcon(IconButton, Icons.arrow_upward);
+      final fill = tester.widget<Material>(find.descendant(of: button, matching: find.byType(Material))).color!;
+      final arrow = tester.widget<RichText>(find.descendant(of: button, matching: find.byType(RichText)));
+      expect(_contrast(arrow.text.style!.color!, fill), greaterThanOrEqualTo(3));
+    });
+  }
+
+  testWidgets('Suche im Verlauf hat eine eigene Zeile in voller Breite und nur einen Löschen-Knopf', (tester) async {
+    await _show(tester, const ActivitiesScreen());
+    await tester.tap(find.byTooltip('Suchen'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Lauf');
+    await tester.pump();
+    expect(tester.getSize(find.byType(TextField)).width, 328);
+    expect(find.byTooltip('Suche leeren'), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsNothing);
+  });
+
+  testWidgets('Suche im BLS hat eine eigene Zeile in voller Breite', (tester) async {
+    await _show(tester, BLSPickerScreen(initialQuery: '', onSelect: (_) {}));
+    expect(tester.getSize(find.byType(TextField)).width, 328);
+  });
+
+  testWidgets('Dialog „Neuer Benutzer“ läuft bei Schrift 2,0 nicht über', (tester) async {
+    final root = Directory.systemTemp.createTempSync('users-dialog');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final store = UserDirectoryStore(root.path);
+    final session = (await tester.runAsync(
+      () async => UserSession(
+        directory: await store.load(),
+        store: store,
+        folders: (documents: root.path, support: root.path, cache: null),
+        secrets: (_) => InMemorySecretStore(),
+        waitForFrame: () async {},
+        open: (_, _) async => ProviderContainer(),
+      ),
+    ))!;
+    await _show(
+      tester,
+      const UsersScreen(),
+      size: const Size(360, 2000),
+      overrides: [userSessionProvider.overrideWithValue(session)],
+    );
+    await tester.tap(find.text('Benutzer hinzufügen'));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(360, 640) * 3;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    await tester.pumpAndSettle();
+    expect(find.text('Neuer Benutzer'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.resetViewInsets();
   });
 }

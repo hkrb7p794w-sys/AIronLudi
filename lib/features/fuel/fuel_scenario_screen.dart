@@ -144,22 +144,20 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
     final minutes = await showTextDialog<int>(
       context,
       initial: _clock(_s.minutes),
-      builder: (context, controller) => AlertDialog(
-        title: Text(tr('Dauer')),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.datetime,
-          decoration: InputDecoration(helperText: tr('h:mm oder Minuten, z. B. 1:45 oder 105')),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(_parseDuration(controller.text)),
-            child: const Text('OK'),
-          ),
-        ],
+      title: tr('Dauer'),
+      content: (context, controller) => TextField(
+        controller: controller,
+        autofocus: true,
+        keyboardType: TextInputType.datetime,
+        decoration: InputDecoration(helperText: tr('h:mm oder Minuten, z. B. 1:45 oder 105')),
       ),
+      actions: (context, controller) => [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_parseDuration(controller.text)),
+          child: const Text('OK'),
+        ),
+      ],
     );
     if (minutes != null && minutes >= 10 && minutes <= 24 * 60) _set(_s.copyWith(minutes: minutes));
   }
