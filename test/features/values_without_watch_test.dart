@@ -386,4 +386,85 @@ void main() {
       expect(find.textContaining('1RM geschätzt nach Epley'), findsOneWidget);
     }
   });
+
+  testWidgets('Auswertungen: nur Kraft im persönlichen Modus, ohne leere „Meine Sportarten“', (tester) async {
+    Future<void> show(List<TrainingSport> sports) => _open(
+      tester,
+      const TrainingScreen(section: TrainingSection.history),
+      prepare: (container) => container.read(coachSettingsProvider).profile = UserProfile(
+        mode: ProfileMode.personal,
+        onboardingDone: true,
+        sports: sports,
+      ),
+    );
+    await show(const [TrainingSport.strength]);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Wochenbericht'), findsOneWidget);
+    expect(find.text('MEINE SPORTARTEN'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await show(const [TrainingSport.strength, TrainingSport.run]);
+    expect(find.text('MEINE SPORTARTEN'), findsOneWidget);
+  });
+
+  testWidgets('Morgenbericht ohne Werte: verbundene Quelle bietet erneutes Abrufen statt Verbinden', (tester) async {
+    await _open(
+      tester,
+      const MorningReportScreen(),
+      prepare: (container) => container.read(healthImportServiceProvider).isEnabled = true,
+    );
+    expect(find.text('Seit 30 Tagen keine Werte.'), findsOneWidget);
+    expect(find.text('Quelle verbinden'), findsNothing);
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(MorningReportScreen)));
+    unawaited(
+      container.read(metricsRepositoryProvider).merge(DailyMetrics(CalendarDay.today())..sleepSeconds = 8 * 3600),
+    );
+    await tester.tap(find.text('Erneut abrufen'));
+    for (var round = 0; round < 5; round++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Schlafdauer'), findsOneWidget);
+    expect(find.text('Seit 30 Tagen keine Werte.'), findsNothing);
+  });
+
+  testWidgets('Morgenbericht ohne Werte: ein fehlgeschlagener Abruf nennt den Fehler', (tester) async {
+    await _open(
+      tester,
+      const MorningReportScreen(),
+      prepare: (container) {
+        container.read(healthImportServiceProvider).isEnabled = true;
+        container.read(appModelProvider).syncErrors[DataProvider.appleHealth] = 'Zugriff fehlt';
+      },
+    );
+    expect(find.text('Abruf hat nicht geklappt'), findsOneWidget);
+    expect(find.textContaining('Zugriff fehlt'), findsOneWidget);
+    expect(find.text('Erneut versuchen'), findsOneWidget);
+    expect(find.text('Quelle verbinden'), findsNothing);
+  });
+
+  testWidgets('Wochenbericht: „geschätzt“, sobald eine der beiden Wochen überwiegend geschätzt ist', (tester) async {
+    final sunday = _today.adding(-_today.weekdayIndex - 1);
+    for (final (week, previous, estimated) in [
+      (60.0, null, true),
+      (null, 60.0, true),
+      (null, null, true),
+      (60.0, 60.0, false),
+    ]) {
+      final report = WeeklyReport.lastWeek(
+        activities: [
+          _run(sunday, week == null ? -1 : 1, load: week),
+          _run(sunday.adding(-7), previous == null ? -2 : 2, load: previous),
+        ],
+        days: const [],
+        gymDays: const [],
+        gym: const [],
+        today: _today,
+      );
+      await _pump(tester, WeeklyReportScreen(report: report));
+      expect(find.text('Belastung (geschätzt)'), estimated ? findsOneWidget : findsNothing);
+      expect(find.text('Belastung'), estimated ? findsNothing : findsOneWidget);
+    }
+  });
 }

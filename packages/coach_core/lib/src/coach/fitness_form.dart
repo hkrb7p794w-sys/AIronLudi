@@ -182,7 +182,7 @@ abstract final class FitnessForm {
     return recent.fold(0.0, (sum, point) => sum + point.estimated) > total / 2;
   }
 
-  static String get classificationNote => tr('Einordnung ab {0} Tagen mit Trainings.', [warmUpDays]);
+  static String get classificationNote => tr('Einordnung ab {0} Tagen nach dem ersten Training.', [warmUpDays]);
 
   static bool _isFromGarmin(GarminActivity activity) => ActivityMerge.provider(activity) == DataProvider.garmin;
 

@@ -286,7 +286,7 @@ const trainingEnglish = <String, String>{
   'Schlafenszeit heute': 'Bedtime tonight',
   'Fitness & Form': 'Fitness & form',
   'Einordnung ab {0} Tagen': 'Rated after {0} days',
-  'Einordnung ab {0} Tagen mit Trainings.': 'Rated after {0} days of workouts.',
+  'Einordnung ab {0} Tagen nach dem ersten Training.': 'Rated from {0} days after your first workout.',
   'Sehr hoch (geschätzt)': 'Very high (estimated)',
   '{0} (geschätzt)': '{0} (estimated)',
   'Training aufzeichnen': 'Record a workout',

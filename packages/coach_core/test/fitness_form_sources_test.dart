@@ -233,7 +233,7 @@ void main() {
       final report = MorningReport.make(days: const [], today: today, sleep: SleepSettings(), formSeries: points);
       final item = report.items.single;
       expect((item.metric, item.value, item.status), (MorningMetric.load, null, MorningStatus.normal));
-      expect(item.note, 'Einordnung ab 42 Tagen mit Trainings.');
+      expect(item.note, 'Einordnung ab 42 Tagen nach dem ersten Training.');
       expect(report.missing, isEmpty);
     });
 

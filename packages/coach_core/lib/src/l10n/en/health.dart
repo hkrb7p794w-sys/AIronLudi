@@ -55,6 +55,8 @@ const healthEnglish = <String, String>{
   '1 Frage offen': '1 question open',
   '{0} Fragen offen': '{0} questions open',
   'Alle Widgets ausgeblendet': 'All widgets hidden',
+  'Seit 30 Tagen keine Werte.': 'No values for 30 days.',
+  'Erneut abrufen': 'Fetch again',
   'Werte der Nacht kommen {0}, wenn deine Uhr dort hineinschreibt.':
       'Overnight values come {0} if your watch writes to it.',
   'von Garmin, WHOOP oder aus {0}': 'from Garmin, WHOOP or {0}',

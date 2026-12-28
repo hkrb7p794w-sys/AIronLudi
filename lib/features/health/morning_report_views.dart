@@ -9,6 +9,7 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../endurance/endurance_controller.dart';
 import '../today/today_controller.dart';
@@ -269,6 +270,7 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
   List<GarminActivity> _activities = const [];
   List<GymItem> _gym = const [];
   TodayFocus? _computedFocus;
+  bool _loaded = false;
 
   @override
   void initState() {
@@ -291,7 +293,33 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
       _activities = results.$2;
       _gym = gym;
       _computedFocus = focus;
+      _loaded = true;
     });
+  }
+
+  Future<void> _fetch() async {
+    await ref.read(appModelProvider).syncNow();
+    if (mounted) await _reload();
+  }
+
+  Widget _emptyNotice() {
+    if (!_loaded) return ListTile(title: Text(tr('Werte werden geladen …')));
+    final (:connected, :syncing, :error) = ref.watch(
+      appModelProvider.select(
+        (model) => (connected: model.connectedSources.isNotEmpty, syncing: model.isSyncing, error: model.lastError),
+      ),
+    );
+    if (!connected) return ConnectSourceNotice(text: healthSourcesText);
+    void retry() => unawaited(_fetch());
+    if (error != null) {
+      return ErrorNotice(title: tr('Abruf hat nicht geklappt'), message: error, onRetry: retry, busy: syncing);
+    }
+    return EmptyNotice(
+      text: tr('Seit 30 Tagen keine Werte.'),
+      action: syncing ? tr('Wird abgerufen …') : tr('Erneut abrufen'),
+      icon: Icons.refresh,
+      onAction: retry,
+    );
   }
 
   String _missingFooter(WatchValues watch) {
@@ -328,15 +356,12 @@ class _MorningReportScreenState extends ConsumerState<MorningReportScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(tr('Morgenbericht'))),
       body: RefreshIndicator(
-        onRefresh: () async {
-          await ref.read(appModelProvider).syncNow();
-          await _reload();
-        },
+        onRefresh: _fetch,
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             if (report.items.isEmpty)
-              FormSection(children: [ConnectSourceNotice(text: healthSourcesText)])
+              FormSection(children: [_emptyNotice()])
             else
               FormSection(
                 footer: report.isFromYesterday

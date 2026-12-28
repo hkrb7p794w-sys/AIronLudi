@@ -404,7 +404,7 @@ class WeeklyReportScreen extends StatelessWidget {
               row(tr('Einheiten'), '${week.sessions}', '${previous.sessions}'),
               row(tr('Trainingszeit'), minutes(week.minutes), minutes(previous.minutes)),
               row(
-                (week.load > 0 ? week : previous).isLoadEstimated
+                week.isLoadEstimated || previous.isLoadEstimated
                     ? tr('{0} (geschätzt)', [tr('Belastung')])
                     : tr('Belastung'),
                 GermanFormat.number(week.load),
