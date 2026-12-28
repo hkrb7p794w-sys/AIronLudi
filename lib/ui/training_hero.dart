@@ -96,8 +96,6 @@ class _HeroTitle extends StatelessWidget {
           const SizedBox(height: LiquidSpacing.s),
           Text(
             hero.tagline.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: textTheme.labelMedium?.copyWith(
               color: const Color(0xE6FFFFFF),
               letterSpacing: 2.4,
