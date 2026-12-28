@@ -313,6 +313,23 @@ const nativeEnglish = <String, String>{
   'AIronQuads': 'AIronQuads',
   'Health': 'Health',
   'HRV': 'HRV',
+  'Ruhepuls, Schlaf, HRV oder Erholung der letzten Nacht.': 'Last night’s resting heart rate, sleep, HRV or recovery.',
+  'Ruhepuls, Schlaf, HRV und mehr aus dem Morgenbericht':
+      'Resting heart rate, sleep, HRV and more from the morning report',
+  'Erholung, Belastung und Schlaf – mittelgroß mit zwei frei wählbaren Zusatzwerten.':
+      'Recovery, load and sleep – medium size with two extra values of your choice.',
+  'Schlaf, Erholung, Belastung oder andere Werte – jeder Wert öffnet seine Seite.':
+      'Sleep, recovery, load or other values – each value opens its page.',
+  'Schlaf, Erholung und Belastung oder drei andere Werte': 'Sleep, recovery and load, or any three other values',
+  'Schlaf der letzten Nacht und Schritte': 'Last night’s sleep and steps',
+  'Erholung von heute und Schritte': 'Today’s recovery and steps',
+  'Belastung von heute (0–21) und Schritte': 'Today’s load (0–21) and steps',
+  'Drei Werte': 'Three values',
+  'Wert links': 'Value, left',
+  'Wert rechts': 'Value, right',
+  'Wert 1': 'Value 1',
+  'Wert 2': 'Value 2',
+  'Wert 3': 'Value 3',
   'Liquid Glass': 'Liquid Glass',
   'Ring 1': 'Ring 1',
   'Ring 2': 'Ring 2',
