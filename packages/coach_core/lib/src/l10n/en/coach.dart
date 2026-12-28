@@ -190,4 +190,8 @@ const coachEnglish = <String, String>{
   'Deine Schlafdauer ist inzwischen gemessen. Dein Gefühl zählt weiter für die Tagesampel.':
       'Your sleep duration has now been measured. How you feel still counts for the daily status.',
   'Heute ausblenden': 'Hide for today',
+  'Gefühl: {0}': 'Feeling: {0}',
+  'Angabe nachtragen': 'Add your entry',
+  'Deine Angabe von heute steht auf „Heute“ und im Morgenbericht.':
+      'Your entry for today is on “Today” and in the morning report.',
 };

@@ -112,13 +112,13 @@ abstract final class TodayKpis {
 
   /// Erholung: Erholungswert 0–100 (WHOOP-Recovery bzw. Training Readiness), sonst Body Battery beim Aufwachen,
   /// sonst nur die Tagesampel. Schwellen wie bei WHOOP: ab 67 grün, ab 34 gelb.
-  static Kpi recovery(DailyMetrics? metrics, RecoveryLevel? level) {
+  static Kpi recovery(DailyMetrics? metrics, RecoveryLevel? level, {bool isReported = false}) {
     final ruled = _levelStatus(level);
     final (score, caption) = switch ((metrics?.trainingReadiness, metrics?.bodyBatteryAtWake)) {
       (final readiness?, _) => (readiness, ''),
       (_, final battery?) => (battery, AppTerms.bodyBattery),
       _ when level == null => (null, tr('keine Daten')),
-      _ => (null, metrics?.sleepIsReported ?? false ? tr('Deine Angabe') : tr('Tagesampel')),
+      _ => (null, isReported ? tr('Deine Angabe') : tr('Tagesampel')),
     };
     if (score != null) {
       final measured = score >= 67

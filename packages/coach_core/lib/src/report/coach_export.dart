@@ -295,7 +295,7 @@ abstract final class CoachExport {
 
   static List<String> _basis(Insight insight) => [
     for (final line in insight.basis)
-      if (!MorningCheck.isReason(line)) line,
+      if (!MorningCheck.isReason(line)) MorningCheck.withoutValues(line),
   ];
 
   static List<String> reported(CoachExportInput input, String? context) =>

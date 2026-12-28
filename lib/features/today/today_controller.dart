@@ -21,6 +21,7 @@ final class TodaySnapshot {
     this.focus,
     this.load,
     this.hasRecovery = true,
+    this.isReported = false,
   });
 
   final DailyMetrics? metrics;
@@ -29,6 +30,7 @@ final class TodaySnapshot {
   /// Gibt es Werte zur Erholung (Schlaf, HRV …)? Ein Tag nur mit Schritten hat keine – dann zeigt die App „unbekannt“
   /// statt „Gut“.
   final bool hasRecovery;
+  final bool isReported;
 
   /// Ampel nur mit Erholungswerten, sonst `null`.
   Recommendation? get recovery => hasRecovery ? recommendation : null;
@@ -198,6 +200,7 @@ final class TodayController extends ChangeNotifier {
           ? metrics
           : RecoveryEvaluator.today(days: days, form: form, today: today).metrics,
       hasRecovery: hasRecovery,
+      isReported: state.isReported,
       isFromYesterday: metrics != null && metrics.day < today,
       recommendation: recommendation,
       plan: plan,

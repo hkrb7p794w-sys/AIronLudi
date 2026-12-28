@@ -66,7 +66,7 @@ Future<Widget> _start([List<Override> overrides = const []]) =>
 
 void main() {
   testWidgets('Store: Platzhalter ohne Ringe, Balken öffnen dasselbe wie die Ringe', (tester) async {
-    tester.view.physicalSize = const Size(1170, 3600);
+    tester.view.physicalSize = const Size(1170, 9000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -162,7 +162,7 @@ void main() {
 
   testWidgets('persönliches Profil: Jetzt dran, Notiz ohne KI, Woche, auslassen', (tester) async {
     // Höher als ein iPhone: vor 12 Uhr steht der Morning Report über „Jetzt dran“.
-    tester.view.physicalSize = const Size(1170, 3600);
+    tester.view.physicalSize = const Size(1170, 9000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(await tester.runAsync(_start) as Widget);
@@ -183,7 +183,6 @@ void main() {
 
     expect(find.byType(TodayScreen), findsOneWidget);
     expect(find.textContaining('JETZT DRAN'), findsOneWidget);
-    // Oben drei Ringe: Schlaf, Erholung, Belastung (0–21); die Detailkarte zur Belastung ist standardmäßig aus.
     expect(find.text('Schlaf'), findsOneWidget);
     expect(find.text('Erholung'), findsOneWidget);
     expect(find.text('Belastung'), findsOneWidget);

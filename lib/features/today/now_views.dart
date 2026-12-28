@@ -131,7 +131,10 @@ class NowSection extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(focus.headline, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                        WholeWordsText(
+                          focus.headline,
+                          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                        ),
                         // Nur, wenn es nicht die Überschrift wiederholt („Normal trainieren“ / „Erholung: Normal trainieren“).
                         if (focus.level == null)
                           Text(tr('Noch keine Erholungswerte für heute'), style: secondary)
@@ -148,7 +151,7 @@ class NowSection extends ConsumerWidget {
               // Die Begründung der Ampel – nicht der Belastungsring darüber (Rückmeldung vom 02.12.2026).
               if (focus.why case final why?)
                 _IconLine(Icons.info_outline, switch (focus.level) {
-                  RecoveryLevel.locker || RecoveryLevel.pause => tr('Grund: {0}', [why]),
+                  RecoveryLevel.locker || RecoveryLevel.pause => MorningCheck.causeText(why),
                   _ => why,
                 }, secondary),
               if (focus.conflict case final conflict?)
@@ -316,7 +319,7 @@ class _FocusItemRowState extends State<FocusItemRow> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 2,
                     children: [
-                      Text(item.title, style: AppText.headline(context)),
+                      WholeWordsText(item.title, style: AppText.headline(context)),
                       if (item.target.isNotEmpty) Text(item.target, style: secondary),
                       if (item.chip.isNotEmpty)
                         CoachChip(

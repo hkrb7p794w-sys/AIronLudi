@@ -175,7 +175,7 @@ abstract final class CoachingNote {
   static List<String> fallback(Recommendation recommendation, {required PlanState plan}) {
     final lines = [
       '${recommendation.label}: ${recommendation.advice}',
-      tr('Grund: {0}.', [recommendation.reasons.join('; ')]),
+      '${MorningCheck.causeText(recommendation.reasons.join('; '))}.',
     ];
     final today = [for (final item in plan.todayFixed) item.text];
     if (today.isNotEmpty) lines.add(tr('Heute laut Wochenrahmen: {0}.', [today.join(', ')]));

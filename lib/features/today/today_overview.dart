@@ -14,17 +14,24 @@ import 'morning_check_section.dart';
 import 'today_controller.dart';
 
 class TodayOverview extends ConsumerWidget {
-  const TodayOverview({super.key, required this.snapshot, required this.targetHours, required this.strain});
+  const TodayOverview({
+    super.key,
+    required this.snapshot,
+    required this.targetHours,
+    required this.strain,
+    this.lacksEntry = false,
+  });
 
   final TodaySnapshot snapshot;
   final double targetHours;
   final DailyStrain strain;
+  final bool lacksEntry;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final metrics = snapshot.metrics;
     final sleep = TodayKpis.sleep(metrics, targetHours: targetHours);
-    final recovery = TodayKpis.recovery(metrics, snapshot.recovery?.level);
+    final recovery = TodayKpis.recovery(metrics, snapshot.recovery?.level, isReported: snapshot.isReported);
     final load = TodayKpis.strain(strain);
     void openHealth() =>
         unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HealthScreen())));
@@ -58,7 +65,10 @@ class TodayOverview extends ConsumerWidget {
                   onStrain: openStrain,
                 ),
         ),
-        if (metrics != null && metrics.morningCheck != null) MorningCheckRow(metrics: metrics),
+        if (metrics != null && metrics.morningCheck != null)
+          MorningCheckRow(metrics: metrics)
+        else if (lacksEntry)
+          MorningCheckLaterRow(today: snapshot.plan.today),
       ],
     );
   }

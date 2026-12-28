@@ -48,13 +48,19 @@ final class Recommendation {
 
 /// Die eine Tagesampel für alle Ansichten.
 final class TodayState {
-  const TodayState({required this.metrics, required this.recommendation, required this.isKnown});
+  const TodayState({
+    required this.metrics,
+    required this.recommendation,
+    required this.isKnown,
+    this.isReported = false,
+  });
 
   final DailyMetrics? metrics;
   final Recommendation recommendation;
 
   /// `false`: keine bewertbaren Werte, die Ampel darf nicht als Messung erscheinen.
   final bool isKnown;
+  final bool isReported;
 
   RecoveryLevel? get level => isKnown ? recommendation.level : null;
 }
@@ -200,16 +206,42 @@ abstract final class RecoveryEvaluator {
       (metrics) => hasInputs(metrics, restingHeartRate7DayAverage: averageFor(metrics.day)),
     );
     final metrics = usable ?? candidates.firstOrNull;
+    final evaluated = metrics ?? DailyMetrics(today);
+    final average7Days = averageFor(evaluated.day);
+    final hrvTrend = hrvTrendFor(evaluated, days);
     final recommendation = evaluate(
-      metrics ?? DailyMetrics(today),
-      restingHeartRate7DayAverage: averageFor(metrics?.day ?? today),
-      hrvTrend: hrvTrendFor(metrics ?? DailyMetrics(today), days),
+      evaluated,
+      restingHeartRate7DayAverage: average7Days,
+      hrvTrend: hrvTrend,
     ).limitedByForm(form);
     return TodayState(
       metrics: metrics,
       recommendation: recommendation,
       isKnown: usable != null || recommendation.isLimitedByForm,
+      isReported: isReported(
+        evaluated,
+        level: recommendation.level,
+        restingHeartRate7DayAverage: average7Days,
+        hrvTrend: hrvTrend,
+        form: form,
+      ),
     );
+  }
+
+  static bool isReported(
+    DailyMetrics metrics, {
+    required RecoveryLevel level,
+    required double? restingHeartRate7DayAverage,
+    HrvTrend? hrvTrend,
+    List<FormPoint> form = const [],
+  }) {
+    if (metrics.morningCheck == null) return false;
+    final measured = evaluate(
+      metrics.withoutReport,
+      restingHeartRate7DayAverage: restingHeartRate7DayAverage,
+      hrvTrend: hrvTrend,
+    ).limitedByForm(form);
+    return measured.level != level || (!metrics.hasMeasuredRecovery && !measured.isLimitedByForm);
   }
 
   static HrvTrend? hrvTrendFor(DailyMetrics metrics, List<DailyMetrics> days) =>

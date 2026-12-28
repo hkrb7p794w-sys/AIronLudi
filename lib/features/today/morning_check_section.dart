@@ -20,16 +20,13 @@ extension MorningFeelingIcon on MorningFeeling {
 }
 
 class MorningCheckSection extends ConsumerWidget {
-  const MorningCheckSection({super.key, required this.days, required this.today, required this.sourcesChecked});
+  const MorningCheckSection({super.key, required this.today});
 
-  final List<DailyMetrics> days;
   final CalendarDay today;
-  final bool sourcesChecked;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(coachSettingsProvider);
-    if (!sourcesChecked || !settings.morningChecks.asks(days, today: today)) return const SizedBox.shrink();
+    final settings = ref.read(coachSettingsProvider);
     return FormSection(
       children: [
         MorningCheckForm(
@@ -43,9 +40,10 @@ class MorningCheckSection extends ConsumerWidget {
 }
 
 class MorningCheckRow extends StatelessWidget implements LeadingFormRow {
-  const MorningCheckRow({super.key, required this.metrics});
+  const MorningCheckRow({super.key, required this.metrics, this.showsSleep = false});
 
   final DailyMetrics metrics;
+  final bool showsSleep;
 
   @override
   Widget build(BuildContext context) {
@@ -54,33 +52,45 @@ class MorningCheckRow extends StatelessWidget implements LeadingFormRow {
     return StackingTile(
       key: const ValueKey('heute:morgen-check'),
       leading: Icon(check.feeling.icon),
-      title: Text(tr('Deine Angabe')),
-      subtitle: WholeWordsText(check.summary(includesSleep: metrics.sleepIsReported)),
+      title: showsSleep ? Text(tr('Deine Angabe')) : WholeWordsText(tr('Gefühl: {0}', [check.feeling.label])),
+      subtitle: showsSleep ? WholeWordsText(check.summary(includesSleep: metrics.sleepIsReported)) : null,
       trailing: Text(
         tr('Ändern'),
         style: AppText.callout(context).copyWith(color: Theme.of(context).colorScheme.primary),
       ),
-      onTap: () => unawaited(
-        showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          showDragHandle: true,
-          useSafeArea: true,
-          builder: (sheet) => SingleChildScrollView(
-            child: SafeArea(
-              top: false,
-              child: MorningCheckForm(
-                today: check.day,
-                asksSleep: metrics.sleepIsReported,
-                onSaved: () => Navigator.of(sheet).pop(),
-              ),
-            ),
-          ),
-        ),
-      ),
+      onTap: () => _editMorningCheck(context, check.day, asksSleep: metrics.sleepIsReported),
     );
   }
 }
+
+class MorningCheckLaterRow extends StatelessWidget implements LeadingFormRow {
+  const MorningCheckLaterRow({super.key, required this.today});
+
+  final CalendarDay today;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.add_circle_outline),
+    title: Text(tr('Angabe nachtragen')),
+    textColor: Theme.of(context).colorScheme.primary,
+    onTap: () => _editMorningCheck(context, today),
+  );
+}
+
+void _editMorningCheck(BuildContext context, CalendarDay day, {bool asksSleep = true}) => unawaited(
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    useSafeArea: true,
+    builder: (sheet) => SingleChildScrollView(
+      child: SafeArea(
+        top: false,
+        child: MorningCheckForm(today: day, asksSleep: asksSleep, onSaved: () => Navigator.of(sheet).pop()),
+      ),
+    ),
+  ),
+);
 
 class MorningCheckForm extends ConsumerStatefulWidget {
   const MorningCheckForm({super.key, required this.today, this.asksSleep = true, this.onHide, this.onSaved});

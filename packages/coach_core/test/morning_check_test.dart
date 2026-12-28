@@ -117,9 +117,27 @@ void main() {
     expect(log.suggestedSleepMinutes(today: _today.adding(1), targetHours: 8), 390);
   });
 
+  test('Laden: Einträge nach morgen fallen weg, der von heute und bis zu 60 Tage bleiben', () {
+    Map<String, Object?> entry(int offset) => {
+      'day': _today.adding(offset).iso,
+      'sleepMinutes': 420,
+      'feeling': 'good',
+    };
+    List<CalendarDay>? days(List<int> offsets) => MorningCheckLog.fromJson({
+      'checks': offsets.map(entry).toList(),
+    }, today: _today)?.checks.map((check) => check.day).toList();
+
+    expect(days([4000, 2, 0, -5]), [_today.adding(-5), _today]);
+    expect(days([1, 0]), [_today, _today.adding(1)]);
+    expect(days([-59, -60]), [_today.adding(-59)]);
+    final full = days([for (var offset = 1; offset > -90; offset--) offset])!;
+    expect(full, hasLength(60));
+    expect(full, contains(_today));
+  });
+
   test('Speicherformat: hin und zurück, Unlesbares fällt weg', () {
     final log = _log(minutes: 435).hiding(_today);
-    final read = MorningCheckLog.fromJson(jsonDecode(jsonEncode(log.toJson())))!;
+    final read = MorningCheckLog.fromJson(jsonDecode(jsonEncode(log.toJson())), today: _today)!;
     expect(read.checks, log.checks);
     expect(read.hiddenOn, _today);
     expect(
@@ -131,7 +149,7 @@ void main() {
           {'day': _today.iso, 'sleepMinutes': 975, 'feeling': 'good'},
           {'day': _today.iso, 'sleepMinutes': 420, 'feeling': 'good'},
         ],
-      })?.checks,
+      }, today: _today)?.checks,
       hasLength(1),
     );
     final long = {
@@ -140,7 +158,7 @@ void main() {
           {'day': _today.adding(-offset).iso, 'sleepMinutes': 420, 'feeling': 'good'},
       ],
     };
-    expect(MorningCheckLog.fromJson(long)?.checks, hasLength(60));
+    expect(MorningCheckLog.fromJson(long, today: _today)?.checks, hasLength(60));
     expect(jsonEncode(_state(log).metrics!.toJson()), isNot(contains('feeling')));
   });
 
@@ -148,7 +166,7 @@ void main() {
     final log = _log(minutes: 435, feeling: MorningFeeling.tired);
     final state = _state(log);
     final sleep = TodayKpis.sleep(state.metrics);
-    final recovery = TodayKpis.recovery(state.metrics, state.level);
+    final recovery = TodayKpis.recovery(state.metrics, state.level, isReported: state.isReported);
     expect((sleep.caption, recovery.value, recovery.caption), ('Deine Angabe', 'Mäßig', 'Deine Angabe'));
 
     final report = MorningReport.make(
@@ -279,7 +297,14 @@ void main() {
     final verdict = recovery(const MorningCheckLog(), poor).note;
     final item = recovery(_log(feeling: MorningFeeling.fresh), poor);
     expect((item.value, item.status), ('Bereitschaft 20', MorningStatus.attention));
-    expect(item.note, '$verdict Deine Angabe: 8 h 0 min Schlaf · Topfit');
+    expect(
+      item.note,
+      '$verdict Grund: Trainingsbereitschaft 20 (sehr niedrig). Deine Angabe: 8 h 0 min Schlaf · Topfit',
+    );
+    final short = recovery(_log(feeling: MorningFeeling.fresh), [DailyMetrics(_today)..sleepSeconds = 5.5 * 3600]);
+    expect((short.value, short.note), ('Locker / verkürzt', 'Grund: kurzer Schlaf (5,5 h). Deine Angabe: Topfit'));
+    final tired = recovery(_log(feeling: MorningFeeling.tired), [DailyMetrics(_today)..sleepSeconds = 8 * 3600]);
+    expect((tired.value, tired.note), ('Locker / verkürzt', 'Deine Angabe: Müde'));
     expect(recovery(_log()).note, 'Deine Angabe: 8 h 0 min Schlaf · Gut');
   });
 
@@ -359,7 +384,13 @@ void main() {
           origin: InsightOrigin.rules,
           created: now,
           validUntil: now.add(const Duration(hours: 9)),
-          basis: const ['Your entry: 4 h 30 min sleep · Tired', reason, 'Trainingsbereitschaft 40 (niedrig)'],
+          basis: const [
+            'Your entry: 4 h 30 min sleep · Tired',
+            reason,
+            'Trainingsbereitschaft 40 (niedrig)',
+            'Tagesampel heute: Locker ($reason; Ruhepuls erhöht).',
+            'Traffic light (Your entry: 4 h 30 min sleep · Tired).',
+          ],
         ),
       ],
       now: now,
@@ -381,10 +412,17 @@ void main() {
       expect(text, contains('eigene Angabe, nicht gemessen: 4,5 h Schlaf, Befinden „Müde“'));
       expect(text, isNot(contains('4 h 30')));
     }
-    expect(exports(numbers: true).first, contains('Belege: Trainingsbereitschaft 40 (niedrig)'));
+    expect(
+      exports(numbers: true).first,
+      contains(
+        'Belege: Trainingsbereitschaft 40 (niedrig); Tagesampel heute: Locker (eigene Angabe; Ruhepuls erhöht).; '
+        'Traffic light (eigene Angabe).',
+      ),
+    );
     for (final text in exports(numbers: false)) {
       expect(text, contains('eigene Angabe, nicht gemessen: sehr kurzer Schlaf, Befinden „Müde“'));
       expect(text, isNot(contains('4,5')));
+      expect(text, isNot(contains('4 h 30')));
     }
     for (final text in exports(numbers: true, categories: {ExportCategory.sleep})) {
       expect(text, contains('nicht gemessen: 4,5 h Schlaf'));
@@ -396,5 +434,29 @@ void main() {
     ]) {
       expect(text, isNot(contains('eigene Angabe, nicht gemessen')));
     }
+  });
+
+  test('Bestimmt nur das Gefühl die Stufe, steht unter Erholung „Deine Angabe“, sonst „Tagesampel“', () {
+    String caption(MorningFeeling feeling, double hours) {
+      final state = _state(_log(feeling: feeling), [DailyMetrics(_today)..sleepSeconds = hours * 3600]);
+      return TodayKpis.recovery(state.metrics, state.level, isReported: state.isReported).caption;
+    }
+
+    expect(caption(MorningFeeling.tired, 8), 'Deine Angabe');
+    expect(caption(MorningFeeling.exhausted, 5.5), 'Deine Angabe');
+    expect(caption(MorningFeeling.good, 8), 'Tagesampel');
+    expect(caption(MorningFeeling.tired, 5.5), 'Tagesampel');
+  });
+
+  test('Kopf des Morgenberichts nennt die Eingabe einmal, Notiz ohne „Grund: Deine Angabe“', () {
+    final log = _log(minutes: 270, feeling: MorningFeeling.tired);
+    final report = MorningReport.make(
+      days: log.applyTo(const [], today: _today),
+      today: _today,
+      sleep: SleepSettings(),
+    );
+    expect(report.findings, [reason]);
+    expect(MorningCheck.causeText('$reason · x'), '$reason · x');
+    expect(MorningCheck.causeText('kurzer Schlaf'), 'Grund: kurzer Schlaf');
   });
 }

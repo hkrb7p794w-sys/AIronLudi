@@ -309,7 +309,7 @@ final class WidgetPublisher {
           .firstOrNull
           ?.fitnessAge;
       vitals = WidgetVitals.from(
-        recovery: TodayKpis.recovery(metrics, todaySnapshot.recovery?.level),
+        recovery: TodayKpis.recovery(metrics, todaySnapshot.recovery?.level, isReported: todaySnapshot.isReported),
         strain: TodayKpis.strain(strain),
         sleep: TodayKpis.sleep(metrics, targetHours: settings.sleep.targetHours),
         hrv: todaySnapshot.measured?.hrvLastNightAverage,

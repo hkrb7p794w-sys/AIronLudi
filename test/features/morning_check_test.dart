@@ -14,12 +14,19 @@ import 'package:aironludi/features/ai/coach_facts.dart';
 import 'package:aironludi/features/endurance/endurance_controller.dart';
 import 'package:aironludi/features/gym/gym_providers.dart';
 import 'package:aironludi/features/gym/gym_screen.dart';
+import 'package:aironludi/features/health/health_screen.dart';
 import 'package:aironludi/features/health/morning_report_views.dart';
 import 'package:aironludi/features/indoor/workout_library_screen.dart';
 import 'package:aironludi/features/today/morning_check_section.dart';
+import 'package:aironludi/features/today/now_views.dart';
+import 'package:aironludi/features/today/today_overview.dart';
+import 'package:aironludi/features/training/training_controller.dart';
+import 'package:aironludi/features/training/training_pages.dart';
 import 'package:aironludi/services/garmin/garmin_client.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/store/subscription_service.dart';
+import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
@@ -29,9 +36,19 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
+import '../support/fake_store.dart';
 
 final _form = find.byType(MorningCheckForm);
 final _entry = find.byKey(const ValueKey('heute:morgen-check'));
+
+UserProfile get _strengthDaily => UserProfile(
+  mode: ProfileMode.personal,
+  onboardingDone: true,
+  sports: const [TrainingSport.strength],
+  schedule: WeekSchedule([
+    for (var weekday = 0; weekday < 7; weekday++) const [SessionSlot(TrainingSport.strength)],
+  ]),
+);
 
 Future<void> _wait(WidgetTester tester) async {
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
@@ -55,7 +72,14 @@ Future<ProviderContainer> _open(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final widget = await tester.runAsync(() async {
-    final widget = await app(onboarded: true, overrides: [editionProvider.overrideWithValue(edition), ...overrides]);
+    final widget = await app(
+      onboarded: true,
+      overrides: [
+        editionProvider.overrideWithValue(edition),
+        appStoreProvider.overrideWithValue(FakeStore()),
+        ...overrides,
+      ],
+    );
     final container = (widget as UncontrolledProviderScope).container;
     if (measured != null) await container.read(metricsRepositoryProvider).merge(measured);
     await prepare?.call(container);
@@ -88,10 +112,11 @@ void main() {
       MorningCheck? saved() => container.read(coachSettingsProvider).morningChecks.on(CalendarDay.today());
       expect((saved()?.sleepMinutes, saved()?.feeling), (465, MorningFeeling.tired));
       expect(_form, findsNothing);
-      expect(find.descendant(of: _entry, matching: find.text('7 h 45 min Schlaf · Müde')), findsOneWidget);
+      expect(find.descendant(of: _entry, matching: find.text('Gefühl: Müde')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Erholung: Mäßig, Deine Angabe')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Schlaf: .*Deine Angabe')), findsOneWidget);
-      expect(find.textContaining('Deine Angabe: 7 h 45 min Schlaf · Müde'), findsWidgets);
+      expect(find.text('Deine Angabe: 7 h 45 min Schlaf · Müde'), findsOneWidget);
+      expect(find.textContaining('Grund: Deine Angabe'), findsNothing);
 
       await _tap(tester, find.text('Ändern'));
       expect(find.text('7 h 45 min'), findsOneWidget);
@@ -116,6 +141,14 @@ void main() {
     await _tap(tester, find.text('Heute ausblenden'));
     expect(_form, findsNothing);
     expect(_entry, findsNothing);
+    final later = find.text('Angabe nachtragen');
+    await _tap(tester, later);
+    await _tap(tester, find.text('Speichern'));
+    expect(later, findsNothing);
+    expect(_entry, findsOneWidget);
+    container.read(coachSettingsProvider).morningChecks = const MorningCheckLog().hiding(CalendarDay.today());
+    await _settle(tester);
+    expect(later, findsOneWidget);
     final settings = container.read(coachSettingsProvider);
     expect(settings.morningChecks.checks, isEmpty);
     settings.morningChecks = settings.morningChecks.hiding(CalendarDay.today().adding(-1));
@@ -371,6 +404,83 @@ void main() {
     expect(container.read(coachSettingsProvider).morningChecks.checks, hasLength(1));
     await _tap(tester, week);
     expect(heartRate, findsOneWidget);
+  });
+
+  for (final edition in AppEdition.values) {
+    testWidgets('Solange die Karte offen ist, folgt die Übersicht auf „Jetzt dran“ (${edition.name})', (tester) async {
+      final container = await _open(tester, edition: edition);
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+      final now = find.textContaining('JETZT DRAN');
+      final overview = find.byType(TodayOverview);
+      expect(top(_form), lessThan(top(now)));
+      expect(top(now), lessThan(top(overview)));
+      await _tap(tester, find.text('Heute ausblenden'));
+      expect(top(overview), lessThan(top(now)));
+      final settings = container.read(coachSettingsProvider)..morningChecks = const MorningCheckLog();
+      await _settle(tester);
+      expect(top(now), lessThan(top(overview)));
+      settings.todayDashboard = TodayDashboard()..set(TodayModule.training, visible: false);
+      await _settle(tester);
+      expect(overview, findsOneWidget);
+      settings.todayDashboard = TodayDashboard();
+      await _settle(tester);
+      await _tap(tester, find.text('Speichern'));
+      expect(top(overview), lessThan(top(now)));
+    });
+  }
+
+  testWidgets('„Gesundheit“ und „Erholung“ ohne Messwerte sagen, wo die Eingabe steht', (tester) async {
+    final container = await _open(tester);
+    final note = find.text('Deine Angabe von heute steht auf „Heute“ und im Morgenbericht.');
+    final training = TrainingController()
+      ..update(days: [], activities: [], profile: null, watchZones: null, overrides: const HeartRateOverrides());
+    addTearDown(training.dispose);
+    final navigator = Navigator.of(tester.element(find.byType(LiquidTabBar)));
+    for (final screen in [const HealthScreen(), RecoveryScreen(controller: training, onRefresh: () async {})]) {
+      container.read(coachSettingsProvider).morningChecks = const MorningCheckLog();
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => screen)));
+      await _settle(tester);
+      expect(note, findsNothing);
+      container.read(coachSettingsProvider).morningChecks = exhausted(CalendarDay.today());
+      await _settle(tester);
+      expect(note, findsOneWidget);
+      navigator.pop();
+      await _settle(tester);
+    }
+  });
+
+  testWidgets('„Gesundheit“ nennt die Eingabe auch neben Kacheln ohne Schlafwerte', (tester) async {
+    final container = await _open(tester, measured: DailyMetrics(CalendarDay.today())..steps = 4000);
+    container.read(coachSettingsProvider).morningChecks = exhausted(CalendarDay.today());
+    unawaited(
+      Navigator.of(tester.element(find.byType(LiquidTabBar)))
+          .push(MaterialPageRoute<void>(builder: (_) => const HealthScreen())),
+    );
+    await _settle(tester);
+    expect(find.byType(HealthWidgetCard), findsWidgets);
+    expect(find.text('Deine Angabe von heute steht auf „Heute“ und im Morgenbericht.'), findsOneWidget);
+  });
+
+  testWidgets('Doppelte Schrift: Titel von „Jetzt dran“ brechen nicht im Wort', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _open(
+      tester,
+      size: const Size(320, 6000),
+      prepare: (container) async => container.read(coachSettingsProvider).profile = _strengthDaily,
+    );
+    final titles = find.descendant(of: find.byType(NowSection), matching: find.byType(WholeWordsText));
+    expect(titles, findsAtLeastNWidgets(2));
+    for (final element in titles.evaluate()) {
+      final title = element.widget as WholeWordsText;
+      final text = find.descendant(of: find.byWidget(title), matching: find.byType(Text));
+      final scaler = tester.widget<Text>(text).textScaler;
+      expect(
+        widestWordWidth(tester.element(text), title.text, title.style, scaler: scaler),
+        lessThanOrEqualTo(tester.getSize(find.byWidget(title)).width + 0.5),
+        reason: title.text,
+      );
+    }
   });
 
   testWidgets('320 pt mit doppelter Schrift: Stufen ohne Umbruch, groß genug, Auswahl angesagt', (tester) async {

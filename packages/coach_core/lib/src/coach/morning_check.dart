@@ -43,10 +43,17 @@ final class MorningCheck {
 
   String reason({required bool includesSleep}) => tr('Deine Angabe: {0}', [summary(includesSleep: includesSleep)]);
 
-  static bool isReason(String reason) => [
-    _reasonText,
-    ?L10n.english(_reasonText),
-  ].any((text) => reason.startsWith(text.substring(0, text.indexOf('{0}'))));
+  static Iterable<String> get _reasonPrefixes =>
+      [_reasonText, ?L10n.english(_reasonText)].map((text) => text.substring(0, text.indexOf('{0}')));
+
+  static bool isReason(String reason) => _reasonPrefixes.any(reason.startsWith);
+
+  static String withoutValues(String text) => _reasonPrefixes.fold(
+    text,
+    (result, prefix) => result.replaceAll(RegExp('${RegExp.escape(prefix)}[^;).\n]*'), 'eigene Angabe'),
+  );
+
+  static String causeText(String reasons) => isReason(reasons) ? reasons : tr('Grund: {0}', [reasons]);
 
   static const _reasonText = 'Deine Angabe: {0}';
 
@@ -97,8 +104,10 @@ final class MorningCheckLog {
   int suggestedSleepMinutes({required CalendarDay today, required double targetHours}) =>
       checks.where((check) => check.day <= today).lastOrNull?.sleepMinutes ?? MorningCheck.stepped(targetHours * 60);
 
-  bool asks(List<DailyMetrics> days, {required CalendarDay today}) =>
-      hiddenOn != today && on(today) == null && !days.any((metrics) => metrics.day == today && _isMeasured(metrics));
+  bool asks(List<DailyMetrics> days, {required CalendarDay today}) => hiddenOn != today && lacks(days, today: today);
+
+  bool lacks(List<DailyMetrics> days, {required CalendarDay today}) =>
+      on(today) == null && !days.any((metrics) => metrics.day == today && _isMeasured(metrics));
 
   static bool _isMeasured(DailyMetrics metrics) =>
       metrics.sleepSeconds != null ||
@@ -125,22 +134,32 @@ final class MorningCheckLog {
     'hiddenOn': ?hiddenOn?.iso,
   };
 
-  static MorningCheckLog? fromJson(Object? json) {
+  static MorningCheckLog? fromJson(Object? json, {CalendarDay? today}) {
     if (json is! Map) return null;
+    final currentDay = today ?? CalendarDay.today();
     final (rawChecks, rawHidden) = (json['checks'], json['hiddenOn']);
-    final read = [
+    final byDay = <CalendarDay, MorningCheck>{
       if (rawChecks is List)
-        for (final item in rawChecks) ?MorningCheck.fromJson(item),
-    ]..sort((a, b) => a.day.compareTo(b.day));
-    return read.fold<MorningCheckLog>(
-      MorningCheckLog(hiddenOn: rawHidden is String ? CalendarDay.tryParse(rawHidden) : null),
-      (log, check) => log.saving(check),
+        for (final item in rawChecks)
+          if (MorningCheck.fromJson(item) case final check?
+              when check.day <= currentDay.adding(1) && check.day > currentDay.adding(-keptDays))
+            check.day: check,
+    };
+    final checks = byDay.values.toList()..sort((a, b) => a.day.compareTo(b.day));
+    return MorningCheckLog(
+      checks: checks.length > keptDays ? checks.sublist(checks.length - keptDays) : checks,
+      hiddenOn: rawHidden is String ? CalendarDay.tryParse(rawHidden) : null,
     );
   }
 }
 
 extension MorningCheckMetrics on DailyMetrics {
   String? get reportedReason => morningCheck?.reason(includesSleep: sleepIsReported);
+
+  DailyMetrics get withoutReport => copy()
+    ..morningCheck = null
+    ..sleepSeconds = sleepIsReported ? null : sleepSeconds
+    ..sleepIsReported = false;
 
   bool get hasMeasuredRecovery =>
       (sleepSeconds != null && !sleepIsReported) ||

@@ -8,6 +8,7 @@ import '../profile/session_match.dart';
 import '../profile/user_profile.dart';
 import '../profile/week_schedule.dart';
 import 'coaching_note.dart';
+import 'morning_check.dart';
 import 'recommendation.dart';
 
 /// Tagesnotiz für das persönliche Profil: dieselbe Idee wie `CoachingNote`, aber ohne Saisonplan-Werte
@@ -87,7 +88,7 @@ abstract final class PersonalNote {
   }) {
     final lines = ['${advice.headline}: ${advice.detail}'];
     if (recommendation != null && recommendation.reasons.isNotEmpty) {
-      lines.add(tr('Grund: {0}.', [recommendation.reasons.join('; ')]));
+      lines.add('${MorningCheck.causeText(recommendation.reasons.join('; '))}.');
     }
     final results = week?.results;
     if (results != null && results.isNotEmpty) {

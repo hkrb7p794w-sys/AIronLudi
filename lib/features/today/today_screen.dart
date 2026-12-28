@@ -433,8 +433,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     );
   }
 
-  /// Bereiche in fester Reihenfolge, je nach Auswahl unter „Heute anpassen“: oben Schlaf, Erholung und Strain,
-  /// darunter das Training des Tages; alles Weitere lässt sich zuschalten.
   List<Widget> _sections(
     BuildContext context,
     TodaySnapshot snapshot,
@@ -462,16 +460,28 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         gymDays: {for (final record in _gym) record.session.day},
       ),
     );
-    return [
-      MorningCheckSection(
-        days: _days,
-        today: today,
-        sourcesChecked: _sourcesChecked && ref.read(appModelProvider).hasCheckedSourcesToday,
-      ),
+    final lacksEntry =
+        _sourcesChecked &&
+        ref.read(appModelProvider).hasCheckedSourcesToday &&
+        settings.morningChecks.lacks(_days, today: today);
+    final asks = lacksEntry && settings.morningChecks.asks(_days, today: today);
+    final overview = [
       if (shows(TodayModule.kpis))
-        TodayOverview(snapshot: snapshot, targetHours: settings.sleep.targetHours, strain: strain)
+        TodayOverview(
+          snapshot: snapshot,
+          targetHours: settings.sleep.targetHours,
+          strain: strain,
+          lacksEntry: lacksEntry && !asks,
+        )
       else if (snapshot.metrics case final metrics? when metrics.morningCheck != null)
-        FormSection(children: [MorningCheckRow(metrics: metrics)]),
+        FormSection(children: [MorningCheckRow(metrics: metrics, showsSleep: true)])
+      else if (lacksEntry && !asks)
+        FormSection(children: [MorningCheckLaterRow(today: today)]),
+    ];
+    final overviewFollows = asks && shows(TodayModule.training) && snapshot.focus != null;
+    return [
+      if (asks) MorningCheckSection(today: today) else const SizedBox.shrink(),
+      if (!overviewFollows) ...overview,
       if (shows(TodayModule.habits)) HabitsTodaySection(today: today),
       if (shows(TodayModule.supplements)) SupplementsTodaySection(today: today),
       if (shows(TodayModule.training)) ...[
@@ -482,6 +492,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             openDone: (item) => _doneScreen(item, snapshot.plan.today),
             ranToday: ranToday,
           ),
+        if (overviewFollows) ...overview,
         const PlannedRoutesTodaySection(),
         MissedSessionSection(week: snapshot.sessions, onSaved: _reload),
         if (settings.profile.mode == ProfileMode.season)

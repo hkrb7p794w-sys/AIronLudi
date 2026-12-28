@@ -34,6 +34,7 @@ import 'package:aironludi/features/gym/gym_screen.dart';
 import 'package:aironludi/features/health/body_battery_screen.dart';
 import 'package:aironludi/features/health/breathing_screen.dart';
 import 'package:aironludi/features/health/habits_screen.dart';
+import 'package:aironludi/features/health/health_screen.dart';
 import 'package:aironludi/features/health/hrv_measurement_screen.dart';
 import 'package:aironludi/features/health/mobility_screen.dart';
 import 'package:aironludi/features/health/morning_report_views.dart';
@@ -479,6 +480,23 @@ final shots = <Shot>[
     await tapText(t, 'Speichern');
     await _toTop(t);
   }, long: true),
+  Shot('01-heute-ohne-uhr-ausgeblendet', (t) async {
+    await _todayWithoutWatch(t);
+    await tapText(t, 'Heute ausblenden');
+    await _toTop(t);
+  }),
+  Shot('01-heute-ohne-uhr-bericht', (t) async {
+    await _todayWithoutWatch(t);
+    await tapText(t, 'Müde');
+    await tapText(t, 'Speichern');
+    await push(t, find.byType(LiquidTabBar), const MorningReportScreen());
+  }, long: true),
+  Shot('01-heute-ohne-uhr-gesundheit', (t) async {
+    await _todayWithoutWatch(t);
+    await tapText(t, 'Müde');
+    await tapText(t, 'Speichern');
+    await push(t, find.byType(LiquidTabBar), const HealthScreen());
+  }),
   Shot('01-heute-ohne-uhr-aendern', (t) async {
     await _todayWithoutWatch(t);
     await tapText(t, 'Speichern');
