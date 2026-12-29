@@ -75,6 +75,7 @@ mit dem Zeitpunkt des nächsten Abrufs und `retry` (gleiche Angaben) mit dem Nac
 ### T2: Die Nacht steht in den Widgets, bevor der Rest geladen ist
 
 - **Status:** in Arbeit
+- **Verbrauch:** 567394
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
