@@ -713,7 +713,6 @@
       if (before) show(before, false);
       built.records.set(house, record);
     }
-    stale = true;
     return placed.length;
   }
 
@@ -721,21 +720,24 @@
     if (!built || built.site !== anchor) return;
     const { x, y } = me.group.position;
     if (Math.hypot(x - built.x, y - built.y) < CATCH_UP_EVERY) return;
-    const until = performance.now() + CATCH_UP_BUDGET, due = [];
+    pending = built.x === Infinity, due = [];
     Object.assign(built, { x, y });
     for (const [house, { ring, spans }] of built.records) {
       if (spans.length && spans[0][0] >= PER_SET && closeBy(ring)) due.push([Math.min(...ring.map((p) => Math.hypot(p[0] - x, p[1] - y))), house]);
     }
-    if (!due.length) return;
     due.sort((a, b) => a[0] - b[0]);
-    const done = admit(due.map(([, house]) => house), until);
+    const before = stale, done = due.length ? admit(due.map(([, house]) => house), performance.now() + CATCH_UP_BUDGET) : 0;
+    stale = before || (done === due.length && (pending || done > 0));
     if (done < due.length) built.x = Infinity;
   }
 
   function build(houses) {
     const newcomers = built && built.site === anchor ? houses.filter((house) => !built.records.has(house)) : null;
     if (!newcomers || newcomers.length > FEW_NEWCOMERS) return rebuild(houses);
-    if (newcomers.length) admit(newcomers);
+    if (newcomers.length) {
+      admit(newcomers);
+      stale = true;
+    }
     const wanted = new Set(houses);
     for (const [house, record] of built.records) if (wanted.has(house) !== record.shown) show(record, !record.shown);
   }

@@ -493,3 +493,47 @@ test('Nach einem neuen Bezugspunkt bleibt von der alten Geometrie nichts, auch b
   fresh.world.build([block(9, 60)]);
   assert.equal(triangles(homes(), true), triangles(fresh.homes(), true));
 });
+
+test('Eine lange Suche zehrt nicht vom Zeitbudget für die Häuser', () => {
+  const { own, world, homes, rider } = stageWorld();
+  let now = 0;
+  own.performance = { now: () => now };
+  const { position } = rider;
+  Object.defineProperty(rider, 'position', { get: () => { now += 5; return position; } });
+  towards(world, 0, 0, 0);
+  world.build([block(5, 20), block(150, 0), block(170, 0), block(185, 0)]);
+  towards(world, 100, 0, 90);
+  assert.equal(standing(homes(), false), 0);
+});
+
+test('Beim Nachholen über mehrere Bilder entsteht die Schattenkarte erst zum Schluss neu', () => {
+  const { own, world, homes, frame, renderer } = stageWorld();
+  clock(own, 5);
+  towards(world, 0, 0, 0);
+  world.build([block(5, 20), block(150, 0), block(170, 0), block(185, 0)]);
+  frame();
+  let updates = 0;
+  renderer.shadowMap.render = function () { if (this.needsUpdate) updates++; this.needsUpdate = false; };
+  const seen = [100, 101, 102].map((east) => {
+    towards(world, east, 0, 90);
+    frame();
+    return [updates, standing(homes(), false) > 0];
+  });
+  assert.deepEqual(seen, [[1, true], [1, true], [2, false]]);
+});
+
+test('Ein ausgeblendetes nahes Haus kehrt nach dem Nachholen eines anderen zurück', () => {
+  const { own, world, homes } = stageWorld();
+  clock(own, 0);
+  const houses = [block(5, 20), block(150, 5)];
+  towards(world, 0, 0, 0);
+  world.build(houses);
+  const first = standing(homes(), true);
+  world.build([houses[1]]);
+  assert.equal(standing(homes(), true), 0);
+  towards(world, 100, 0, 90);
+  const caught = standing(homes(), true);
+  assert.ok(caught > 50);
+  world.build(houses);
+  assert.equal(standing(homes(), true), first + caught);
+});
