@@ -216,7 +216,7 @@ final class BRouterEngine extends _HttpEngine {
           retryAfter: const Duration(seconds: 20),
         );
       }
-      throw NoRouteFound(body.trim().isEmpty ? tr('Kein Weg gefunden.') : body.trim());
+      throw NoRouteFound(tr('Kein Weg gefunden. Verschiebe einen Punkt.'));
     }
   }
 

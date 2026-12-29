@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/indoor/indoor_map_fullscreen.dart';
 import 'package:aironludi/features/indoor/indoor_providers.dart';
 import 'package:aironludi/features/indoor/indoor_ride_controller.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
+import 'package:aironludi/features/indoor/indoor_summary_view.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
@@ -16,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../app_test.dart' show app;
 import '../support/fake_heart_rate_transport.dart';
 import '../support/fake_trainer_transport.dart';
+import '../support/map_attribution.dart';
 
 /// Rückmeldung vom 16.12.2026: Karte im Vollbild, und der schwerste Gang darf schwerer sein.
 void main() {
@@ -70,6 +74,7 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
     expect(find.byType(IndoorMapFullscreen), findsOneWidget);
+    expectReadableAttribution(tester);
     expect(find.text('Leistung'), findsOneWidget);
     expect(find.text('Steigung'), findsOneWidget);
     expect(find.text('Noch'), findsOneWidget);
@@ -86,6 +91,63 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(IndoorMapFullscreen), findsNothing);
     expect(find.byType(IndoorScreen), findsOneWidget);
+  });
+
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('Vollbild auf kleinem Android, Schrift $scale: Quellenangabe frei, Werte ganz, schließbar', (
+      tester,
+    ) async {
+      final container = await open(tester);
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      container
+          .read(indoorRideProvider)
+          .start(
+            kind: RideKind.route,
+            route: IndoorRoute.fromPoints(const [GeoPoint(50, 8), GeoPoint(50.01, 8), GeoPoint(50.02, 8)], title: 'T'),
+          );
+      await tester.pumpAndSettle();
+      unawaited(
+        Navigator.of(tester.element(find.byType(IndoorScreen)))
+            .push(MaterialPageRoute<void>(builder: (_) => const IndoorMapFullscreen())),
+      );
+      await tester.pumpAndSettle();
+      expectReadableAttribution(tester);
+      for (final metric in find.byType(LiquidMetric).evaluate()) {
+        expectWholeLines(tester, find.byWidget(metric.widget));
+      }
+      expectInFreeArea(
+        tester,
+        find.descendant(of: find.byType(IndoorMapFullscreen), matching: find.byIcon(Icons.navigation)),
+        above: find.byKey(const ValueKey('quads:karte-schliessen')),
+        ahead: 60,
+      );
+      await tester.tap(find.byTooltip('Vollbild beenden'));
+      await tester.pumpAndSettle();
+      expect(find.byType(IndoorMapFullscreen), findsNothing);
+      container.read(indoorRideProvider).finish();
+      await tester.pumpAndSettle();
+    });
+  }
+
+  testWidgets('Kennzahlen brechen lange Beschriftungen um, nur im Vollbild stehen sie einzeilig', (tester) async {
+    Future<double> labelHeight({required bool fitted}) async {
+      const metric = (value: '250', unit: 'W', label: 'Durchschnittliche Leistung in der Runde');
+      final grid = fitted
+          ? const RideMetricGrid(metrics: [metric, metric], fitted: true)
+          : const RideMetricGrid(metrics: [metric, metric]);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(child: SizedBox(width: 300, child: grid)),
+          ),
+        ),
+      );
+      return tester.getSize(find.text(metric.label).first).height;
+    }
+
+    expect(await labelHeight(fitted: false), greaterThan(1.5 * await labelHeight(fitted: true)));
   });
 
   testWidgets('Querformat auf dem Tablet: Karte und Werte nebeneinander, im Vollbild links alle Werte', (tester) async {

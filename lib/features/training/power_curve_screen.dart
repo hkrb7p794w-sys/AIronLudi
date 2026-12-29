@@ -11,6 +11,7 @@ import '../../services/garmin/power_curve_service.dart';
 import '../../services/providers.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/tokens.dart';
 import '../activities/activity_detail_screen.dart';
 
@@ -47,7 +48,14 @@ class _PowerCurveScreenState extends ConsumerState<PowerCurveScreen> {
         _error = null;
       });
     } on Object catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) {
+        setState(
+          () => _error = userErrorText(
+            error,
+            tr('Laden hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.'),
+          ),
+        );
+      }
     }
   }
 
@@ -235,13 +243,12 @@ class _CurveChart extends StatelessWidget {
                 sideTitles: SideTitles(
                   showTitles: true,
                   interval: 1,
-                  reservedSize: 28,
-                  getTitlesWidget: (value, meta) {
-                    final index = value.round();
-                    // Jede zweite Dauer, damit die Beschriftung auch auf schmalen Telefonen passt.
-                    if (index.isEven || index < 0 || index >= PowerCurve.durations.length) return const SizedBox();
-                    return SideTitleWidget(meta: meta, child: AxisLabel(PowerCurve.label(PowerCurve.durations[index])));
-                  },
+                  reservedSize: AxisLabel.reservedSize(context),
+                  getTitlesWidget: (value, meta) => AxisTick(
+                    meta: meta,
+                    value: value,
+                    label: (value) => PowerCurve.label(PowerCurve.durations[value.round()]),
+                  ),
                 ),
               ),
             ),

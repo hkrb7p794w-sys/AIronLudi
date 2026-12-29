@@ -150,7 +150,7 @@ class PlannerModeSwitch extends StatelessWidget {
     showSelectedIcon: false,
     style: SegmentedButton.styleFrom(
       shape: const StadiumBorder(),
-      backgroundColor: LiquidTheme.of(context).fillFor(context),
+      backgroundColor: Color.alphaBlend(LiquidTheme.of(context).segmentTrack, LiquidTheme.of(context).fillFor(context)),
     ),
     segments: [
       ButtonSegment(value: true, icon: Icon(Icons.auto_awesome), label: SegmentLabel(tr('Automatisch'))),
@@ -228,14 +228,17 @@ class _Pin extends StatelessWidget {
   );
 }
 
+bool showsHeights(WidgetRef ref, PlannedRoute route) =>
+    ref.watch(mapServicesProvider).height || route.stats.hasElevation;
+
 /// Kennzahlen einer Route: Distanz, Anstieg, Abstieg, geschätzte Dauer.
-class RouteStatsRow extends StatelessWidget {
+class RouteStatsRow extends ConsumerWidget {
   const RouteStatsRow({super.key, required this.route});
 
   final PlannedRoute route;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final stats = route.stats;
     final elevationKnown = stats.hasElevation;
     return Wrap(
@@ -243,16 +246,18 @@ class RouteStatsRow extends StatelessWidget {
       runSpacing: LiquidSpacing.m,
       children: [
         LiquidMetric(value: RouteFormat.distance(stats.distanceMeters), label: tr('Distanz')),
-        LiquidMetric(
-          value: elevationKnown ? '↑ ${stats.ascentMeters.round()}' : '–',
-          unit: elevationKnown ? 'hm' : null,
-          label: tr('Anstieg'),
-        ),
-        LiquidMetric(
-          value: elevationKnown ? '↓ ${stats.descentMeters.round()}' : '–',
-          unit: elevationKnown ? 'hm' : null,
-          label: tr('Abstieg'),
-        ),
+        if (showsHeights(ref, route)) ...[
+          LiquidMetric(
+            value: elevationKnown ? '↑ ${stats.ascentMeters.round()}' : '–',
+            unit: elevationKnown ? 'hm' : null,
+            label: tr('Anstieg'),
+          ),
+          LiquidMetric(
+            value: elevationKnown ? '↓ ${stats.descentMeters.round()}' : '–',
+            unit: elevationKnown ? 'hm' : null,
+            label: tr('Abstieg'),
+          ),
+        ],
         LiquidMetric(value: RouteFormat.duration(route.duration), label: tr('geschätzt')),
       ],
     );
@@ -346,19 +351,14 @@ class ElevationProfileChart extends StatelessWidget {
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 22,
+                  reservedSize: AxisLabel.reservedSize(context),
                   interval: xInterval,
-                  getTitlesWidget: (value, meta) {
-                    if (isOffGridEdge(value, min: meta.min, max: meta.max, interval: xInterval)) {
-                      return const SizedBox.shrink();
-                    }
-                    return SideTitleWidget(
-                      meta: meta,
-                      child: AxisLabel(
+                  getTitlesWidget: (value, meta) => AxisTick(
+                    meta: meta,
+                    value: value,
+                    label: (value) =>
                         value == 0 ? '0' : '${axisNumber(value, interval: xInterval)} ${Units.distanceUnit}',
-                      ),
-                    );
-                  },
+                  ),
                 ),
               ),
             ),

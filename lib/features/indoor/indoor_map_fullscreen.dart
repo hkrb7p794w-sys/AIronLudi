@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/providers.dart';
+import '../../ui/covered_insets.dart';
 import '../../ui/liquid.dart';
 import '../../ui/wide_layout.dart';
+import '../routes/route_parts.dart';
 import 'indoor_map_3d.dart';
 import 'indoor_power_band.dart';
 import 'indoor_providers.dart';
@@ -30,7 +32,17 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
   /// Breite der Werte links im Querformat.
   static const _panelWidth = 320.0;
 
+  final _map = GlobalKey();
+  final _tools = GlobalKey();
+  final _values = GlobalKey();
+  var _covered = EdgeInsets.zero;
   var _closing = false;
+
+  void _measure() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    final covered = coveredInsets(_map, above: _tools, below: _values);
+    if (covered != _covered) setState(() => _covered = covered);
+  });
 
   void _close() {
     if (_closing) return;
@@ -67,38 +79,49 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
       icon: const Icon(Icons.fullscreen_exit),
       onPressed: () => Navigator.of(context).pop(),
     );
-    final attribution = [if (ref.watch(map3dProvider).shown) const Map3dAttribution()];
+    final attribution = [ref.watch(map3dProvider).shown ? const Map3dAttribution() : osmAttribution()];
 
-    /// Hochformat: unten die wichtigsten Werte, so hoch wie nötig (die Spalte füllt sonst die ganze Höhe).
-    List<Widget> portrait() => [
-      Positioned(
-        top: 0,
-        left: 0,
-        child: SafeArea(
-          child: Padding(padding: const EdgeInsets.all(LiquidSpacing.m), child: close),
-        ),
-      ),
-      Positioned(
-        left: 0,
-        right: 0,
-        bottom: 0,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(LiquidSpacing.m),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              spacing: LiquidSpacing.s,
-              children: [
-                ...attribution,
-                PowerBandCard(ride: ride, height: 40),
-                RideMetricGrid(metrics: [power, time, slope, rest]),
-              ],
-            ),
+    const tools = Column(children: [Map3dToggle(), SquadJumpButton()]);
+
+    Widget portrait() => Positioned.fill(
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(LiquidSpacing.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            spacing: LiquidSpacing.s,
+            children: [
+              Row(
+                key: _tools,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [close, tools],
+              ),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: SingleChildScrollView(
+                    key: _values,
+                    reverse: true,
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.3,
+                      child: Column(
+                        spacing: LiquidSpacing.s,
+                        children: [
+                          PowerBandCard(ride: ride, height: 40),
+                          RideMetricGrid(metrics: [power, time, slope, rest], fitted: true),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              ...attribution,
+            ],
           ),
         ),
       ),
-    ];
+    );
 
     /// Querformat auf dem Tablet: links alle Werte, unten Leistung und Höhenprofil, die Mitte bleibt frei.
     List<Widget> landscape() {
@@ -185,31 +208,36 @@ class _IndoorMapFullscreenState extends ConsumerState<IndoorMapFullscreen> {
     return WideContent(
       child: Scaffold(
         body: LayoutBuilder(
-          builder: (context, constraints) => Stack(
-            children: [
-              IndoorRideMap(
-                route: route,
-                distance: ride.distanceMeters,
-                ghost: ghost,
-                friends: friends,
-                cadence: ride.pedaling ? devices.cadence : null,
-                height: constraints.maxHeight,
-                radius: 0,
-                attribution: false,
-              ),
-              const Positioned(
-                top: 0,
-                right: 0,
-                child: SafeArea(
-                  child: Padding(
-                    padding: EdgeInsets.all(LiquidSpacing.m),
-                    child: Column(children: [Map3dToggle(), SquadJumpButton()]),
-                  ),
+          builder: (context, constraints) {
+            _measure();
+            return Stack(
+              key: _map,
+              children: [
+                IndoorRideMap(
+                  route: route,
+                  distance: ride.distanceMeters,
+                  ghost: ghost,
+                  friends: friends,
+                  cadence: ride.pedaling ? devices.cadence : null,
+                  height: constraints.maxHeight,
+                  radius: 0,
+                  attribution: false,
+                  covered: _covered,
                 ),
-              ),
-              if (WideContent.fits(constraints)) ...landscape() else ...portrait(),
-            ],
-          ),
+                if (WideContent.fits(constraints)) ...[
+                  const Positioned(
+                    top: 0,
+                    right: 0,
+                    child: SafeArea(
+                      child: Padding(padding: EdgeInsets.all(LiquidSpacing.m), child: tools),
+                    ),
+                  ),
+                  ...landscape(),
+                ] else
+                  portrait(),
+              ],
+            );
+          },
         ),
       ),
     );

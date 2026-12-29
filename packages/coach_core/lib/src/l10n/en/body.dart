@@ -39,6 +39,8 @@ const bodyEnglish = <String, String>{
   'Eigenes Supplement': 'Your own supplement',
   'Menge (optional)': 'Amount (optional)',
   'z. B. 1 Kapsel': 'e.g. 1 capsule',
+  'abgehakt': 'ticked off',
+  'nicht abgehakt': 'not ticked off',
   'Täglich um {0}': 'Daily at {0}',
   'An Supplemente erinnern': 'Remind me to take supplements',
   'Noch keine eingetragen (Ernährung › Supplemente)': 'None added yet (Nutrition › Supplements)',

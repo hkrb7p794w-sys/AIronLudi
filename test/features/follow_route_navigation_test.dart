@@ -92,4 +92,36 @@ void main() {
     await moveTo(400);
     expect(inBanner('Geradeaus bis zum Ziel'), findsOneWidget);
   });
+
+  for (final reminders in [true, false]) {
+    testWidgets('Ohne Position wieder geschlossen, Mitteilungen ${reminders ? 'an' : 'aus'}: kein Fehler', (
+      tester,
+    ) async {
+      OsmTiles.cacheDisabled = true;
+      final location = FakeLocation();
+      final db = CoachDatabase(NativeDatabase.memory());
+      addTearDown(() => tester.runAsync(db.close));
+      final settings = CoachSettings((await tester.runAsync(() => SettingsStore.open(db)))!);
+      settings.reminders = ReminderSettings()
+        ..offRoute = reminders
+        ..routeArrival = reminders;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            coachSettingsProvider.overrideWith((ref) => settings),
+            locationSourceProvider.overrideWithValue(location),
+            routeDirectionsSourceProvider.overrideWithValue(FakeDirections()),
+            routePoiSourceProvider.overrideWithValue(FakePois()),
+            rideVoiceProvider.overrideWithValue(FakeRideVoice()),
+            screenAwakeProvider.overrideWithValue((_) async {}),
+          ],
+          child: MaterialApp(home: FollowRouteScreen(route: route)),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpWidget(const SizedBox());
+      expect(tester.takeException(), isNull);
+      expect(location.positions.hasListener, isFalse);
+    });
+  }
 }

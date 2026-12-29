@@ -198,6 +198,7 @@ abstract final class SleepCoach {
     final start = today.adding(-6);
     final nights = days
         .where((metrics) => metrics.day >= start && metrics.day <= today && (metrics.sleepSeconds ?? 0) > 0)
+        .where((metrics) => !metrics.sleepIsReported)
         .toList();
     if (nights.length < 3) return null;
     final hours = [for (final night in nights) (night.sleepSeconds ?? 0) / 3600];

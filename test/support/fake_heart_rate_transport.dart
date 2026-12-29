@@ -7,6 +7,7 @@ import 'package:aironludi/services/heart_rate/heart_rate_transport.dart';
 class FakeHeartRateTransport implements HeartRateTransport {
   BleAvailability state = BleAvailability.poweredOn;
   bool permissionGranted = true;
+  Duration? permissionDelay;
 
   /// So viele der nächsten Verbindungsversuche schlagen fehl.
   int failConnects = 0;
@@ -28,6 +29,8 @@ class FakeHeartRateTransport implements HeartRateTransport {
   final _availability = StreamController<BleAvailability>.broadcast(sync: true);
   final _scan = StreamController<FoundHeartRateSensor>.broadcast(sync: true);
 
+  bool get isAvailabilityWatched => _availability.hasListener;
+
   void found(FoundHeartRateSensor sensor) => _scan.add(sensor);
 
   void switchBluetooth({required bool on}) {
@@ -42,7 +45,10 @@ class FakeHeartRateTransport implements HeartRateTransport {
   Stream<BleAvailability> get availabilityChanges => _availability.stream;
 
   @override
-  Future<bool> requestPermissions() async => permissionGranted;
+  Future<bool> requestPermissions() async {
+    if (permissionDelay case final delay?) await Future<void>.delayed(delay);
+    return permissionGranted;
+  }
 
   @override
   Stream<FoundHeartRateSensor> get scanResults => _scan.stream;

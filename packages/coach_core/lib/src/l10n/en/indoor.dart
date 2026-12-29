@@ -499,7 +499,6 @@ const indoorEnglish = <String, String>{
   'Die Aufzeichnung liegt noch auf diesem Gerät. Ansehen und zurückholen.':
       'The recording is still on this device. View and restore it.',
   'Zurückgeholte Fahrten stehen mit Watt, Puls und Runden wieder im Verlauf. Nur der frühere Name fehlt. Hast du eine Fahrt absichtlich gelöscht, wähle sie ab oder blende sie aus.': 'Restored rides are back in your history with watts, heart rate and laps. Only the former name is missing. If you deleted a ride on purpose, deselect or hide it.',
-  'Das hat nicht geklappt: {0}': 'That didn’t work: {0}',
   'Die Fahrten stehen wieder im Verlauf.': 'The rides are back in your history.',
   '1 Fahrt zurückholen': 'Restore 1 ride',
   '{0} Fahrten zurückholen': 'Restore {0} rides',
@@ -737,4 +736,5 @@ const indoorEnglish = <String, String>{
   'Windstärke {0} Meilen pro Stunde': 'Wind speed {0} miles per hour',
   'Meilen': 'Miles',
   'In {0}: Anstieg, {1} mit {2} Prozent.': 'In {0}: climb, {1} at {2} per cent.',
+  'Der Abgleich hat nicht geklappt.': 'Syncing didn’t work.',
 };

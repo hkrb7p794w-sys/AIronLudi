@@ -222,7 +222,7 @@ class _SquadCodeDialogState extends State<_SquadCodeDialog> {
         controller: _field,
         autofocus: true,
         textCapitalization: TextCapitalization.characters,
-        decoration: InputDecoration(labelText: tr('Code'), hintText: 'z. B. ABC 234'),
+        decoration: InputDecoration(labelText: tr('Code'), hintText: tr('z. B. ABC 234')),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) {
           if (valid) Navigator.of(context).pop(_code);
@@ -294,11 +294,11 @@ class SquadBoard extends ConsumerWidget {
               '${current.isPlanned ? tr('Event') : tr('Squad')} · ${current.title}',
               style: AppText.headline(context),
             ),
-            if (squad.error case final error?)
+            if (squad.error case final notice?)
               Padding(
                 padding: const EdgeInsets.only(top: LiquidSpacing.xs),
                 child: Text(
-                  tr('Verbindung gestört: {0} Die App versucht es weiter.', [error]),
+                  tr('Verbindung gestört: {0} Die App versucht es weiter.', [notice]),
                   key: const ValueKey('quads:squad-fehler'),
                   style: AppText.caption(context).copyWith(color: AppColors.of(context).caution),
                 ),

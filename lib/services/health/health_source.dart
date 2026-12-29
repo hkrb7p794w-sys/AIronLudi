@@ -3,17 +3,20 @@ import 'dart:io';
 import 'package:coach_core/coach_core.dart';
 import 'package:health/health.dart';
 
+import '../../data/settings/settings_store.dart';
+
 /// Zahlenwerte aus Apple Health bzw. Health Connect.
 enum HealthQuantity {
   steps('Schritte'),
   activeEnergy('Aktive Kalorien'),
   basalEnergy('Ruhekalorien'),
   restingHeartRate('Ruhepuls'),
-  hrvSDNN('HRV'),
+  hrv('HRV'),
   respiratoryRate('Atemfrequenz'),
   oxygenSaturation('Sauerstoff'),
   heartRate('Puls'),
   bodyMass('Gewicht'),
+  vo2Max('VO2max'),
   distanceWalkingRunning('Strecke Gehen/Laufen'),
   distanceCycling('Strecke Rad'),
   distanceSwimming('Strecke Schwimmen');
@@ -39,9 +42,9 @@ final class HealthQuantitySample {
 abstract interface class HealthSource {
   Future<bool> get isAvailable;
 
-  /// Seit dem Zurücksetzen auf ein gesperrtes iPhone gestoßen: Health gibt dann nichts heraus, die leeren Listen heißen
-  /// nicht „keine Daten“.
-  abstract bool wasLocked;
+  bool get reportsBasalEnergyAsDailyRate;
+
+  abstract bool wasInterrupted;
 
   /// Einmal Berechtigung anfragen (iOS zeigt die Abfrage nur für neue Datentypen).
   Future<void> requestAccess();
@@ -93,28 +96,42 @@ Future<bool> lacksHealthKitEntitlement(
 /// Umsetzung mit dem Paket `health` (HealthKit auf iOS, Health Connect auf Android).
 final class PluginHealthSource implements HealthSource {
   @override
-  bool wasLocked = false;
+  bool wasInterrupted = false;
 
-  PluginHealthSource({Health? health, bool? isIOS}) : _health = health ?? Health(), _isIOS = isIOS ?? Platform.isIOS;
+  PluginHealthSource({Health? health, bool? isIOS, this._settings})
+    : _health = health ?? Health(),
+      _isIOS = isIOS ?? Platform.isIOS;
 
   final Health _health;
   final bool _isIOS;
+  final SettingsStore? _settings;
   bool _configured = false;
+  bool _askedForHistory = false;
 
   static const _quantityTypes = {
     HealthQuantity.steps: HealthDataType.STEPS,
     HealthQuantity.activeEnergy: HealthDataType.ACTIVE_ENERGY_BURNED,
     HealthQuantity.basalEnergy: HealthDataType.BASAL_ENERGY_BURNED,
     HealthQuantity.restingHeartRate: HealthDataType.RESTING_HEART_RATE,
-    HealthQuantity.hrvSDNN: HealthDataType.HEART_RATE_VARIABILITY_SDNN,
+    HealthQuantity.hrv: HealthDataType.HEART_RATE_VARIABILITY_SDNN,
     HealthQuantity.respiratoryRate: HealthDataType.RESPIRATORY_RATE,
     HealthQuantity.oxygenSaturation: HealthDataType.BLOOD_OXYGEN,
     HealthQuantity.heartRate: HealthDataType.HEART_RATE,
     HealthQuantity.bodyMass: HealthDataType.WEIGHT,
+    HealthQuantity.vo2Max: HealthDataType.VO2_MAX,
     HealthQuantity.distanceWalkingRunning: HealthDataType.DISTANCE_WALKING_RUNNING,
     HealthQuantity.distanceCycling: HealthDataType.DISTANCE_CYCLING,
     HealthQuantity.distanceSwimming: HealthDataType.DISTANCE_SWIMMING,
   };
+
+  static const _healthConnectQuantityTypes = {
+    HealthQuantity.hrv: HealthDataType.HEART_RATE_VARIABILITY_RMSSD,
+    HealthQuantity.distanceWalkingRunning: HealthDataType.DISTANCE_DELTA,
+    HealthQuantity.distanceCycling: HealthDataType.DISTANCE_DELTA,
+    HealthQuantity.distanceSwimming: HealthDataType.DISTANCE_DELTA,
+  };
+
+  static const _healthConnectWorkoutTotals = [HealthDataType.DISTANCE_DELTA, HealthDataType.TOTAL_CALORIES_BURNED];
 
   static const _sleepTypes = {
     HealthDataType.SLEEP_IN_BED: SleepStage.inBed,
@@ -123,13 +140,23 @@ final class PluginHealthSource implements HealthSource {
     HealthDataType.SLEEP_LIGHT: SleepStage.core,
     HealthDataType.SLEEP_DEEP: SleepStage.deep,
     HealthDataType.SLEEP_REM: SleepStage.rem,
+    HealthDataType.SLEEP_SESSION: SleepStage.asleep,
   };
 
-  List<HealthDataType> get _readTypes => [
-    ..._quantityTypes.values,
+  HealthDataType _typeOf(HealthQuantity kind) =>
+      (_isIOS ? null : _healthConnectQuantityTypes[kind]) ?? _quantityTypes[kind]!;
+
+  bool _isTypeAvailable(HealthDataType type) => (_isIOS ? dataTypeKeysIOS : dataTypeKeysAndroid).contains(type);
+
+  List<HealthDataType> get _readTypes => {
+    ...HealthQuantity.values.map(_typeOf),
     ..._sleepTypes.keys,
     HealthDataType.WORKOUT,
-  ].where(_health.isDataTypeAvailable).toList();
+    if (!_isIOS) ..._healthConnectWorkoutTotals,
+  }.where(_isTypeAvailable).toList();
+
+  @override
+  bool get reportsBasalEnergyAsDailyRate => !_isIOS;
 
   Future<void> _configure() async {
     if (_configured) return;
@@ -153,7 +180,10 @@ final class PluginHealthSource implements HealthSource {
     await _configure();
     final types = _readTypes;
     final permissions = [for (final _ in types) HealthDataAccess.READ];
-    if (await _health.requestAuthorization(types, permissions: permissions)) return;
+    if (await _health.requestAuthorization(types, permissions: permissions)) {
+      if (!_isIOS) await _requestHistoryAccess();
+      return;
+    }
     // Nur Android lehnt erkennbar ab. iOS meldet aus Datenschutzgründen nie, ob Lesen erlaubt wurde: `false` heißt
     // dort, HealthKit hat die Anfrage gar nicht angenommen. Ohne Entitlement klappt nie etwas; sonst (etwa eine
     // Anfrage im Hintergrund) bleibt es beim bisherigen Weg, die Abfragen melden dann selbst, was fehlt.
@@ -161,17 +191,33 @@ final class PluginHealthSource implements HealthSource {
     if (await lacksHealthKitEntitlement(_health, types, permissions)) throw const HealthNotEntitled();
   }
 
+  Future<void> _requestHistoryAccess() async {
+    if (_askedForHistory || (_settings?.boolValue(SettingsKeys.healthHistoryDeclined) ?? false)) return;
+    if (!await _health.isHealthDataHistoryAvailable()) return;
+    if (await _health.isHealthDataHistoryAuthorized()) return;
+    _askedForHistory = true;
+    if (await _health.requestHealthDataHistoryAuthorization()) return;
+    await _settings?.setBool(SettingsKeys.healthHistoryDeclined, true);
+  }
+
   Future<List<HealthDataPoint>> _points(List<HealthDataType> types, DateTime from, DateTime to) async {
     await _configure();
-    final available = types.where(_health.isDataTypeAvailable).toList();
+    final available = types.where(_isTypeAvailable).toList();
     if (available.isEmpty) return const [];
     try {
       return await _health.getHealthDataFromTypes(types: available, startTime: from, endTime: to);
     } on HealthException catch (error) {
-      if (error.errorCode == HealthErrorCode.deviceLocked) wasLocked = true;
+      if (await _isInterruption(error, available)) wasInterrupted = true;
       if (isSilentGap(error)) return const [];
       rethrow;
     }
+  }
+
+  Future<bool> _isInterruption(HealthException error, List<HealthDataType> types) async {
+    if (error.errorCode == HealthErrorCode.deviceLocked) return true;
+    if (_isIOS || error.errorCode != HealthErrorCode.permissionDenied) return false;
+    final reads = [for (final _ in types) HealthDataAccess.READ];
+    return await _health.hasPermissions(types, permissions: reads) ?? false;
   }
 
   /// Seit health 14 melden Lesefehler sich als Ausnahme (vorher eine leere Liste). Zwei Fälle bleiben wie bisher still,
@@ -180,6 +226,8 @@ final class PluginHealthSource implements HealthSource {
   /// Erlaubnis). Alles andere zählt als Fehler der Quelle.
   static bool isSilentGap(HealthException error) =>
       error.errorCode == HealthErrorCode.deviceLocked || error.errorCode == HealthErrorCode.permissionDenied;
+
+  static String _sourceOf(HealthDataPoint point) => point.sourceId.isEmpty ? point.sourceName : point.sourceId;
 
   static double? _number(HealthDataPoint point) => switch (point.value) {
     NumericHealthValue(:final numericValue) => numericValue.toDouble(),
@@ -192,11 +240,11 @@ final class PluginHealthSource implements HealthSource {
     required DateTime from,
     required DateTime to,
   }) async {
-    final type = _quantityTypes[kind]!;
+    final type = _typeOf(kind);
     return [
       for (final point in await _points([type], from, to))
         if (_number(point) case final value?)
-          HealthQuantitySample(start: point.dateFrom, end: point.dateTo, value: value, source: point.sourceId),
+          HealthQuantitySample(start: point.dateFrom, end: point.dateTo, value: value, source: _sourceOf(point)),
     ];
   }
 
@@ -204,7 +252,13 @@ final class PluginHealthSource implements HealthSource {
   Future<List<SleepSample>> sleep({required DateTime from, required DateTime to}) async => [
     for (final point in await _points(_sleepTypes.keys.toList(), from, to))
       if (_sleepTypes[point.type] case final stage?)
-        SleepSample(start: point.dateFrom, end: point.dateTo, stage: stage, source: point.sourceId),
+        SleepSample(
+          start: point.dateFrom,
+          end: point.dateTo,
+          stage: stage,
+          source: _sourceOf(point),
+          isWholeSession: point.type == HealthDataType.SLEEP_SESSION,
+        ),
   ];
 
   @override
@@ -237,7 +291,7 @@ final class PluginHealthSource implements HealthSource {
       elevationGain: null,
       sourceName: point.sourceName,
       // Health Connect liefert keine Kennung, dafür als Namen den Paketnamen der App.
-      sourceBundle: point.sourceId.isEmpty ? point.sourceName : point.sourceId,
+      sourceBundle: _sourceOf(point),
     );
   }
 

@@ -186,7 +186,11 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     final settings = ref.read(coachSettingsProvider);
     final endurance = ref.read(enduranceControllerProvider).plan;
     final days = [..._days]..sort((a, b) => b.day.compareTo(a.day));
-    final state = RecoveryEvaluator.today(days: days, form: formPoints, today: today);
+    final state = RecoveryEvaluator.today(
+      days: settings.morningChecks.applyTo(days, today: today),
+      form: formPoints,
+      today: today,
+    );
     final strengthRecorded = _activities.any(
       (activity) => activity.day == today && activity.sport == ActivitySport.strength,
     );
@@ -222,7 +226,9 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
       unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: builder)));
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LargeTitleScope(child: _page(context));
+
+  Widget _page(BuildContext context) {
     listenPendingRoutes();
     ref.listen(appModelProvider.select((model) => model.lastSync), (_, _) => unawaited(_reload()));
     final settings = ref.watch(coachSettingsProvider);
@@ -245,12 +251,13 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
       weeks: 1,
     ).fold<int>(0, (sum, entry) => sum + entry.minutes);
     final sleep = SleepCoach.report(days: _days, settings: settings.sleep, goal: settings.profile.goal, today: today);
-    final form = FitnessForm.seriesUntil(_activities, today: today);
-    final formPercent = form.lastOrNull?.formPercent;
+    final showsBattery = WatchValues.recent(_days, today: today).bodyBattery;
+    final form = FitnessForm.seriesUntil(_activities, gym: gym, today: today);
     final report = WeeklyReport.lastWeek(
       activities: _activities,
       days: _days,
       gymDays: [for (final record in _gym) record.session.day],
+      gym: gym,
       today: today,
     );
     final recovery = controller.recovery.firstOrNull;
@@ -344,7 +351,9 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     value: routeToday == null ? null : RouteFormat.distance(routeToday.stats.distanceMeters),
                     caption: routeToday == null
                         ? (routeStore.settings.explorationEnabled
-                              ? tr('{0} Gebiete · Routen planen', [routeStore.exploration.territories.length])
+                              ? (ref.watch(mapServicesProvider).route
+                                    ? tr('{0} Gebiete · Routen planen', [routeStore.exploration.territories.length])
+                                    : tr('{0} Gebiete', [routeStore.exploration.territories.length]))
                               : tr('Laufen & Rad'))
                         : tr('Route heute'),
                     onTap: () => _open((_) => const RoutesScreen()),
@@ -361,7 +370,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     color: AppPalette.pink,
                     caption: switch (BodyBatteryAnalysis.summary(days: _days, today: today).current) {
                       final current? => tr('{0} {1} · Morgenbericht', [AppTerms.bodyBattery, current.toInt()]),
-                      null => tr('Morgenbericht, {0}, Schlaf', [AppTerms.bodyBattery]),
+                      null when showsBattery => tr('Morgenbericht, {0}, Schlaf', [AppTerms.bodyBattery]),
+                      null => tr('Morgenbericht und Schlaf'),
                     },
                     onTap: () => _open((_) => const HealthScreen()),
                   ),
@@ -386,7 +396,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                       final current? => '${AppTerms.pick('BB ', '')}${current.toInt()}',
                       null => '',
                     },
-                    caption: tr('{0} jetzt', [AppTerms.bodyBattery]),
+                    caption: showsBattery ? tr('{0} jetzt', [AppTerms.bodyBattery]) : tr('Morgenbericht und Schlaf'),
                     onTap: () => _open((_) => const HealthScreen()),
                   ),
                   _HubRow(
@@ -429,8 +439,13 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     title: tr('Fitness & Form'),
                     symbol: 'chart.line.uptrend.xyaxis',
                     color: AppColors.of(context).info,
-                    value: formPercent == null ? '–' : FormZone.of(formPercent).label,
-                    caption: tr('Belastung der Uhr'),
+                    value: switch (FitnessForm.zone(form)) {
+                      final zone? => FitnessForm.isMostlyEstimated(form) ? zone.estimatedLabel : zone.label,
+                      null => '–',
+                    },
+                    caption: form.isEmpty || FitnessForm.isReliable(form)
+                        ? tr('Fitness, Ermüdung, Form')
+                        : tr('Einordnung ab {0} Tagen', [FitnessForm.warmUpDays]),
                     onTap: () => _open((_) => FitnessFormScreen(points: form)),
                   ),
                   _HubRow(
@@ -589,6 +604,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
   ];
 }
 
+typedef _HubSizes = ({double headline, double subline, TextScaler headlineScaler, TextScaler sublineScaler});
+
 /// Kachel der Übersicht: Symbol, Kernwert groß, Bereich klein; Details erst beim Antippen.
 class _HubRow extends StatelessWidget {
   const _HubRow({
@@ -599,8 +616,7 @@ class _HubRow extends StatelessWidget {
     required this.caption,
     required this.onTap,
     this.valueColor,
-    this.headlineHeight = 0,
-    this.sublineHeight = 0,
+    this.sizes,
   });
 
   final String title;
@@ -611,9 +627,7 @@ class _HubRow extends StatelessWidget {
   final String caption;
   final VoidCallback onTap;
 
-  /// Mindesthöhe der beiden Textzeilen, damit alle Kacheln eines Rasters gleich groß sind ([_HubGrid]).
-  final double headlineHeight;
-  final double sublineHeight;
+  final _HubSizes? sizes;
 
   static const padding = EdgeInsets.fromLTRB(12, 12, 12, 10);
 
@@ -631,7 +645,7 @@ class _HubRow extends StatelessWidget {
   static TextStyle sublineStyle(BuildContext context) =>
       AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
 
-  _HubRow _reserving({required double headline, required double subline}) => _HubRow(
+  _HubRow _sized(_HubSizes sizes) => _HubRow(
     title: title,
     symbol: symbol,
     color: color,
@@ -639,8 +653,7 @@ class _HubRow extends StatelessWidget {
     caption: caption,
     onTap: onTap,
     valueColor: valueColor,
-    headlineHeight: headline,
-    sublineHeight: subline,
+    sizes: sizes,
   );
 
   @override
@@ -664,11 +677,17 @@ class _HubRow extends StatelessWidget {
               ],
             ),
             ConstrainedBox(
-              constraints: BoxConstraints(minHeight: headlineHeight),
-              child: Text(headline, maxLines: 2, overflow: TextOverflow.ellipsis, style: headlineStyle(context)),
+              constraints: BoxConstraints(minHeight: sizes?.headline ?? 0),
+              child: Text(
+                headline,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textScaler: sizes?.headlineScaler,
+                style: headlineStyle(context),
+              ),
             ),
             ConstrainedBox(
-              constraints: BoxConstraints(minHeight: sublineHeight),
+              constraints: BoxConstraints(minHeight: sizes?.subline ?? 0),
               child: Text.rich(
                 TextSpan(
                   children: [
@@ -680,8 +699,9 @@ class _HubRow extends StatelessWidget {
                     TextSpan(text: caption),
                   ],
                 ),
-                maxLines: 3,
+                maxLines: 4,
                 overflow: TextOverflow.ellipsis,
+                textScaler: sizes?.sublineScaler,
                 style: sublineStyle(context),
               ),
             ),
@@ -701,12 +721,12 @@ class _HubGrid extends StatelessWidget {
   final List<_HubRow> children;
 
   /// Höhe eines Kacheltextes bei der gegebenen Breite (höchstens zwei Zeilen wie in der Kachel).
-  static double _textHeight(BuildContext context, String text, TextStyle? style, double width) {
+  static double _textHeight(BuildContext context, String text, TextStyle? style, TextScaler scaler, double width) {
     final defaults = DefaultTextStyle.of(context);
     final painter = TextPainter(
       text: TextSpan(text: text, style: defaults.style.merge(style)),
       textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
+      textScaler: scaler,
       maxLines: 2,
       ellipsis: tr('…'),
       locale: Localizations.maybeLocaleOf(context),
@@ -719,6 +739,7 @@ class _HubGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
     final muted = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Padding(
@@ -739,12 +760,23 @@ class _HubGrid extends StatelessWidget {
               final textWidth = math.max(width - _HubRow.padding.horizontal, 1.0);
               final headlineStyle = _HubRow.headlineStyle(context);
               final sublineStyle = _HubRow.sublineStyle(context);
-              var headline = 0.0;
-              var subline = 0.0;
-              for (final child in children) {
-                headline = math.max(headline, _textHeight(context, child.headline, headlineStyle, textWidth));
-                subline = math.max(subline, _textHeight(context, child.subline, sublineStyle, textWidth));
-              }
+              final headlineScaler = WholeWordsText.scalerForAll(context, [
+                for (final child in children) (child.headline, headlineStyle),
+              ], textWidth);
+              final sublineScaler = WholeWordsText.scalerForAll(context, [
+                for (final child in children) ...[
+                  (child.value, _HubRow.valueStyle(context)),
+                  (child.caption, sublineStyle),
+                ],
+              ], textWidth);
+              double tallest(Iterable<String> texts, TextStyle? style, TextScaler scaler) =>
+                  texts.map((text) => _textHeight(context, text, style, scaler, textWidth)).reduce(math.max);
+              final sizes = (
+                headline: tallest(children.map((child) => child.headline), headlineStyle, headlineScaler),
+                subline: tallest(children.map((child) => child.subline), sublineStyle, sublineScaler),
+                headlineScaler: headlineScaler,
+                sublineScaler: sublineScaler,
+              );
               return Wrap(
                 spacing: gap,
                 runSpacing: gap,
@@ -752,11 +784,7 @@ class _HubGrid extends StatelessWidget {
                   for (final child in children)
                     SizedBox(
                       width: width,
-                      child: Card(
-                        margin: EdgeInsets.zero,
-                        clipBehavior: Clip.antiAlias,
-                        child: child._reserving(headline: headline, subline: subline),
-                      ),
+                      child: Card(margin: EdgeInsets.zero, clipBehavior: Clip.antiAlias, child: child._sized(sizes)),
                     ),
                 ],
               );

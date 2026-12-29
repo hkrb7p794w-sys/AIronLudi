@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import '../../services/providers.dart';
 import '../../services/routing/route_stores.dart';
 import '../../services/routing/routing_providers.dart';
+import '../../ui/error_text.dart';
 import '../endurance/endurance_controller.dart';
 
 /// Was ein Tipp nach „Start oder Ziel ändern“ bzw. ein langes Drücken setzt.
@@ -338,15 +339,17 @@ final class RoutePlannerController extends ChangeNotifier {
     } on RoutingUnavailable catch (error) {
       if (run == _run) {
         update(
-          (planner) => problem = tr(
-            '{0} Die öffentlichen Routing-Server sind gerade nicht erreichbar – bitte gleich noch '
-            'einmal versuchen.',
-            [error.message],
-          ),
+          (planner) => problem = error.saysWhatToDo
+              ? error.message
+              : tr('{0} Bitte gleich noch einmal versuchen.', [error.message]),
         );
       }
     } on ArgumentError catch (error) {
-      if (run == _run) update((planner) => problem = '${error.message}');
+      if (run == _run) {
+        update(
+          (planner) => problem = userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.')),
+        );
+      }
     } finally {
       if (run == _run) update((planner) => planning = false);
     }

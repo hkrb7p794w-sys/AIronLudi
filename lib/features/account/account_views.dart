@@ -11,7 +11,9 @@ import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
+import '../../ui/error_text.dart';
 import '../../ui/share_origin.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../social/report_views.dart';
 import 'change_password_screen.dart';
@@ -19,11 +21,7 @@ import 'recovery_code_screen.dart';
 import 'sso_screen.dart';
 import 'usage_statistics_screen.dart';
 
-String _errorText(Object error) => switch (error) {
-  AIClientError(:final message) => message,
-  SsoException(:final message) => message,
-  _ => '$error',
-};
+String _errorText(Object error) => userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
 
 enum AccountAuthMode {
   login('Anmelden'),
@@ -250,16 +248,35 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
     ];
     Widget field(TextEditingController controller, String label, {bool secret = false, bool code = false}) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: TextField(
-        controller: controller,
-        obscureText: secret,
-        autocorrect: false,
-        enableSuggestions: !secret && !code,
-        textCapitalization: code ? TextCapitalization.characters : TextCapitalization.none,
-        style: code ? const TextStyle(fontFamily: 'monospace') : null,
-        decoration: InputDecoration(labelText: label),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final style = code ? const TextStyle(fontFamily: 'monospace') : null;
+          final labelStyle = Theme.of(context).textTheme.bodyLarge?.merge(style);
+          final above = textWidth(context, label, labelStyle) + 1 > constraints.maxWidth;
+          final input = TextField(
+            controller: controller,
+            obscureText: secret,
+            autocorrect: false,
+            enableSuggestions: !secret && !code,
+            textCapitalization: code ? TextCapitalization.characters : TextCapitalization.none,
+            style: style,
+            decoration: InputDecoration(labelText: above ? null : label),
+          );
+          return above
+              ? MergeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [WholeWordsText(label), input],
+                    ),
+                  ),
+                )
+              : input;
+        },
       ),
     );
+
     return PopScope(
       canPop: !_working,
       child: Scaffold(
@@ -309,7 +326,10 @@ class _AccountAuthScreenState extends ConsumerState<AccountAuthScreen> {
                       controller: _server,
                       keyboardType: TextInputType.url,
                       autocorrect: false,
-                      decoration: const InputDecoration(hintText: 'https://coach-ai.<name>.workers.dev'),
+                      decoration: const InputDecoration(
+                        hintText: 'https://coach-ai.<name>.workers.dev',
+                        hintMaxLines: 3,
+                      ),
                     ),
                   ),
                 ],
@@ -377,6 +397,8 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
   // In initState anlegen, nicht lazy: sonst legt erst dispose den Controller an (ref nach dem Abbau).
   late final TextEditingController _displayName;
   String? _error;
+  String? _logoutEverywhereError;
+  bool _loggingOutEverywhere = false;
   AccountInvite? _newInvite;
   bool _working = false;
 
@@ -428,10 +450,20 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
         ],
       ),
     );
-    if (ok ?? false) {
-      await _run(() => ref.read(accountServiceProvider).logout(everywhere: true));
-      if (mounted) Navigator.of(context).pop();
+    if (ok ?? false) await _logoutEverywhere();
+  }
+
+  Future<void> _logoutEverywhere() async {
+    final account = ref.read(accountServiceProvider);
+    setState(() => _loggingOutEverywhere = true);
+    try {
+      await account.logout(everywhere: true);
+    } on Object catch (error) {
+      if (mounted) setState(() => _logoutEverywhereError = _errorText(error));
     }
+    if (!mounted) return;
+    setState(() => _loggingOutEverywhere = false);
+    if (!account.isSignedIn) Navigator.of(context).pop();
   }
 
   /// Anbieter, mit dem ein Konto ohne Passwort das Löschen bestätigt; `null`, wenn er auf diesem Gerät fehlt.
@@ -482,42 +514,37 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
 
   Future<void> _delete() async {
     if (!ref.read(accountServiceProvider).hasPassword) return _deleteWithProvider();
-    final password = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('Konto löschen?')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            Text(
-              tr(
-                'Konto, Anmeldungen und offene Einladungen werden auf dem Server gelöscht. Deine Daten auf diesem Gerät '
-                'bleiben.',
-              ),
+    final password = await showTextDialog<String>(
+      context,
+      title: tr('Konto löschen?'),
+      content: (context, controller) => Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 12,
+        children: [
+          Text(
+            tr(
+              'Konto, Anmeldungen und offene Einladungen werden auf dem Server gelöscht. Deine Daten auf diesem Gerät '
+              'bleiben.',
             ),
-            TextField(
-              controller: password,
-              obscureText: true,
-              decoration: InputDecoration(labelText: tr('Passwort')),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(tr('Endgültig löschen'), style: TextStyle(color: AppColors.of(context).alert)),
+          ),
+          TextField(
+            controller: controller,
+            obscureText: true,
+            decoration: InputDecoration(labelText: tr('Passwort')),
           ),
         ],
       ),
+      actions: (context, controller) => [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(controller.text),
+          child: Text(tr('Endgültig löschen'), style: TextStyle(color: AppColors.of(context).alert)),
+        ),
+      ],
     );
-    final text = password.text;
-    password.dispose();
-    if (!(ok ?? false)) return;
+    if (password == null) return;
     try {
-      await ref.read(accountServiceProvider).deleteAccount(text);
+      await ref.read(accountServiceProvider).deleteAccount(password);
       if (mounted) Navigator.of(context).pop();
     } on Object catch (error) {
       if (mounted) setState(() => _error = _errorText(error));
@@ -609,7 +636,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
               ],
             ),
           // Ohne Einladungspflicht genügt es, die App zu laden.
-          if (!ref.watch(editionProvider).hasOpenSignIn)
+          if (!ref.watch(editionProvider).hasOpenSignIn || ref.watch(storeTestProvider))
             FormSection(
               header: tr('Freunde und Familie einladen'),
               footer: tr('Jede Einladung gilt einmal und 14 Tage. Höchstens 5 offene Einladungen.'),
@@ -663,8 +690,18 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                 ),
               ListTile(
                 title: Text(tr('Auf allen Geräten abmelden'), style: TextStyle(color: AppColors.of(context).alert)),
-                onTap: _confirmLogoutEverywhere,
+                trailing: _loggingOutEverywhere
+                    ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : null,
+                onTap: _loggingOutEverywhere ? null : _confirmLogoutEverywhere,
               ),
+              if (_logoutEverywhereError case final error?)
+                ErrorNotice(
+                  title: tr('Nicht überall abgemeldet'),
+                  message: error,
+                  busy: _loggingOutEverywhere,
+                  onRetry: _logoutEverywhere,
+                ),
             ],
           ),
           FormSection(

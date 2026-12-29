@@ -48,6 +48,7 @@ abstract final class SettingsKeys {
   static const recipes = 'coach.recipes';
   static const weights = 'coach.weights';
   static const sleep = 'coach.sleep';
+  static const morningChecks = 'coach.morningChecks';
   static const healthDashboard = 'coach.healthDashboard';
   static const todayDashboard = 'coach.todayDashboard';
   static const mobility = 'coach.mobility';
@@ -140,6 +141,9 @@ abstract final class SettingsKeys {
   /// Tag der einmaligen Wiederherstellung zu Unrecht entfernter WHOOP-Trainings (Abgleich bis 03.12.2026).
   static const whoopWorkoutsRestored = 'whoop.workoutsRestored';
   static const healthRecordingFailures = 'health.recordingFailures';
+  static const healthBackfilled = 'health.backfilled';
+  static const healthBackfillAttempts = 'health.backfillAttempts';
+  static const healthHistoryDeclined = 'health.historyDeclined';
   static const gymActiveSession = 'gym.activeSession';
 
   /// Gekoppelter Pulssender per Bluetooth (`PairedHeartRateSensor`); die Kennung gilt nur auf diesem Telefon.
@@ -424,6 +428,12 @@ final class SettingsStore {
     return tracked;
   }
 
+  Future<void> flush() async {
+    while (_inFlight.isNotEmpty) {
+      await Future.wait(_inFlight.toList());
+    }
+  }
+
   /// Wert eines Schlüssels, wie er gerade in der Datenbank steht (nicht aus dem Zwischenspeicher).
   Future<BackupValue?> storedValue(String key) async {
     final row = await (_db.select(_db.settingRecords)..where((row) => row.key.equals(key))).getSingleOrNull();
@@ -437,9 +447,7 @@ final class SettingsStore {
     if (_closed) return const {};
     final written = _writtenDuringReload = {};
     try {
-      while (_inFlight.isNotEmpty) {
-        await Future.wait(_inFlight.toList());
-      }
+      await flush();
       final rows = await _db.select(_db.settingRecords).get();
       if (_closed) return const {};
       final stored = <String, BackupValue>{for (final row in rows) row.key: ?_decode(row)};

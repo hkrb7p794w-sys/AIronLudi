@@ -171,6 +171,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Seite während der Fahrt verlassen: Anzeige endet, „Mahlzeiten heute“ kommt wieder', (tester) async {
+    final container = await open(tester);
+    container.read(settingsStoreProvider).setBool(SettingsKeys.mealsLiveActivity, true).ignore();
+    container.read(indoorRideProvider).start(kind: RideKind.workout, workout: _workout);
+    Future<void> published() async {
+      for (var round = 0; round < 10; round++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await published();
+    expect(container.read(rideLiveActivityProvider).shown, isTrue);
+    expect(host.meals.last, isNull);
+    Navigator.of(tester.element(find.byType(IndoorScreen))).pop();
+    await published();
+    expect(tester.takeException(), isNull);
+    expect(host.ride.last, isNull);
+    expect(host.meals.last, isNotNull);
+  });
+
   testWidgets('Bildschirm bleibt während der Fahrt an, auch in der Pause; danach frei', (tester) async {
     final container = await open(tester);
     awake.clear();

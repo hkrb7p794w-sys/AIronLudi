@@ -149,6 +149,27 @@ ihnen kommen über den Worker hinzu (die Schlüssel bleiben dort, nie in der App
 Beide als GitHub-Secret (Abschnitt 4) eintragen und *Actions › Worker › Run workflow* starten. Ob sie greifen, zeigt
 `https://<worker>/v1/health` unter `maps` (`roundTrip`, `tiles`). Die App fragt das beim Öffnen der Karte ab.
 
+### Store-Ausgabe: nur Dienste mit gewerblicher Erlaubnis
+
+Die Store-Ausgabe nutzt Kartendienste nur über den Worker und nur, was hier eingerichtet ist. Ohne Einrichtung fehlt der Routenplaner;
+Karte, GPX, Zeichnen und „Route folgen“ gehen trotzdem. Ortssuche (Photon) und Wegdaten (Overpass) sind voreingestellt und laufen, sobald
+`OPERATOR_EMAIL` gesetzt ist. **Vorher klären:** Der Anbieter muss gewerbliche Nutzung, Weiterleiten über den eigenen Server und
+Zwischenspeichern erlauben. Bei Stadia Maps steht das nur in einer Enterprise-Vereinbarung.
+
+| GitHub-Variable (Schlüssel als Secret) | Wert |
+|---|---|
+| `MAPS_ROUTE_URL`, `MAPS_HEIGHT_URL`, `MAPS_SURFACE_URL`, `MAPS_DIRECTIONS_URL` | Adressen im Valhalla-Format: `route`, `height`, `trace_attributes`, `trace_route` |
+| `MAPS_ROUTING_KEY` (Secret), `MAPS_KEY_HEADER` | Schlüssel und Kopfzeile, z. B. `Authorization: Bearer {key}`; oder `{key}` in den Adressen |
+| `MAPS_ROUTING_NAME` | Name des Anbieters für die Datenschutzerklärung |
+| `MAPS_PLACES_URL`, `MAPS_PLACES_KEY`, `MAPS_FEATURES_URL`, `MAPS_FEATURES_KEY` | nur für andere Anbieter als Photon und Overpass |
+| `MAPS_ROUTING_DAILY_LIMIT`, `MAPS_PLACES_DAILY_LIMIT`, `MAPS_FEATURES_DAILY_LIMIT` | Anfragen am Tag für alle: 5000, 2000, 2000 |
+| `MAPS_NETWORK_SHARE_PERCENT` | Anteil je Anschluss am Tagesdeckel, Standard 10 |
+| `MAPS_CACHE` | `off` schaltet den Zwischenspeicher ab |
+| `MAPS_STORE_RELEASED` | `tiles` (MapTiler) und `roundtrip` (openrouteservice), nur mit bezahltem Tarif |
+
+**Abschalten:** Eine gelöschte Variable ändert nichts, der Worker behält den alten Wert. Setze den Deckel auf `0`, die Adresse auf `off` oder
+`MAPS_STORE_RELEASED` auf `none`.
+
 ## 9. Garmin-Karte (optional, AIronLudi-Datenfeld)
 
 Das Datenfeld `garmin/` zeigt die Route mit Wegenetz auf der Uhr (Forerunner 265/265S), unterwegs ohne Handy. Es holt
@@ -252,3 +273,16 @@ sich mit Trittfrequenzsensor beim Rollenlassen selbst. Formeln, Simulator und Ka
    - **Google:** `GOOGLE_PLAY_KEY` aus Punkt 3, das Dienstkonto braucht zusätzlich das Recht zum Veröffentlichen in Testspuren.
      Das allererste Bundle lädst du von Hand in der Play Console hoch, erst danach nimmt Google Uploads per Schnittstelle an.
 10. **Betrieb, Notschalter und Datenpannen:** `docs/betrieb.md`. Der ganze Weg bis zum Start: `docs/release-roadmap.md`.
+
+## 11. Store-Ausgabe vorab in SideStore testen (optional)
+
+1. *Actions › iOS Build › Run workflow* auf `main`, bei „Ausgabe“ **store** wählen. Voraussetzung ist wie bei der privaten App die
+   Variable `DEPLOY_SIDESTORE` = `true`, dazu der Worker ab Version 0.26.0.
+2. In SideStore dieselbe Quelle öffnen und die zweite App **installieren**. AIronLudi bleibt daneben erhalten, Daten teilen sich die
+   beiden nicht.
+3. In der Testversion mit Benutzername anmelden (*Ich › Konto*) oder unter *Ich › Technik* Adresse und App-Token eintragen. Das Abo
+   schaltest du unter *Ich › Allgemein* › **Testversion: Abo aktiv** ein und aus.
+
+**Grenzen:** Apple Health (mit kostenloser Apple-ID), Kauf und Anmeldung mit Apple oder Google gehen erst mit TestFlight. Eine
+kostenlose Apple-ID erlaubt höchstens drei Apps, SideStore zählt mit. Beide Apps melden dieselben Link-Schemata an; welche einen
+Link öffnet, entscheidet iOS. Mehr dazu: `store/README.md`.

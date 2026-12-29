@@ -164,13 +164,14 @@ void main() {
         days: [DailyMetrics(today)..sleepSeconds = 8 * 3600],
         activities: activities,
         today: today,
+        gym: const [],
       );
       expect(state.level, RecoveryLevel.locker);
       expect(state.recommendation.isLimitedByForm, isTrue);
       // Eine Pause bleibt eine Pause.
       final pause = RecoveryEvaluator.today(
         days: [DailyMetrics(today)..sleepSeconds = 4 * 3600],
-        form: FitnessForm.seriesUntil(activities, today: today),
+        form: FitnessForm.seriesUntil(activities, today: today, gym: const []),
         today: today,
       );
       expect(pause.level, RecoveryLevel.pause);
@@ -186,7 +187,7 @@ void main() {
 
     test('gleiche Belastung pendelt sich ein, Form null', () {
       final activities = [for (var offset = 0; offset < 120; offset++) activity(start.adding(offset), 100, offset)];
-      final points = FitnessForm.series(activities, from: start, to: start.adding(119));
+      final points = FitnessForm.series(activities, from: start, to: start.adding(119), gym: const []);
       final last = points.last;
       expect((last.fitness - 100).abs(), lessThan(10));
       expect((last.fatigue - 100).abs(), lessThan(0.5));
@@ -197,7 +198,7 @@ void main() {
     test('Ruhetage machen frisch', () {
       // Sechs Wochen Training, dann eine Woche Pause: Ermüdung fällt schneller als Fitness.
       final activities = [for (var offset = 0; offset < 42; offset++) activity(start.adding(offset), 80, offset)];
-      final last = FitnessForm.series(activities, from: start, to: start.adding(49)).last;
+      final last = FitnessForm.series(activities, from: start, to: start.adding(49), gym: const []).last;
       expect(last.fatigue, lessThan(last.fitness));
       expect(last.form, greaterThan(0));
       expect(FormZone.of(last.formPercent!), FormZone.fresh);
@@ -208,7 +209,12 @@ void main() {
         for (var offset = 0; offset < 42; offset++) activity(start.adding(offset), 50, offset),
         for (var offset = 42; offset < 49; offset++) activity(start.adding(offset), 150, offset),
       ];
-      final percent = FitnessForm.series(activities, from: start, to: start.adding(49)).last.formPercent!;
+      final percent = FitnessForm.series(
+        activities,
+        from: start,
+        to: start.adding(49),
+        gym: const [],
+      ).last.formPercent!;
       expect([FormZone.productive, FormZone.high], contains(FormZone.of(percent)));
     });
 
@@ -217,7 +223,7 @@ void main() {
       expect(FormZone.of(0), FormZone.neutral);
       expect(FormZone.of(-20), FormZone.productive);
       expect(FormZone.of(-40), FormZone.high);
-      expect(FitnessForm.seriesUntil([], today: start), isEmpty);
+      expect(FitnessForm.seriesUntil([], today: start, gym: const []), isEmpty);
     });
   });
 

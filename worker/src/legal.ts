@@ -9,13 +9,15 @@
  */
 
 import store from "../../store/store.json";
+import { storeMapsInfo } from "./maps";
 import { escapeHtml, type PageLanguage, page } from "./pages";
+import { providerNames } from "./routing";
 import type { Env } from "./types";
 
 /** Stand des Textes; bei jeder inhaltlichen Änderung anpassen. */
 // Wesentliche Änderung der Nutzungsbedingungen: auch `ConsentKind.terms` in `coach_core/src/app/consents.dart` erhöhen,
 // dann fragt die App alle erneut.
-export const LEGAL_VERSION = "2026-12-26";
+export const LEGAL_VERSION = "2026-12-28";
 
 interface Operator {
   app: string;
@@ -58,11 +60,36 @@ const list = (items: string[]) => `<ul>${items.map((item) => `<li>${item}</li>`)
 const section = (title: string, ...parts: string[]) =>
   `</p><h2>${title}</h2>${parts.map((part) => (part.startsWith("<ul>") ? part : `<p>${part}</p>`)).join("")}<p>`;
 
+function mapRecipients(env: Env, german: boolean): string[] {
+  const { roundTrip, tiles } = storeMapsInfo(env);
+  const services = [
+    ...providerNames(env),
+    ...(roundTrip ? ["openrouteservice"] : []),
+    ...(tiles ? ["MapTiler"] : []),
+  ];
+  const names = escapeHtml(services.join(", "));
+  const viaServer = german
+    ? `Kartendienste über unseren Server (${names}): Suchwort, Kartenausschnitt, Start, Ziel und Punkte der Strecke, ohne Konto und ohne deine IP-Adresse.`
+    : `Map services via our server (${names}): search term, map area, start, destination and points of the route, without your account or IP address.`;
+  return [
+    ...(services.length > 0 ? [viaServer] : []),
+    ...(german
+      ? [
+          "OpenFreeMap: Kartenausschnitt und IP-Adresse, direkt von deinem Gerät.",
+          "Amazon Web Services: Kartenausschnitt und IP-Adresse für die Geländedaten der 3D-Karte, direkt von deinem Gerät.",
+        ]
+      : [
+          "OpenFreeMap: map area and IP address, directly from your device.",
+          "Amazon Web Services: map area and IP address for the terrain data of the 3D map, directly from your device.",
+        ]),
+  ];
+}
+
 function contact({ name, address, email }: Operator): string {
   return `${name}<br>${address}<br><a href="mailto:${email}">${email}</a>`;
 }
 
-function privacy(operator: Operator, german: boolean): string[] {
+function privacy(operator: Operator, german: boolean, env: Env): string[] {
   const { app } = operator;
   if (german) {
     return [
@@ -91,7 +118,7 @@ function privacy(operator: Operator, german: boolean): string[] {
           "Freunde, Beiträge, Kommentare, Punkte, Trophäen, geteilte Strecken und Workouts: bis zum Löschen des Kontos.",
           "Geteilte Mahlzeiten: 7 Tage. Kochpläne: 90 Tage. Mit dem Konto verschwinden sie sofort.",
           "Meldungen von Beiträgen: bis zur Entscheidung, danach 90 Tage.",
-          "Zähler für Nutzungsgrenzen ohne Inhalte; die Netzadresse nur für etwa eine Minute im Arbeitsspeicher.",
+          "Zähler für Nutzungsgrenzen ohne Inhalte; die Netzadresse nur für etwa eine Minute im Arbeitsspeicher. Für Kartendienste zählen wir je Tag mit einem Prüfwert deines Anschlusses statt der Adresse; er wechselt täglich und ist nach höchstens zwei Tagen gelöscht.",
         ]),
         "KI-Anfragen und Fotos speichern wir nicht. Protokolle enthalten Fehler, keine Inhalte.",
       ),
@@ -117,9 +144,8 @@ function privacy(operator: Operator, german: boolean): string[] {
           "KI-Anbieter (Groq, Cerebras, GitHub Models, Cloudflare, Google, Mistral): deine Eingabe, Fotos und passende Angaben zu Training, Ernährung und Erholung, nur nach Einwilligung.",
           "Apple und Google: Anmeldung und Abo.",
           "Open Food Facts: Suchwort oder Barcode.",
-          "Kartendienste (OpenFreeMap, MapTiler, OpenRouteService, Valhalla, BRouter, Photon, Nominatim, Overpass): Kartenausschnitt, Suchwort, Start, Ziel und Wegpunkte.",
+          ...mapRecipients(env, true),
           "MET Norway: der auf etwa 1 km gerundete Ort für das Wetter, über unseren Server.",
-          "Polar und intervals.icu: nur wenn du sie verbindest.",
           "Freunde und andere Nutzer: nur, was du teilst.",
         ]),
         "Einige Anbieter sitzen außerhalb der EU, vor allem in den USA. Die Übermittlung stützt sich auf einen Angemessenheitsbeschluss der EU (Data Privacy Framework) oder auf Standardvertragsklauseln. Was für welchen Anbieter gilt, nennen wir dir auf Anfrage.",
@@ -175,7 +201,7 @@ function privacy(operator: Operator, german: boolean): string[] {
         "Friends, posts, comments, points, trophies, shared routes and workouts: until you delete the account.",
         "Shared meals: 7 days. Cooking plans: 90 days. They disappear immediately with the account.",
         "Reports of posts: until a decision is made, then 90 days.",
-        "Counters for usage limits without content; the network address only for about a minute in memory.",
+        "Counters for usage limits without content; the network address only for about a minute in memory. For map services we count per day using a hashed value of your connection that changes daily and is deleted after two days at most.",
       ]),
       "We don’t store AI requests or photos. Logs contain errors, not content.",
     ),
@@ -201,9 +227,8 @@ function privacy(operator: Operator, german: boolean): string[] {
         "AI providers (Groq, Cerebras, GitHub Models, Cloudflare, Google, Mistral): your input, photos and relevant details about training, nutrition and recovery, only with your consent.",
         "Apple and Google: sign-in and subscription.",
         "Open Food Facts: search term or barcode.",
-        "Map services (OpenFreeMap, MapTiler, OpenRouteService, Valhalla, BRouter, Photon, Nominatim, Overpass): map area, search term, start, destination and waypoints.",
+        ...mapRecipients(env, false),
         "MET Norway: your location rounded to about 1 km for the weather, via our server.",
-        "Polar and intervals.icu: only if you connect them.",
         "Friends and other users: only what you share.",
       ]),
       "Some providers are based outside the EU, mainly in the United States. Transfers rely on an EU adequacy decision (Data Privacy Framework) or on standard contractual clauses. Ask us and we’ll tell you which applies to which provider.",
@@ -504,7 +529,7 @@ export function legalPage(pathname: string, language: PageLanguage, env: Env, ap
   if (!path || !operator) return null;
   const german = language === "de";
   const before = {
-    "/privacy": () => privacy(operator, german),
+    "/privacy": () => privacy(operator, german, env),
     "/health-privacy": () => healthPrivacy(operator, german),
     "/terms": () => terms(operator, german),
     "/imprint": () => imprint(operator, german),

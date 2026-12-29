@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
@@ -61,6 +62,21 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
     await _reload();
   }
 
+  bool _editLabelFits(BuildContext context) {
+    final theme = Theme.of(context);
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    final title = textWidth(
+      context,
+      tr('Woche'),
+      theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge,
+      scaler: scaler,
+    );
+    final label = textWidth(context, tr('Bearbeiten'), theme.textTheme.labelLarge, scaler: scaler);
+    final button = math.max(64.0, label + 24);
+    final others = kToolbarHeight + 2 * NavigationToolbar.kMiddleSpacing + 2 * kMinInteractiveDimension;
+    return others + title + button <= MediaQuery.sizeOf(context).width;
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(appModelProvider.select((model) => model.lastSync), (_, _) => unawaited(_reload()));
@@ -116,7 +132,7 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
     );
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('Woche')),
+        title: CompactText(tr('Woche')),
         actions: [
           IconButton(
             tooltip: tr('Nächste Woche'),
@@ -128,7 +144,14 @@ class _MyWeekScreenState extends ConsumerState<MyWeekScreen> with TrainingDataRe
             icon: const Icon(Icons.add),
             onPressed: () => _present(const ManualActivityScreen()),
           ),
-          TextButton(onPressed: () => _present(const ScheduleEditorScreen()), child: CompactText(tr('Bearbeiten'))),
+          if (!_editLabelFits(context))
+            IconButton(
+              tooltip: tr('Bearbeiten'),
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => _present(const ScheduleEditorScreen()),
+            )
+          else
+            TextButton(onPressed: () => _present(const ScheduleEditorScreen()), child: CompactText(tr('Bearbeiten'))),
         ],
       ),
       body: ListView(
@@ -393,7 +416,12 @@ class _WeekDayRow extends StatelessWidget {
                                   spacing: 4,
                                   children: [
                                     Icon(Icons.info_outline, size: 14, color: primary),
-                                    Text(tr('Ausführlich'), style: AppText.caption(context).copyWith(color: primary)),
+                                    Flexible(
+                                      child: WholeWordsText(
+                                        tr('Ausführlich'),
+                                        style: AppText.caption(context).copyWith(color: primary),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ],

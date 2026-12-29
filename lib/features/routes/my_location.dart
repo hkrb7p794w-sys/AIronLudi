@@ -15,11 +15,12 @@ import '../../ui/tokens.dart';
 /// Knopf „Mein Standort“ wie bei Google Maps: bestimmt den Standort, zentriert die Karte darauf und meldet ihn
 /// ([onLocated]) für den blauen Punkt. Setzt keinen Start – das bleibt „Aktueller Standort“ bzw. langes Drücken.
 class LocateMeButton extends ConsumerStatefulWidget {
-  const LocateMeButton({super.key, required this.map, required this.onLocated, this.zoom = 15});
+  const LocateMeButton({super.key, required this.map, required this.onLocated, this.zoom = 15, this.offset});
 
   final MapController map;
   final ValueChanged<GeoPoint> onLocated;
   final double zoom;
+  final Offset Function()? offset;
 
   @override
   ConsumerState<LocateMeButton> createState() => _LocateMeButtonState();
@@ -38,7 +39,11 @@ class _LocateMeButtonState extends ConsumerState<LocateMeButton> {
       widget.onLocated(point);
       try {
         final zoom = widget.map.camera.zoom;
-        widget.map.move(LatLng(point.latitude, point.longitude), zoom < widget.zoom ? widget.zoom : zoom);
+        widget.map.move(
+          LatLng(point.latitude, point.longitude),
+          zoom < widget.zoom ? widget.zoom : zoom,
+          offset: widget.offset?.call() ?? Offset.zero,
+        );
       } on Object {
         // Karte noch nicht aufgebaut.
       }

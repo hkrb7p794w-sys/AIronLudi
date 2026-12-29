@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
+import 'liquid.dart';
 
 // Designsystem-Tokens (Roast 24.11.2026, docs/roast/design-konzept.md Abschnitt 3). In `lib/features` keine rohen
 // Farben (`Colors.*`, `Color(0x…)`) und keine festen Schriftgrößen (`fontSize:`) mehr, sondern diese Rollen. Abstände:
@@ -9,7 +13,15 @@ import 'package:flutter/material.dart';
 /// Werte wie die iOS-Systemfarben, hell und dunkel.
 @immutable
 final class AppColors {
-  const AppColors._({required this.good, required this.caution, required this.alert, required this.info});
+  const AppColors._({
+    required this.good,
+    required this.caution,
+    required this.alert,
+    required this.info,
+    required this.goodText,
+    required this.cautionText,
+    required this.alertText,
+  });
 
   /// Gut, erledigt, im Zielbereich.
   final Color good;
@@ -22,6 +34,10 @@ final class AppColors {
 
   /// Neutral hervorgehoben, Information (= Akzent).
   final Color info;
+
+  final Color goodText;
+  final Color cautionText;
+  final Color alertText;
 
   /// Fläche für Knöpfe mit weißer Schrift in der Bedeutung von [good] („Satz erledigt“): Das Ampelgrün erreicht mit
   /// Weiß nur 2,0–2,2 : 1, dieses dunklere Grün 5,3 : 1 – hell wie dunkel (`accessibility_data_test.dart`).
@@ -37,6 +53,9 @@ final class AppColors {
     // Kontrastreiches Systemrot (iOS „Kontrast erhöhen“): #FF3B30 erreicht auf Weiß nur ~3,5 : 1, als Text zu wenig.
     alert: Color(0xFFD70015),
     info: Color(0xFF007AFF),
+    goodText: Color(0xFF1E7B34),
+    cautionText: Color(0xFFA84B00),
+    alertText: Color(0xFFC00012),
   );
 
   static const dark = AppColors._(
@@ -44,12 +63,51 @@ final class AppColors {
     caution: Color(0xFFFF9F0A),
     alert: Color(0xFFFF453A),
     info: Color(0xFF1A8CFF),
+    goodText: Color(0xFF30D158),
+    cautionText: Color(0xFFFF9F0A),
+    alertText: Color(0xFFFF7A72),
   );
 
   static AppColors of(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? dark : light;
 
   /// Nebeninformation (Fußtexte, Unterzeilen) mit ausreichendem Kontrast.
   static Color muted(BuildContext context) => Theme.of(context).colorScheme.onSurfaceVariant;
+
+  static const double badgeTint = 0.15;
+
+  static Color textOn(BuildContext context, Color color) {
+    final roles = of(context);
+    if (color == roles.good) return roles.goodText;
+    if (color == roles.caution) return roles.cautionText;
+    if (color == roles.alert) return roles.alertText;
+    final liquid = LiquidTheme.of(context);
+    final card = Color.alphaBlend(liquid.glassFill, liquid.base);
+    return _readable(
+      color,
+      on: [
+        card,
+        Color.alphaBlend(color.withValues(alpha: badgeTint), card),
+      ],
+    );
+  }
+
+  static Color _readable(Color color, {required List<Color> on}) {
+    bool readable(Color text) => on.every((ground) => contrast(Color.alphaBlend(text, ground), ground) >= 4.6);
+    if (readable(color)) return color;
+    final towardsWhite = on.first.computeLuminance() < 0.18;
+    final opaque = HSLColor.fromColor(color.withValues(alpha: 1));
+    for (var step = 0.01; step < 1; step += 0.01) {
+      final lightness = opaque.lightness + (towardsWhite ? step : -step);
+      final shade = opaque.withLightness(lightness.clamp(0, 1)).toColor();
+      if (readable(shade)) return shade;
+    }
+    return towardsWhite ? Colors.white : Colors.black;
+  }
+
+  static double contrast(Color a, Color b) {
+    final first = a.computeLuminance(), second = b.computeLuminance();
+    return (math.max(first, second) + 0.05) / (math.min(first, second) + 0.05);
+  }
 }
 
 /// Stil für `FilledButton.tonal` (getönte Fläche, Akzent als Schrift). Die Farben stehen ausdrücklich darin, weil das

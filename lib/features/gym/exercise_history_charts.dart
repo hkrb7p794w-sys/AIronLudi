@@ -59,7 +59,7 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
       topTitles: const AxisTitles(),
       rightTitles: const AxisTitles(),
       leftTitles: valueAxis(interval: step),
-      bottomTitles: dayAxis(days: _days),
+      bottomTitles: dayAxis(days: _days, reservedSize: AxisLabel.reservedSize(context)),
     );
     return LineChart(
       LineChartData(
@@ -105,6 +105,7 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
     final volume = [
       for (final point in widget.history) (date: point.day.referenceDate, value: Units.fromKilograms(point.volumeKg)),
     ];
+    final showsVolume = volume.any((point) => point.value > 0);
     final end = _start.add(Duration(milliseconds: (_days * _dayMs).round()));
     final format = dateFormat('dd.MM.yy');
     // Seitlich wischen verschiebt, zwei Finger zoomen um die Mitte.
@@ -129,12 +130,18 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
     );
     return FormSection(
       header: tr('Verlauf'),
-      footer: tr(
-        '{0} – {1} · Mit zwei Fingern zoomen, seitlich wischen zum Verschieben. '
-        '1RM geschätzt nach Epley aus Sätzen mit bis zu 12 Wiederholungen; bewegte Last = Gewicht × Wiederholungen aller '
-        'Sätze.',
-        [format.format(_start), format.format(end)],
-      ),
+      footer: showsVolume
+          ? tr(
+              '{0} – {1} · Mit zwei Fingern zoomen, seitlich wischen zum Verschieben. '
+              '1RM geschätzt nach Epley aus Sätzen mit bis zu 12 Wiederholungen; bewegte Last = Gewicht × Wiederholungen '
+              'aller Sätze.',
+              [format.format(_start), format.format(end)],
+            )
+          : tr(
+              '{0} – {1} · Mit zwei Fingern zoomen, seitlich wischen zum Verschieben. '
+              '1RM geschätzt nach Epley aus Sätzen mit bis zu 12 Wiederholungen.',
+              [format.format(_start), format.format(end)],
+            ),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -172,14 +179,16 @@ class _ExerciseHistoryChartsState extends State<ExerciseHistoryCharts> {
           padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
           child: SizedBox(height: 180, child: gestures(_chart(strength, includesZero: false, bars: false))),
         ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: Text(tr('Bewegte Last je Einheit'), style: TextStyle(fontWeight: FontWeight.w600)),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-          child: SizedBox(height: 140, child: gestures(_chart(volume, includesZero: true, bars: true))),
-        ),
+        if (showsVolume) ...[
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Text(tr('Bewegte Last je Einheit'), style: TextStyle(fontWeight: FontWeight.w600)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+            child: SizedBox(height: 140, child: gestures(_chart(volume, includesZero: true, bars: true))),
+          ),
+        ],
       ],
     );
   }

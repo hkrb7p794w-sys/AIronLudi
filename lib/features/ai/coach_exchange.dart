@@ -17,7 +17,9 @@ import '../../services/providers.dart';
 import '../../services/share/export_folders.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
+import '../../ui/error_text.dart';
 import '../../ui/share_origin.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../gym/gym_screen.dart';
 import '../indoor/custom_workout_screens.dart';
@@ -57,6 +59,10 @@ SeasonExchange? seasonExchange(WidgetRef ref, {Set<String> done = const {}}) {
 
 Future<CoachExportInput> loadExportInput(WidgetRef ref) async {
   final settings = ref.read(coachSettingsProvider);
+  final today = CalendarDay.today();
+  final model = ref.read(appModelProvider);
+  final reports = ref.read(garminSyncServiceProvider).reportStore;
+  final season = seasonExchange(ref);
   final results = await (
     ref.read(metricsRepositoryProvider).all(),
     ref.read(activityRepositoryProvider).all(includeParallel: true),
@@ -86,12 +92,34 @@ Future<CoachExportInput> loadExportInput(WidgetRef ref) async {
             items: meal.items,
           ),
     ],
-    weights: ref.read(appModelProvider).allWeights,
+    weights: model.allWeights,
     userSources: settings.userSources,
-    reports: ref.read(garminSyncServiceProvider).reportStore.load().values.toList(),
+    reports: reports.load().values.toList(),
     insights: settings.insights,
-    season: seasonExchange(ref),
+    season: season,
     now: DateTime.now(),
+    reportedToday: settings.morningChecks
+        .applyTo(metrics, today: today)
+        .where((day) => day.day == today && day.morningCheck != null)
+        .firstOrNull,
+    includesReportedNumbers: settings.privacy == PrivacyMode.full,
+  );
+}
+
+class ExportLoadError extends StatelessWidget {
+  const ExportLoadError({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => FormSection(
+    children: [
+      ErrorNotice(
+        title: tr('Export nicht möglich'),
+        message: tr('Deine Daten konnten nicht geladen werden. Versuche es erneut oder starte die App neu.'),
+        onRetry: onRetry,
+      ),
+    ],
   );
 }
 
@@ -201,15 +229,24 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
   ExportFormat _format = ExportFormat.markdown;
   bool _withImportFormat = true;
   CoachExportInput? _input;
+  bool _failed = false;
   List<ExportFile> _files = const [];
   bool _copied = false;
 
   @override
   void initState() {
     super.initState();
-    loadExportInput(ref).then((input) {
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    if (_failed) setState(() => _failed = false);
+    try {
+      final input = await loadExportInput(ref);
       if (mounted) setState(() => _input = input);
-    });
+    } on Object {
+      if (mounted) setState(() => _failed = true);
+    }
   }
 
   void _reset() => setState(() {
@@ -267,6 +304,7 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
+          if (_failed) ExportLoadError(onRetry: () => unawaited(_load())),
           ExportRangeSection(range: _range, onChanged: _reset),
           FormSection(
             header: tr('Daten'),
@@ -275,7 +313,9 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
               for (final category in ExportCategory.values)
                 SwitchListTile.adaptive(
                   title: Text(category.label),
-                  subtitle: Text(tr('{0} Einträge · {1}', [counts[category] ?? 0, category.detail])),
+                  subtitle: Text(
+                    _failed ? category.detail : tr('{0} Einträge · {1}', [counts[category] ?? 0, category.detail]),
+                  ),
                   value: _categories.contains(category),
                   onChanged: (on) {
                     on ? _categories.add(category) : _categories.remove(category);
@@ -360,7 +400,7 @@ class _CoachExportScreenState extends ConsumerState<CoachExportScreen> {
                     },
                   ),
               ],
-              if (input == null)
+              if (input == null && !_failed)
                 ListTile(
                   title: Text(tr('Daten werden geladen …'), style: TextStyle(color: secondary)),
                 ),

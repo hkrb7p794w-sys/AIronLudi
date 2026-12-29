@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/settings/settings_store.dart';
+import '../../ui/error_text.dart';
 
 /// Gestellter Wecker (gleiches JSON wie `WakeAlarmService.Stored` in Swift).
 final class StoredWakeAlarm {
@@ -97,22 +98,35 @@ final class ChannelWakeAlarmBridge implements WakeAlarmBridge {
 /// Erlaubnis gibt es nur den Hinweis auf die Uhr-App. Es gibt immer höchstens einen Wecker der App: ein neuer ersetzt
 /// den alten (Port von `WakeAlarmService`).
 final class WakeAlarmService extends ChangeNotifier {
-  WakeAlarmService({required SettingsStore store, this._bridge = const ChannelWakeAlarmBridge()})
-    : _store = store,
-      stored = store.read(storedKey, StoredWakeAlarm.fromJson, null);
+  WakeAlarmService({
+    required SettingsStore store,
+    this._bridge = const ChannelWakeAlarmBridge(),
+    this._askForNotifications,
+  }) : _store = store,
+       stored = store.read(storedKey, StoredWakeAlarm.fromJson, null);
 
   static const storedKey = SettingsKeys.wakeAlarm;
 
   final SettingsStore _store;
   final WakeAlarmBridge _bridge;
+  final Future<bool> Function()? _askForNotifications;
+  bool _hasAsked = false;
   StoredWakeAlarm? stored;
   WakeAlarmState state = WakeAlarmState.unsupported;
   String? lastError;
 
   bool get isSupported => state != WakeAlarmState.unsupported;
 
+  Future<WakeAlarmState> _readState() async {
+    final current = await _bridge.state();
+    final neverAsked = _askForNotifications != null && !_hasAsked && stored == null;
+    return current == WakeAlarmState.denied && neverAsked ? WakeAlarmState.notDetermined : current;
+  }
+
   Future<void> refreshState() async {
-    state = await _bridge.state();
+    final previous = state;
+    state = await _readState();
+    if (previous == WakeAlarmState.denied && state == WakeAlarmState.authorized) lastError = null;
     // Vom System gelöschte oder abgelaufene einmalige Wecker nicht mehr als gestellt anzeigen.
     final current = stored;
     if (isSupported && current != null && !(await _bridge.alarms()).contains(current.id)) await _clear();
@@ -121,10 +135,12 @@ final class WakeAlarmService extends ChangeNotifier {
 
   Future<bool> schedule(WakeTime time, {required WakeRepeat repeats}) async {
     lastError = null;
+    _hasAsked = true;
     final id = newUuid();
     try {
-      final ok = await _bridge.schedule(id: id, time: time, repeats: repeats);
-      state = await _bridge.state();
+      final mayNotify = await _askForNotifications?.call() ?? true;
+      final ok = mayNotify && await _bridge.schedule(id: id, time: time, repeats: repeats);
+      state = await _readState();
       if (!ok) {
         lastError = stored == null
             ? tr('Wecker oder Mitteilungen sind nicht erlaubt.')
@@ -140,7 +156,9 @@ final class WakeAlarmService extends ChangeNotifier {
       notifyListeners();
       return true;
     } on Object catch (error) {
-      lastError = tr('Wecker konnte nicht gestellt werden: {0}', [error]);
+      lastError = tr('Wecker konnte nicht gestellt werden: {0}', [
+        userErrorText(error, tr('Bitte versuche es noch einmal.')),
+      ]);
       notifyListeners();
       return false;
     }

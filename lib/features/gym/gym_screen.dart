@@ -11,6 +11,7 @@ import '../../data/storage.dart';
 import '../../services/garmin/garmin_connect_session.dart';
 import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
+import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
 import '../../ui/liquid.dart';
@@ -27,7 +28,7 @@ import 'gym_providers.dart';
 import 'gym_session_edit_screen.dart';
 import 'gym_share_views.dart';
 import 'muscle_views.dart';
-import 'workout_parts.dart' show WorkoutPreviewScreen;
+import 'workout_parts.dart' show WorkoutPreviewScreen, exerciseSetValues;
 
 part 'gym_history_screens.dart';
 
@@ -120,7 +121,7 @@ class _GymScreenState extends ConsumerState<GymScreen> {
     gym.update(
       sessions: [for (final record in records) record.session],
       activities: results.$2,
-      days: days.take(3).toList(),
+      days: settings.morningChecks.applyTo(days.take(3).toList(), today: today),
       gym: settings.gym,
     );
     if (loadHints && !gym.hintSource.startsWith(tr('KI'))) {
@@ -193,6 +194,7 @@ class _GymScreenState extends ConsumerState<GymScreen> {
   Widget build(BuildContext context) {
     // Neuer Kalendertag (Mitternacht, Rückkehr in die App): neu laden wie `onDayChange`.
     ref.listen(currentDayProvider, (_, _) => unawaited(_reload()));
+    ref.listen(coachSettingsProvider.select((settings) => settings.morningChecks), (_, _) => unawaited(_reload()));
     final gym = ref.watch(gymControllerProvider);
     final settings = ref.watch(coachSettingsProvider);
     final active = gym.active;

@@ -98,13 +98,21 @@ final class EnduranceController extends ChangeNotifier {
       // Während des Abgleichs geändert (neue Schwellen, neuer Plan): mit dem neuen Stand noch einmal.
       var done = false;
       while (!done) {
+        _recoveryChanged = false;
         final current = plan;
-        done = current == null || await _refresh(current);
+        done = current == null || await _refresh(current) && !_recoveryChanged;
       }
     } finally {
       isBusy = false;
       notifyListeners();
     }
+  }
+
+  bool _recoveryChanged = false;
+
+  Future<void> recoveryChanged() async {
+    _recoveryChanged = true;
+    await refresh();
   }
 
   /// Ein Durchgang mit [current]; `false`, wenn der Plan inzwischen ein anderer ist oder gelöscht wurde. Dann wird
@@ -258,7 +266,13 @@ final enduranceControllerProvider = ChangeNotifierProvider<EnduranceController>(
       folder: ref.watch(userDirectoryProvider),
     ),
     activities: (from, to) => activities.range(from: from, to: to),
-    metrics: (from, to) => metrics.range(from: from, to: to),
+    metrics: (from, to) async => ref
+        .read(coachSettingsProvider)
+        .morningChecks
+        .applyTo(
+          await metrics.range(from: from, to: to),
+          today: to,
+        ),
   );
   ref.listen(appAccessProvider, (_, access) => controller.access = access, fireImmediately: true);
   return controller;

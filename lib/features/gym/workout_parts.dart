@@ -40,6 +40,9 @@ String setValues(LoggedSet set, {bool isTime = false}) => set.weightKg != 0
     ? tr('{0} kg × {1}{2}', [GermanFormat.number(set.weightKg), set.reps, isTime ? ' s' : ''])
     : '${set.reps} ${isTime ? 's' : tr('Wdh.')}';
 
+String exerciseSetValues(LoggedSet set, {required LoggedExercise of, required GymSettings settings}) =>
+    setValues(set, isTime: settings.exercise(of.exerciseID)?.tracking == ExerciseTracking.time);
+
 /// Gym-Einstellungen ändern und speichern.
 void changeGym(CoachSettings settings, void Function(GymSettings gym) change) {
   final gym = settings.gym;
@@ -172,6 +175,10 @@ class ExerciseMenu extends ConsumerWidget {
     (7.5, 'Kurze Stange 7,5 kg'),
   ];
 
+  static List<(double, String)> get barOptions => Units.isImperial
+      ? [for (final weight in PlateCalculator.poundBars) (weight, Units.weight(weight))]
+      : [for (final (weight, label) in bars) (weight, tr(label))];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = gym.active;
@@ -270,29 +277,26 @@ class ExerciseMenu extends ConsumerWidget {
 
   Future<void> _editNote(BuildContext context, WidgetRef ref) async {
     final settings = ref.read(coachSettingsProvider);
-    final controller = TextEditingController(text: settings.gym.notes[exercise.exerciseID] ?? '');
-    final text = await showDialog<String>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(tr('Notiz zu {0}', [tr(exercise.name)])),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(tr('Steht ab jetzt bei jeder Einheit unter der Übung.')),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              decoration: InputDecoration(hintText: tr('z. B. Sitz 4, Griff weit')),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(tr('Abbrechen'))),
-          TextButton(onPressed: () => Navigator.of(dialog).pop(controller.text), child: Text(tr('Sichern'))),
+    final text = await showTextDialog<String>(
+      context,
+      initial: settings.gym.notes[exercise.exerciseID] ?? '',
+      title: tr('Notiz zu {0}', [tr(exercise.name)]),
+      content: (dialog, controller) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(tr('Steht ab jetzt bei jeder Einheit unter der Übung.')),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(hintText: tr('z. B. Sitz 4, Griff weit')),
+          ),
         ],
       ),
+      actions: (dialog, controller) => [
+        TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(tr('Abbrechen'))),
+        TextButton(onPressed: () => Navigator.of(dialog).pop(controller.text), child: Text(tr('Sichern'))),
+      ],
     );
-    controller.dispose();
     if (text == null) return;
     final trimmed = text.trim();
     changeGym(settings, (gym) {
@@ -310,8 +314,8 @@ class ExerciseMenu extends ConsumerWidget {
       builder: (dialog) => SimpleDialog(
         title: Text(tr('Stange')),
         children: [
-          for (final (weight, label) in bars)
-            SimpleDialogOption(onPressed: () => Navigator.of(dialog).pop(weight), child: Text(tr(label))),
+          for (final (weight, label) in barOptions)
+            SimpleDialogOption(onPressed: () => Navigator.of(dialog).pop(weight), child: Text(label)),
         ],
       ),
     );

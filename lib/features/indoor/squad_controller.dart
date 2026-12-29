@@ -5,8 +5,8 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/settings/settings_store.dart';
 import '../../platform/notifications.dart';
-import '../../services/ai/ai_client.dart';
 import '../../services/squads/squad_service.dart';
+import '../../ui/error_text.dart';
 import 'indoor_ride_controller.dart';
 
 /// Squad, in dem du gerade bist (je Benutzer): Wartebereich mit gemeinsamem Start und während der Fahrt der Abgleich
@@ -57,6 +57,7 @@ class SquadController extends ChangeNotifier {
   Timer? _timer;
   var _ticks = 0;
   var _inFlight = false;
+  var _visit = 0;
   IndoorRideController? _ride;
   SquadRiderState Function()? _read;
   var _disposed = false;
@@ -111,13 +112,17 @@ class SquadController extends ChangeNotifier {
     notifyListeners();
   }
 
-  static String _message(Object error) => error is AIClientError ? error.message : '$error';
+  static String _syncMessage(Object error) => userErrorText(error, tr('Der Abgleich hat nicht geklappt.'));
+
+  static String _message(Object error) =>
+      userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
 
   void _notify() {
     if (!_disposed) notifyListeners();
   }
 
   void _set(Squad squad) {
+    if (_squad?.code != squad.code) _visit += 1;
     if (squad.route != null || _squad?.code != squad.code) {
       _route = squad.decodeRoute() ?? (_squad?.code == squad.code ? _route : null);
     }
@@ -285,6 +290,7 @@ class SquadController extends ChangeNotifier {
   /// Squad schließen, ohne den Worker zu fragen (nach dem Verlassen oder wenn er nicht mehr existiert).
   void close() {
     final code = _squad?.code;
+    _visit += 1;
     detach();
     _timer?.cancel();
     _timer = null;
@@ -325,11 +331,15 @@ class SquadController extends ChangeNotifier {
     final code = _squad?.code;
     if (code == null || _inFlight || busy) return;
     _inFlight = true;
+    final visit = _visit;
     try {
-      _set(await service.open(code));
+      final squad = await service.open(code);
+      if (visit != _visit) return;
+      _set(squad);
       error = null;
     } on Object catch (failure) {
-      error = _message(failure);
+      if (visit != _visit) return;
+      error = _syncMessage(failure);
     } finally {
       _inFlight = false;
     }
@@ -376,7 +386,7 @@ class SquadController extends ChangeNotifier {
       }
       error = null;
     } on Object catch (failure) {
-      error = _message(failure);
+      error = _syncMessage(failure);
     } finally {
       _inFlight = false;
     }

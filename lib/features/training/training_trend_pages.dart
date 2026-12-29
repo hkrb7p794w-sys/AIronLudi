@@ -24,7 +24,7 @@ class _TrendsScreenState extends State<TrendsScreen> {
       today: today,
       weeks: _weeks,
     );
-    final form = FitnessForm.seriesUntil(widget.activities, today: today);
+    final form = FitnessForm.seriesUntil(widget.activities, gym: widget.gym, today: today);
     final efficiency = TrainingTrends.aerobicEfficiency(widget.activities);
     final secondary = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final sports = [
@@ -105,13 +105,12 @@ class _TrendsScreenState extends State<TrendsScreen> {
                             bottomTitles: AxisTitles(
                               sideTitles: SideTitles(
                                 showTitles: true,
-                                interval: math.max(1, (mondays.length / 4).ceilToDouble()),
-                                getTitlesWidget: (value, meta) => SideTitleWidget(
+                                reservedSize: AxisLabel.reservedSize(context),
+                                getTitlesWidget: (value, meta) => AxisBarTick(
                                   meta: meta,
-                                  child: Text(
-                                    dateFormat('d.M.').format(mondays[value.toInt()].referenceDate),
-                                    style: AppText.caption(context),
-                                  ),
+                                  index: value.toInt(),
+                                  count: mondays.length,
+                                  label: (index) => dateFormat('d.M.').format(mondays[index].referenceDate),
                                 ),
                               ),
                             ),
@@ -149,10 +148,12 @@ class _TrendsScreenState extends State<TrendsScreen> {
           ),
           FormSection(
             header: tr('Form'),
-            footer: tr(
-              'Fitness minus Ermüdung (Belastung über 42 bzw. 7 Tage). Unter −30 % der Fitness rät die Tagesampel '
-              'zu lockerem Training.',
-            ),
+            footer: FitnessForm.isMostlyEstimated(form)
+                ? '${tr('Fitness minus Ermüdung (Belastung über 42 bzw. 7 Tage).')} $_estimatedNote'
+                : tr(
+                    'Fitness minus Ermüdung (Belastung über 42 bzw. 7 Tage). Unter −30 % der Fitness rät die Tagesampel '
+                    'zu lockerem Training.',
+                  ),
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
@@ -165,9 +166,11 @@ class _TrendsScreenState extends State<TrendsScreen> {
                         marksToday: true,
                       )
                     : Text(
-                        tr('Die Form-Kurve braucht Trainingsbelastung der Uhr aus mindestens {0} Tagen.', [
-                          FitnessForm.warmUpDays,
-                        ]),
+                        tr(
+                          'Die Form-Kurve braucht Belastung aus mindestens {0} Tagen, von der Uhr oder aus Dauer '
+                          'und Intensität geschätzt.',
+                          [FitnessForm.warmUpDays],
+                        ),
                         style: secondary,
                       ),
               ),
@@ -206,7 +209,8 @@ class _TrendsScreenState extends State<TrendsScreen> {
 
 // Fitness & Form
 
-/// Fitness, Ermüdung und Form aus der Trainingsbelastung der Uhr mit Einordnung (Port von `FitnessFormPage`).
+String get _estimatedNote => tr('Aus Dauer und Intensität deiner Trainings geschätzt.');
+
 class FitnessFormScreen extends StatelessWidget {
   const FitnessFormScreen({super.key, required this.points});
 
@@ -217,23 +221,25 @@ class FitnessFormScreen extends StatelessWidget {
     final recent = points.length > 90 ? points.sublist(points.length - 90) : points;
     final last = points.lastOrNull;
     final percent = last?.formPercent;
+    final zone = FitnessForm.zone(points);
+    final isEstimated = FitnessForm.isMostlyEstimated(points);
     final secondary = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
       appBar: AppBar(title: Text(tr('Fitness & Form'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          if (last != null && percent != null && FitnessForm.isReliable(points))
+          if (last != null && percent != null && zone != null)
             FormSection(
               header: tr('Heute'),
-              footer: tr('Die Grenzen der Einordnung sind Praxiswerte aus Trainingssoftware, keine Studienergebnisse.'),
+              footer: [
+                if (isEstimated) _estimatedNote,
+                tr('Die Grenzen der Einordnung sind Praxiswerte aus Trainingssoftware, keine Studienergebnisse.'),
+              ].join(' '),
               children: [
                 ListTile(
-                  title: Text(
-                    FormZone.of(percent).label,
-                    style: AppText.title(context).copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(FormZone.of(percent).explanation),
+                  title: Text(zone.label, style: AppText.title(context).copyWith(fontWeight: FontWeight.bold)),
+                  subtitle: Text(zone.explanation),
                 ),
                 LabeledRow(label: tr('Fitness'), value: GermanFormat.number(last.fitness)),
                 LabeledRow(label: tr('Ermüdung'), value: GermanFormat.number(last.fatigue)),
@@ -243,14 +249,12 @@ class FitnessFormScreen extends StatelessWidget {
           else
             FormSection(
               children: [
-                ListTile(
-                  title: Text(
-                    tr(
-                      'Für eine aussagekräftige Kurve braucht die App Trainingsbelastung aus mindestens '
-                      '{0} Tagen. Die Uhr liefert sie zu jeder aufgezeichneten Aktivität.',
-                      [FitnessForm.warmUpDays],
-                    ),
-                    style: secondary,
+                Consumer(
+                  builder: (context, ref, _) => EmptyNotice(
+                    text: points.isEmpty ? trainingSourcesText : FitnessForm.classificationNote,
+                    action: tr('Training aufzeichnen'),
+                    icon: Icons.my_location,
+                    onAction: () => RecordScreen.open(context, ref),
                   ),
                 ),
               ],
@@ -258,6 +262,7 @@ class FitnessFormScreen extends StatelessWidget {
           if (recent.isNotEmpty)
             FormSection(
               header: tr('Letzte 90 Tage'),
+              footer: isEstimated && zone == null ? _estimatedNote : null,
               children: [
                 Semantics(
                   label: tr('Fitness, Ermüdung und Form der letzten 90 Tage'),
@@ -290,7 +295,7 @@ class FitnessFormScreen extends StatelessWidget {
                               dotData: const FlDotData(show: false),
                             ),
                           ],
-                          titlesData: _titles(interval: 30),
+                          titlesData: _titles(context, interval: 30),
                           borderData: FlBorderData(show: false),
                         ),
                       ),
@@ -320,8 +325,8 @@ class FitnessFormScreen extends StatelessWidget {
                 title: Text(
                   tr(
                     'Fitness ist der Schnitt deiner Belastung über 42 Tage, Ermüdung über 7 Tage. Form ist die Differenz: '
-                    'positiv, wenn du erholter bist, als dein Training gewohnt ist. Nur Aktivitäten mit Belastungswert der '
-                    'Uhr zählen.',
+                    'positiv, wenn du erholter bist, als dein Training gewohnt ist. Es zählt der Belastungswert '
+                    'der Uhr; fehlt er, schätzt die App ihn aus Dauer und Intensität.',
                   ),
                   style: AppText.footnote(context).copyWith(color: secondary.color),
                 ),
@@ -398,7 +403,13 @@ class WeeklyReportScreen extends StatelessWidget {
             children: [
               row(tr('Einheiten'), '${week.sessions}', '${previous.sessions}'),
               row(tr('Trainingszeit'), minutes(week.minutes), minutes(previous.minutes)),
-              row(tr('Belastung'), GermanFormat.number(week.load), GermanFormat.number(previous.load)),
+              row(
+                week.isLoadEstimated || previous.isLoadEstimated
+                    ? tr('{0} (geschätzt)', [tr('Belastung')])
+                    : tr('Belastung'),
+                GermanFormat.number(week.load),
+                GermanFormat.number(previous.load),
+              ),
               for (final sport in const [ActivitySport.run, ActivitySport.bike, ActivitySport.swim])
                 if (week.kilometers[sport] case final kilometers?)
                   row(sportLabel(sport), unit(kilometers, 'km'), unit(previous.kilometers[sport], 'km')),

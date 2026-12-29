@@ -23,14 +23,14 @@ final class GymBookOpenError extends GymBookReadError {
   const GymBookOpenError(super.detail);
 
   @override
-  String get message => tr('Die Datei ließ sich nicht öffnen ({0}). Ist es ein GymBook-Backup?', [detail]);
+  String get message => tr('Die Datei ließ sich nicht öffnen. Ist es ein GymBook-Backup?');
 }
 
 final class GymBookQueryError extends GymBookReadError {
   const GymBookQueryError(super.detail);
 
   @override
-  String get message => tr('Die Datei enthält kein GymBook-Protokoll ({0}).', [detail]);
+  String get message => tr('Die Datei enthält kein GymBook-Protokoll.');
 }
 
 /// Liest ein GymBook-Backup (SQLite) nur lesend und übernimmt den Verlauf als Krafteinheiten.
@@ -98,7 +98,11 @@ LEFT JOIN ZWORKOUT w ON w.Z_PK = l.ZWORKOUT
     } on Object {
       // Nicht vorhanden.
     }
-    File(path).copySync(copy);
+    try {
+      File(path).copySync(copy);
+    } on FileSystemException catch (error) {
+      throw GymBookOpenError(error.message);
+    }
     try {
       final result = GymBookImport.sessions(rows(copy), custom: settings.gym.customExercises);
       final existing = await gym.sessions();

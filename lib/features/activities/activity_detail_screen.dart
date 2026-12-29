@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:coach_core/coach_core.dart';
@@ -8,8 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/edition.dart';
 import '../../data/repositories/gym_repository.dart';
 import '../../data/storage.dart';
+import '../../services/garmin/activity_stores.dart';
 import '../../services/garmin/garmin_sync_service.dart';
 import '../../services/providers.dart';
+import '../../services/routing/exploration_import.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../ui/components.dart';
 import '../../ui/route_map.dart';
@@ -17,6 +20,7 @@ import '../../ui/series_chart.dart';
 import '../../ui/tokens.dart';
 import '../gear/activity_gear_section.dart';
 import '../gym/gym_screen.dart';
+import '../gym/workout_parts.dart' show exerciseSetValues;
 import '../routes/route_parts.dart' show BaseTiles, tileAttribution;
 import '../social/social_views.dart';
 import 'activity_note_section.dart';
@@ -53,33 +57,37 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
     final base = widget.activity;
     final sync = ref.read(garminSyncServiceProvider);
     final model = ref.read(appModelProvider);
+    final health = ref.read(healthImportServiceProvider);
+    final client = ref.read(garminClientProvider);
+    final activities = ref.read(activityRepositoryProvider);
+    final exploration = ref.read(explorationImportProvider);
+    void store(GarminActivity activity) => _storeReport(activity, sync.reportStore, exploration);
     setState(() => _loading = true);
     try {
       // Bericht vom letzten Abruf und Datei aus dem Cache sofort anzeigen.
       _report = sync.reportStore.report(base.id);
       if (sync.reportStore.cachedFile(base.id) case final data?) {
         _fit = await _decode(data);
-        _storeReport(base);
+        store(base);
       }
       if (mounted) setState(() {});
       // Workouts aus Apple Health / Health Connect (negative ID): Verlauf und Strecke vom Gerät.
       if (base.id < 0) {
         if (!model.isDemo) {
-          final recording = await ref.read(healthImportServiceProvider).recording(base.id, around: base.day);
+          final recording = await health.recording(base.id, around: base.day);
           if (recording != null) {
             _fit = recording;
-            _storeReport(base);
+            store(base);
           }
         }
         return;
       }
-      final client = ref.read(garminClientProvider);
       if (!client.isConfigured || model.isDemo) return;
       try {
         final json = await client.json(GarminEndpoint.activity(base.id));
         final detailed = GarminActivityParser.detail(json, base);
         _detailed = detailed;
-        await ref.read(activityRepositoryProvider).upsert(detailed);
+        await activities.upsert(detailed);
       } on Object {
         // Details bleiben aus der Liste.
       }
@@ -88,7 +96,7 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
         final data = await client.data(GarminEndpoint.activityFile(base.id));
         _fit = await _decode(data);
         sync.reportStore.cacheFile(data, id: base.id);
-        _storeReport(_detailed ?? base);
+        store(_detailed ?? base);
       } on Object {
         _problem = tr(
           'Der Verlauf (FIT-Datei) konnte gerade nicht geladen werden. Die Übersicht stammt aus der Aktivitätsliste.',
@@ -108,19 +116,19 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
   }
 
   /// Bericht aus der geladenen Datei erzeugen und speichern (auch für ältere Aktivitäten außerhalb des Abrufs).
-  void _storeReport(GarminActivity activity) {
+  void _storeReport(GarminActivity activity, ActivityReportStore reports, ExplorationImport exploration) {
     // Gebiete (optional): Strecke einmalig in die Erkundung übernehmen.
-    if (_fit case final fit?) unawaited(_explore(activity, fit));
+    if (_fit case final fit?) unawaited(_explore(activity, fit, exploration));
     final fit = _fit;
     if (fit == null || _report?.version == ActivityReport.currentVersion) return;
     final built = ActivityReportBuilder.build(activity, fit);
     _report = built;
-    ref.read(garminSyncServiceProvider).reportStore.store(built, today: CalendarDay.today());
+    reports.store(built, today: CalendarDay.today());
   }
 
-  Future<void> _explore(GarminActivity activity, FitActivity fit) async {
+  Future<void> _explore(GarminActivity activity, FitActivity fit, ExplorationImport exploration) async {
     try {
-      final gain = await ref.read(explorationImportProvider).record(activity, fit);
+      final gain = await exploration.record(activity, fit);
       if (gain == null || !mounted) return;
       if (gain.territory != null || gain.newTiles > 0) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -344,7 +352,7 @@ class _Header extends StatelessWidget {
                 children: [
                   for (final row in overview)
                     SizedBox(
-                      width: hasLargeText(context) ? 260 : 100,
+                      width: hasLargeText(context) ? 260 : math.max(100, MediaQuery.textScalerOf(context).scale(100)),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 2,
@@ -357,7 +365,7 @@ class _Header extends StatelessWidget {
                               style: AppText.headline(context).copyWith(fontWeight: FontWeight.w600),
                             ),
                           ),
-                          Text(row.label, style: AppText.caption(context).copyWith(color: secondary)),
+                          WholeWordsText(row.label, style: AppText.caption(context).copyWith(color: secondary)),
                         ],
                       ),
                     ),
@@ -680,6 +688,7 @@ class _LinkedGymSectionState extends ConsumerState<_LinkedGymSection> {
     final record = _record;
     if (record == null) return const SizedBox.shrink();
     final session = record.session;
+    final settings = ref.watch(coachSettingsProvider).gym;
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
       header: tr('Sätze aus der App · {0}', [tr(session.title)]),
@@ -693,10 +702,8 @@ class _LinkedGymSectionState extends ConsumerState<_LinkedGymSection> {
               dense: true,
               title: Text(tr(exercise.name), style: const TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(
-                [
-                  for (final set in exercise.loggedSets)
-                    set.weightKg > 0 ? '${GermanFormat.number(set.weightKg)}×${set.reps}' : '${set.reps}',
-                ].join(' · '),
+                [for (final set in exercise.loggedSets) exerciseSetValues(set, of: exercise, settings: settings)]
+                    .join(' · '),
                 style: TextStyle(color: secondary),
               ),
             ),

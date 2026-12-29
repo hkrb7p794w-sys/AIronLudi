@@ -41,9 +41,7 @@ class _LeftoversTileState extends ConsumerState<LeftoversTile> {
     setState(() {
       _working = false;
       _result = result == null
-          ? tr('Das hat nicht geklappt: {0}. Bitte erneut versuchen.', [
-              widget.controller.errorMessage ?? tr('unbekannter Fehler'),
-            ])
+          ? widget.controller.errorMessage ?? tr('Das hat nicht geklappt. Bitte versuche es noch einmal.')
           : [result.summary, if (result.hint.isNotEmpty) result.hint].join(' ');
     });
     widget.controller.errorMessage = null;

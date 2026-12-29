@@ -5,22 +5,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../services/social/social_service.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
+import '../../ui/liquid.dart';
+import '../../ui/state_views.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
 import '../account/account_views.dart';
 import '../activities/activity_detail_screen.dart';
 import '../game/game_views.dart';
 import '../game/trophy_views.dart';
+import '../gym/workout_parts.dart' show setValues;
 import '../nutrition/meal_share_views.dart';
 import 'report_views.dart';
 
+part 'social_comments.dart';
 part 'social_comments_friends.dart';
+part 'social_person.dart';
 
-String _errorText(Object error) => error is AIClientError ? error.message : '$error';
+String _errorText(Object error) => userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
+
+String personHint() => tr('Tippe auf eine Person, um sie zu sperren oder zu melden.');
 
 IconData postIcon(SocialPost post) => switch (post.symbol) {
   'fork.knife' => Icons.restaurant,
@@ -190,6 +197,7 @@ class FeedList extends ConsumerWidget {
               ),
             for (final post in social.feed) ...[
               InkWell(
+                key: ValueKey('beitrag:${post.id}'),
                 onTap: () =>
                     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PostDetailScreen(post: post))),
                 child: PostCard(post: post, compact: true),
@@ -209,7 +217,7 @@ class FeedList extends ConsumerWidget {
 }
 
 /// Ein Beitrag: Person, Zeit, Inhalt, Reaktionen und Kommentare (Port von `PostCard`).
-class PostCard extends ConsumerWidget {
+class PostCard extends ConsumerStatefulWidget {
   const PostCard({super.key, required this.post, this.compact = false});
 
   final SocialPost post;
@@ -217,7 +225,16 @@ class PostCard extends ConsumerWidget {
   /// In Listen: nur eine dezente Zusammenfassung der Reaktionen; Antippen öffnet den Beitrag mit allen Reaktionen.
   final bool compact;
 
-  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<PostCard> createState() => _PostCardState();
+}
+
+class _PostCardState extends ConsumerState<PostCard> {
+  String? _deleteError;
+
+  SocialPost get post => widget.post;
+
+  Future<void> _confirmDelete() async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -231,22 +248,25 @@ class PostCard extends ConsumerWidget {
         ],
       ),
     );
-    if (ok ?? false) {
-      try {
-        await ref.read(socialServiceProvider).delete(post);
-      } on Object {
-        // Bleibt stehen; der nächste Abruf zeigt den Stand.
-      }
+    if ((ok ?? false) && mounted) await _delete();
+  }
+
+  Future<void> _delete() async {
+    setState(() => _deleteError = null);
+    try {
+      await ref.read(socialServiceProvider).delete(post);
+    } on Object catch (error) {
+      if (mounted) setState(() => _deleteError = _errorText(error));
     }
   }
 
-  Future<void> _report(BuildContext context, WidgetRef ref) async {
+  Future<void> _report() async {
     final social = ref.read(socialServiceProvider);
     if (await showReportSheet(context, kind: ReportKind.post, id: post.id)) social.hide(post);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final payload = post.payload;
     final date = post.date;
@@ -281,11 +301,11 @@ class PostCard extends ConsumerWidget {
                 itemBuilder: (_) => [
                   if (post.mine)
                     PopupMenuItem(
-                      onTap: () => _confirmDelete(context, ref),
+                      onTap: _confirmDelete,
                       child: Text(tr('Beitrag löschen'), style: TextStyle(color: AppColors.of(context).alert)),
                     )
                   else
-                    PopupMenuItem(onTap: () => _report(context, ref), child: Text(tr('Beitrag melden'))),
+                    PopupMenuItem(onTap: _report, child: Text(tr('Beitrag melden'))),
                 ],
               ),
             ],
@@ -324,7 +344,9 @@ class PostCard extends ConsumerWidget {
               icon: const Icon(Icons.download),
               label: Text(tr('In mein Tagebuch übernehmen')),
             ),
-          if (compact) ReactionSummary(post: post) else ReactionBar(post: post),
+          if (_deleteError case final error?)
+            ErrorNotice(title: tr('Beitrag nicht gelöscht'), message: error, onRetry: _delete),
+          if (widget.compact) ReactionSummary(post: post) else ReactionBar(post: post),
         ],
       ),
     );
@@ -406,7 +428,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
       final detail = await ref.read(socialServiceProvider).detail(widget.post);
       if (mounted) setState(() => _detail = detail);
     } on Object catch (error) {
-      if (mounted) setState(() => _error = _errorText(error));
+      if (mounted) setState(() => _error = userErrorText(error, tr('Prüfe die Verbindung.')));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -443,10 +465,10 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
         ),
       ];
     }
-    if (_error case final error?) {
+    if (_error case final notice?) {
       return [
         FormSection(
-          footer: tr('Die Werte des Trainings konnten nicht geladen werden ({0}). Prüfe die Verbindung.', [error]),
+          footer: tr('Die Werte des Trainings konnten nicht geladen werden. {0}', [notice]),
           children: [
             ListTile(
               leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),
@@ -496,30 +518,37 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
 }
 
 /// Sätze einer geteilten Übung wie in der eigenen Einheit (`SessionDetailScreen`).
-class SharedExercisesSection extends StatelessWidget {
+class SharedExercisesSection extends ConsumerWidget {
   const SharedExercisesSection({super.key, required this.exercise});
 
   final SharedExercise exercise;
 
   @override
-  Widget build(BuildContext context) => FormSection(
-    header: tr(exercise.name),
-    children: [
-      for (final (index, set) in exercise.sets.indexed)
-        LabeledRow(
-          label: set.kind == SetKind.working
-              ? tr('Satz {0}', [index + 1])
-              : tr('Satz {0} · {1}', [index + 1, set.kind.label]),
-          value: [
-            if (set.weightKg > 0)
-              Units.text('${GermanFormat.number(set.weightKg)} kg × ${set.reps}')
-            else
-              tr('{0} Wdh.', [set.reps]),
-            if (set.rir case final rir?) 'RIR $rir',
-          ].join(' · '),
-        ),
-    ],
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final custom = ref.watch(coachSettingsProvider).gym.customExercises;
+    final isTime =
+        exercise.timed ??
+        [...custom, ...ExerciseLibrary.all].where((info) => info.name == exercise.name).firstOrNull?.tracking ==
+            ExerciseTracking.time;
+    return FormSection(
+      header: tr(exercise.name),
+      children: [
+        for (final (index, set) in exercise.sets.indexed)
+          LabeledRow(
+            label: set.kind == SetKind.working
+                ? tr('Satz {0}', [index + 1])
+                : tr('Satz {0} · {1}', [index + 1, set.kind.label]),
+            value: [
+              setValues(
+                LoggedSet(reps: set.reps, weightKg: set.weightKg),
+                isTime: isTime,
+              ),
+              if (set.rir case final rir?) 'RIR $rir',
+            ].join(' · '),
+          ),
+      ],
+    );
+  }
 }
 
 /// Reaktionen und Kommentare unter einem Beitrag (Port von `ReactionBar`).

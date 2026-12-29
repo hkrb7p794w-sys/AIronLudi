@@ -160,4 +160,30 @@ void main() {
     final foods = await stored(tester, meals.foods());
     expect([for (final food in foods) food.name], ['Magerquark']);
   });
+
+  testWidgets('Eigene Lebensmittel auf Englisch: Suche nach angezeigtem und gespeichertem Namen', (tester) async {
+    await start(tester);
+    final meals = container.read(mealRepositoryProvider);
+    MealItem item(String name) =>
+        MealItem(name: name, grams: 100, source: MealItemSource.manual, per100g: NutrientValues({Nutrient.kcal: 90}));
+    unawaited(meals.rememberFoods([item('Banane'), item('Quark')]));
+    await _settle(tester);
+    L10n.language = AppLanguage.english;
+    addTearDown(() => L10n.language = AppLanguage.german);
+    await push(tester, const OwnFoodsScreen());
+    for (final query in ['banana', 'banane']) {
+      await tester.enterText(find.byType(TextField), query);
+      await tester.pumpAndSettle();
+      expect(find.text('Banana'), findsOneWidget, reason: query);
+      expect(find.text('Quark'), findsNothing, reason: query);
+    }
+  });
+
+  testWidgets('Eigene Lebensmittel: Datenbankfehler als Satz statt SQL', (tester) async {
+    await start(tester);
+    await stored(tester, container.read(databaseProvider).customStatement('DROP TABLE food_records'));
+    await push(tester, const OwnFoodsScreen());
+    expect(find.text('Das hat nicht geklappt. Bitte versuche es noch einmal.'), findsOneWidget);
+    expect(find.textContaining(RegExp('SqliteException|SELECT|food_records')), findsNothing);
+  });
 }

@@ -413,6 +413,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   void _setGrams(double grams) {
     item.grams = grams < 0 ? 0 : grams;
+    _showGrams();
+  }
+
+  void _setPortions(double count) {
+    item.setPortions(count.clamp(0, 50).toDouble());
+    _showGrams();
+  }
+
+  void _showGrams() {
     _grams.text = GermanFormat.decimal(item.grams);
     _changed();
   }
@@ -509,10 +518,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             child: ((item.portionCount ?? 0) - count).abs() < 0.01
                                 ? FilledButton(onPressed: () {}, child: Text(PortionGuess.format(count)))
                                 : OutlinedButton(
-                                    onPressed: () {
-                                      item.setPortions(count);
-                                      _changed();
-                                    },
+                                    onPressed: () => _setPortions(count),
                                     child: Text(PortionGuess.format(count)),
                                   ),
                           ),
@@ -528,20 +534,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       IconButton(
                         tooltip: tr('Weniger'),
                         icon: const Icon(Icons.remove),
-                        onPressed: () {
-                          final next = (item.portionCount ?? 0) - 0.5;
-                          item.setPortions(next < 0 ? 0 : next);
-                          _changed();
-                        },
+                        onPressed: () => _setPortions((item.portionCount ?? 0) - 0.5),
                       ),
                       IconButton(
                         tooltip: tr('Mehr'),
                         icon: const Icon(Icons.add),
-                        onPressed: () {
-                          final next = (item.portionCount ?? 0) + 0.5;
-                          item.setPortions(next > 50 ? 50 : next);
-                          _changed();
-                        },
+                        onPressed: () => _setPortions((item.portionCount ?? 0) + 0.5),
                       ),
                     ],
                   ),

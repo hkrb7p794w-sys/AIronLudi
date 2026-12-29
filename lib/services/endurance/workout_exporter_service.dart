@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:coach_core/coach_core.dart';
 import 'package:path/path.dart' as p;
 
+import '../../ui/error_text.dart';
 import '../garmin/garmin_calendar.dart';
 import '../garmin/garmin_connect_session.dart';
 
@@ -106,10 +107,7 @@ final class WorkoutExporterService {
 
   Future<void> _delete(int id) => GarminCalendar.delete(_send, id);
 
-  static String _detail(Object error) => switch (error) {
-    GarminAPIError(:final message) || GarminConnectError(:final message) => message,
-    _ => '$error',
-  };
+  static String _detail(Object error) => userErrorText(error, tr('Bitte versuche es noch einmal.'));
 
   /// „Einheit an Uhr senden“: legt das Workout im Garmin-Connect-Kalender an (beim nächsten Synchronisieren auf der
   /// Uhr). Ein bereits gesendetes Workout derselben Einheit wird ersetzt. Liefert Meldung und neuen Stand.

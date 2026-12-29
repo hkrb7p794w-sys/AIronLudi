@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:coach_core/coach_core.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -10,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app/app_model.dart';
+import '../app/day_change.dart';
 import '../app/edition.dart';
 import '../app/user_providers.dart';
 import '../data/repositories/gym_repository.dart';
@@ -48,6 +50,7 @@ import 'nutrition/pending_meal_service.dart';
 import 'reminders/reminder_service.dart';
 import 'share/external_chat_launcher.dart';
 import 'social/game_service.dart';
+import 'social/game_stand_source.dart';
 import 'social/league_service.dart';
 import 'social/report_service.dart';
 import 'social/social_auto_share.dart';
@@ -188,9 +191,26 @@ final socialAutoShareProvider = Provider<SocialAutoShare>(
   ),
 );
 
-final gameServiceProvider = ChangeNotifierProvider<GameService>(
-  (ref) => GameService(ai: ref.watch(aiClientProvider), account: ref.watch(accountServiceProvider)),
+final gameStandSourceProvider = Provider<GameStandSource>(
+  (ref) => GameStandSource(
+    settings: ref.read(coachSettingsProvider),
+    activities: ref.watch(activityRepositoryProvider),
+    gym: ref.watch(gymRepositoryProvider),
+    meals: ref.watch(mealRepositoryProvider),
+    motivation: (days, today) => ref.read(appModelProvider).motivation(days, today: today),
+    today: () => ref.read(currentDayProvider),
+  ),
 );
+
+final gameServiceProvider = ChangeNotifierProvider<GameService>((ref) {
+  final (account, _) = ref.watch(accountServiceProvider.select((service) => (service, service.account?.id)));
+  return GameService(
+    ai: ref.watch(aiClientProvider),
+    account: account,
+    readStand: ref.watch(gameStandSourceProvider).read,
+    isDemo: () => ref.read(settingsStoreProvider).boolValue(SettingsKeys.demo),
+  );
+});
 
 /// Trophäen je Disziplin (Worker `trophies.ts`).
 final trophyServiceProvider = ChangeNotifierProvider<TrophyService>(
@@ -263,18 +283,23 @@ final garminStrengthServiceProvider = Provider<GarminStrengthService>((ref) {
 /// Mitteilungszentrale des Geräts; wird in `main` gesetzt (Einrichtung ist asynchron), ohne: keine Mitteilungen.
 final notificationCenterProvider = Provider<NotificationCenterBridge?>((ref) => null);
 
+final mealsReplaceNotificationsProvider = Provider<bool>((ref) => defaultTargetPlatform == TargetPlatform.iOS);
+
 final reminderServiceProvider = ChangeNotifierProvider<ReminderService>(
   (ref) => ReminderService(
     settings: ref.read(coachSettingsProvider),
     center: ref.watch(notificationCenterProvider),
     mealsOnLockScreen: () {
+      if (!ref.read(mealsReplaceNotificationsProvider)) return false;
       final store = ref.read(settingsStoreProvider);
       return store.boolValue(SettingsKeys.mealsLiveActivity) && store.boolValue(SettingsKeys.mealsLiveReminders);
     },
   ),
 );
 
-final healthSourceProvider = Provider<HealthSource>((ref) => PluginHealthSource());
+final healthSourceProvider = Provider<HealthSource>(
+  (ref) => PluginHealthSource(settings: ref.watch(settingsStoreProvider)),
+);
 
 final healthImportServiceProvider = ChangeNotifierProvider<HealthImportService>((ref) {
   final db = ref.watch(databaseProvider);
@@ -370,7 +395,15 @@ final dictationProvider = ChangeNotifierProvider.autoDispose<Dictation>((ref) =>
 
 /// Wecker zur Aufstehzeit (Systemwecker über die Plattformbrücke).
 final wakeAlarmServiceProvider = ChangeNotifierProvider<WakeAlarmService>(
-  (ref) => WakeAlarmService(store: ref.watch(settingsStoreProvider)),
+  (ref) => WakeAlarmService(
+    store: ref.watch(settingsStoreProvider),
+    askForNotifications: defaultTargetPlatform == TargetPlatform.android
+        ? () async {
+            final center = ref.read(notificationCenterProvider);
+            return center == null || await center.permission(requestIfNeeded: true) == NotificationPermission.allowed;
+          }
+        : null,
+  ),
 );
 
 /// Saisonplan aus `season-plan.json` ohne Anpassungen; wird in `main` geladen.
@@ -492,7 +525,7 @@ final storeVersionServiceProvider = ChangeNotifierProvider<StoreVersionService>(
     ai: ref.watch(aiClientProvider),
     settings: ref.watch(settingsStoreProvider),
     installedBuild: ref.watch(installedBuildProvider),
-    enabled: ref.watch(editionProvider).isFromStore,
+    enabled: ref.watch(editionProvider).isFromStore && !ref.watch(storeTestProvider),
     server: SsoConfig.fromBuild.server,
   ),
 );
@@ -501,7 +534,7 @@ final storeVersionServiceProvider = ChangeNotifierProvider<StoreVersionService>(
 final reviewServiceProvider = Provider<ReviewService>(
   (ref) => ReviewService(
     settings: ref.watch(settingsStoreProvider),
-    enabled: ref.watch(editionProvider).isFromStore,
+    enabled: ref.watch(editionProvider).isFromStore && !ref.watch(storeTestProvider),
     lastError: () => ref.read(errorLogProvider).entries.lastOrNull?.time,
   ),
 );

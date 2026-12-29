@@ -1,6 +1,7 @@
 // Ich › Mitteilungen: jede Mitteilung einzeln schaltbar, Änderungen wirken sofort auf schon Geplantes.
 import 'dart:async';
 
+import 'package:aironludi/app/language.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/settings/notification_settings_screen.dart';
 import 'package:aironludi/platform/notifications.dart';
@@ -16,12 +17,22 @@ import 'package:flutter_test/flutter_test.dart';
 import '../app_test.dart' show app;
 
 void main() {
-  Future<ProviderContainer> open(WidgetTester tester, FakeNotificationCenter center) async {
+  Future<ProviderContainer> open(
+    WidgetTester tester,
+    FakeNotificationCenter center, {
+    bool offersEnglish = false,
+  }) async {
     tester.view.physicalSize = const Size(1170, 9000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final root = await tester.runAsync(
-      () => app(onboarded: true, overrides: [notificationCenterProvider.overrideWithValue(center)]),
+      () => app(
+        onboarded: true,
+        overrides: [
+          notificationCenterProvider.overrideWithValue(center),
+          offersEnglishProvider.overrideWithValue(offersEnglish),
+        ],
+      ),
     ) as UncontrolledProviderScope;
     // Der Saisonplan zeigt alle Mitteilungen, auch die Schwimm-Ausrüstung.
     root.container.read(coachSettingsProvider).profile = UserProfile(mode: ProfileMode.season, onboardingDone: true);
@@ -143,6 +154,26 @@ void main() {
     await tester.tap(hint);
     await settle(tester);
     expect(hint, findsNothing);
+  });
+
+  testWidgets('Sprache gewechselt: Knöpfe und geplante Mitteilungen in der neuen Sprache', (tester) async {
+    final center = FakeNotificationCenter();
+    final container = await open(tester, center, offersEnglish: true);
+    addTearDown(() => L10n.language = AppLanguage.german);
+    List<(String, String)> planning() => [
+      for (final note in center.pending.values)
+        if (note.info['kind'] == ScheduledNoteKind.weekPlanning.rawValue) (note.title, note.body),
+    ];
+    expect(center.languages, isEmpty);
+    unawaited(container.read(languageProvider.notifier).select(AppLanguage.german));
+    await settle(tester);
+    expect(center.languages, [AppLanguage.german]);
+    final german = planning();
+    expect(german, isNotEmpty);
+    unawaited(container.read(languageProvider.notifier).select(AppLanguage.english));
+    await settle(tester);
+    expect(center.languages, [AppLanguage.german, AppLanguage.english]);
+    expect(planning(), [for (final (title, body) in german) (englishCatalog[title], englishCatalog[body])]);
   });
 
   test('„Pause vorbei“ aus: nichts geplant', () async {

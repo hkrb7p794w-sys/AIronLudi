@@ -7,6 +7,7 @@ import '../../data/repositories/meal_repository.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../platform/notifications.dart';
 import '../../ui/dates.dart';
+import '../../ui/error_text.dart';
 import '../ai/ai_client.dart';
 import 'pending_analysis.dart';
 
@@ -53,7 +54,7 @@ abstract final class MealAnalyzer {
     _ => false,
   };
 
-  static String message(Object error) => error is AIClientError ? error.message : '$error';
+  static String message(Object error) => userErrorText(error, tr('Bitte versuche es noch einmal.'));
 }
 
 /// Wertet wartende Mahlzeiten aus ([PendingAnalysisStore]): auf Wunsch sofort mit Editor (App), mit [autoLog] ohne

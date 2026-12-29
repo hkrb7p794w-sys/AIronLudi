@@ -60,7 +60,10 @@ class DailyStrainCard extends StatelessWidget {
                     children: [
                       Text(
                         strain.headline,
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: color),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textOn(context, color),
+                        ),
                       ),
                       AppChip(text: recoveryText, color: recoveryColor),
                     ],

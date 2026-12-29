@@ -13,6 +13,7 @@ import '../indoor/indoor_routes_screen.dart';
 import 'address_field.dart';
 import 'exploration_screen.dart';
 import 'route_detail_screen.dart';
+import 'route_draw_screen.dart';
 import 'route_gpx_import.dart';
 import 'route_parts.dart';
 import 'route_planner_controller.dart';
@@ -65,6 +66,8 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
     final archive = store.archive;
     final exploration = store.exploration;
     final enabled = store.settings.explorationEnabled;
+    final maps = ref.watch(mapServicesProvider);
+    final templates = maps.route ? store.templates : const <RouteTemplate>[];
     void open(Widget screen) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)));
     return Scaffold(
       appBar: AppBar(title: Text(tr('Routen'))),
@@ -74,8 +77,8 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(LiquidSpacing.page, 8, LiquidSpacing.page, 0),
             child: LiquidCard(
-              onTap: () => open(const RoutePlannerScreen()),
-              semanticLabel: tr('Neue Route planen'),
+              onTap: () => open(maps.route ? const RoutePlannerScreen() : const RouteDrawScreen()),
+              semanticLabel: maps.route ? tr('Neue Route planen') : tr('Route zeichnen'),
               child: Row(
                 spacing: 14,
                 children: [
@@ -88,9 +91,16 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(tr('Neue Route planen'), style: Theme.of(context).textTheme.titleMedium),
                         Text(
-                          tr('Laufen, Rennrad, Gravel oder Spazieren – Rundweg, Runden, hin & zurück oder zum Ziel'),
+                          maps.route ? tr('Neue Route planen') : tr('Route zeichnen'),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(
+                          maps.route
+                              ? tr(
+                                  'Laufen, Rennrad, Gravel oder Spazieren – Rundweg, Runden, hin & zurück oder zum Ziel',
+                                )
+                              : tr('Punkte antippen oder mit dem Finger über die Karte fahren'),
                           style: LiquidText.label(context),
                         ),
                       ],
@@ -110,15 +120,17 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
               ),
               children: [],
             ),
-          if (routes.isNotEmpty || (archive.isEmpty && store.templates.isEmpty && store.favorites.isEmpty))
+          if (routes.isNotEmpty || (archive.isEmpty && templates.isEmpty && store.favorites.isEmpty))
             FormSection(
               header: tr('Geplant und gespeichert'),
-              footer: routes.isEmpty
+              footer: routes.isNotEmpty
+                  ? null
+                  : maps.route
                   ? tr(
                       'Gespeicherte Routen erscheinen hier. Im Planer merkst du dir mit dem Stern Orte wie Zuhause und mit dem '
                       'Lesezeichen ganze Vorlagen.',
                     )
-                  : null,
+                  : tr('Gespeicherte Routen erscheinen hier. Lade eine GPX-Datei oder zeichne eine Route.'),
               children: [
                 for (final route in routes)
                   ListTile(
@@ -136,7 +148,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                   ),
               ],
             ),
-          const _HeightRefreshSection(),
+          if (maps.height) const _HeightRefreshSection(),
           if (archive.isNotEmpty)
             FormSection(
               header: tr('Archiv'),
@@ -151,12 +163,12 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                   ),
               ],
             ),
-          if (store.templates.isNotEmpty)
+          if (templates.isNotEmpty)
             FormSection(
               header: tr('Vorlagen'),
               footer: tr('Antippen plant die Vorlage sofort.'),
               children: [
-                for (final template in store.templates)
+                for (final template in templates)
                   ListTile(
                     leading: SportIcon(symbol: template.discipline.symbol, color: AppPalette.teal, size: 32),
                     title: Text(template.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -181,7 +193,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
           if (store.favorites.isNotEmpty)
             FormSection(
               header: tr('Favorisierte Orte'),
-              footer: tr('Favoriten erscheinen beim Antippen der Adresszeile für Start und Ziel.'),
+              footer: maps.route ? tr('Favoriten erscheinen beim Antippen der Adresszeile für Start und Ziel.') : null,
               children: [
                 for (final favorite in store.favorites)
                   ListTile(
@@ -218,7 +230,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
               'Erkundungskarte. Die Daten bleiben bei deinem Benutzer.',
             ),
             children: [
-              SwitchListTile(
+              SwitchListTile.adaptive(
                 secondary: const Icon(Icons.flag_circle_outlined),
                 title: Text(tr('Gebiete anzeigen')),
                 value: enabled,

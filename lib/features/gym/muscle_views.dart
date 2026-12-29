@@ -238,6 +238,18 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
     );
   }
 
+  String _statusText(MuscleStatus status, DateTime now) {
+    final neglected = status.recovery == MuscleRecovery.neglected;
+    return switch (status.lastLoaded) {
+      null when status.hasSets => tr('nur mitbelastet'),
+      null => '${status.recovery.label} · ${tr('noch nie')}',
+      final last when neglected && status.weeklySets > 0 => tr('zuletzt {0}, seither nur mitbelastet', [
+        relative(last, now),
+      ]),
+      final last => '${status.recovery.label} · ${tr('zuletzt {0}', [relative(last, now)])}',
+    };
+  }
+
   List<Widget> _strengthRows(BuildContext context, List<MuscleStatus> statuses, DateTime now) {
     (int, double) order(MuscleStatus status) => (
       switch (status.recovery) {
@@ -252,7 +264,6 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
         final (left, right) = (order(a), order(b));
         return left.$1 != right.$1 ? left.$1.compareTo(right.$1) : left.$2.compareTo(right.$2);
       });
-    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return [
       for (final status in sorted)
         ListTile(
@@ -262,18 +273,24 @@ class _MuscleOverviewSectionState extends ConsumerState<MuscleOverviewSection> {
           ),
           minLeadingWidth: 8,
           title: Text(status.muscle.label),
-          subtitle: Text(
-            '${status.recovery.label} · '
-            '${status.lastLoaded == null ? tr('noch nie') : tr('zuletzt {0}', [relative(status.lastLoaded!, now)])}',
-          ),
-          trailing: Text(
-            tr('{0} Sätze', [GermanFormat.decimal(_value(status))]),
-            style: TextStyle(
-              color: status.isLow && _mode != _OverviewMode.recovery ? AppColors.of(context).caution : secondary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
+          subtitle: hasLargeText(context)
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Text(_statusText(status, now)), _setCount(context, status)],
+                )
+              : Text(_statusText(status, now)),
+          trailing: hasLargeText(context) ? null : _setCount(context, status),
         ),
     ];
   }
+
+  Widget _setCount(BuildContext context, MuscleStatus status) => Text(
+    tr('{0} Sätze', [GermanFormat.decimal(_value(status))]),
+    style: TextStyle(
+      color: status.isLow && _mode != _OverviewMode.recovery
+          ? AppColors.of(context).caution
+          : Theme.of(context).colorScheme.onSurfaceVariant,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    ),
+  );
 }

@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 
+import '../analysis/activity_feed.dart';
 import '../calendar/calendar_day.dart';
 import '../garmin/daily_metrics.dart';
 import '../garmin/garmin_activity.dart';
@@ -8,6 +9,7 @@ import '../util/german_format.dart';
 import '../whoop/whoop.dart';
 import 'fitness_form.dart';
 import 'hrv_trend.dart';
+import 'morning_check.dart';
 import 'recovery_level.dart';
 
 /// Regelbasierte Tagesempfehlung – deterministisch, ohne Netzwerk. Die KI formuliert nur den Text dazu und darf die
@@ -46,13 +48,19 @@ final class Recommendation {
 
 /// Die eine Tagesampel für alle Ansichten.
 final class TodayState {
-  const TodayState({required this.metrics, required this.recommendation, required this.isKnown});
+  const TodayState({
+    required this.metrics,
+    required this.recommendation,
+    required this.isKnown,
+    this.isReported = false,
+  });
 
   final DailyMetrics? metrics;
   final Recommendation recommendation;
 
   /// `false`: keine bewertbaren Werte, die Ampel darf nicht als Messung erscheinen.
   final bool isKnown;
+  final bool isReported;
 
   RecoveryLevel? get level => isKnown ? recommendation.level : null;
 }
@@ -151,7 +159,9 @@ abstract final class RecoveryEvaluator {
 
     // Die Schwellen prüfen die ungerundeten Sekunden. Die Anzeige rundet ab, sonst stünden 4:57 h als „5 h“ da.
     final seconds = metrics.sleepSeconds;
-    if (seconds != null) {
+    if (seconds != null && metrics.sleepIsReported) {
+      if (seconds < 6 * 3600) worsen(seconds < 5 * 3600 ? RecoveryLevel.pause : RecoveryLevel.locker);
+    } else if (seconds != null) {
       final hours = GermanFormat.decimal((seconds / 360).floorToDouble() / 10);
       if (seconds < 5 * 3600) {
         worsen(RecoveryLevel.pause);
@@ -161,6 +171,9 @@ abstract final class RecoveryEvaluator {
         reasons.add(tr('kurzer Schlaf ({0} h)', [hours]));
       }
     }
+
+    if (metrics.morningCheck case final check?) worsen(check.feeling.level);
+    if (metrics.reportedReason case final reason?) reasons.insert(0, reason);
 
     if (reasons.isEmpty) reasons.add(tr('keine Erholungswerte auffällig'));
     return Recommendation(level: level, reasons: reasons);
@@ -172,6 +185,7 @@ abstract final class RecoveryEvaluator {
     return (status != null && status != 'NONE') ||
         metrics.trainingReadiness != null ||
         metrics.sleepSeconds != null ||
+        metrics.morningCheck != null ||
         (metrics.restingHeartRate != null && restingHeartRate7DayAverage != null);
   }
 
@@ -192,25 +206,59 @@ abstract final class RecoveryEvaluator {
       (metrics) => hasInputs(metrics, restingHeartRate7DayAverage: averageFor(metrics.day)),
     );
     final metrics = usable ?? candidates.firstOrNull;
+    final evaluated = metrics ?? DailyMetrics(today);
+    final average7Days = averageFor(evaluated.day);
+    final hrvTrend = hrvTrendFor(evaluated, days);
     final recommendation = evaluate(
-      metrics ?? DailyMetrics(today),
-      restingHeartRate7DayAverage: averageFor(metrics?.day ?? today),
-      hrvTrend: HrvTrend.of(days, day: metrics?.day ?? today),
+      evaluated,
+      restingHeartRate7DayAverage: average7Days,
+      hrvTrend: hrvTrend,
     ).limitedByForm(form);
     return TodayState(
       metrics: metrics,
       recommendation: recommendation,
       isKnown: usable != null || recommendation.isLimitedByForm,
+      isReported: isReported(
+        evaluated,
+        level: recommendation.level,
+        restingHeartRate7DayAverage: average7Days,
+        hrvTrend: hrvTrend,
+        form: form,
+      ),
     );
   }
+
+  static bool isReported(
+    DailyMetrics metrics, {
+    required RecoveryLevel level,
+    required double? restingHeartRate7DayAverage,
+    HrvTrend? hrvTrend,
+    List<FormPoint> form = const [],
+  }) {
+    if (metrics.morningCheck == null) return false;
+    final measured = evaluate(
+      metrics.withoutReport,
+      restingHeartRate7DayAverage: restingHeartRate7DayAverage,
+      hrvTrend: hrvTrend,
+    ).limitedByForm(form);
+    final hasMeasuredInputs =
+        hrvTrend != null ||
+        measured.isLimitedByForm ||
+        hasInputs(metrics.withoutReport, restingHeartRate7DayAverage: restingHeartRate7DayAverage);
+    return measured.level != level || !hasMeasuredInputs;
+  }
+
+  static HrvTrend? hrvTrendFor(DailyMetrics metrics, List<DailyMetrics> days) =>
+      metrics.morningCheck != null && !metrics.hasMeasuredRecovery ? null : HrvTrend.of(days, day: metrics.day);
 
   static TodayState todayFromActivities({
     required List<DailyMetrics> days,
     required List<GarminActivity> activities,
+    required List<GymItem> gym,
     required CalendarDay today,
   }) => RecoveryEvaluator.today(
     days: days,
-    form: FitnessForm.seriesUntil(activities, today: today),
+    form: FitnessForm.seriesUntil(activities, gym: gym, today: today),
     today: today,
   );
 

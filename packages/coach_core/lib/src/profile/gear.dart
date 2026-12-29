@@ -189,6 +189,10 @@ final class GearLibrary {
     return result;
   }
 
+  bool inUse(GearItem part) => part.isActive && (item(part.bikeID)?.isActive ?? true);
+
+  GearStatus statusOf(GearItem part, double kilometers) => inUse(part) ? status(part, kilometers) : GearStatus.fine;
+
   static GearStatus status(GearItem item, double kilometers) {
     final limit = item.limitKilometers;
     if (limit == null || limit <= 0 || !item.isActive) return GearStatus.fine;

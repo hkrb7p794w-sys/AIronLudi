@@ -1,153 +1,11 @@
 part of 'social_views.dart';
 
-/// Kommentare eines Beitrags (Port von `CommentsView`).
-class CommentsScreen extends ConsumerStatefulWidget {
-  const CommentsScreen({super.key, required this.post});
-
-  final SocialPost post;
+class _PersonHint extends StatelessWidget {
+  const _PersonHint();
 
   @override
-  ConsumerState<CommentsScreen> createState() => _CommentsScreenState();
-}
-
-class _CommentsScreenState extends ConsumerState<CommentsScreen> {
-  List<SocialComment> _comments = const [];
-  final _text = TextEditingController();
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _text.addListener(() => setState(() {}));
-    unawaited(_load());
-  }
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    try {
-      final comments = await ref.read(socialServiceProvider).comments(widget.post);
-      if (mounted) setState(() => _comments = comments);
-    } on Object catch (error) {
-      if (mounted) setState(() => _error = _errorText(error));
-    }
-  }
-
-  Future<void> _send() async {
-    final trimmed = _text.text.trim();
-    final value = trimmed.runes.length > 280 ? String.fromCharCodes(trimmed.runes.take(280)) : trimmed;
-    try {
-      await ref.read(socialServiceProvider).comment(widget.post, value);
-      if (!mounted) return;
-      _text.clear();
-      await _load();
-    } on Object catch (error) {
-      if (mounted) setState(() => _error = _errorText(error));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
-    final me = ref.watch(accountServiceProvider).account?.username;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.post.headline),
-        automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: CompactText(tr('Fertig')))],
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              children: [
-                for (final comment in _comments)
-                  ListTile(
-                    title: Row(
-                      spacing: 8,
-                      children: [
-                        Flexible(
-                          child: Text(comment.author.displayName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        ),
-                        if (SocialFormat.date(comment.createdAt) case final date?)
-                          Text(SocialFormat.relative(date), style: AppText.caption(context).copyWith(color: secondary)),
-                      ],
-                    ),
-                    subtitle: Text(comment.text),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (comment.author.username != me)
-                          IconButton(
-                            tooltip: tr('Kommentar melden'),
-                            icon: const Icon(Icons.flag_outlined),
-                            onPressed: () async {
-                              final sent = await showReportSheet(context, kind: ReportKind.comment, id: comment.id);
-                              if (sent && mounted) await _load();
-                            },
-                          ),
-                        if (comment.canDelete)
-                          IconButton(
-                            tooltip: tr('Löschen'),
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () async {
-                              try {
-                                await ref.read(socialServiceProvider).deleteComment(comment, on: widget.post);
-                              } on Object {
-                                // Der nächste Abruf zeigt den Stand.
-                              }
-                              await _load();
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                if (_comments.isEmpty)
-                  ListTile(
-                    title: Text(tr('Noch keine Kommentare.'), style: TextStyle(color: secondary)),
-                  ),
-                if (_error case final error?)
-                  ListTile(
-                    title: Text(error, style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert)),
-                  ),
-              ],
-            ),
-          ),
-          Material(
-            color: Theme.of(context).colorScheme.surfaceContainer,
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  spacing: 8,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _text,
-                        minLines: 1,
-                        maxLines: 4,
-                        decoration: InputDecoration(hintText: tr('Kommentar …'), border: OutlineInputBorder()),
-                      ),
-                    ),
-                    IconButton.filled(
-                      tooltip: tr('Senden'),
-                      icon: const Icon(Icons.send),
-                      onPressed: _text.text.trim().isEmpty ? null : _send,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Text(personHint(), style: AppText.footnote(context).copyWith(color: AppColors.muted(context)));
 }
 
 class _PersonLabel extends StatelessWidget {
@@ -167,12 +25,40 @@ class _PersonLabel extends StatelessWidget {
             Text(person.displayName, overflow: TextOverflow.ellipsis),
             Text(
               '@${person.username}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ],
         ),
       ),
     ],
+  );
+}
+
+enum _FriendSection { search, incoming, outgoing }
+
+class _PersonActionTile extends StatelessWidget {
+  const _PersonActionTile({required this.person, required this.onTap, required this.actions});
+
+  final SocialPerson person;
+  final VoidCallback? onTap;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: LiquidSpacing.s,
+        children: [
+          _PersonLabel(person: person),
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: actions),
+        ],
+      ),
+    ),
   );
 }
 
@@ -188,7 +74,10 @@ class _FriendListState extends ConsumerState<FriendList> {
   final _query = TextEditingController();
   List<SocialPerson> _results = const [];
   String? _error;
+  ({_FriendSection section, String username, _FailedAction action})? _failed;
+  final _failureKey = GlobalKey();
   Timer? _debounce;
+  int _searchRun = 0;
 
   @override
   void initState() {
@@ -208,46 +97,111 @@ class _FriendListState extends ConsumerState<FriendList> {
   }
 
   Future<void> _search() async {
+    final run = ++_searchRun;
     try {
       final results = await ref.read(socialServiceProvider).search(_query.text);
-      if (mounted) {
+      if (mounted && run == _searchRun) {
         setState(() {
           _results = results;
           _error = null;
         });
       }
     } on Object catch (error) {
-      if (mounted) setState(() => _error = _errorText(error));
+      if (mounted && run == _searchRun) setState(() => _error = _errorText(error));
     }
   }
 
-  Future<void> _act(Future<void> Function() action, {bool researchAfter = false}) async {
+  Future<void> _act(
+    _FriendSection section,
+    String username,
+    String failureTitle,
+    Future<void> Function() action, {
+    bool researchAfter = false,
+  }) async {
+    setState(() => _failed = null);
     try {
       await action();
+      if (!mounted) return;
+      setState(() => _error = null);
       if (researchAfter) await _search();
     } on Object catch (error) {
-      if (mounted) setState(() => _error = _errorText(error));
+      if (!mounted) return;
+      setState(
+        () => _failed = (
+          section: section,
+          username: username,
+          action: (
+            title: failureTitle,
+            message: _errorText(error),
+            retry: () => _act(section, username, failureTitle, action, researchAfter: researchAfter),
+          ),
+        ),
+      );
+      _revealFailure();
     }
   }
+
+  void _revealFailure() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_failureKey.currentContext case final shown? when shown.mounted) {
+      unawaited(Scrollable.ensureVisible(shown, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart));
+    }
+  });
+
+  List<Widget> _failureFor(_FriendSection section, [String? username]) => [
+    if (_failed case final failed? when failed.section == section && (username == null || failed.username == username))
+      ErrorNotice(
+        key: _failureKey,
+        title: failed.action.title,
+        message: failed.action.message,
+        onRetry: failed.action.retry,
+      ),
+  ];
+
+  Future<void> _add(_FriendSection section, SocialPerson person, String failureTitle) => _act(
+    section,
+    person.username,
+    failureTitle,
+    () => ref.read(socialServiceProvider).addFriend(person.username),
+    researchAfter: section == _FriendSection.search,
+  );
+
+  Future<void> _open(SocialPerson person) async {
+    await openPerson(context, username: person.username, displayName: person.displayName);
+    if (mounted) await _search();
+  }
+
+  Widget _status(String text, TextStyle style) => Padding(
+    padding: const EdgeInsets.only(right: LiquidSpacing.s, bottom: LiquidSpacing.xs),
+    child: Text(text, style: style),
+  );
 
   Widget _searchAction(SocialPerson person) {
     final social = ref.read(socialServiceProvider);
     final secondary = AppText.caption(context).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    return switch (person.relation ?? SocialRelation.none) {
-      SocialRelation.friends => Text(tr('Befreundet'), style: secondary),
-      SocialRelation.outgoing => Text(tr('Angefragt'), style: secondary),
+    final relation = social.isBlocked(person.username)
+        ? SocialRelation.blocked
+        : person.relation ?? SocialRelation.none;
+    return switch (relation) {
+      SocialRelation.friends => _status(tr('Befreundet'), secondary),
+      SocialRelation.outgoing => _status(tr('Angefragt'), secondary),
       SocialRelation.incoming => TextButton(
-        onPressed: () => _act(() => social.addFriend(person.username), researchAfter: true),
+        onPressed: () => _add(_FriendSection.search, person, tr('Anfrage nicht angenommen')),
         child: Text(tr('Annehmen')),
       ),
       SocialRelation.blocked => TextButton(
-        onPressed: () => _act(() => social.unblock(person.username), researchAfter: true),
+        onPressed: () => _act(
+          _FriendSection.search,
+          person.username,
+          tr('Nicht entsperrt'),
+          () => social.unblock(person.username),
+          researchAfter: true,
+        ),
         child: Text(tr('Entsperren')),
       ),
       SocialRelation.none || SocialRelation.me => FilledButton.icon(
-        onPressed: () => _act(() => social.addFriend(person.username), researchAfter: true),
+        onPressed: () => _add(_FriendSection.search, person, tr('Anfrage nicht gesendet')),
         icon: const Icon(Icons.person_add_alt, size: 18),
-        label: Text(tr('Hinzufügen')),
+        label: CompactText(tr('Hinzufügen')),
       ),
     };
   }
@@ -265,19 +219,12 @@ class _FriendListState extends ConsumerState<FriendList> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: TextField(
-              controller: _query,
-              autocorrect: false,
-              decoration: InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: tr('Benutzername suchen'),
-                border: OutlineInputBorder(),
-              ),
-            ),
+            child: AppSearchField(controller: _query, autocorrect: false, hint: tr('Benutzername suchen')),
           ),
           if (_query.text.isNotEmpty)
             FormSection(
               header: tr('Suche'),
+              footer: _results.isEmpty ? null : personHint(),
               children: [
                 if (_results.isEmpty)
                   ListTile(
@@ -286,35 +233,46 @@ class _FriendListState extends ConsumerState<FriendList> {
                       style: TextStyle(color: secondary),
                     ),
                   ),
-                for (final person in _results)
-                  ListTile(
-                    title: _PersonLabel(person: person),
-                    trailing: _searchAction(person),
+                for (final person in _results) ...[
+                  ..._failureFor(_FriendSection.search, person.username),
+                  _PersonActionTile(
+                    person: person,
+                    onTap: person.relation == SocialRelation.me ? null : () => _open(person),
+                    actions: [Flexible(child: _searchAction(person))],
                   ),
+                ],
               ],
             ),
           if (friends.incoming.isNotEmpty)
             FormSection(
               header: tr('Anfragen an dich'),
+              footer: personHint(),
               children: [
-                for (final person in friends.incoming)
-                  ListTile(
-                    title: _PersonLabel(person: person),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        FilledButton(
-                          onPressed: () => _act(() => social.addFriend(person.username)),
-                          child: Text(tr('Annehmen')),
+                for (final person in friends.incoming) ...[
+                  ..._failureFor(_FriendSection.incoming, person.username),
+                  _PersonActionTile(
+                    person: person,
+                    onTap: () => _open(person),
+                    actions: [
+                      Flexible(
+                        child: FilledButton(
+                          onPressed: () => _add(_FriendSection.incoming, person, tr('Anfrage nicht angenommen')),
+                          child: CompactText(tr('Annehmen')),
                         ),
-                        IconButton(
-                          tooltip: tr('Ablehnen'),
-                          icon: const Icon(Icons.close),
-                          onPressed: () => _act(() => social.removeFriend(person.username)),
+                      ),
+                      IconButton(
+                        tooltip: tr('Ablehnen'),
+                        icon: const Icon(Icons.close),
+                        onPressed: () => _act(
+                          _FriendSection.incoming,
+                          person.username,
+                          tr('Anfrage nicht abgelehnt'),
+                          () => social.removeFriend(person.username),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
+                ],
               ],
             ),
           FormSection(
@@ -331,11 +289,7 @@ class _FriendListState extends ConsumerState<FriendList> {
                 ListTile(
                   title: _PersonLabel(person: person),
                   trailing: const DisclosureChevron(),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => PersonScreen(username: person.username, displayName: person.displayName),
-                    ),
-                  ),
+                  onTap: () => _open(person),
                 ),
             ],
           ),
@@ -343,14 +297,22 @@ class _FriendListState extends ConsumerState<FriendList> {
             FormSection(
               header: tr('Gesendete Anfragen'),
               children: [
-                for (final person in friends.outgoing)
+                for (final person in friends.outgoing) ...[
+                  ..._failureFor(_FriendSection.outgoing, person.username),
                   StackingTile(
+                    onTap: () => _open(person),
                     title: _PersonLabel(person: person),
                     trailing: TextButton(
-                      onPressed: () => _act(() => social.removeFriend(person.username)),
+                      onPressed: () => _act(
+                        _FriendSection.outgoing,
+                        person.username,
+                        tr('Anfrage nicht zurückgezogen'),
+                        () => social.removeFriend(person.username),
+                      ),
                       child: Text(tr('Zurückziehen')),
                     ),
                   ),
+                ],
               ],
             ),
           FormSection(
@@ -365,144 +327,6 @@ class _FriendListState extends ConsumerState<FriendList> {
                 trailing: const DisclosureChevron(),
                 onTap: () =>
                     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AccountDetailScreen())),
-              ),
-            ],
-          ),
-          if (_error case final error?)
-            ListTile(
-              title: Text(error, style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert)),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Profil einer befreundeten Person mit ihren letzten Beiträgen (Port von `PersonView`).
-class PersonScreen extends ConsumerStatefulWidget {
-  const PersonScreen({super.key, required this.username, required this.displayName});
-
-  final String username;
-  final String displayName;
-
-  @override
-  ConsumerState<PersonScreen> createState() => _PersonScreenState();
-}
-
-class _PersonScreenState extends ConsumerState<PersonScreen> {
-  SocialProfile? _profile;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(ref.read(trophyServiceProvider).loadFriends());
-    ref
-        .read(socialServiceProvider)
-        .profile(widget.username)
-        .then(
-          (profile) {
-            if (mounted) setState(() => _profile = profile);
-          },
-          onError: (Object error) {
-            if (mounted) setState(() => _error = _errorText(error));
-          },
-        );
-  }
-
-  Future<void> _block() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('{0} sperren?', [widget.displayName])),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Abbrechen'))),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(tr('Sperren'), style: TextStyle(color: AppColors.of(context).alert)),
-          ),
-        ],
-      ),
-    );
-    if (!(ok ?? false)) return;
-    try {
-      await ref.read(socialServiceProvider).block(widget.username);
-    } on Object {
-      // Der nächste Abruf zeigt den Stand.
-    }
-    if (mounted) Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
-    final profile = _profile;
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.displayName)),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          FormSection(
-            children: [
-              ListTile(
-                leading: Avatar(
-                  person: SocialPerson(username: widget.username, displayName: widget.displayName),
-                  size: 56,
-                ),
-                title: Text(
-                  widget.displayName,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text('@${widget.username}'),
-              ),
-            ],
-          ),
-          PersonTrophies(username: widget.username),
-          if (profile != null)
-            FormSection(
-              header: tr('Letzte Beiträge'),
-              children: [
-                if (profile.posts.isEmpty)
-                  ListTile(
-                    title: Text(tr('Noch nichts geteilt.'), style: TextStyle(color: secondary)),
-                  ),
-                for (final post in profile.posts)
-                  ListTile(
-                    leading: Icon(postIcon(post)),
-                    title: Text(post.headline, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text(
-                      [
-                        if (post.facts.isNotEmpty) post.facts,
-                        if (post.date case final date?) SocialFormat.relative(date),
-                      ].join('\n'),
-                    ),
-                  ),
-              ],
-            ),
-          FormSection(
-            footer: tr(
-              'Wer gesperrt ist, sieht deine Beiträge nicht und kann dir keine Anfragen schicken. Es gibt keine '
-              'Mitteilung.',
-            ),
-            children: [
-              ListTile(
-                title: Text(tr('Freundschaft beenden'), style: TextStyle(color: AppColors.of(context).alert)),
-                onTap: () async {
-                  try {
-                    await ref.read(socialServiceProvider).removeFriend(widget.username);
-                  } on Object {
-                    // Der nächste Abruf zeigt den Stand.
-                  }
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-              ),
-              ListTile(
-                title: Text(tr('Sperren'), style: TextStyle(color: AppColors.of(context).alert)),
-                onTap: _block,
-              ),
-              ListTile(
-                title: Text(tr('Person melden')),
-                onTap: () => showReportSheet(context, kind: ReportKind.person, id: widget.username),
               ),
             ],
           ),
@@ -583,7 +407,7 @@ class _ShareWithFriendsScreenState extends ConsumerState<ShareWithFriendsScreen>
       }
       if (mounted) Navigator.of(context).pop();
     } on Object catch (error) {
-      setState(() => _error = _errorText(error));
+      if (mounted) setState(() => _error = _errorText(error));
     } finally {
       if (mounted) setState(() => _sending = false);
     }

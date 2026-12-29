@@ -97,7 +97,7 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
                   children: [
                     AppChip(text: route.discipline.label, color: variantColor(route.variant)),
                     AppChip(
-                      text: route.request.shape == RouteShape.drawn ? RouteShape.drawn.label : route.headline,
+                      text: route.request.shape == RouteShape.drawn ? route.originLabel : route.headline,
                       color: Theme.of(context).colorScheme.secondary,
                     ),
                     if (route.request.preferences.isNotEmpty)
@@ -108,7 +108,7 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
                   ],
                 ),
                 RouteStatsRow(route: route),
-                ElevationProfileChart(route: route),
+                if (showsHeights(ref, route)) ElevationProfileChart(route: route),
                 if (ref.watch(routePoisProvider(route)).value case final pois? when pois.isNotEmpty)
                   Row(
                     spacing: 8,
@@ -122,7 +122,6 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
           ),
           const SizedBox(height: LiquidSpacing.m),
           RouteSurfaceCard(route: route),
-          const SizedBox(height: LiquidSpacing.m),
           OfflineMapCard(route: route),
           if (!route.isCompleted) ...[
             const SizedBox(height: LiquidSpacing.m),
@@ -267,8 +266,11 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
       var saved = await store.importPoints(route.points, title: route.name);
       message = tr('„{0}“ liegt jetzt unter AIronQuads › Strecke fahren.', [saved.title]);
       if (saved.heights == RouteHeights.none) {
+        final released = await ref.read(confirmedMapServicesProvider)();
         try {
-          saved = await store.fillHeights(saved, ref.read(routingBackendProvider).elevations);
+          if (released?.height ?? true) {
+            saved = await store.fillHeights(saved, ref.read(routingBackendProvider).elevations);
+          }
         } on Object {
           message = tr(
             '„{0}“ liegt unter AIronQuads › Strecke fahren, noch ohne Höhen. Dort lassen sie sich '
@@ -287,19 +289,17 @@ class _RouteDetailScreenState extends ConsumerState<RouteDetailScreen> {
   }
 
   Future<void> _rename(PlannedRoute route) async {
-    final controller = TextEditingController(text: route.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('Route umbenennen')),
-        content: TextField(controller: controller, autofocus: true, textCapitalization: TextCapitalization.sentences),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Abbrechen'))),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(tr('Sichern'))),
-        ],
-      ),
+    final name = await showTextDialog<String>(
+      context,
+      initial: route.name,
+      title: tr('Route umbenennen'),
+      content: (context, controller) =>
+          TextField(controller: controller, autofocus: true, textCapitalization: TextCapitalization.sentences),
+      actions: (context, controller) => [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Abbrechen'))),
+        FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(tr('Sichern'))),
+      ],
     );
-    controller.dispose();
     if (name == null || name.isEmpty) return;
     route.name = name;
     await ref.read(routeStoreProvider).save(route);

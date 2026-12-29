@@ -6,3 +6,5 @@ final AppEdition buildEdition = AppEdition.build;
 
 /// Ausgabe für Dienste und Screens; in Tests überschreibbar.
 final editionProvider = Provider<AppEdition>((ref) => buildEdition);
+
+final storeTestProvider = Provider<bool>((ref) => AppEdition.isStoreTest);

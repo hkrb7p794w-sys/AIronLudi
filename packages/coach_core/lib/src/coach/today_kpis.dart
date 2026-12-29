@@ -97,7 +97,7 @@ abstract final class TodayKpis {
             : hours >= targetHours - 1
             ? KpiStatus.moderate
             : KpiStatus.critical,
-        caption: tr('Ziel {0} h', [_decimal(targetHours)]),
+        caption: metrics!.sleepIsReported ? tr('Deine Angabe') : tr('Ziel {0} h', [_decimal(targetHours)]),
       );
     }
     return Kpi(title: tr('Schlaf'), value: '–', fraction: 0, status: KpiStatus.unknown, caption: tr('keine Daten'));
@@ -112,12 +112,13 @@ abstract final class TodayKpis {
 
   /// Erholung: Erholungswert 0–100 (WHOOP-Recovery bzw. Training Readiness), sonst Body Battery beim Aufwachen,
   /// sonst nur die Tagesampel. Schwellen wie bei WHOOP: ab 67 grün, ab 34 gelb.
-  static Kpi recovery(DailyMetrics? metrics, RecoveryLevel? level) {
+  static Kpi recovery(DailyMetrics? metrics, RecoveryLevel? level, {bool isReported = false}) {
     final ruled = _levelStatus(level);
     final (score, caption) = switch ((metrics?.trainingReadiness, metrics?.bodyBatteryAtWake)) {
       (final readiness?, _) => (readiness, ''),
       (_, final battery?) => (battery, AppTerms.bodyBattery),
-      _ => (null, level == null ? tr('keine Daten') : tr('Tagesampel')),
+      _ when level == null => (null, tr('keine Daten')),
+      _ => (null, isReported ? tr('Deine Angabe') : tr('Tagesampel')),
     };
     if (score != null) {
       final measured = score >= 67
@@ -200,7 +201,7 @@ abstract final class TodayKpis {
           ? tr('Puls + Kraft')
           : (measured == null ? tr('von {0}', [AppTerms.strainMaximum]) : strain.source.label),
       // Noch (fast) nichts trainiert: der Wert ist neutral, die Einordnung betrifft nur das Geplante.
-      valueStatus: done < 1 && total > done ? KpiStatus.unknown : null,
+      valueStatus: total <= 0 || done < 1 && total > done ? KpiStatus.unknown : null,
     );
   }
 }

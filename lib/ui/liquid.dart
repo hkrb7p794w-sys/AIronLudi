@@ -130,6 +130,10 @@ class LiquidTheme extends ThemeExtension<LiquidTheme> {
 
   bool get isDark => brightness == Brightness.dark;
 
+  Color get segmentTrack => isDark ? const Color(0x14FFFFFF) : const Color(0x2E3C4B66);
+
+  Color get chipOnCard => isDark ? const Color(0x24FFFFFF) : const Color(0x1F3C4B66);
+
   static const light = LiquidTheme(
     brightness: Brightness.light,
     base: Color(0xFFF3F6FB),
@@ -354,7 +358,10 @@ class LiquidSurface extends StatelessWidget {
           radius: radius,
         ),
         // Eigenes (durchsichtiges) Material, damit Zeilen ihre Hervorhebung auf dem Glas zeigen.
-        child: Material(type: MaterialType.transparency, child: child),
+        child: Material(
+          type: MaterialType.transparency,
+          child: CardChipTheme(child: child),
+        ),
       ),
     );
     content = ClipRRect(
@@ -373,6 +380,28 @@ class LiquidSurface extends StatelessWidget {
       child: content,
     );
   }
+}
+
+class CardChipTheme extends StatelessWidget {
+  const CardChipTheme({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ChipTheme(
+    data: ChipTheme.of(context).copyWith(backgroundColor: LiquidTheme.of(context).chipOnCard),
+    child: child,
+  );
+}
+
+class FloatingChipTheme extends InheritedTheme {
+  const FloatingChipTheme({super.key, required super.child});
+
+  @override
+  Widget wrap(BuildContext context, Widget child) => CardChipTheme(child: child);
+
+  @override
+  bool updateShouldNotify(FloatingChipTheme oldWidget) => false;
 }
 
 /// Hauchdünne Lichtkante (1 px) mit Verlauf.
@@ -476,12 +505,15 @@ class LiquidSwitcher extends StatelessWidget {
 
 /// Große Kennzahl („KPI“): prägnante Zahl mit gleich breiten Ziffern, darunter ein dezentes Label.
 class LiquidMetric extends StatelessWidget {
-  const LiquidMetric({super.key, required this.value, required this.label, this.color, this.unit});
+  const LiquidMetric({super.key, required this.value, required this.label, this.color, this.unit, this.fitted = false});
 
   final String value;
   final String label;
   final String? unit;
   final Color? color;
+  final bool fitted;
+
+  Widget _line(Widget text) => fitted ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
 
   @override
   Widget build(BuildContext context) {
@@ -491,17 +523,20 @@ class LiquidMetric extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text.rich(
-          TextSpan(
-            text: value,
-            children: [
-              if (unit case final unit?)
-                TextSpan(text: ' $unit', style: LiquidText.label(context).copyWith(fontSize: 15)),
-            ],
+        _line(
+          Text.rich(
+            TextSpan(
+              text: value,
+              children: [
+                if (unit case final unit?)
+                  TextSpan(text: ' $unit', style: LiquidText.label(context).copyWith(fontSize: 15)),
+              ],
+            ),
+            maxLines: fitted ? 1 : null,
+            style: LiquidText.kpi(context).copyWith(color: color ?? theme.colorScheme.onSurface),
           ),
-          style: LiquidText.kpi(context).copyWith(color: color ?? theme.colorScheme.onSurface),
         ),
-        Text(label, style: LiquidText.label(context)),
+        _line(Text(label, maxLines: fitted ? 1 : null, style: LiquidText.label(context))),
       ],
     );
   }
@@ -551,7 +586,13 @@ class LiquidPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => _cupertino.buildTransitions(route, context, animation, secondaryAnimation, LiquidBackground(child: child));
+  ) => _cupertino.buildTransitions(
+    route,
+    context,
+    animation,
+    secondaryAnimation,
+    LiquidBackground(child: FloatingChipTheme(child: child)),
+  );
 }
 
 /// Ein Reiter der [LiquidTabBar].
@@ -720,6 +761,7 @@ class LiquidProgressBar extends StatelessWidget {
       label: semanticsLabel,
       value: GermanFormat.percent((target * 100).round()),
       child: SizedBox(
+        width: double.infinity,
         height: height,
         child: DecoratedBox(
           decoration: BoxDecoration(color: LiquidTheme.of(context).track, borderRadius: radius),

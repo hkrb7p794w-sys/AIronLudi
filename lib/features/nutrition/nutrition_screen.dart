@@ -101,6 +101,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
   List<StoredFood> _foods = const [];
   List<GarminActivity> _activities = const [];
   List<DailyMetrics> _days = const [];
+  List<GymItem> _gym = const [];
   MealDraft? _openDraft;
 
   @override
@@ -248,19 +249,21 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
       meals.foods(),
       ref.read(activityRepositoryProvider).all(),
       ref.read(metricsRepositoryProvider).range(from: today.adding(-120), to: today),
+      ref.read(gymRepositoryProvider).sessions(),
     ).wait;
     if (!mounted) return;
     _meals = results.$1;
     _foods = results.$2;
     _activities = results.$3;
     _days = results.$4;
-    final form = FitnessForm.seriesUntil(_activities, today: today);
+    _gym = [for (final session in results.$5) GymItem.fromSession(session)];
+    final form = FitnessForm.seriesUntil(_activities, gym: _gym, today: today);
     _controller.update(
       meals: _meals,
       activities: _activities,
       profile: ref.read(appModelProvider).sync.profile,
       hasGarminData: _days.isNotEmpty,
-      recovery: RecoveryEvaluator.today(days: _days, form: form, today: today).level,
+      recovery: RecoveryEvaluator.today(days: _checkedDays(today), form: form, today: today).level,
     );
   }
 
@@ -283,14 +286,17 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
       title: 'Wasser',
       category: NutritionController.category(DateTime.now()),
       items: [MealItem.water(milliliters: milliliters)],
-      label: tr('{0} ml Wasser', [milliliters.round()]),
+      label: tr(Units.isImperial ? '{0} fl oz Wasser' : '{0} ml Wasser', [Units.fromMilliliters(milliliters).round()]),
     ),
   );
 
+  List<DailyMetrics> _checkedDays(CalendarDay day) =>
+      ref.read(coachSettingsProvider).morningChecks.applyTo(_days, today: day);
+
   String get _recoveryText {
     final state = RecoveryEvaluator.today(
-      days: _days,
-      form: FitnessForm.seriesUntil(_activities, today: _controller.day),
+      days: _checkedDays(_controller.day),
+      form: FitnessForm.seriesUntil(_activities, gym: _gym, today: _controller.day),
       today: _controller.day,
     );
     return state.isKnown ? state.recommendation.label : tr('keine Daten');
@@ -319,6 +325,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen>
     listenPendingRoutes();
     // Neuer Kalendertag (Mitternacht, Rückkehr in die App): neu laden wie `onDayChange`.
     ref.listen(currentDayProvider, (_, _) => unawaited(_reload()));
+    ref.listen(coachSettingsProvider.select((settings) => settings.morningChecks), (_, _) => unawaited(_reload()));
     // Neuer oder angepasster Ausdauerplan ändert die Tagesziele.
     ref.listen(enduranceControllerProvider, (_, _) => unawaited(_reload()));
     final settings = ref.watch(coachSettingsProvider);

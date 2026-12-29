@@ -115,7 +115,7 @@ void main() {
     final search = find.byType(TextField);
     await tester.enterText(search, 'bench press');
     await tester.pump();
-    expect(tester.widget<ListTile>(find.byType(ListTile).first).title, isA<Text>());
+    expect(find.descendant(of: find.byType(ListTile).first, matching: find.text('Bankdrücken')), findsOneWidget);
     expect(find.text('Bankdrücken'), findsOneWidget);
 
     // Nur mit Kurzhanteln zu Hause: Beinpresse fehlt, ein Tipp zeigt sie trotzdem.

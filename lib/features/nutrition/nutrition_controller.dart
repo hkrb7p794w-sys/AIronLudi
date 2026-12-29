@@ -10,6 +10,7 @@ import '../../services/ai/ai_client.dart';
 import '../../services/nutrition/open_food_facts_client.dart';
 import '../../services/nutrition/pending_analysis.dart';
 import '../../services/nutrition/pending_meal_service.dart';
+import '../../ui/error_text.dart';
 import 'day_targets.dart';
 import 'meal_draft.dart';
 
@@ -17,6 +18,7 @@ export 'day_targets.dart';
 export 'meal_draft.dart';
 
 part 'nutrition_meal_actions.dart';
+part 'nutrition_review.dart';
 
 /// Tagesziele, Summen und die Wege, eine Mahlzeit zu erfassen (Foto, Text, Barcode, manuell). Port von
 /// `NutritionViewModel`.
@@ -76,9 +78,12 @@ final class NutritionController extends ChangeNotifier {
   /// Ist-Werte des Tages mit Lücken je Nährstoff (`FoodAggregation`); [totals] ist deren Summe.
   FoodIntake intake = FoodIntake.empty;
   bool isWorking = false;
-  List<String> reviewPoints = [];
-  String? reviewModel;
-  List<String> reviewSources = [];
+  ({CalendarDay day, List<String> points, List<String> sources, String? model})? _latestReview;
+  ({CalendarDay day, List<String> points, List<String> sources, String? model})? get _shownReview =>
+      _latestReview?.day == day ? _latestReview : null;
+  List<String> get reviewPoints => _shownReview?.points ?? const [];
+  String? get reviewModel => _shownReview?.model;
+  List<String> get reviewSources => _shownReview?.sources ?? const [];
   String? errorMessage;
   MealDraft? draft;
 
@@ -570,7 +575,7 @@ final class NutritionController extends ChangeNotifier {
       return (items: [for (final item in amendment.items) preferKnownFood(item, foods)], hint: amendment.hint);
     } on Object catch (error) {
       // Ohne Meldung an den Screen: Der würde den Text anzeigen und leeren, bevor der Editor ihn liest.
-      errorMessage = error is AIClientError ? error.message : '$error';
+      errorMessage = userErrorText(error, tr('Die Auswertung hat nicht geklappt. Bitte versuche es noch einmal.'));
       return null;
     }
   }
@@ -597,15 +602,14 @@ final class NutritionController extends ChangeNotifier {
       );
     } on Object catch (error) {
       // Ohne Meldung an den Screen: Der würde den Text anzeigen und leeren, bevor der Editor ihn liest.
-      errorMessage = error is AIClientError ? error.message : '$error';
+      errorMessage = userErrorText(error, tr('Die Auswertung hat nicht geklappt. Bitte versuche es noch einmal.'));
       return null;
     }
   }
 
   Future<void> lookup(String barcode, List<StoredFood> foods) async {
     await _work(() async {
-      final key = 'barcode:$barcode';
-      MealItem? item = foods.where((food) => food.key == key).firstOrNull?.item;
+      MealItem? item = foods.where((food) => OpenFoodFacts.sameBarcode(food.item?.barcode, barcode)).firstOrNull?.item;
       if (item == null) {
         try {
           final product = await _openFoodFacts.product(barcode);
@@ -686,8 +690,6 @@ final class NutritionController extends ChangeNotifier {
     _changed();
   }
 
-  // Auswertung
-
   /// Regeln, auf die sich die Ernährungsauswertung stützen darf.
   static const reviewEvidence = [
     'nutrition.energy',
@@ -696,79 +698,6 @@ final class NutritionController extends ChangeNotifier {
     'nutrition.reds',
     'recovery.sleep',
   ];
-
-  Future<void> review({
-    required List<StoredMeal> meals,
-    required List<GarminActivity> activities,
-    required String recovery,
-  }) async {
-    final targets = this.targets;
-    if (targets == null) return;
-    if (!_ai.isConfigured) {
-      errorMessage = AIClientError.notConfigured.message;
-      _changed();
-      return;
-    }
-    await _work(() async {
-      final todays = meals.where((meal) => meal.day == day).toList();
-      final input = L10n.inGerman(() {
-        // Saisonplan: Wochentag, Phase und Fixpunkte aus dem Plan; sonst Ziel und eigene Einheiten des Tages.
-        final String weekdayName;
-        final String phaseName;
-        final List<String> plannedTexts;
-        if (_settings.profile.mode == ProfileMode.season) {
-          final week = WeeklyVolume.from(activities, weekContaining: day);
-          final plan = SeasonPlan.state(today: day, config: _settings.season, week: week);
-          weekdayName = plan.weekday;
-          phaseName = plan.phase.rawValue;
-          plannedTexts = [for (final item in plan.todayFixed) item.text];
-        } else {
-          final weekday = Weekday.of(day);
-          weekdayName = weekday.long;
-          phaseName = _settings.coachingProfile.goal.label;
-          plannedTexts = [for (final slot in _settings.schedule(day).slots(weekday)) slot.title];
-        }
-        final training = [
-          for (final activity in activities.where((activity) => activity.day == day))
-            '${activity.name ?? activity.typeKey ?? 'Aktivität'} ${((activity.durationSeconds ?? 0) / 60).round()} min'
-                '${activity.trainingLoad == null ? '' : ', Belastung ${activity.trainingLoad!.round()}'}',
-        ];
-        return {
-          'weekday': weekdayName,
-          'time': DateFormat.Hm('de_DE').format(_clock()),
-          'dayType': targets.dayType.label,
-          'dayTypeSource': targets.source.rawValue,
-          'phase': phaseName,
-          'training': training,
-          'planned': plannedTexts,
-          'recovery': recovery,
-          'goal': _settings.nutrition.goal.label,
-          'diet': _settings.nutrition.diet.label,
-          'mealCount': todays.length.toDouble(),
-          'meals': [for (final meal in todays) '${meal.category.label}: ${meal.title}'],
-          'nutrients': [
-            for (final nutrient in Nutrient.values)
-              if (targets.values[nutrient] case final target?)
-                {
-                  'label': nutrient.label,
-                  'unit': nutrient.unit,
-                  // Unbekannt (keine Angabe) statt 0, bei Lücken mit Zahl der Einträge ohne Angabe.
-                  'actual': intake.isUnknown(nutrient) ? null : totals[nutrient] ?? 0,
-                  'target': target,
-                  'upperLimit': nutrient.isUpperLimit,
-                  if (nutrient.isReference) 'reference': true,
-                  if (intake.isPartial(nutrient)) 'missing': intake.missingCount(nutrient),
-                },
-          ],
-          'evidence': CoachingNote.evidenceInput(reviewEvidence),
-        };
-      });
-      final response = await _ai.run('nutrition_review', input: input);
-      reviewPoints = CoachingNote.points(response.output);
-      reviewSources = CoachingNote.sources(response.output);
-      reviewModel = response.model;
-    });
-  }
 
   // Hilfen
 
@@ -785,7 +714,7 @@ final class NutritionController extends ChangeNotifier {
     } on Object catch (error) {
       errorMessage = switch (error) {
         AIClientError(:final message) || FoodLookupError(:final message) => message,
-        _ => '$error',
+        _ => userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.')),
       };
     } finally {
       isWorking = false;

@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/repositories/meal_repository.dart';
 import '../../data/storage.dart';
+import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/tokens.dart';
 import 'meal_editor.dart';
 
@@ -48,7 +50,9 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
         });
       }
     } on Object catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) {
+        setState(() => _error = userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.')));
+      }
     }
   }
 
@@ -111,7 +115,7 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
     final query = _search.text.trim().toLowerCase();
     final shown = [
       for (final food in foods ?? const <StoredFood>[])
-        if (query.isEmpty || food.name.toLowerCase().contains(query)) food,
+        if ([food.name, tr(food.name)].any((name) => name.toLowerCase().contains(query))) food,
     ];
     return Scaffold(
       appBar: AppBar(title: Text(tr('Eigene Lebensmittel'))),
@@ -127,10 +131,7 @@ class _OwnFoodsScreenState extends ConsumerState<OwnFoodsScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: TextField(
-                controller: _search,
-                decoration: InputDecoration(hintText: tr('Lebensmittel suchen'), prefixIcon: Icon(Icons.search)),
-              ),
+              child: AppSearchField(controller: _search, hint: tr('Lebensmittel suchen')),
             ),
             Expanded(
               child: shown.isEmpty

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:coach_core/coach_core.dart';
 import 'package:file_picker/file_picker.dart';
@@ -11,6 +12,7 @@ import '../../services/gym/gym_book_reader.dart';
 import '../../services/providers.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/sport_style.dart';
 import '../../ui/symbols.dart';
 import '../../ui/tokens.dart';
@@ -309,7 +311,11 @@ class _GymBookImportSectionState extends ConsumerState<GymBookImportSection> {
       );
       if (mounted) setState(() => _result = result);
     } on Object catch (error) {
-      if (mounted) setState(() => _result = '$error');
+      if (mounted) {
+        setState(
+          () => _result = userErrorText(error, tr('Der Import hat nicht geklappt. Bitte versuche es noch einmal.')),
+        );
+      }
     }
   }
 
@@ -370,10 +376,7 @@ class _ExerciseSettingsScreenState extends ConsumerState<ExerciseSettingsScreen>
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr('Übung suchen')),
-              onChanged: (text) => setState(() => _search = text),
-            ),
+            child: AppSearchField(hint: tr('Übung suchen'), onChanged: (text) => setState(() => _search = text)),
           ),
           if (own.isNotEmpty)
             FormSection(header: tr('Meine Übungen'), children: [for (final exercise in own) _row(gym, exercise)]),
@@ -694,39 +697,48 @@ class HeartRateRow extends StatelessWidget {
   final ValueChanged<int?> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    final current = value;
-    if (current == null) {
-      return StackingTile(
-        title: Text(title),
-        subtitle: Text(tr('automatisch')),
-        trailing: TextButton(
-          style: TextButton.styleFrom(textStyle: Theme.of(context).textTheme.bodyMedium),
-          onPressed: () => onChanged((min + max) ~/ 2 + 10),
-          child: Text(tr('eigenen Wert setzen')),
-        ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final theme = Theme.of(context);
+      final current = value;
+      final name = current == null ? title : '$title $current\u00a0bpm';
+      final words = math.max(
+        widestWordWidth(context, name, theme.textTheme.bodyLarge),
+        current == null ? widestWordWidth(context, tr('automatisch'), theme.textTheme.bodyMedium) : 0.0,
       );
-    }
-    return ListTile(
-      title: Text('$title $current bpm'),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: tr('Weniger'),
-            icon: const Icon(Icons.remove),
-            onPressed: current > min ? () => onChanged(current - 1) : null,
-          ),
-          IconButton(
-            tooltip: tr('Mehr'),
-            icon: const Icon(Icons.add),
-            onPressed: current < max ? () => onChanged(current + 1) : null,
-          ),
-          TextButton(onPressed: () => onChanged(null), child: Text(tr('Auto'))),
-        ],
-      ),
-    );
-  }
+      final controls = current == null
+          ? textWidth(context, tr('eigenen Wert setzen'), theme.textTheme.bodyMedium) + 24
+          : 2 * kMinInteractiveDimension + textWidth(context, tr('Auto'), theme.textTheme.labelLarge) + 24;
+      final stacked = words + controls + 14 + 32 > constraints.maxWidth;
+      return StackingTile(
+        stacked: stacked,
+        title: Text(name),
+        subtitle: current == null ? Text(tr('automatisch')) : null,
+        trailing: current == null
+            ? TextButton(
+                style: TextButton.styleFrom(textStyle: theme.textTheme.bodyMedium),
+                onPressed: () => onChanged((min + max) ~/ 2 + 10),
+                child: Text(tr('eigenen Wert setzen')),
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: tr('Weniger'),
+                    icon: const Icon(Icons.remove),
+                    onPressed: current > min ? () => onChanged(current - 1) : null,
+                  ),
+                  IconButton(
+                    tooltip: tr('Mehr'),
+                    icon: const Icon(Icons.add),
+                    onPressed: current < max ? () => onChanged(current + 1) : null,
+                  ),
+                  TextButton(onPressed: () => onChanged(null), child: Text(tr('Auto'))),
+                ],
+              ),
+      );
+    },
+  );
 }
 
 /// Laufen › Routenvorschläge: an/aus, bevorzugtes Gelände, Start der Runden.
@@ -735,6 +747,7 @@ class RunRouteSettingsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(mapServicesProvider).route) return const SizedBox.shrink();
     final store = ref.watch(routeStoreProvider);
     final runs = store.runSuggestions;
     final favorites = store.favorites;
@@ -766,13 +779,13 @@ class RunRouteSettingsSection extends ConsumerWidget {
               onChanged: (selection) => unawaited(change((runs) => runs.preferences = {...selection})),
             ),
           ),
-          _Choice<String>(
-            label: tr('Start der Runden'),
+          MenuPickerTile<String>(
+            title: tr('Start der Runden'),
             value: chosen?.id ?? '',
-            items: {
-              '': tr('Automatisch (Favorit „Zuhause“, sonst Standort)'),
-              for (final place in favorites) place.id: place.name,
-            },
+            values: ['', for (final place in favorites) place.id],
+            label: (id) => id.isEmpty
+                ? tr('Automatisch (Favorit „Zuhause“, sonst Standort)')
+                : favorites.firstWhere((place) => place.id == id).name,
             onChanged: (id) => unawaited(change((runs) => runs.startFavoriteID = id.isEmpty ? null : id)),
           ),
         ],

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/edition.dart';
+import '../../services/routing/routing_providers.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
 import '../onboarding/notices_screen.dart';
@@ -108,7 +109,11 @@ class LegalScreen extends ConsumerWidget {
               ),
               ListTile(
                 title: Text(tr('Karten')),
-                subtitle: Text(tr('© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, © MapTiler.')),
+                subtitle: Text(
+                  ref.watch(mapServicesProvider).tiles
+                      ? tr('© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, Mapzen, © MapTiler.')
+                      : tr('© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, Mapzen.'),
+                ),
               ),
               ListTile(
                 title: Text(tr('Lizenzen')),

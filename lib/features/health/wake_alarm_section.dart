@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/alarm/wake_alarm_service.dart';
 import '../../services/providers.dart';
+import '../../services/routing/location_source.dart';
 import '../../ui/components.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
@@ -28,6 +29,7 @@ class WakeAlarmSection extends ConsumerStatefulWidget {
 class _WakeAlarmSectionState extends ConsumerState<WakeAlarmSection> {
   WakeRepeat _repeats = WakeRepeat.once;
   bool _busy = false;
+  late final AppLifecycleListener _lifecycle;
   String? _confirmation;
 
   /// Letzter Versuch (Uhrzeit, Wiederholung), damit „Erneut versuchen“ denselben Wecker stellt.
@@ -36,7 +38,23 @@ class _WakeAlarmSectionState extends ConsumerState<WakeAlarmSection> {
   @override
   void initState() {
     super.initState();
-    unawaited(ref.read(wakeAlarmServiceProvider).refreshState().then((_) => _syncSleepCoach()));
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (!_busy) unawaited(_refresh());
+      },
+    );
+    unawaited(_refresh());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    await ref.read(wakeAlarmServiceProvider).refreshState();
+    _syncSleepCoach();
   }
 
   WakeTime get _sleepNow {
@@ -172,6 +190,13 @@ class _WakeAlarmSectionState extends ConsumerState<WakeAlarmSection> {
         else if (alarms.lastError case final error?)
           ListTile(
             title: Text(error, style: AppText.footnote(context).copyWith(color: AppColors.of(context).alert)),
+          ),
+        if (alarms.state == WakeAlarmState.denied)
+          ListTile(
+            key: const ValueKey('wecker:einstellungen'),
+            leading: const Icon(Icons.settings_outlined),
+            title: Text(tr('App-Einstellungen öffnen')),
+            onTap: () => unawaited(DeviceLocationSource.openSettings()),
           ),
       ],
     );

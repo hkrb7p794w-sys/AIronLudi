@@ -448,7 +448,6 @@ void main() {
     await hr.connect(strap);
     hr.acquire();
     transport.link!.drop();
-    await settle(1);
     expect(hr.state, HeartRateLinkState.reconnecting);
     await settle();
     expect(hr.state, HeartRateLinkState.connected);
@@ -498,6 +497,100 @@ void main() {
     expect(hr.state, HeartRateLinkState.disconnected);
     expect(link.closed, isTrue);
     expect(hr.paired, isNotNull);
+    hr.dispose();
+  });
+
+  test('Ansicht verlassen, bevor Bluetooth bereit ist: keine Verbindung; erneutes Öffnen verbindet', () async {
+    await store.setJson(
+      SettingsKeys.heartRateSensor,
+      const PairedHeartRateSensor(id: 'AA:01', name: 'HRM-Pro').toJson(),
+    );
+    transport.permissionDelay = const Duration(milliseconds: 20);
+    final hr = monitor();
+    hr
+      ..acquire()
+      ..release();
+    await settle(60);
+    expect(transport.connectedIds, isEmpty);
+    expect(hr.state, HeartRateLinkState.disconnected);
+
+    hr.acquire();
+    await settle(60);
+    expect(transport.connectedIds, ['AA:01']);
+    expect(hr.state, HeartRateLinkState.connected);
+    hr.dispose();
+  });
+
+  test('Ansicht verlassen, während die alte Verbindung noch schließt: keine neue Verbindung', () async {
+    final hr = monitor();
+    await hr.connect(strap);
+    hr.acquire();
+    transport.link!.closeDelay = const Duration(milliseconds: 20);
+    final connecting = hr.connect(watch);
+    await settle(5);
+    hr.release();
+    await connecting;
+    await settle(60);
+    expect(transport.connectedIds, ['AA:01']);
+    expect(hr.state, HeartRateLinkState.disconnected);
+    hr.dispose();
+  });
+
+  test('Vergessen, bevor Bluetooth bereit ist: keine Verbindung', () async {
+    await store.setJson(
+      SettingsKeys.heartRateSensor,
+      const PairedHeartRateSensor(id: 'AA:01', name: 'HRM-Pro').toJson(),
+    );
+    transport.permissionDelay = const Duration(milliseconds: 20);
+    final hr = monitor()..acquire();
+    await hr.forget();
+    await settle(60);
+    expect(transport.connectedIds, isEmpty);
+    expect(hr.state, HeartRateLinkState.disconnected);
+    hr.dispose();
+  });
+
+  test('Bluetooth aus, während die alte Verbindung noch schließt: keine neue Verbindung', () async {
+    final hr = monitor();
+    await hr.connect(strap);
+    hr.acquire();
+    transport.link!.closeDelay = const Duration(milliseconds: 20);
+    final connecting = hr.connect(watch);
+    await settle(5);
+    transport.switchBluetooth(on: false);
+    await connecting;
+    await settle(60);
+    expect(transport.connectedIds, ['AA:01']);
+    expect(hr.state, HeartRateLinkState.disconnected);
+    expect(hr.problem, HeartRateProblem.bluetoothOff);
+    hr.dispose();
+  });
+
+  test('Beendet, bevor Bluetooth bereit ist: beobachtet Bluetooth nicht mehr', () async {
+    await store.setJson(
+      SettingsKeys.heartRateSensor,
+      const PairedHeartRateSensor(id: 'AA:01', name: 'HRM-Pro').toJson(),
+    );
+    transport.permissionDelay = const Duration(milliseconds: 20);
+    monitor()
+      ..acquire()
+      ..dispose();
+    await settle(60);
+    expect(transport.isAvailabilityWatched, isFalse);
+    expect(transport.connectedIds, isEmpty);
+  });
+
+  test('Ansicht verlassen und gleich wieder geöffnet, während der Sender noch trennt: verbindet wieder', () async {
+    final hr = monitor();
+    await hr.connect(strap);
+    hr.acquire();
+    transport.link!.closeDelay = const Duration(milliseconds: 20);
+    hr
+      ..release()
+      ..acquire();
+    await settle(80);
+    expect(hr.state, HeartRateLinkState.connected);
+    expect(transport.connectedIds, ['AA:01', 'AA:01']);
     hr.dispose();
   });
 

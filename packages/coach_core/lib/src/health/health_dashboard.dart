@@ -99,15 +99,50 @@ enum HealthWidget implements RawEnum {
     spo2 => metrics.spo2Average,
   };
 
+  bool get isWatchOnly => switch (this) {
+    bodyBattery || stress || readiness || recoveryTime => true,
+    _ => false,
+  };
+
   /// Woher der Wert kommen kann – für den Hinweis bei fehlenden Daten.
   String get sources => switch (this) {
-    bodyBattery || stress || readiness || recoveryTime => tr('nur Uhren mit dieser Messung'),
+    _ when isWatchOnly => tr('nur Uhren mit dieser Messung'),
     trainingLoad => tr('Uhr oder eigene Aktivitäten'),
     weight => tr('Waage, Uhr, Gesundheitsdaten oder eigene Wägungen'),
     _ => tr('Uhr oder Gesundheitsdaten'),
   };
 
   static HealthWidget? fromRaw(Object? raw) => enumFromRaw(values, raw);
+}
+
+final class WatchValues {
+  const WatchValues._({required this.bodyBattery, required this.stress, required this.readiness});
+
+  factory WatchValues.recent(List<DailyMetrics> days, {required CalendarDay today}) {
+    final start = today.adding(-(windowDays - 1));
+    final recent = [
+      for (final metrics in days)
+        if (start <= metrics.day && metrics.day <= today) metrics,
+    ];
+    return WatchValues._(
+      bodyBattery: recent.any(
+        (metrics) =>
+            (BodyBatteryAnalysis.wakeValue(metrics) ??
+                metrics.bodyBatteryHigh ??
+                metrics.bodyBatteryLatest ??
+                metrics.bodyBatteryCharged) !=
+            null,
+      ),
+      stress: recent.any((metrics) => (metrics.stressAverage ?? metrics.sleepStress) != null),
+      readiness: recent.any((metrics) => metrics.trainingReadiness != null),
+    );
+  }
+
+  static const windowDays = 30;
+
+  final bool bodyBattery;
+  final bool stress;
+  final bool readiness;
 }
 
 /// Darstellung eines Widgets.

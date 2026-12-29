@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -99,13 +101,22 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
   ExportFormat _format = ExportFormat.markdown;
   bool _copied = false;
   CoachExportInput? _input;
+  bool _failed = false;
 
   @override
   void initState() {
     super.initState();
-    loadExportInput(ref).then((input) {
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    if (_failed) setState(() => _failed = false);
+    try {
+      final input = await loadExportInput(ref);
       if (mounted) setState(() => _input = input);
-    });
+    } on Object {
+      if (mounted) setState(() => _failed = true);
+    }
   }
 
   PromptTemplate get _current => ref
@@ -156,6 +167,7 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
+          if (_failed) ExportLoadError(onRetry: () => unawaited(_load())),
           FormSection(
             header: tr('Prompt'),
             children: [
@@ -181,7 +193,7 @@ class _PromptDetailScreenState extends ConsumerState<PromptDetailScreen> {
             children: [
               for (final category in ExportCategory.values)
                 SwitchListTile.adaptive(
-                  title: Text('${category.label} (${counts[category] ?? 0})'),
+                  title: Text(_failed ? category.label : '${category.label} (${counts[category] ?? 0})'),
                   value: _categories.contains(category),
                   onChanged: (on) {
                     on ? _categories.add(category) : _categories.remove(category);
@@ -353,12 +365,7 @@ class _PromptEditorState extends ConsumerState<PromptEditor> {
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: TextField(
-                  controller: _text,
-                  minLines: 6,
-                  maxLines: 16,
-                  decoration: const InputDecoration(border: OutlineInputBorder()),
-                ),
+                child: TextField(controller: _text, minLines: 6, maxLines: 16, decoration: appFieldDecoration(context)),
               ),
             ],
           ),

@@ -158,6 +158,7 @@ final class CoachSettings extends ChangeNotifier with _BodySettings {
   final SettingsStore _store;
   final DateTime Function() _clock;
 
+  @override
   CalendarDay get _today => CalendarDay.fromDate(_clock());
 
   /// Speichert im Hintergrund (der Zwischenspeicher der Einstellungen ist sofort aktuell).

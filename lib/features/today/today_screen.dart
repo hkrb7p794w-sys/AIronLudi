@@ -7,12 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/day_change.dart';
 import '../../app/deep_links.dart';
+import '../../app/edition.dart';
 import '../../app/training_data_reload.dart';
 import '../../data/repositories/gym_repository.dart';
 import '../../data/settings/appearance.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../data/storage.dart';
 import '../../services/providers.dart';
+import '../../ui/balance_card.dart';
 import '../../ui/components.dart';
 import '../../ui/kpi_ring.dart';
 import '../../ui/large_title.dart';
@@ -33,7 +35,6 @@ import '../game/trophy_views.dart';
 import '../gym/gym_providers.dart';
 import '../gym/gym_screen.dart';
 import '../health/habits_screen.dart';
-import '../health/health_screen.dart';
 import '../health/morning_report_views.dart';
 import '../nutrition/supplements_screen.dart';
 import '../plan/my_week_screen.dart';
@@ -41,11 +42,13 @@ import '../routes/routes_screen.dart';
 import '../settings/data_sources_screen.dart';
 import '../subscription/plus_views.dart';
 import 'backup_reminder_section.dart';
+import 'morning_check_section.dart';
 import 'now_views.dart';
 import 'sync_status_section.dart';
 import 'today_controller.dart';
 import 'today_dashboard_editor.dart';
 import 'today_nutrition.dart';
+import 'today_overview.dart';
 import 'week_overview.dart';
 
 /// Tagesempfehlung, Wochen-Soll/Ist und Rennvorbereitung (Port von `TodayView.swift`).
@@ -87,6 +90,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   JsonValue? _watchZones;
   List<StoredGymSession> _gym = const [];
   bool _loaded = false;
+  bool _sourcesChecked = false;
 
   /// Gespeicherte Tageswerte, Aktivitäten oder Gym-Einheiten ließen sich nicht lesen: Fehlerkarte statt leerer Seite.
   Object? _loadError;
@@ -95,11 +99,34 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   void initState() {
     super.initState();
     _controller.addListener(_changed);
+    _mealChanges = ref.read(mealDataChangesProvider).listen((_) => _reportMeals());
     unawaited(_reload(loadNote: true));
+  }
+
+  bool _shown = true;
+  StreamSubscription<void>? _mealChanges;
+  Timer? _mealReport;
+
+  void _reportMeals() {
+    _mealReport?.cancel();
+    _mealReport = Timer(TrainingDataReload.settle, () {
+      if (mounted && _shown) unawaited(ref.read(gameServiceProvider).update());
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TickerMode.valuesOf(context).enabled;
+    final opened = shown && !_shown;
+    _shown = shown;
+    if (opened) unawaited(ref.read(gameServiceProvider).update());
   }
 
   @override
   void dispose() {
+    _mealReport?.cancel();
+    unawaited(_mealChanges?.cancel());
     _controller
       ..removeListener(_changed)
       ..dispose();
@@ -118,6 +145,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
 
   Future<void> _reload({bool loadNote = false}) async {
     final today = CalendarDay.today();
+    final sourcesChecked = ref.read(appModelProvider).hasCheckedSourcesToday;
     final (List<DailyMetrics>, List<GarminActivity>, List<StoredGymSession>, JsonValue?) results;
     try {
       results = await (
@@ -140,7 +168,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     _gym = results.$3;
     _watchZones = results.$4;
     _loaded = true;
+    _sourcesChecked = sourcesChecked;
     _update();
+    unawaited(ref.read(gameServiceProvider).update());
     if (loadNote) {
       unawaited(_controller.loadNote(ref.read(aiClientProvider), settings: ref.read(coachSettingsProvider)));
     }
@@ -255,7 +285,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ref.listen(gymControllerProvider, (_, _) => _update());
     // Ausdauerplan angepasst oder neu: „Jetzt dran“ zeigt dessen Einheiten.
     ref.listen(enduranceControllerProvider, (_, _) => _update());
-    ref.listen(appModelProvider.select((model) => model.lastSync), (_, _) => unawaited(_reload()));
+    ref.listen(
+      appModelProvider.select((model) => (model.lastSync, model.hasCheckedSourcesToday)),
+      (_, _) => unawaited(_reload()),
+    );
     final model = ref.watch(appModelProvider);
     final settings = ref.watch(coachSettingsProvider);
     final snapshot = _controller.snapshot;
@@ -344,7 +377,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                 ],
               )
             else if (!_loaded)
-              const _LoadingPlaceholder(),
+              _LoadingPlaceholder(usesRings: ref.watch(editionProvider).usesRings),
             // Module erscheinen nacheinander mit einer weichen Feder.
             if (snapshot != null)
               for (final (index, section) in _sections(context, snapshot, settings, today, lastSync).indexed)
@@ -400,8 +433,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     );
   }
 
-  /// Bereiche in fester Reihenfolge, je nach Auswahl unter „Heute anpassen“: oben Schlaf, Erholung und Strain,
-  /// darunter das Training des Tages; alles Weitere lässt sich zuschalten.
   List<Widget> _sections(
     BuildContext context,
     TodaySnapshot snapshot,
@@ -419,42 +450,38 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ];
     void open(Widget screen) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)));
     final ranToday = todaysActivities.any((activity) => activity.sport == ActivitySport.run);
-    return [
+    final showsReview =
+        shows(TodayModule.weeklyReview) && WeeklyReview.isDue(ref.watch(currentDayProvider)) && snapshot.focus != null;
+    final syncStatus = lastSync == null ? null : tr('Letzter Abruf {0}', [_relative(lastSync)]);
+    void openWeek() => open(
+      WeekOverviewScreen(
+        snapshot: snapshot,
+        activities: _activities,
+        gymDays: {for (final record in _gym) record.session.day},
+      ),
+    );
+    final lacksEntry =
+        _sourcesChecked &&
+        ref.read(appModelProvider).hasCheckedSourcesToday &&
+        settings.morningChecks.lacks(_days, today: today);
+    final asks = lacksEntry && settings.morningChecks.asks(_days, today: today);
+    final overview = [
       if (shows(TodayModule.kpis))
-        FormSection(
-          footer: snapshot.isFromYesterday ? tr('Schlaf und Erholung von gestern – heute noch keine Werte.') : null,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: KpiRing(
-                      kpi: TodayKpis.sleep(snapshot.metrics, targetHours: settings.sleep.targetHours),
-                      onTap: () => open(const HealthScreen()),
-                    ),
-                  ),
-                  Expanded(
-                    child: KpiRing(
-                      kpi: TodayKpis.recovery(snapshot.metrics, snapshot.recovery?.level),
-                      onTap: () => open(const HealthScreen()),
-                    ),
-                  ),
-                  Expanded(
-                    child: KpiRing(
-                      kpi: TodayKpis.strain(strain),
-                      onTap: () => showModalBottomSheet<void>(
-                        context: context,
-                        showDragHandle: true,
-                        builder: (_) => DailyStrainDetails(strain: strain),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        TodayOverview(
+          snapshot: snapshot,
+          targetHours: settings.sleep.targetHours,
+          strain: strain,
+          lacksEntry: lacksEntry && !asks,
+        )
+      else if (snapshot.metrics case final metrics? when metrics.morningCheck != null)
+        FormSection(children: [MorningCheckRow(metrics: metrics, showsSleep: true)])
+      else if (lacksEntry && !asks)
+        FormSection(children: [MorningCheckLaterRow(today: today)]),
+    ];
+    final overviewFollows = asks && shows(TodayModule.training) && snapshot.focus != null;
+    return [
+      if (asks) MorningCheckSection(today: today) else const SizedBox.shrink(),
+      if (!overviewFollows) ...overview,
       if (shows(TodayModule.habits)) HabitsTodaySection(today: today),
       if (shows(TodayModule.supplements)) SupplementsTodaySection(today: today),
       if (shows(TodayModule.training)) ...[
@@ -465,6 +492,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             openDone: (item) => _doneScreen(item, snapshot.plan.today),
             ranToday: ranToday,
           ),
+        if (overviewFollows) ...overview,
         const PlannedRoutesTodaySection(),
         MissedSessionSection(week: snapshot.sessions, onSaved: _reload),
         if (settings.profile.mode == ProfileMode.season)
@@ -493,15 +521,18 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             settings: settings,
             days: _days,
             activities: _activities,
+            gym: _gymItems,
             focus: snapshot.focus,
           ),
           focus: snapshot.focus,
         ),
       if (shows(TodayModule.strainDetails)) DailyStrainCard(strain: strain),
       if (shows(TodayModule.postWorkout)) PostWorkoutSection(activities: todaysActivities, sessions: snapshot.sessions),
-      if (shows(TodayModule.weeklyReview) && WeeklyReview.isDue(today))
+      if (showsReview)
         if (snapshot.focus case final focus?) ...[
           WeeklyReviewSection(
+            onOverview: openWeek,
+            status: syncStatus,
             review: WeeklyReview.make(
               progress: focus.progress,
               week: snapshot.sessions,
@@ -515,19 +546,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       if (shows(TodayModule.motivation))
         MotivationSections(snapshot: snapshot, activities: _activities, gym: _gym, showsLeague: false),
       if (shows(TodayModule.hints)) TodayHintsSection(snapshot: snapshot, activities: _activities, days: _days),
-      if (shows(TodayModule.week))
+      if (shows(TodayModule.week) && !showsReview)
         FormSection(
           header: tr('Woche'),
-          footer: lastSync == null ? null : tr('Letzter Abruf {0}', [_relative(lastSync)]),
+          footer: syncStatus,
           children: [
             InkWell(
-              onTap: () => open(
-                WeekOverviewScreen(
-                  snapshot: snapshot,
-                  activities: _activities,
-                  gymDays: {for (final record in _gym) record.session.day},
-                ),
-              ),
+              onTap: openWeek,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
                 child: Row(
@@ -626,7 +651,7 @@ class _CoachNoteSection extends ConsumerWidget {
         if (controller.noteError case final error?)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(error, style: AppText.caption(context).copyWith(color: AppColors.of(context).caution)),
+            child: Text(error, style: AppText.caption(context).copyWith(color: AppColors.of(context).cautionText)),
           ),
       ],
     );
@@ -684,7 +709,9 @@ class _DoneTodaySection extends StatelessWidget {
 /// Platzhalter, bis die Daten gelesen sind: Ringe ohne Wert an ihrem späteren Platz, damit nichts springt. Ohne
 /// Dauer-Animation (meist ist alles nach Sekundenbruchteilen da).
 class _LoadingPlaceholder extends StatelessWidget {
-  const _LoadingPlaceholder();
+  const _LoadingPlaceholder({required this.usesRings});
+
+  final bool usesRings;
 
   @override
   Widget build(BuildContext context) {
@@ -702,6 +729,8 @@ class _LoadingPlaceholder extends StatelessWidget {
         ),
       ),
     );
+    Kpi pending(String title) =>
+        Kpi(title: title, value: '–', fraction: 0, status: KpiStatus.unknown, caption: tr('…'));
     return Semantics(
       label: tr('Heute wird geladen'),
       liveRegion: true,
@@ -710,7 +739,13 @@ class _LoadingPlaceholder extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Row(children: [ring(tr('Schlaf')), ring(tr('Erholung')), ring(tr('Belastung'))]),
+            child: usesRings
+                ? Row(children: [ring(tr('Schlaf')), ring(tr('Erholung')), ring(tr('Belastung'))])
+                : BalanceCard(
+                    sleep: pending(tr('Schlaf')),
+                    recovery: pending(tr('Erholung')),
+                    strain: pending(tr('Belastung')),
+                  ),
           ),
         ],
       ),

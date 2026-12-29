@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/edition.dart';
+import '../../services/store/app_store.dart';
 import '../../services/store/purchase_link.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
@@ -92,6 +93,8 @@ class _SubscriptionSectionState extends ConsumerState<SubscriptionSection> {
     String? message;
     try {
       message = await action(ref.read(subscriptionProvider));
+    } on StoreException catch (error) {
+      message = error.message;
     } on Object {
       message = tr('Der Store ist gerade nicht erreichbar. Bitte versuche es noch einmal.');
     }

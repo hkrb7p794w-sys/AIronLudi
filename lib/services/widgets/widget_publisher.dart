@@ -171,13 +171,14 @@ final class WidgetPublisher {
     final active = gym.active;
     final running = active != null && gym.sessionState(now: current).countsAsTrained;
     final gymDays = [for (final session in sessions) session.day, if (running) active.day];
+    final gymItems = [for (final session in sessions) GymItem.fromSession(session)];
     final controller = TodayController(store: settingsStore, schedule: schedule)
       ..update(
         days: days,
-        activities: recentActivities,
+        activities: yearActivities,
         settings: settings,
         gymDays: gymDays,
-        gym: [for (final session in sessions) GymItem.fromSession(session)],
+        gym: gymItems,
         // Wie im Reiter: Einheiten des Ausdauerplans gehören dazu.
         enduranceToday: endurancePlan?.call()?.slotsOn(today) ?? const [],
         now: current,
@@ -185,13 +186,17 @@ final class WidgetPublisher {
     final todaySnapshot = controller.snapshot;
     final focus = todaySnapshot?.focus;
     controller.dispose();
-    final report = MorningReportBuilder.make(
+    MorningReport morningReport({required bool usesMorningCheck}) => MorningReportBuilder.make(
       settings: settings,
       days: days,
-      activities: recentActivities,
+      activities: yearActivities,
+      gym: gymItems,
       focus: focus,
       now: current,
+      usesMorningCheck: usesMorningCheck,
     );
+    final report = morningReport(usesMorningCheck: true);
+    final measuredReport = settings.morningChecks.on(today) == null ? null : morningReport(usesMorningCheck: false);
 
     final todayPart = WidgetToday(
       level: focus?.level ?? report.level,
@@ -304,10 +309,10 @@ final class WidgetPublisher {
           .firstOrNull
           ?.fitnessAge;
       vitals = WidgetVitals.from(
-        recovery: TodayKpis.recovery(metrics, todaySnapshot.recovery?.level),
+        recovery: TodayKpis.recovery(metrics, todaySnapshot.recovery?.level, isReported: todaySnapshot.isReported),
         strain: TodayKpis.strain(strain),
         sleep: TodayKpis.sleep(metrics, targetHours: settings.sleep.targetHours),
-        hrv: metrics?.hrvLastNightAverage,
+        hrv: todaySnapshot.measured?.hrvLastNightAverage,
         // Garmin liefert teils nur Gesamt- und Grundumsatz: Aktivkalorien = Gesamt − Grundumsatz.
         activeKilocalories:
             todayMetrics?.activeKilocalories ??
@@ -330,10 +335,11 @@ final class WidgetPublisher {
       today: todayPart,
       nutrition: nutrition,
       gym: gymPart,
-      health: WidgetSnapshot.healthFrom(report, bodyBattery: battery),
+      health: WidgetSnapshot.healthFrom(report, bodyBattery: battery, fallback: measuredReport),
       vitals: vitals,
       upcoming: _upcoming(today, activities: recentActivities, gymDays: gymDays, hasGarminData: days.isNotEmpty),
       races: WidgetRace.upcoming(profile: settings.profile, season: settings.season, today: today),
+      waterInFluidOunces: Units.isImperial ? true : null,
     );
     // Mahlzeiten-Anzeigen: nur Tage mit eingetragenem Essen (Wasser allein zählt nicht), lückenlos.
     final foodDays = {

@@ -6,11 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/repositories/gym_repository.dart';
 import '../../data/storage.dart';
-import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
-import '../../services/social/game_service.dart';
 import '../../services/social/trophy_service.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
@@ -80,30 +79,17 @@ class MotivationSections extends ConsumerWidget {
               day: today,
             ),
           ),
-        // Serie, Stufe und nächste Trophäe (auf „Heute“); meldet den Stand an die Freundes-Rangliste.
-        if (showsCompanion)
-          GameSection(summary: summary, activities: activities, gym: gym, trainingDays: days, today: today),
+        if (showsCompanion) GameSection(summary: summary, trainingDays: days, today: today),
         if (showsLeague && settings.league.isJoined) LeagueSection(summary: summary),
       ],
     );
   }
 }
 
-/// „Heute“: Tages-Serie, Stufe und nächste Trophäe; meldet den Stand an die Freundes-Rangliste (Port von
-/// `GameSection`).
 class GameSection extends ConsumerStatefulWidget {
-  const GameSection({
-    super.key,
-    required this.summary,
-    required this.activities,
-    required this.gym,
-    required this.trainingDays,
-    required this.today,
-  });
+  const GameSection({super.key, required this.summary, required this.trainingDays, required this.today});
 
   final MotivationSummary summary;
-  final List<GarminActivity> activities;
-  final List<StoredGymSession> gym;
   final Set<CalendarDay> trainingDays;
   final CalendarDay today;
 
@@ -113,7 +99,6 @@ class GameSection extends ConsumerStatefulWidget {
 
 class _GameSectionState extends ConsumerState<GameSection> {
   Set<CalendarDay> _mealDays = const {};
-  String? _reported;
 
   @override
   void initState() {
@@ -127,60 +112,13 @@ class _GameSectionState extends ConsumerState<GameSection> {
     setState(() => _mealDays = {for (final meal in meals) meal.day});
   }
 
-  /// Trainingsminuten je Tag aus Aktivitäten und Krafteinheiten (für Challenges).
-  Map<CalendarDay, int> get _minutesByDay {
-    final result = <CalendarDay, int>{};
-    final since = widget.today.adding(-14);
-    for (final activity in widget.activities) {
-      final day = activity.day;
-      final seconds = activity.activeSeconds;
-      if (day == null || day < since || seconds == null) continue;
-      result[day] = (result[day] ?? 0) + (seconds / 60).round();
-    }
-    // Krafttraining mit Uhr steht schon unter den Aktivitäten.
-    final strengthDays = {
-      for (final activity in widget.activities)
-        if (activity.sport == ActivitySport.strength) ?activity.day,
-    };
-    for (final record in widget.gym) {
-      final session = record.session;
-      final end = session.end;
-      if (session.day < since || end == null || strengthDays.contains(session.day)) continue;
-      result[session.day] = (result[session.day] ?? 0) + (end.difference(session.start).inSeconds / 60).round();
-    }
-    return result;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final game = ref.watch(gameServiceProvider);
-    final meals = _mealDays;
-    final streak = DailyStreak.compute(activeDays: {...widget.trainingDays, ...meals}, today: widget.today);
+    final streak = DailyStreak.compute(activeDays: {...widget.trainingDays, ..._mealDays}, today: widget.today);
     final summary = widget.summary;
     final level = GameLevel.progress(summary.totalPoints);
     final trophies = ref.watch(trophyServiceProvider);
     final next = trophies.isReady ? trophies.collection.next(trophies.progress) : null;
-    final key =
-        '${summary.weekPoints}-${summary.totalPoints}-${streak.current}-${meals.length}-${widget.trainingDays.length}';
-    if (_reported != key) {
-      _reported = key;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        game.snapshot = GameSnapshot(streak: streak, summary: summary);
-        unawaited(
-          game.report(
-            summary: summary,
-            streak: streak,
-            inputs: GameInputs(
-              today: widget.today,
-              minutesByDay: _minutesByDay,
-              mealDays: meals,
-              adherence: summary.week,
-            ),
-          ),
-        );
-      });
-    }
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return FormSection(
       header: tr('Fortschritt'),
@@ -263,6 +201,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   Future<void> _load() async {
     final (game, trophies) = (ref.read(gameServiceProvider), ref.read(trophyServiceProvider));
+    await game.update();
     await Future.wait([game.refresh(), trophies.loadFriends()]);
     await trophies.refresh();
   }
@@ -285,6 +224,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     ),
   );
 
+  String _challengeHint(List<Challenge> challenges, {required bool noFriends}) {
+    final running = challenges.where((challenge) => challenge.status == 'joined').toList();
+    if (noFriends && running.isEmpty) return tr('Challenges gibt es mit Freunden – füge zuerst jemanden hinzu.');
+    return [
+      tr('Eine Challenge läuft immer eine Kalenderwoche. Der Stand aktualisiert sich beim Öffnen von „Heute“.'),
+      if (noFriends) tr('Für eine neue Challenge füge zuerst jemanden als Freund hinzu.'),
+      if (running.any((challenge) => challenge.joined.any((member) => !member.me))) personHint(),
+    ].join(' ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final game = ref.watch(gameServiceProvider);
@@ -305,7 +254,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 ErrorNotice(
                   title: tr('Wettkampf nicht aktualisiert'),
                   message: error,
-                  onRetry: () => unawaited(game.refresh()),
+                  onRetry: () => unawaited(_load()),
                 ),
               ],
             ),
@@ -420,11 +369,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           ),
           FormSection(
             header: tr('Challenges'),
-            footer: noFriends
-                ? tr('Challenges gibt es mit Freunden – füge zuerst jemanden hinzu.')
-                : tr(
-                    'Eine Challenge läuft immer eine Kalenderwoche. Der Stand aktualisiert sich beim Öffnen von „Heute“.',
-                  ),
+            footer: _challengeHint(game.challenges, noFriends: noFriends),
             children: [
               ListTile(
                 enabled: !noFriends,
@@ -467,6 +412,58 @@ class _ChallengeRow extends ConsumerWidget {
     if (ok ?? false) await ref.read(gameServiceProvider).leave(challenge);
   }
 
+  Widget _memberRow(BuildContext context, ChallengeMember member, double top) {
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    final stacked = hasLargeText(context);
+    final name = Text(
+      '${member.winner ? '🏆 ' : ''}${member.me ? tr('Du') : member.displayName}',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final bar = LiquidProgressBar(
+      value: (member.progress.clamp(0, top)) / top,
+      color: member.me ? Theme.of(context).colorScheme.primary : secondary,
+    );
+    final value = Text(
+      '${member.progress.toInt()} ${challenge.kind?.unit ?? ''}',
+      textAlign: TextAlign.end,
+      style: AppText.caption(context),
+    );
+    final row = stacked
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 4,
+            children: [
+              name,
+              Row(
+                spacing: 8,
+                children: [
+                  Expanded(child: bar),
+                  value,
+                ],
+              ),
+            ],
+          )
+        : Row(
+            spacing: 8,
+            children: [
+              SizedBox(width: 110, child: name),
+              Expanded(child: bar),
+              SizedBox(width: 64, child: value),
+            ],
+          );
+    if (member.me) return Semantics(container: true, child: row);
+    return Semantics(
+      container: true,
+      button: true,
+      child: InkWell(
+        key: ValueKey('challenge:${challenge.id}:${member.username}'),
+        onTap: () => openPerson(context, username: member.username, displayName: member.displayName),
+        child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 44), child: row),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
@@ -501,36 +498,7 @@ class _ChallengeRow extends ConsumerWidget {
             style: AppText.caption(context).copyWith(color: secondary),
           ),
           for (final member in challenge.joined)
-            Semantics(
-              container: true,
-              child: Row(
-                spacing: 8,
-                children: [
-                  SizedBox(
-                    width: 110,
-                    child: Text(
-                      '${member.winner ? '🏆 ' : ''}${member.me ? tr('Du') : member.displayName}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Expanded(
-                    child: LiquidProgressBar(
-                      value: (member.progress.clamp(0, top)) / top,
-                      color: member.me ? Theme.of(context).colorScheme.primary : secondary,
-                    ),
-                  ),
-                  SizedBox(
-                    width: 64,
-                    child: Text(
-                      '${member.progress.toInt()} ${challenge.kind?.unit ?? ''}',
-                      textAlign: TextAlign.end,
-                      style: AppText.caption(context),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            Padding(padding: const EdgeInsets.only(right: 12), child: _memberRow(context, member, top)),
           if (pending > 0)
             Text(
               tr('{0} eingeladen, noch nicht dabei', [pending]),
@@ -578,7 +546,9 @@ class _NewChallengeScreenState extends ConsumerState<NewChallengeScreen> {
           );
       if (mounted) Navigator.of(context).pop();
     } on Object catch (error) {
-      setState(() => _error = error is AIClientError ? error.message : '$error');
+      if (mounted) {
+        setState(() => _error = userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.')));
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }

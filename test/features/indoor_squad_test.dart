@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:aironludi/app/deep_links.dart';
+import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
@@ -13,13 +14,18 @@ import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/indoor/squad_controller.dart';
 import 'package:aironludi/features/indoor/squad_lobby_screen.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
+import 'package:aironludi/features/social/social_views.dart';
 import 'package:aironludi/platform/notifications.dart';
+import 'package:aironludi/services/account/account_service.dart';
+import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/services/routing/route_weather_service.dart';
 import 'package:aironludi/services/routing/routing_providers.dart';
+import 'package:aironludi/services/squads/squad_service.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -209,6 +215,50 @@ final class _SquadWorker {
   }
 }
 
+final class _HeldLobbyWorker {
+  final pollArrived = Completer<void>();
+  final _pollAnswer = Completer<HttpResponse>();
+  var _lobbyRequests = 0;
+
+  late final transport = FakeHttpTransport((request) {
+    final code = request.url.pathSegments.last;
+    if (request.method == 'GET' && code == 'ABC234') {
+      _lobbyRequests += 1;
+      if (_lobbyRequests == 1) return _squad(code);
+      if (_lobbyRequests > 2) return _squad(code, status: 'none');
+      pollArrived.complete();
+      return _pollAnswer.future;
+    }
+    if (request.method == 'GET' && code == 'XYZ789') return _squad(code);
+    if (request.method == 'GET') return _json({'squads': <Object?>[], 'events': <Object?>[]});
+    return _json({'ok': true});
+  });
+
+  static HttpResponse _json(Object body, {int status = 200}) => HttpResponse(status, utf8.encode(jsonEncode(body)));
+
+  static HttpResponse _squad(String code, {String status = 'joined'}) => _json({
+    'squad': {
+      'code': code,
+      'title': 'Squad $code',
+      'host': {'username': 'mia', 'displayName': 'Mia'},
+      'isHost': false,
+      'status': status,
+      'expiresIn': 36000,
+      'length': 0,
+      'loop': false,
+      'limit': <String, Object?>{},
+      'hasRoute': false,
+      'members': <Object?>[],
+    },
+  });
+
+  void answerPoll() => _pollAnswer.complete(_squad('ABC234'));
+
+  void breakPoll() => _pollAnswer.completeError(StateError('errno 7'));
+
+  void failPoll() => _pollAnswer.complete(_json({'error': 'Diesen Squad gibt es nicht (mehr).'}, status: 404));
+}
+
 Future<void> _guidelines(WidgetTester tester) async {
   expect(tester.takeException(), isNull);
   await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
@@ -217,6 +267,87 @@ Future<void> _guidelines(WidgetTester tester) async {
 }
 
 void main() {
+  group('Späte Antwort des Wartebereichs', () {
+    late CoachDatabase db;
+    late SettingsStore settings;
+    late _HeldLobbyWorker worker;
+    late SquadController squads;
+
+    setUp(() async {
+      db = CoachDatabase(NativeDatabase.memory());
+      settings = await SettingsStore.open(db);
+      await settings.setString(SettingsKeys.workerURL, _worker);
+      worker = _HeldLobbyWorker();
+      final ai = AIClient(
+        secrets: Secrets.memory({SecretKey.accountSession: 's1.lena'}),
+        settings: settings,
+        transport: worker.transport,
+      );
+      squads = SquadController(
+        service: SquadService(
+          ai: ai,
+          account: AccountService(ai: ai, settings: settings, device: 'Test'),
+        ),
+        settings: settings,
+        tick: const Duration(milliseconds: 1),
+      );
+      expect(await squads.open('ABC234'), isTrue);
+      squads.watchLobby();
+      await worker.pollArrived.future;
+      squads.stopLobby();
+    });
+
+    tearDown(() async {
+      squads.dispose();
+      await settings.close();
+      await db.close();
+    });
+
+    test('nach dem Verlassen: der Squad bleibt geschlossen', () async {
+      expect(await squads.leave(), isTrue);
+      worker.answerPoll();
+      await pumpEventQueue();
+      expect(squads.squad, isNull);
+    });
+
+    test('nach dem Öffnen eines anderen Squads: der andere bleibt', () async {
+      expect(await squads.open('XYZ789'), isTrue);
+      worker.answerPoll();
+      await pumpEventQueue();
+      expect(squads.squad?.code, 'XYZ789');
+    });
+
+    test('nach Verlassen und erneutem Öffnen desselben Squads: der neue Stand bleibt', () async {
+      expect(await squads.leave(), isTrue);
+      expect(await squads.open('ABC234'), isTrue);
+      worker.answerPoll();
+      await pumpEventQueue();
+      expect(squads.squad?.status, SquadStatus.none);
+    });
+
+    test('als Fehler nach Verlassen und erneutem Öffnen desselben Squads: keine Meldung', () async {
+      expect(await squads.leave(), isTrue);
+      expect(await squads.open('ABC234'), isTrue);
+      worker.failPoll();
+      await pumpEventQueue();
+      expect(squads.squad?.code, 'ABC234');
+      expect(squads.error, isNull);
+    });
+
+    test('unbekannter Fehler beim Abgleich: eigener Satz', () async {
+      worker.breakPoll();
+      await pumpEventQueue();
+      expect(squads.error, 'Der Abgleich hat nicht geklappt.');
+    });
+
+    test('als Fehler nach dem Verlassen: keine Meldung', () async {
+      expect(await squads.leave(), isTrue);
+      worker.failPoll();
+      await pumpEventQueue();
+      expect(squads.error, isNull);
+    });
+  });
+
   late FakeTrainerTransport transport;
   late MemoryIndoorRouteStore store;
   late _SquadWorker worker;
@@ -303,6 +434,63 @@ void main() {
     await tester.runAsync(() => container.read(maxHeartRateProvider.future));
     return container;
   }
+
+  testWidgets('Lobby: Mitglied zum Sperren und Melden öffnen; der gemeinsame Start schließt Profil und Lobby', (
+    tester,
+  ) async {
+    final container = await open(tester);
+    worker
+      ..lenaHost = false
+      ..members.clear()
+      ..members['lena'] = 'joined'
+      ..members['mia'] = 'joined'
+      ..workout = {
+        'title': 'Intervalle',
+        'erg': true,
+        'segments': [
+          {'s': 600, 'a': 700, 'k': 'interval'},
+        ],
+      };
+    container
+        .read(incomingLinkProvider.notifier)
+        .open(Uri.parse('coach://squad?worker=${Uri.encodeComponent(_worker)}&code=abc234'));
+    await tester.pumpAndSettle();
+    final mia = find.byKey(const ValueKey('quads:squad-mitglied:mia'));
+    await tester.scrollUntilVisible(mia, 200, scrollable: find.byType(Scrollable).first);
+    expect(tester.widget<ListTile>(find.byKey(const ValueKey('quads:squad-mitglied:lena'))).onTap, isNull);
+    await tapCentered(tester, mia);
+    expect(find.byType(PersonScreen), findsOneWidget);
+    expect(find.text('Sperren'), findsOneWidget);
+    expect(find.text('Person melden'), findsOneWidget);
+
+    worker.startAt = now.add(const Duration(seconds: 8));
+    for (var i = 0; i < 12; i++) {
+      await second(tester);
+    }
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(container.read(indoorRideProvider).phase, RidePhase.riding);
+    expect(find.byType(PersonScreen), findsNothing);
+    expect(find.byType(SquadLobbyScreen), findsNothing);
+    container.read(indoorRideProvider).finish();
+    await tester.pumpAndSettle();
+    container.read(indoorRideProvider).reset();
+    await second(tester);
+    container.read(squadProvider).close();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Squad beitreten auf Englisch: Beispielcode ohne „z. B.“', (tester) async {
+    await open(tester);
+    L10n.language = AppLanguage.english;
+    addTearDown(() => L10n.language = AppLanguage.german);
+    final join = find.byKey(const ValueKey('quads:squad-beitreten'));
+    await tester.scrollUntilVisible(join, 200);
+    await tester.ensureVisible(join);
+    await tester.pumpAndSettle();
+    await tester.tap(join);
+    await tester.pumpAndSettle();
+    expect(find.text('e.g. ABC 234'), findsOneWidget);
+  });
 
   testWidgets('Squad erstellen, Mia einladen, gemeinsam starten, Mia live auf Karte, Profil und in der Liste', (
     tester,

@@ -28,12 +28,15 @@ class CoachChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: AppColors.badgeTint),
+      borderRadius: BorderRadius.circular(20),
+    ),
     child: Text(
       text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: AppText.caption(context).copyWith(fontWeight: FontWeight.w600, color: color),
+      style: AppText.caption(context).copyWith(fontWeight: FontWeight.w600, color: AppColors.textOn(context, color)),
     ),
   );
 }
@@ -128,7 +131,10 @@ class NowSection extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(focus.headline, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                        WholeWordsText(
+                          focus.headline,
+                          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                        ),
                         // Nur, wenn es nicht die Überschrift wiederholt („Normal trainieren“ / „Erholung: Normal trainieren“).
                         if (focus.level == null)
                           Text(tr('Noch keine Erholungswerte für heute'), style: secondary)
@@ -145,14 +151,15 @@ class NowSection extends ConsumerWidget {
               // Die Begründung der Ampel – nicht der Belastungsring darüber (Rückmeldung vom 02.12.2026).
               if (focus.why case final why?)
                 _IconLine(Icons.info_outline, switch (focus.level) {
-                  RecoveryLevel.locker || RecoveryLevel.pause => tr('Grund: {0}', [why]),
+                  RecoveryLevel.locker || RecoveryLevel.pause => MorningCheck.causeText(why),
                   _ => why,
                 }, secondary),
               if (focus.conflict case final conflict?)
                 _IconLine(
                   Icons.sync_problem,
                   conflict,
-                  AppText.footnote(context).copyWith(fontWeight: FontWeight.w500, color: AppColors.of(context).caution),
+                  AppText.footnote(context)
+                      .copyWith(fontWeight: FontWeight.w500, color: AppColors.of(context).cautionText),
                 ),
               if (snapshot.isFromYesterday)
                 _IconLine(
@@ -160,7 +167,7 @@ class NowSection extends ConsumerWidget {
                   tr('Noch keine {0} für heute – Einordnung mit den Werten von gestern.', [
                     AppTerms.pick(tr('Garmin-Werte'), tr('Werte')),
                   ]),
-                  AppText.footnote(context).copyWith(color: AppColors.of(context).caution),
+                  AppText.footnote(context).copyWith(color: AppColors.of(context).cautionText),
                 ),
               if (season)
                 Wrap(
@@ -312,7 +319,7 @@ class _FocusItemRowState extends State<FocusItemRow> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 2,
                     children: [
-                      Text(item.title, style: AppText.headline(context)),
+                      WholeWordsText(item.title, style: AppText.headline(context)),
                       if (item.target.isNotEmpty) Text(item.target, style: secondary),
                       if (item.chip.isNotEmpty)
                         CoachChip(
@@ -503,13 +510,13 @@ class SuggestionCard extends StatelessWidget {
             _IconLine(
               Icons.verified_user_outlined,
               tr('Planregeln geprüft: kein neuer Konflikt'),
-              AppText.caption(context).copyWith(color: AppColors.of(context).good),
+              AppText.caption(context).copyWith(color: AppColors.of(context).goodText),
             ),
           for (final hint in suggestion.conflicts)
             _IconLine(
               Icons.warning,
               hint.message,
-              AppText.caption(context).copyWith(color: AppColors.of(context).caution),
+              AppText.caption(context).copyWith(color: AppColors.of(context).cautionText),
             ),
           Wrap(
             spacing: 8,
@@ -518,7 +525,7 @@ class SuggestionCard extends StatelessWidget {
               if (adjust case final adjust?) OutlinedButton(onPressed: adjust, child: Text(tr('Anpassen'))),
               TextButton(
                 onPressed: dismiss,
-                child: Text(tr('Verwerfen'), style: TextStyle(color: AppColors.of(context).alert)),
+                child: Text(tr('Verwerfen'), style: TextStyle(color: AppColors.of(context).alertText)),
               ),
             ],
           ),
@@ -530,9 +537,11 @@ class SuggestionCard extends StatelessWidget {
 
 /// Sonntags: Soll/Ist der Woche, Belastung, Höhepunkte.
 class WeeklyReviewSection extends StatelessWidget {
-  const WeeklyReviewSection({super.key, required this.review});
+  const WeeklyReviewSection({super.key, required this.review, required this.onOverview, this.status});
 
   final WeeklyReview review;
+  final VoidCallback onOverview;
+  final String? status;
 
   String get _loadText {
     final load = review.load;
@@ -578,6 +587,13 @@ class WeeklyReviewSection extends StatelessWidget {
             leading: const Icon(Icons.star, color: AppPalette.amber),
             title: Text(line),
           ),
+        ListTile(
+          leading: const Icon(Icons.calendar_view_week),
+          title: Text(tr('Diese Woche, Ziele und Verlauf')),
+          subtitle: status == null ? null : Text(status!),
+          trailing: const DisclosureChevron(),
+          onTap: onOverview,
+        ),
         ListTile(
           leading: const Icon(Icons.edit_calendar),
           title: Text(tr('Nächste Woche planen')),
@@ -674,7 +690,7 @@ class _HintChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: color.withValues(alpha: 0.15),
+    color: color.withValues(alpha: AppColors.badgeTint),
     shape: const StadiumBorder(),
     child: InkWell(
       customBorder: const StadiumBorder(),
@@ -685,10 +701,10 @@ class _HintChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 6,
           children: [
-            Icon(icon, size: 16, color: color),
+            Icon(icon, size: 16, color: AppColors.textOn(context, color)),
             Text(
               text,
-              style: TextStyle(fontWeight: FontWeight.w500, color: color),
+              style: TextStyle(fontWeight: FontWeight.w500, color: AppColors.textOn(context, color)),
             ),
           ],
         ),

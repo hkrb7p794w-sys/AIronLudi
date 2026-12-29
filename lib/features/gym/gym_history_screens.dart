@@ -96,6 +96,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
   Widget build(BuildContext context) {
     final session = _record.session;
     final connect = ref.watch(garminConnectProvider);
+    final settings = ref.watch(coachSettingsProvider).gym;
     return Scaffold(
       appBar: AppBar(
         title: Text(tr(session.title)),
@@ -167,9 +168,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
                 for (final (index, set) in exercise.sets.indexed)
                   LabeledRow(
                     label: tr('Satz {0}', [index + 1]),
-                    value: set.weightKg > 0
-                        ? tr('{0} kg × {1}', [GermanFormat.number(set.weightKg), set.reps])
-                        : tr('{0} Wdh.', [set.reps]),
+                    value: exerciseSetValues(set, of: exercise, settings: settings),
                   ),
               ],
             ),
@@ -347,29 +346,34 @@ class _GymHistoryScreenState extends ConsumerState<GymHistoryScreen> {
                 ),
               ],
             ),
-          for (final record in shown)
-            Dismissible(
-              key: ValueKey(record.session.id),
-              direction: DismissDirection.endToStart,
-              background: Container(
-                color: AppColors.of(context).alert,
-                alignment: Alignment.centerRight,
-                padding: const EdgeInsets.only(right: 16),
-                child: const Icon(Icons.delete, color: AppPalette.onColor),
-              ),
-              confirmDismiss: (_) => _confirmDelete(),
-              onDismissed: (_) async {
-                setState(() => _loaded = [..._records]..remove(record));
-                await ref.read(gymRepositoryProvider).delete(record.session.id);
-              },
-              child: SessionRow(
-                record: record,
-                onTap: () async {
-                  await Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => SessionDetailScreen(record: record)));
-                  await _load();
-                },
-              ),
+          if (shown.isNotEmpty)
+            FormSection(
+              children: [
+                for (final record in shown)
+                  Dismissible(
+                    key: ValueKey(record.session.id),
+                    direction: DismissDirection.endToStart,
+                    background: Container(
+                      color: AppColors.of(context).alert,
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 16),
+                      child: const Icon(Icons.delete, color: AppPalette.onColor),
+                    ),
+                    confirmDismiss: (_) => _confirmDelete(),
+                    onDismissed: (_) async {
+                      setState(() => _loaded = [..._records]..remove(record));
+                      await ref.read(gymRepositoryProvider).delete(record.session.id);
+                    },
+                    child: SessionRow(
+                      record: record,
+                      onTap: () async {
+                        await Navigator.of(context)
+                            .push(MaterialPageRoute<void>(builder: (_) => SessionDetailScreen(record: record)));
+                        await _load();
+                      },
+                    ),
+                  ),
+              ],
             ),
           if (older > 0)
             FormSection(
@@ -467,15 +471,12 @@ class _CalendarSection extends StatelessWidget {
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
-                        getTitlesWidget: (value, meta) => SideTitleWidget(
+                        reservedSize: AxisLabel.reservedSize(context),
+                        getTitlesWidget: (value, meta) => AxisBarTick(
                           meta: meta,
-                          // Große Schrift: nur jede zweite Woche, sonst liegen die Daten übereinander.
-                          child: hasLargeText(context) && value.toInt().isEven
-                              ? const SizedBox.shrink()
-                              : CompactText(
-                                  dateFormat('d.M.').format(weeks[value.toInt()].monday.referenceDate),
-                                  style: AppText.caption(context),
-                                ),
+                          index: value.toInt(),
+                          count: weeks.length,
+                          label: (index) => dateFormat('d.M.').format(weeks[index].monday.referenceDate),
                         ),
                       ),
                     ),
@@ -600,6 +601,7 @@ class _ProgressRow extends StatelessWidget {
       ProgressStatus.restart => (tr('Wiedereinstieg'), AppColors.of(context).caution),
       _ => null,
     };
+    final unit = gym.gym.exercise(item.exerciseID)?.tracking == ExerciseTracking.time ? ' s' : '';
     return ListTile(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -613,9 +615,9 @@ class _ProgressRow extends StatelessWidget {
           '{1} · Ziel {2}–{3}',
           [
             item.weightKg > 0 ? tr('{0} kg', [GermanFormat.number(item.weightKg)]) : tr('Körpergewicht'),
-            item.reps.join('/'),
+            '${item.reps.join('/')}$unit',
             item.target.lower,
-            item.target.upper,
+            '${item.target.upper}$unit',
           ],
         ),
       ),

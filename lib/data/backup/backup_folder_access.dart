@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:coach_core/coach_core.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
@@ -27,7 +28,13 @@ final class IosBackupFolderAccess implements BackupFolderAccess {
 
   @override
   Future<({String name, String bookmark})?> pick() async {
-    final result = await _channel.invokeMapMethod<String, String>('pickBackupFolder');
+    final Map<String, String>? result;
+    try {
+      result = await _channel.invokeMapMethod<String, String>('pickBackupFolder');
+    } on PlatformException catch (error) {
+      if (error.code != 'busy') rethrow;
+      throw BackupFolderError(error.message ?? tr('Die Auswahl ist gerade nicht möglich.'));
+    }
     final name = result?['name'];
     final bookmark = result?['bookmark'];
     return name == null || bookmark == null ? null : (name: name, bookmark: bookmark);
@@ -50,8 +57,10 @@ final class IosBackupFolderAccess implements BackupFolderAccess {
         'name': name,
         'previousName': previousName,
       });
-    } on PlatformException catch (error) {
-      throw BackupFolderError(error.message ?? error.code);
+    } on PlatformException {
+      throw BackupFolderError(
+        tr('Der Ordner ließ sich nicht beschreiben. Prüfe den freien Speicher oder wähle den Ordner neu.'),
+      );
     } finally {
       await folder.delete(recursive: true);
     }

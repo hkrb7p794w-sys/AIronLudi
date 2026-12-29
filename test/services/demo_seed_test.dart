@@ -1,4 +1,5 @@
 // Demo-Modus (Roast F-1): Demo-Daten füllen einen Benutzer, `coach.demo` macht das App-Modell zum Demo-Modell.
+import 'package:aironludi/data/backup/backup_service.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/preferences.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
@@ -52,5 +53,25 @@ void main() {
     expect(metrics.length, 35);
     expect(await container.read(mealRepositoryProvider).day(today), isNotEmpty);
     expect(container.read(coachSettingsProvider).profile.onboardingDone, isTrue);
+  });
+
+  test('Sicherung nimmt coach.demo nicht mit und spielt es auch aus alten Dateien nicht ein', () async {
+    final storage = await AppStorage.open(executor: NativeDatabase.memory(), secrets: InMemorySecretStore());
+    addTearDown(storage.database.close);
+    final service = BackupService(storage.database, storage.settings);
+    await storage.settings.setBool(SettingsKeys.demo, true);
+    expect((await service.make()).settings, isNot(contains(SettingsKeys.demo)));
+
+    await storage.settings.remove(SettingsKeys.demo);
+    await service.restore(
+      AppBackup(
+        createdAt: DateTime.utc(2026, 11, 15),
+        settings: const {SettingsKeys.demo: BackupBool(true)},
+        gym: const [],
+        meals: const [],
+        foods: const [],
+      ),
+    );
+    expect(storage.settings.boolValue(SettingsKeys.demo), isFalse);
   });
 }

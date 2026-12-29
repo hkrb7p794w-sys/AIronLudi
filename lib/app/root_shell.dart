@@ -351,6 +351,14 @@ class _RootShellState extends ConsumerState<RootShell> {
     if (!model.isDemo) await _step('Zurückkehren: Wochenanalyse', () => ref.read(weeklyAnalysisProvider).runIfDue());
   }
 
+  Future<void> _morningCheckChanged() async {
+    final widgets = ref.read(widgetPublisherProvider);
+    await _step('Morgen-Check: Widgets', widgets.publish);
+    await _step('Morgen-Check: Ausdauerplan', () => ref.read(enduranceControllerProvider).recoveryChanged());
+    await _step('Morgen-Check: Erinnerungen', () => ref.read(appModelProvider).refreshReminders());
+    await _step('Morgen-Check: Widgets', widgets.publish);
+  }
+
   bool _trained = false;
   bool _synced = false;
 
@@ -538,7 +546,11 @@ class _RootShellState extends ConsumerState<RootShell> {
     final shell = widget.shell;
     final incoming = ref.watch(socialServiceProvider).incomingCount;
     ref.listen(reminderServiceProvider, (_, reminders) => _presentReminder(reminders));
-    ref.listen(languageProvider, (_, _) => unawaited(ref.read(widgetPublisherProvider).publish()));
+    ref.listen(languageProvider, (_, _) {
+      unawaited(ref.read(notificationCenterProvider)?.updateLanguage());
+      unawaited(ref.read(appModelProvider).refreshReminders());
+      unawaited(ref.read(widgetPublisherProvider).publish());
+    });
     ref.listen(incomingLinkProvider, (_, uri) => _presentLink(uri));
     ref.listen(gymControllerProvider, (_, gym) {
       _updateWorkoutActivity(gym);
@@ -554,6 +566,10 @@ class _RootShellState extends ConsumerState<RootShell> {
       ..listen(
         coachSettingsProvider.select((settings) => (settings.reminders, settings.sleep.reminder, settings.supplements)),
         (_, _) => unawaited(ref.read(appModelProvider).refreshReminders()),
+      )
+      ..listen(
+        coachSettingsProvider.select((settings) => settings.morningChecks.checks.lastOrNull),
+        (_, _) => unawaited(_morningCheckChanged()),
       )
       ..listen(
         coachSettingsProvider.select((settings) => settings.reminders.squadEvent),

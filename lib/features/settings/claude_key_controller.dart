@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/settings/coach_settings.dart';
 import '../../services/ai/ai_client.dart';
+import '../../ui/error_text.dart';
 
 /// Ergebnis der letzten Aktion auf der Seite „Eigener Claude-Key“.
 final class ClaudeKeyStatus {
@@ -106,7 +107,7 @@ final class ClaudeKeyController extends ChangeNotifier {
       status = ClaudeKeyStatus(error.message);
       return false;
     } on Object catch (error) {
-      status = ClaudeKeyStatus('$error');
+      status = ClaudeKeyStatus(userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.')));
       return false;
     } finally {
       isBusy = false;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { sha256Hex } from "../src/accounts";
 import { ensureSchema } from "../src/db";
 import { handle } from "../src/index";
+import { planOf } from "../src/purchases";
 import type { Env } from "../src/types";
 import { env, fakeDeps, geminiText, jsonResponse } from "./helpers";
 import { memoryDatabase } from "./sqlite";
@@ -305,6 +306,124 @@ describe("Stand nachführen", () => {
     expect((await ask(lena, "daily_note")).status).toBe(200);
     expect((await ask(lena, "daily_note")).status).toBe(200);
     expect(calls).toHaveLength(2);
+  });
+
+  it("fragt nach dem Ablauf sofort, auch kurz nach der letzten Prüfung", async () => {
+    const { account, link, ask, setApple, advance, calls } = await setup();
+    const lena = await account("lena");
+    setApple({ status: 1, expires: NOW + HOUR / 2 });
+    await link(lena);
+    setApple({ status: 1, expires: NOW + 30 * DAY });
+    advance(HOUR / 2 + 1000);
+    expect((await ask(lena, "daily_note")).status).toBe(200);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("fragt bei einem Ausfall nach dem Ablauf erst nach fünf Minuten erneut, danach stündlich", async () => {
+    const { account, link, ask, setApple, setDown, advance, calls } = await setup();
+    const lena = await account("lena");
+    setApple({ status: 1, expires: NOW + HOUR / 2 });
+    await link(lena);
+    const askedAfter = async (minutes: number) => {
+      advance(minutes * 60 * 1000);
+      await ask(lena, "ping");
+      return calls.length;
+    };
+    setDown(true);
+    expect(await askedAfter(31)).toBe(2);
+    expect(await askedAfter(4)).toBe(2);
+    expect(await askedAfter(1)).toBe(3);
+    setDown(false);
+    expect(await askedAfter(5)).toBe(4);
+    expect(await askedAfter(59)).toBe(4);
+    expect(await askedAfter(1)).toBe(5);
+  });
+
+  it("hält bei einem Ausfall die letzte Prüfung fest und merkt nur den nächsten Versuch vor", async () => {
+    const { db, account, link, ask, setDown, advance } = await setup();
+    const lena = await account("lena");
+    await link(lena);
+    const state = () => db.raw.prepare("SELECT checked_at, retry_at FROM purchases").get();
+    setDown(true);
+    advance(DAY);
+    await ask(lena, "ping");
+    expect(state()).toEqual({ checked_at: NOW, retry_at: NOW + DAY + 5 * 60 * 1000 });
+    setDown(false);
+    advance(5 * 60 * 1000);
+    await ask(lena, "ping");
+    expect(state()).toEqual({ checked_at: NOW + DAY + 5 * 60 * 1000, retry_at: 0 });
+  });
+
+  it("fragt bei gleichzeitigen Anfragen nur einmal nach", async () => {
+    const { db, account, link, setApple, calls } = await setup();
+    setApple({ status: 1, expires: NOW + HOUR / 2 });
+    await link(await account("lena"));
+    let asked = 0;
+    const deps = {
+      ...fakeDeps([], NOW + HOUR),
+      fetch: (async () => {
+        asked++;
+        return new Response("kaputt", { status: 503 });
+      }) as unknown as typeof fetch,
+    };
+    const plan = () => planOf({ ...env, ...STORES }, db, "lena", deps);
+    await Promise.all([plan(), plan(), plan()]);
+    expect(calls).toHaveLength(1);
+    expect(asked).toBe(1);
+  });
+
+  it("versucht es nach 60 Tagen bei einem Ausfall nur noch einmal", async () => {
+    const { account, link, ask, setDown, advance, calls } = await setup();
+    const lena = await account("lena");
+    await link(lena);
+    setDown(true);
+    advance(100 * DAY);
+    await ask(lena, "ping");
+    advance(HOUR);
+    await ask(lena, "ping");
+    expect(calls).toHaveLength(2);
+  });
+
+  it("ergänzt die Spalte für den nächsten Versuch in einer vorhandenen Datenbank", async () => {
+    const db = memoryDatabase();
+    db.raw.exec(
+      `CREATE TABLE purchases (store TEXT NOT NULL, id TEXT NOT NULL, account_id TEXT NOT NULL,
+         expires_at INTEGER NOT NULL, checked_at INTEGER NOT NULL, PRIMARY KEY (store, id))`,
+    );
+    db.raw.prepare("INSERT INTO purchases VALUES ('apple', '100', 'lena', 2, 1)").run();
+    await ensureSchema(db);
+    await ensureSchema({ ...db });
+    expect(db.raw.prepare("SELECT checked_at, retry_at FROM purchases").get()).toEqual({
+      checked_at: 1,
+      retry_at: 0,
+    });
+  });
+
+  it("fragt nach einem Ausfall vor dem Ablauf auch nach mehr als 60 Tagen noch einmal", async () => {
+    const { account, link, ask, setApple, setDown, advance, calls } = await setup();
+    const lena = await account("lena");
+    setApple({ status: 1, expires: NOW + 2 * DAY });
+    await link(lena);
+    setDown(true);
+    advance(25 * HOUR);
+    await ask(lena, "ping");
+    setDown(false);
+    setApple({ status: 1, expires: NOW + 200 * DAY });
+    advance(90 * DAY);
+    expect((await ask(lena, "daily_note")).status).toBe(200);
+    expect(calls).toHaveLength(3);
+  });
+
+  it("vergisst den vorgemerkten Versuch, wenn der Kauf neu verbunden wird", async () => {
+    const { db, account, link, ask, setDown, advance } = await setup();
+    const lena = await account("lena");
+    await link(lena);
+    setDown(true);
+    advance(DAY);
+    await ask(lena, "ping");
+    setDown(false);
+    await link(lena);
+    expect(db.raw.prepare("SELECT retry_at FROM purchases").get()).toEqual({ retry_at: 0 });
   });
 
   it("merkt eine Rückerstattung spätestens nach einem Tag", async () => {

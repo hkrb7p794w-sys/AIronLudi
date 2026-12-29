@@ -1,22 +1,31 @@
 // Reiter „Heute“: Jetzt dran, Regel-Notiz, Wochenübersicht mit eigenen Zielen, Auslassen für diese Woche.
+import 'package:aironludi/app/day_change.dart';
+import 'package:aironludi/app/edition.dart';
 import 'package:aironludi/app/router.dart';
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/repositories/metrics_repository.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/ai/ai_screen.dart';
+import 'package:aironludi/features/health/health_screen.dart';
 import 'package:aironludi/features/today/today_dashboard_editor.dart';
 import 'package:aironludi/features/today/today_screen.dart';
 import 'package:aironludi/features/today/week_overview.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/services/store/subscription_service.dart';
+import 'package:aironludi/ui/balance_card.dart';
+import 'package:aironludi/ui/kpi_ring.dart';
 import 'package:aironludi/ui/liquid.dart';
+import 'package:aironludi/ui/strain_card.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/drift.dart' show QueryExecutor, QueryInterceptor, ApplyInterceptor;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
+import '../support/fake_store.dart';
 
 /// Datenbank, deren Tageswerte sich nicht lesen lassen, solange [fail] gesetzt ist.
 final class _FailingMetrics extends QueryInterceptor {
@@ -29,16 +38,74 @@ final class _FailingMetrics extends QueryInterceptor {
   }
 }
 
+final class _FixedDay extends CurrentDay {
+  _FixedDay(this.day);
+
+  final CalendarDay day;
+
+  @override
+  CalendarDay build() => day;
+
+  @override
+  void check() {}
+}
+
+Future<void> _openOn(WidgetTester tester, CalendarDay day) async {
+  tester.view.physicalSize = const Size(1170, 9000);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    await tester.runAsync(() => _start([currentDayProvider.overrideWith(() => _FixedDay(day))])) as Widget,
+  );
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+  await tester.pumpAndSettle();
+}
+
+Future<Widget> _start([List<Override> overrides = const []]) =>
+    app(onboarded: true, overrides: [appStoreProvider.overrideWith((ref) => FakeStore()), ...overrides]);
+
 void main() {
+  testWidgets('Store: Platzhalter ohne Ringe, Balken öffnen dasselbe wie die Ringe', (tester) async {
+    tester.view.physicalSize = const Size(1170, 9000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      await tester.runAsync(() => _start([editionProvider.overrideWithValue(AppEdition.store)])) as Widget,
+    );
+    await tester.pump();
+    final placeholder = find.bySemanticsLabel('Heute wird geladen');
+    expect(placeholder, findsOneWidget);
+    expect(find.byType(BalanceCard), findsOneWidget);
+    expect(find.byType(ProgressRing), findsNothing);
+
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(placeholder, findsNothing);
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Belastung: ')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DailyStrainDetails), findsOneWidget);
+    Navigator.of(tester.element(find.byType(DailyStrainDetails))).pop();
+    await tester.pumpAndSettle();
+    for (final title in ['Schlaf', 'Erholung']) {
+      await tester.tap(find.bySemanticsLabel(RegExp('^$title: ')));
+      await tester.pumpAndSettle();
+      expect(find.byType(HealthScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(HealthScreen))).pop();
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('Laden und Fehler: Platzhalter, dann Karte mit „Erneut versuchen“; der neue Versuch lädt', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1170, 6000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     final failing = _FailingMetrics();
     final db = CoachDatabase(NativeDatabase.memory().interceptWith(failing));
     await tester.pumpWidget(
-      await tester.runAsync(
-        () => app(onboarded: true, overrides: [metricsRepositoryProvider.overrideWithValue(MetricsRepository(db))]),
-      ) as Widget,
+      await tester.runAsync(() => _start([metricsRepositoryProvider.overrideWithValue(MetricsRepository(db))]))
+          as Widget,
     );
     await tester.pump();
     // Bis die Daten gelesen sind: Ringe ohne Wert statt leerer Seite.
@@ -63,12 +130,15 @@ void main() {
   });
 
   testWidgets('Belastung läuft über den Tag mit: neue Aktivität ohne Garmin-Abruf zählt sofort', (tester) async {
-    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    tester.view.physicalSize = const Size(1170, 6000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(await tester.runAsync(_start) as Widget);
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel(RegExp(r'^Belastung: 0,0')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Belastung: ${AppTerms.strain(0)},')), findsOneWidget);
     expect(container.read(appModelProvider).lastSync, isNull);
 
     // Wie ein Health- oder WHOOP-Import am Nachmittag: nur die Datenbank ändert sich, kein Garmin-Abruf.
@@ -86,16 +156,16 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
     expect(container.read(appModelProvider).lastSync, isNull);
-    expect(find.bySemanticsLabel(RegExp(r'^Belastung: 0,0')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Belastung: ${AppTerms.strain(0)},')), findsNothing);
     expect(find.bySemanticsLabel(RegExp(r'^Belastung: [1-9]')), findsOneWidget);
   });
 
   testWidgets('persönliches Profil: Jetzt dran, Notiz ohne KI, Woche, auslassen', (tester) async {
     // Höher als ein iPhone: vor 12 Uhr steht der Morning Report über „Jetzt dran“.
-    tester.view.physicalSize = const Size(1170, 3600);
+    tester.view.physicalSize = const Size(1170, 9000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpWidget(await tester.runAsync(_start) as Widget);
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
     final settings = container.read(coachSettingsProvider);
@@ -113,12 +183,11 @@ void main() {
 
     expect(find.byType(TodayScreen), findsOneWidget);
     expect(find.textContaining('JETZT DRAN'), findsOneWidget);
-    // Oben drei Ringe: Schlaf, Erholung, Belastung (0–21); die Detailkarte zur Belastung ist standardmäßig aus.
     expect(find.text('Schlaf'), findsOneWidget);
     expect(find.text('Erholung'), findsOneWidget);
     expect(find.text('Belastung'), findsOneWidget);
     expect(find.text('MEINE BELASTUNG HEUTE'), findsNothing);
-    expect(find.textContaining('Verbinde in den Einstellungen eine Datenquelle'), findsOneWidget);
+    expect(find.textContaining('damit die App deine Erholung einordnen kann.'), findsOneWidget);
     expect(find.text('Quelle verbinden'), findsOneWidget);
     // „Warum?“ steht in den KI-Empfehlungen; auf „Heute“ nur der erste Punkt als Vorschau.
     expect(find.text('WARUM?'), findsNothing);
@@ -198,7 +267,7 @@ void main() {
     tester.view.physicalSize = const Size(1170, 3600);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpWidget(await tester.runAsync(_start) as Widget);
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
     final settings = container.read(coachSettingsProvider);
@@ -221,10 +290,10 @@ void main() {
   });
 
   testWidgets('Ernährung heute: übrige Kalorien und „Mahlzeit erfassen“ führt zum Erfassen', (tester) async {
-    tester.view.physicalSize = const Size(1170, 4200);
+    tester.view.physicalSize = const Size(1170, 6000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpWidget(await tester.runAsync(_start) as Widget);
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
     container.read(coachSettingsProvider).nutrition = NutritionSettings()
@@ -244,7 +313,7 @@ void main() {
   });
 
   testWidgets('Abruffehler: Quelle, „Erneut versuchen“ ruft ab, danach verschwindet der Fehler', (tester) async {
-    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true)) as Widget);
+    await tester.pumpWidget(await tester.runAsync(_start) as Widget);
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
     final model = container.read(appModelProvider);
@@ -270,5 +339,19 @@ void main() {
     expect(model.syncErrors, isEmpty);
     expect(find.text('Abruf hat nicht geklappt'), findsNothing);
     expect(find.text('Erneut versuchen'), findsNothing);
+  });
+  testWidgets('Sonntags ersetzt der Wochenrückblick die Karte „Woche“, das Ziel bleibt erreichbar', (tester) async {
+    await _openOn(tester, const CalendarDay(2026, 12, 27));
+    expect(find.text('WOCHENRÜCKBLICK'), findsOneWidget);
+    expect(find.text('WOCHE'), findsNothing);
+    await tester.tap(find.text('Diese Woche, Ziele und Verlauf'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WeekOverviewScreen), findsOneWidget);
+  });
+
+  testWidgets('An anderen Tagen bleibt die Karte „Woche“', (tester) async {
+    await _openOn(tester, const CalendarDay(2026, 12, 28));
+    expect(find.text('WOCHENRÜCKBLICK'), findsNothing);
+    expect(find.text('WOCHE'), findsOneWidget);
   });
 }

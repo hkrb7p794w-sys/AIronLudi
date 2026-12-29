@@ -1,3 +1,4 @@
+import '../units/units.dart';
 import 'meal.dart';
 import 'meal_category.dart';
 import 'nutrient.dart';
@@ -25,6 +26,13 @@ final class HydrationTotal {
 /// Lebensmitteln (Suppe, Obst, Joghurt). Das Ziel von ~35 ml je kg (`NutritionPlanner`) entspricht der gesamten
 /// Wasserzufuhr; laut EFSA (2010) stammen davon üblicherweise rund 20 % aus Lebensmitteln.
 abstract final class Hydration {
+  static double get glass => Units.isImperial ? _wholeMilliliters(8) : 250;
+
+  static List<double> get amounts =>
+      Units.isImperial ? [8.0, 12.0, 16.0, 24.0].map(_wholeMilliliters).toList() : [150, 200, 250, 330, 500, 750, 1000];
+
+  static double _wholeMilliliters(double fluidOunces) => Units.toMilliliters(fluidOunces).roundToDouble();
+
   /// Wasser einer Position in ml: der Wasserwert je 100 g (BLS, KI, Open Food Facts) oder bei Getränken ohne Angabe
   /// die Menge selbst (1 ml ≈ 1 g). Lebensmittel ohne Angabe zählen nicht (keine Schätzung).
   static double milliliters(MealItem item) {

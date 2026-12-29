@@ -77,8 +77,8 @@ class ExerciseLabel extends StatelessWidget {
               motion: match.motion,
               involvement: MuscleMap.involvement(shown.id, group: shown.group),
             ),
-      title: Text(tr(exercise.name)),
-      subtitle: detail.isEmpty ? null : Text(detail),
+      title: WholeWordsText(tr(exercise.name)),
+      subtitle: detail.isEmpty ? null : WholeWordsText(detail),
       trailing: locked ? Icon(Icons.lock_outline, semanticLabel: tr('gesperrt')) : trailing,
       selected: selected,
       onTap: onTap,
@@ -182,7 +182,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
               child: CompactText(tr('Hinzufügen')),
             ),
         ],
-        bottom: ExerciseSearchBar(controller: _search, hint: tr('Übung suchen')),
+        bottom: ExerciseSearchBar(controller: _search, hint: tr('Übung suchen'), height: searchRowHeight(context)),
       ),
       // Im Daumenbereich, sobald etwas gewählt ist.
       bottomNavigationBar: _selected.isEmpty

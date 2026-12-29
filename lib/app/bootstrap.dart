@@ -55,7 +55,9 @@ Future<ProviderContainer> createAppContainer({
   LocalUser? user,
   UserSession? session,
   bool background = false,
+  String storeTest = AppEdition.storeTestValue,
 }) async {
+  AppEdition.checkBuild(storeTest: storeTest);
   final preferences = await SharedPreferencesWithCache.create(cacheOptions: const SharedPreferencesWithCacheOptions());
   // Lebensmitteltabelle im Hintergrund laden; bis dahin bleiben KI-Schätzungen stehen (wie ohne Treffer). Sie ist für
   // alle gleich (mitgelieferte Daten, keine Nutzerdaten).
@@ -91,5 +93,6 @@ Future<ProviderContainer> createAppContainer({
   );
   // Auch ohne Oberfläche (Mitteilungen, Widgets, Siri) in der gewählten Sprache.
   container.read(languageProvider);
+  await notificationCenter?.updateLanguage().catchError((Object _) {});
   return container;
 }

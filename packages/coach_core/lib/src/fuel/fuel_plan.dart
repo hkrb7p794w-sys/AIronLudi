@@ -871,7 +871,7 @@ abstract final class FuelPlanner {
     }
     final shortfall = [
       for (final item in plan.packing)
-        if (item.inStock > 0 && item.toBuy > 0) '${item.toBuy} × ${item.product.name}',
+        if (item.inStock > 0 && item.toBuy > 0) '${item.toBuy} × ${item.product.label}',
     ];
     if (shortfall.isNotEmpty) {
       notes.add(FuelNote(tr('Vorrat reicht nicht ganz – noch kaufen: {0}.', [shortfall.join(', ')])));

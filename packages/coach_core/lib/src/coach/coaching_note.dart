@@ -7,6 +7,7 @@ import '../json/json_value.dart';
 import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
+import 'morning_check.dart';
 import 'recommendation.dart';
 import 'recovery_level.dart';
 import 'season_plan.dart';
@@ -115,7 +116,12 @@ abstract final class CoachingNote {
   ];
 
   /// Erholungsblock: im Modus „reduziert“ ohne Rohwerte (wie `vitals_block` im Altbestand).
-  static List<String> vitals(DailyMetrics? metrics, {required PrivacyMode privacy}) {
+  static List<String> vitals(DailyMetrics? metrics, {required PrivacyMode privacy}) => [
+    ..._measuredVitals(metrics, privacy: privacy),
+    ?metrics?.reportedContext(includesNumbers: privacy == PrivacyMode.full),
+  ];
+
+  static List<String> _measuredVitals(DailyMetrics? metrics, {required PrivacyMode privacy}) {
     if (metrics == null) return ['keine Erholungsdaten für heute'];
     final status = switch (metrics.hrvStatus) {
       final status? => RecoveryEvaluator.hrvStatusGerman[status] ?? status,
@@ -123,7 +129,7 @@ abstract final class CoachingNote {
     };
     switch (privacy) {
       case PrivacyMode.full:
-        final sleep = metrics.sleepHours;
+        final sleep = metrics.sleepIsReported ? null : metrics.sleepHours;
         return [
           'Ruhepuls: ${_number(metrics.restingHeartRate, ' bpm')}',
           'HRV letzte Nacht: ${_number(metrics.hrvLastNightAverage, ' ms')}, 7-Tage-Schnitt '
@@ -133,7 +139,7 @@ abstract final class CoachingNote {
               '${_number(metrics.sleepScore, '')}',
         ];
       case PrivacyMode.reduced:
-        final sleepSeconds = metrics.sleepSeconds;
+        final sleepSeconds = metrics.sleepIsReported ? null : metrics.sleepSeconds;
         return [
           'HRV-Status (7-Tage-Schnitt vs. Normalbereich): $status',
           'Schlaf: ${_band(sleepSeconds == null ? null : sleepSeconds / 3600, const [(6, 'kurz'), (7.5, 'normal')], otherwise: 'gut')}',
@@ -147,7 +153,9 @@ abstract final class CoachingNote {
 
   static List<String> neutralReasons(Recommendation recommendation, DailyMetrics? metrics) => [
     for (final reason in recommendation.reasons)
-      if (_starts(reason, 'HRV 7-Tage-Schnitt') && reason.contains(' ms'))
+      if (MorningCheck.isReason(reason))
+        metrics?.reportedContext(includesNumbers: false) ?? 'eigene Angabe, nicht gemessen'
+      else if (_starts(reason, 'HRV 7-Tage-Schnitt') && reason.contains(' ms'))
         'HRV 7-Tage-Schnitt unter deinem üblichen Bereich'
       else if (_starts(reason, 'Ruhepuls'))
         'Ruhepuls deutlich über deinem 7-Tage-Schnitt'
@@ -167,7 +175,7 @@ abstract final class CoachingNote {
   static List<String> fallback(Recommendation recommendation, {required PlanState plan}) {
     final lines = [
       '${recommendation.label}: ${recommendation.advice}',
-      tr('Grund: {0}.', [recommendation.reasons.join('; ')]),
+      '${MorningCheck.causeText(recommendation.reasons.join('; '))}.',
     ];
     final today = [for (final item in plan.todayFixed) item.text];
     if (today.isNotEmpty) lines.add(tr('Heute laut Wochenrahmen: {0}.', [today.join(', ')]));

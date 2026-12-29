@@ -180,8 +180,6 @@ const routesEnglish = <String, String>{
   'Bitte zuerst einen Startpunkt wählen: Adresse, Standort oder Pin auf der Karte.':
       'Please choose a starting point first: address, location or pin on the map.',
   'Wegenetz wird abgefragt …': 'Querying path network …',
-  '{0} Die öffentlichen Routing-Server sind gerade nicht erreichbar – bitte gleich noch einmal versuchen.':
-      '{0} The public routing servers are unavailable right now – please try again in a moment.',
   'VORSCHLÄGE': 'SUGGESTIONS',
   'Neu würfeln': 'Shuffle',
   'Das Ziel liegt weiter als die Wunschdistanz – kürzer geht es nicht.':
@@ -406,7 +404,6 @@ const routesEnglish = <String, String>{
   'Anspruchsvolle Bergwege (SAC {0})': 'Demanding mountain trails (SAC {0})',
   'Bergwege (SAC 2)': 'Mountain trails (SAC 2)',
   '{0} m Treppen': '{0} m of steps',
-  'Overpass hat die Abfrage abgebrochen: {0}': 'Overpass cancelled the request: {0}',
   'Keine Stundenwerte': 'No hourly values',
   'klar': 'clear',
   'leicht bewölkt': 'partly cloudy',
@@ -462,7 +459,8 @@ const routesEnglish = <String, String>{
   'Rundweg': 'Loop',
   'Hin & zurück': 'Out & back',
   'Zum Ziel': 'To a destination',
-  'Frei geplant': 'Freely planned',
+  'Gezeichnet': 'Drawn',
+  'Distanz {0}, Dauer {1}': 'Distance {0}, duration {1}',
   'Wald & Natur': 'Forest & nature',
   'Wald- und Forstwege, Trails, Parks': 'Forest tracks, trails, parks',
   'Am Wasser': 'By the water',
@@ -511,4 +509,32 @@ const routesEnglish = <String, String>{
   'links': 'left',
   'wenden': 'turn around',
   'Höhenprofil: von {0} bis {1}, {2} Anstieg': 'Elevation profile: from {0} to {1}, {2} of climbing',
+  'Route zeichnen': 'Draw a route',
+  'Punkte antippen oder mit dem Finger über die Karte fahren': 'Tap points or trace a line on the map with your finger',
+  'Gespeicherte Routen erscheinen hier. Lade eine GPX-Datei oder zeichne eine Route.':
+      'Saved routes appear here. Load a GPX file or draw a route.',
+  'Gespeichert, aber ohne Höhenmeter: Die Datei enthält keine Höhen.':
+      'Saved, but without ascent: the file has no elevation data.',
+  'Schwierigkeit': 'Difficulty',
+  'Favorit oder Koordinaten': 'Favourite or coordinates',
+  'Die Adresssuche ist nicht verfügbar. Nimm einen Favoriten, Koordinaten oder einen Pin auf der Karte.':
+      'Address search isn’t available. Use a favourite, coordinates or a pin on the map.',
+  'Start: Standort nutzen oder Karte lange drücken.': 'Start: use your location or long-press the map.',
+  'Ziel: Karte lange drücken.': 'Destination: long-press the map.',
+  'Schwierigkeit {0}. Kondition {1}: {2}. {3}': 'Difficulty {0}. Fitness {1}: {2}. {3}',
+  'Die Route wird vom bisherigen Ende geradeaus bis zu dieser Adresse verlängert.':
+      'The route is extended in a straight line from its current end to this address.',
+  'Punkt gewählt: verschieben oder löschen.': 'Point selected: move or delete it.',
+  'Tippe den Start auf der Karte an.': 'Tap the start on the map.',
+  'Weiterzeichnen: Die Linie geht am Ende weiter.': 'Keep drawing: the line continues from its end.',
+  '{0} Gebiete': '{0} areas',
+  'Route laden oder zeichnen': 'Load or draw a route',
+  '„{0}“ gespeichert. Die Datei hat keine Höhen, deshalb ist die Strecke flach.':
+      '“{0}” saved. The file has no elevation data, so the course is flat.',
+  'Der Router ist gerade gestört.': 'The router is having problems right now.',
+  'Die Abbiegehinweise sind gerade nicht abrufbar.': 'Turn directions are not available right now.',
+  'Die Wegdaten sind gerade nicht abrufbar.': 'Way data is not available right now.',
+  'Keine Abbiegehinweise.': 'No turn directions.',
+  'Overpass hat die Abfrage abgebrochen.': 'Overpass cancelled the request.',
+  'Wegdaten nicht gefunden.': 'Way data not found.',
 };

@@ -4,6 +4,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../data/settings/settings_store.dart';
+import '../../ui/error_text.dart';
 import '../account/account_service.dart';
 import '../ai/ai_client.dart';
 
@@ -89,6 +90,9 @@ base class SocialService extends ChangeNotifier {
     notifyListeners();
   }
 
+  final Set<String> _blocked = {};
+  bool isBlocked(String username) => _blocked.contains(username);
+
   SocialFriends friends = SocialFriends();
   List<SocialPost> feed = [];
   bool hasMore = true;
@@ -127,7 +131,8 @@ base class SocialService extends ChangeNotifier {
     return posts.contains(null) ? null : posts.nonNulls.toList();
   }
 
-  static String _message(Object error) => error is AIClientError ? error.message : '$error';
+  static String _message(Object error) =>
+      userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
 
   // Laden
 
@@ -140,9 +145,10 @@ base class SocialService extends ChangeNotifier {
     await Future<void>.value();
     notifyListeners();
     try {
-      friends = await _get('friends', SocialFriends.fromJson);
+      final loaded = await _get('friends', SocialFriends.fromJson);
+      friends = _without(loaded, _blocked);
       final page = await _get('feed', (json) => _posts(json, 'posts'));
-      feed = page;
+      feed = _unblocked(page);
       hasMore = page.length >= pageSize;
       lastError = null;
     } on Object catch (error) {
@@ -162,7 +168,7 @@ base class SocialService extends ChangeNotifier {
       final before = '${last.millisecondsSinceEpoch}';
       final page = await _get('feed', (json) => _posts(json, 'posts'), query: {'before': before});
       final known = {for (final post in feed) post.id};
-      feed = [...feed, ...page.where((post) => !known.contains(post.id))];
+      feed = [...feed, ..._unblocked(page).where((post) => !known.contains(post.id))];
       hasMore = page.length >= pageSize;
     } on Object catch (error) {
       lastError = _message(error);
@@ -195,15 +201,38 @@ base class SocialService extends ChangeNotifier {
   /// Entfernen, ablehnen oder eigene Anfrage zurückziehen.
   Future<void> removeFriend(String username) async {
     await _send('friends/${escape(username)}', method: 'DELETE');
+    _forget(username);
     await refresh();
   }
 
   Future<void> block(String username) async {
     await _send('blocks/${escape(username)}', method: 'POST');
+    _blocked.add(username);
+    _forget(username);
+    feed = _unblocked(feed);
+    notifyListeners();
     await refresh();
   }
 
-  Future<void> unblock(String username) => _send('blocks/${escape(username)}', method: 'DELETE');
+  Future<void> unblock(String username) async {
+    await _send('blocks/${escape(username)}', method: 'DELETE');
+    _blocked.remove(username);
+    notifyListeners();
+  }
+
+  void _forget(String username) {
+    friends = _without(friends, {username});
+    notifyListeners();
+  }
+
+  static SocialFriends _without(SocialFriends all, Set<String> usernames) {
+    List<SocialPerson> others(List<SocialPerson> people) =>
+        people.where((person) => !usernames.contains(person.username)).toList();
+    return SocialFriends(friends: others(all.friends), incoming: others(all.incoming), outgoing: others(all.outgoing));
+  }
+
+  List<SocialPost> _unblocked(List<SocialPost> posts) =>
+      posts.where((post) => !_blocked.contains(post.author.username)).toList();
 
   // Beiträge
 

@@ -100,14 +100,19 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
     _bike.clear();
   }
 
-  void _done() {
+  int? get _distanceMeters {
+    if (_distance.text == _km(_s.distanceMeters)) return _s.distanceMeters;
     final km = parseNumber(_distance.text);
+    return km == null || km <= 0 ? null : (km * Units.splitMeters).round();
+  }
+
+  void _done() {
     final swim = parseNumber(_swim.text)?.round();
     final bike = parseNumber(_bike.text)?.round();
     final triathlon = _s.sport == FuelSport.triathlon;
     final result = _s.copyWith(
       title: _title.text.trim(),
-      distanceMeters: () => km == null || km <= 0 ? null : (km * Units.splitMeters).round(),
+      distanceMeters: () => _distanceMeters,
       swimMinutes: () => triathlon && swim != null && swim > 0 ? swim : null,
       bikeMinutes: () => triathlon && bike != null && bike > 0 ? bike : null,
     );
@@ -136,27 +141,24 @@ class _FuelScenarioScreenState extends ConsumerState<FuelScenarioScreen> {
   }
 
   Future<void> _pickDuration() async {
-    final controller = TextEditingController(text: _clock(_s.minutes));
-    final minutes = await showDialog<int>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('Dauer')),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.datetime,
-          decoration: InputDecoration(helperText: tr('h:mm oder Minuten, z. B. 1:45 oder 105')),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(_parseDuration(controller.text)),
-            child: const Text('OK'),
-          ),
-        ],
+    final minutes = await showTextDialog<int>(
+      context,
+      initial: _clock(_s.minutes),
+      title: tr('Dauer'),
+      content: (context, controller) => TextField(
+        controller: controller,
+        autofocus: true,
+        keyboardType: TextInputType.datetime,
+        decoration: InputDecoration(helperText: tr('h:mm oder Minuten, z. B. 1:45 oder 105')),
       ),
+      actions: (context, controller) => [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Abbrechen'))),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_parseDuration(controller.text)),
+          child: const Text('OK'),
+        ),
+      ],
     );
-    controller.dispose();
     if (minutes != null && minutes >= 10 && minutes <= 24 * 60) _set(_s.copyWith(minutes: minutes));
   }
 

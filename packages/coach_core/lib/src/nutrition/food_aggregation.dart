@@ -35,7 +35,10 @@ final class FoodIntake {
   int missingCount(Nutrient nutrient) => missing[nutrient] ?? 0;
 
   /// Keine Position hat einen Wert: unbekannt statt 0.
-  bool isUnknown(Nutrient nutrient) => itemCount > 0 && missingCount(nutrient) >= itemCount;
+  bool isUnknown(Nutrient nutrient) =>
+      itemCount > 0 && missingCount(nutrient) >= itemCount && !(nutrient == Nutrient.water && _hasFluid);
+
+  bool get _hasFluid => (totals[Nutrient.water] ?? 0) > 0;
 
   /// Einige Positionen ohne Wert: die Summe ist eine Untergrenze.
   bool isPartial(Nutrient nutrient) => missingCount(nutrient) > 0 && !isUnknown(nutrient);

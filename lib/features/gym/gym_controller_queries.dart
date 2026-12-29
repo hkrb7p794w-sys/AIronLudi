@@ -1,5 +1,8 @@
 part of 'gym_controller.dart';
 
+int? heldSetOn(LoggedExercise exercise, ({String exercise, int set})? holding) =>
+    holding != null && exercise.id == holding.exercise && !exercise.sets[holding.set].done ? holding.set : null;
+
 /// Was der Abschluss-Bildschirm nach dem Speichern zeigt.
 final class FinishedWorkout {
   FinishedWorkout({
@@ -49,6 +52,22 @@ final class FinishedWorkout {
 
 /// Abfragen ohne Zustandsänderung: Vorbelegung, Aufwärmen, letzte Leistungen, Live-Aktivität, Verlauf.
 extension GymControllerQueries on GymController {
+  ({String exercise, int set})? get lastDone => _locate(_lastDone);
+
+  ({String exercise, int set})? get holding => _locate(_hold?.set);
+
+  ({String exercise, int set, DateTime start})? get hold => switch ((holding, _hold)) {
+    (final position?, final hold?) => (exercise: position.exercise, set: position.set, start: hold.start),
+    _ => null,
+  };
+
+  ({String exercise, int set})? _locate(_SetReference? reference) {
+    if (reference == null) return null;
+    final exercise = active?.exercises.where((exercise) => exercise.id == reference.exercise).firstOrNull;
+    final index = exercise?.sets.indexWhere((set) => set.id == reference.set) ?? -1;
+    return index < 0 ? null : (exercise: reference.exercise, set: index);
+  }
+
   /// Gewicht und Wiederholungen für den nächsten Besuch: Steigerung nur, wenn die Regel es sagt und die Tagesampel
   /// nicht dagegen spricht; sonst wie beim letzten Mal; ohne Verlauf wie im Plan. Ist „Gewichte automatisch anpassen“
   /// aus, gilt das Gewicht aus dem Plan.
@@ -200,10 +219,14 @@ extension GymControllerQueries on GymController {
       GymStats.recentPerformances(exerciseID, sessions: sessions, limit: limit);
 
   /// Nächster offener Satz wie auf der Fokus-Karte.
-  FlowPosition? get currentPosition => switch (active) {
-    final session? => WorkoutFlow.current(session, preferring: focusExerciseID),
-    null => null,
-  };
+  FlowPosition? get currentPosition {
+    final session = active;
+    if (session == null) return null;
+    final position = WorkoutFlow.current(session, preferring: focusExerciseID);
+    if (position == null) return null;
+    final held = heldSetOn(session.exercises[position.exercise], holding);
+    return held == null ? position : FlowPosition(exercise: position.exercise, set: held);
+  }
 
   /// Stand der Live-Aktivität (Port von `GymViewModel.liveState`). Keine Live-Aktivität, solange nur geöffnet und noch
   /// kein Satz gemacht ist.

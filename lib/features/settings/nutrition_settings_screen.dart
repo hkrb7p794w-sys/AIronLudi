@@ -47,14 +47,12 @@ class NutritionSettingsScreen extends ConsumerWidget {
                 onTap: () =>
                     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NutritionGoalScreen())),
               ),
-              StackingTile(
-                title: Text(tr('Ernährungsweise')),
-                trailing: DropdownButton<Diet>(
-                  value: nutrition.diet,
-                  underline: const SizedBox.shrink(),
-                  items: [for (final diet in Diet.values) DropdownMenuItem(value: diet, child: Text(diet.label))],
-                  onChanged: (diet) => change((value) => value.diet = diet ?? value.diet),
-                ),
+              MenuPickerTile<Diet>(
+                title: tr('Ernährungsweise'),
+                value: nutrition.diet,
+                values: Diet.values,
+                label: (diet) => diet.label,
+                onChanged: (diet) => change((value) => value.diet = diet),
               ),
             ],
           ),
@@ -183,11 +181,16 @@ class NutritionSettingsScreen extends ConsumerWidget {
             ],
           ),
           FormSection(
-            footer: tr(
-              'Farbig und in voller Breite: Serie und je Mahlzeit ein Ring mit „+“ zum Eintragen (Live-Aktivität). '
-              'Das System blendet sie nach einigen Stunden aus; beim nächsten Öffnen der App ist sie wieder da. Dort '
-              'auch: Erinnerung an Mahlzeiten auf dem Sperrbildschirm statt als Mitteilung.',
-            ),
+            footer: ref.watch(mealsReplaceNotificationsProvider)
+                ? tr(
+                    'Farbig und in voller Breite: Serie und je Mahlzeit ein Ring mit „+“ zum Eintragen (Live-Aktivität). '
+                    'Das System blendet sie nach einigen Stunden aus; beim nächsten Öffnen der App ist sie wieder da. Dort '
+                    'auch: Erinnerung an Mahlzeiten auf dem Sperrbildschirm statt als Mitteilung.',
+                  )
+                : tr(
+                    'Als dauerhafte, lautlose Mitteilung: Serie, Kalorien je Mahlzeit und ein Knopf zum Eintragen. Dort auch: '
+                    'nächste Mahlzeit auf dem Sperrbildschirm, zusätzlich zur Mitteilung.',
+                  ),
             children: [
               ListTile(
                 title: Text(tr('Sperrbildschirm')),

@@ -12,6 +12,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../app_test.dart' show app;
 
@@ -173,6 +174,7 @@ void main() {
       return detail;
     });
     expect(find.text('Erneut versuchen'), findsOneWidget);
+    expect(find.text('Die Werte des Trainings konnten nicht geladen werden. Prüfe die Verbindung.'), findsOneWidget);
     await tester.tap(find.text('Erneut versuchen'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
@@ -209,4 +211,79 @@ void main() {
     expect(detail.activity!.averageHeartRate, 152);
     expect(detail.report!.laps, hasLength(8));
   });
+
+  testWidgets('Geteilte Einheit: Haltezeit in Sekunden, Unterstützung mit Gewicht', (tester) async {
+    await _open(
+      tester,
+      const Scaffold(
+        body: Column(
+          children: [
+            SharedExercisesSection(
+              exercise: SharedExercise(name: 'Plank (Unterarmstütz)', sets: [SharedSet(reps: 60, weightKg: 0)]),
+            ),
+            SharedExercisesSection(
+              exercise: SharedExercise(name: 'Klimmzug', sets: [SharedSet(reps: 8, weightKg: -20)]),
+            ),
+            SharedExercisesSection(
+              exercise: SharedExercise(name: 'Wandsitz', timed: true, sets: [SharedSet(reps: 45, weightKg: 0)]),
+            ),
+          ],
+        ),
+      ),
+      () async => null,
+    );
+    expect(find.text('60 s'), findsOneWidget);
+    expect(find.text('-20 kg × 8'), findsOneWidget);
+    expect(find.text('45 s'), findsOneWidget);
+  });
+
+  for (final recorded in [false, true]) {
+    final what = recorded ? 'Aufzeichnung mit verknüpfter Einheit' : 'eigene Einheit';
+    testWidgets('Automatisches Teilen, $what: eigene Zeit-Übung ist gekennzeichnet', (tester) async {
+      final social = await _open(tester, const SizedBox(), () async => null);
+      final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar, skipOffstage: false)));
+      final custom = ExerciseInfo.custom(
+        name: 'Wandsitz',
+        group: MuscleGroup.legs,
+        equipment: Equipment.bodyweight,
+        tracking: ExerciseTracking.time,
+      );
+      final coach = container.read(coachSettingsProvider);
+      coach.gym = coach.gym..addCustom(custom);
+      final autoShare = container.read(socialAutoShareProvider);
+      await tester.runAsync(() async {
+        final now = DateTime.now();
+        await autoShare.setEnabled(true, now: now.subtract(const Duration(hours: 3)));
+        final session = GymSession(
+          workoutKey: null,
+          title: 'Halten',
+          start: now.subtract(const Duration(hours: 1)),
+          exercises: [
+            LoggedExercise(
+              exerciseID: custom.id,
+              name: custom.name,
+              group: custom.group,
+              sets: [LoggedSet(reps: 45, weightKg: 0, done: true)],
+            ),
+          ],
+        )..end = now.subtract(const Duration(minutes: 30));
+        await container.read(gymRepositoryProvider).save(session);
+        if (recorded) {
+          await container
+              .read(activityRepositoryProvider)
+              .upsert(
+                GarminActivity(9)
+                  ..typeKey = 'strength_training'
+                  ..startLocal = DateFormat('yyyy-MM-dd HH:mm:ss').format(session.start)
+                  ..durationSeconds = 1800,
+              );
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await autoShare.run(now: now);
+      });
+      final detail = WorkoutDetail.fromJson(social.shared.single['detail'])!;
+      expect(detail.activity != null, recorded);
+      expect(detail.exercises.single.timed, isTrue);
+    });
+  }
 }

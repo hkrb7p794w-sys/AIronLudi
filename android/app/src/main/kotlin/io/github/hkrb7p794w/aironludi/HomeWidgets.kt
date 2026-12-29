@@ -14,9 +14,12 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONArray
@@ -27,6 +30,23 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+object WidgetEdition {
+    const val IS_STORE = false
+
+    val defaultTile = if (IS_STORE) "steps" else "bodyBattery"
+    val defaultMetric = if (IS_STORE) "restingHeartRate" else "bodyBattery"
+    private val hidden = if (IS_STORE) setOf("bodyBattery", "stress") else emptySet()
+    private val bars = if (IS_STORE) setOf("sleep", "recovery", "strain") else emptySet()
+
+    fun offers(key: String) = key !in hidden
+
+    fun showsBar(key: String) = key in bars
+
+    fun label(title: String) = if (IS_STORE) title else title.uppercase(Locale.GERMANY)
+
+    fun slotLabel(index: Int) = "${if (IS_STORE) tr("Wert") else "Ring"} ${index + 1}"
+}
 
 /**
  * Homescreen-Widgets unter Android (Gegenstück zu `HomeWidgets.swift`): Heute, Erholung & Belastung, Ernährung
@@ -105,15 +125,38 @@ object WidgetData {
         else String.format(NativeText.locale, "%.1f", rounded)
     }
 
-    fun liters(milliliters: Double) = "${decimal(milliliters / 1000)} l"
+    private const val MILLILITERS_PER_FLUID_OUNCE = 29.5735295625
+
+    fun waterNumber(milliliters: Double, fluidOunces: Boolean): String =
+        if (fluidOunces) number(milliliters / MILLILITERS_PER_FLUID_OUNCE) else decimal(milliliters / 1000)
+
+    fun water(milliliters: Double, fluidOunces: Boolean) =
+        "${waterNumber(milliliters, fluidOunces)} ${if (fluidOunces) "fl oz" else "l"}"
+
+    fun showsFluidOunces(snapshot: JSONObject?) = snapshot?.optBoolean("waterInFluidOunces", false) ?: false
 
     private val weekdays get() = listOf(tr("Mo"), tr("Di"), tr("Mi"), tr("Do"), tr("Fr"), tr("Sa"), tr("So"))
 
     fun weekday(day: LocalDate) = weekdays[day.dayOfWeek.value - 1]
 
     /** „Sa, 11.09.2027“ (wie `RaceText.date` unter iOS). */
-    fun date(day: LocalDate): String =
-        String.format(Locale.ROOT, if (NativeText.isEnglish) "%s, %02d/%02d/%d" else "%s, %02d.%02d.%d", weekday(day), day.dayOfMonth, day.monthValue, day.year)
+    fun date(day: LocalDate): String = when {
+        !NativeText.isEnglish ->
+            String.format(Locale.ROOT, "%s, %02d.%02d.%d", weekday(day), day.dayOfMonth, day.monthValue, day.year)
+        isAmerican -> "${weekday(day)}, ${dayAndMonth(day)}, ${day.year}"
+        else -> "${weekday(day)}, ${dayAndMonth(day)} ${day.year}"
+    }
+
+    fun dayAndMonth(day: LocalDate): String {
+        if (!NativeText.isEnglish) return String.format(Locale.ROOT, "%02d.%02d.", day.dayOfMonth, day.monthValue)
+        val month = englishMonths[day.monthValue - 1]
+        return if (isAmerican) "$month ${day.dayOfMonth}" else "${day.dayOfMonth} $month"
+    }
+
+    private val englishMonths =
+        listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+    private val isAmerican get() = Locale.getDefault().country == "US"
 
     fun days(from: LocalDate, to: LocalDate): Int = (to.toEpochDay() - from.toEpochDay()).toInt()
 
@@ -174,6 +217,7 @@ class WidgetDisplay(context: Context) {
     }
 
     val snapshot: JSONObject? = WidgetData.snapshot(context)
+    val fluidOunces = WidgetData.showsFluidOunces(snapshot)
 
     /** Dunkles Systemdesign (Farben der Ringe und Kacheln passen sich an). */
     val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -313,6 +357,7 @@ data class WidgetRing(
     val title: String,
     val value: String,
     val route: String? = null,
+    val isBar: Boolean = false,
 )
 
 /** Zeichnet Ringe als Bild (RemoteViews kennen keine eigenen Zeichnungen). */
@@ -323,6 +368,17 @@ object WidgetRings {
         intArrayOf(R.id.widget_ring_title1, R.id.widget_ring_title2, R.id.widget_ring_title3, R.id.widget_ring_title4)
     private val values =
         intArrayOf(R.id.widget_ring_value1, R.id.widget_ring_value2, R.id.widget_ring_value3, R.id.widget_ring_value4)
+
+    private val bars = intArrayOf(R.id.widget_bar1, R.id.widget_bar2, R.id.widget_bar3, R.id.widget_bar4)
+    private val barValues =
+        intArrayOf(R.id.widget_bar_value1, R.id.widget_bar_value2, R.id.widget_bar_value3, R.id.widget_bar_value4)
+
+    private fun showBar(context: Context, views: RemoteViews, index: Int, ring: WidgetRing) {
+        views.setTextViewText(barValues[index], ring.value)
+        val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        views.setImageViewBitmap(bars[index], WidgetBars.bar(context, 56, 8, ring.fraction, ring.color, dark))
+    }
 
     fun bitmap(context: Context, fraction: Double?, color: Int): Bitmap {
         val size = (44 * context.resources.displayMetrics.density).toInt().coerceAtLeast(24)
@@ -357,10 +413,89 @@ object WidgetRings {
             views.setImageViewBitmap(images[index], bitmap(context, ring.fraction, ring.color))
             views.setTextViewText(titles[index], ring.title)
             views.setTextViewText(values[index], ring.value)
+            for (view in intArrayOf(images[index], values[index])) {
+                views.setViewVisibility(view, if (ring.isBar) View.GONE else View.VISIBLE)
+            }
+            for (view in intArrayOf(bars[index], barValues[index])) {
+                views.setViewVisibility(view, if (ring.isBar) View.VISIBLE else View.GONE)
+            }
+            if (ring.isBar) showBar(context, views, index, ring)
             if (ring.route != null) {
                 views.setOnClickPendingIntent(slots[index], WidgetTiles.click(context, ring.route, 200 + index))
             }
         }
+    }
+}
+
+object WidgetBars {
+    private const val DEFAULT_WIDTH = 250
+    private const val PADDING = 24
+    private const val BALANCE_HEIGHT = 22
+
+    fun contentWidth(context: Context, id: Int): Int {
+        val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
+        val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        return ((if (width > 0) width else DEFAULT_WIDTH) - PADDING).coerceIn(80, 600)
+    }
+
+    fun fitsCorner(context: Context, id: Int, text: String): Boolean {
+        val metrics = context.resources.displayMetrics
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.typeface = Typeface.DEFAULT_BOLD
+        paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, metrics)
+        return paint.measureText(text) <= contentWidth(context, id) * metrics.density / 2
+    }
+
+    fun fitsTitle(context: Context, id: Int) =
+        contentWidth(context, id) / context.resources.configuration.fontScale >= 200
+
+    fun bar(context: Context, widthDp: Int, heightDp: Int, fraction: Double?, color: Int, dark: Boolean): Bitmap {
+        val density = context.resources.displayMetrics.density
+        val bitmap = empty(widthDp * density, heightDp * density)
+        val bounds = RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
+        draw(Canvas(bitmap), bounds, fraction, color, dark, growsLeft = false)
+        return bitmap
+    }
+
+    fun balance(context: Context, widthDp: Int, left: TileValue, right: TileValue, dark: Boolean): Bitmap {
+        val density = context.resources.displayMetrics.density
+        val bitmap = empty(widthDp * density, BALANCE_HEIGHT * density)
+        val canvas = Canvas(bitmap)
+        val width = bitmap.width.toFloat()
+        val center = width / 2
+        val gap = 5 * density
+        val top = 3 * density
+        val bottom = 14 * density
+        draw(canvas, RectF(0f, top, center - gap, bottom), left.fraction, left.color, dark, growsLeft = true)
+        draw(canvas, RectF(center + gap, top, width, bottom), right.fraction, right.color, dark, growsLeft = false)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = if (dark) Color.WHITE else Color.rgb(28, 28, 30)
+        canvas.drawRect(center - density, 0f, center + density, 17 * density, paint)
+        paint.color = WidgetColors.neutral
+        val base = Path()
+        base.moveTo(center, 17 * density)
+        base.lineTo(center - 4 * density, BALANCE_HEIGHT * density)
+        base.lineTo(center + 4 * density, BALANCE_HEIGHT * density)
+        base.close()
+        canvas.drawPath(base, paint)
+        return bitmap
+    }
+
+    private fun empty(width: Float, height: Float): Bitmap =
+        Bitmap.createBitmap(width.toInt().coerceAtLeast(1), height.toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+
+    private fun draw(canvas: Canvas, bounds: RectF, fraction: Double?, color: Int, dark: Boolean, growsLeft: Boolean) {
+        val radius = bounds.height() / 2
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = RingWidget.track(dark)
+        canvas.drawRoundRect(bounds, radius, radius, paint)
+        val share = (fraction ?: 0.0).coerceIn(0.0, 1.0).toFloat()
+        if (share <= 0f) return
+        val length = (bounds.width() * share).coerceAtLeast(bounds.height())
+        val filled = if (growsLeft) RectF(bounds.right - length, bounds.top, bounds.right, bounds.bottom)
+        else RectF(bounds.left, bounds.top, bounds.left + length, bounds.bottom)
+        paint.color = color
+        canvas.drawRoundRect(filled, radius, radius, paint)
     }
 }
 
@@ -442,6 +577,10 @@ object WidgetTiles {
         "hidden" to tr("Leer (ausblenden)"),
     )
 
+    fun optionsFor(fluidOunces: Boolean) = options.filter { WidgetEdition.offers(it.first) }.map { (key, name) ->
+        key to if (fluidOunces && key == ADD_WATER) tr("Wasser +8 fl oz (Knopf)") else name
+    }
+
     fun title(key: String) = when (key) {
         "training" -> "Training"
         "gym" -> "Gym"
@@ -479,7 +618,6 @@ object WidgetTiles {
         "protein", "water", "mealStreak", "carbs", "fat" -> "nutrition"
         "race" -> "plan"
         "capture" -> "logMeal"
-        // Kein Seitenziel: der Knopf trägt 250 ml ein (`WidgetRings`).
         "addWater" -> ADD_WATER
         "week" -> "week"
         "bodyBattery" -> "bodyBattery"
@@ -584,8 +722,8 @@ object WidgetTiles {
                 empty.copy(
                     fraction = ratio(water, number(nutrition, "waterTarget")),
                     color = Color.rgb(50, 173, 230),
-                    value = WidgetData.liters(water),
-                    short = WidgetData.decimal(water / 1000),
+                    value = WidgetData.water(water, display.fluidOunces),
+                    short = WidgetData.waterNumber(water, display.fluidOunces),
                 )
             }
             "week" -> {
@@ -648,7 +786,11 @@ object WidgetTiles {
                     short = "$it",
                 )
             } ?: empty
-            "addWater" -> value(display, "water", dark).copy(title = tr("Wasser"), value = "+ 250 ml", route = ADD_WATER)
+            "addWater" -> value(display, "water", dark).copy(
+                title = tr("Wasser"),
+                value = if (display.fluidOunces) "+8 fl oz" else "+ 250 ml",
+                route = ADD_WATER,
+            )
             "restingHeartRate" -> {
                 if (display.healthIsOld) return empty
                 val item = CoachWidget.healthItem(display, "restingHeartRate") ?: return empty
@@ -690,7 +832,6 @@ object WidgetTiles {
         else -> WidgetColors.neutral
     }
 
-    /** Ziel des Wasser-Knopfs: kein Link, sondern 250 ml eintragen. */
     const val ADD_WATER = "addWater"
 
     /** Rechts in der Kopfzeile: Serie mit Flamme, Body Battery mit Batterie, sonst Titel und Wert; „Leer“ → nichts. */
@@ -706,13 +847,12 @@ object WidgetTiles {
         return text to tile.route
     }
 
-    /** Klickziel einer Anzeige: Seite der App bzw. beim Wasser-Knopf 250 ml eintragen. */
     fun click(context: Context, route: String, code: Int): PendingIntent =
         if (route == ADD_WATER) WaterReceiver.pending(context) else WidgetData.open(context, route, code)
 
     fun ring(display: WidgetDisplay, key: String): WidgetRing {
         val value = value(display, key, display.night)
-        return WidgetRing(value.fraction, value.color, value.title, value.value, value.route)
+        return WidgetRing(value.fraction, value.color, value.title, value.value, value.route, WidgetEdition.showsBar(key))
     }
 }
 
@@ -745,6 +885,7 @@ object WidgetStyles {
     private val PRIMARY = intArrayOf(
         R.id.ring_streak, R.id.ring_battery, R.id.widget_headline, R.id.ring_value, R.id.ring_label,
         R.id.ring_value1, R.id.ring_value2, R.id.ring_value3, R.id.ring_label1, R.id.ring_label2, R.id.ring_label3,
+        R.id.widget_sleep_label,
     )
     private val SECONDARY = intArrayOf(
         R.id.ring_title, R.id.ring_caption, R.id.widget_vitals_left_label, R.id.widget_vitals_right_label,
@@ -808,7 +949,7 @@ abstract class CoachWidget(private val layout: Int, private val route: String) :
 class TodayWidget : CoachWidget(R.layout.widget_today, "today") {
     companion object {
         /** Einstellungsschlüssel und Standard der vier Anzeigen. */
-        val TODAY_SLOTS = listOf("slot1" to "training", "slot2" to "calories", "slot3" to "bodyBattery", "slot4" to "week")
+        val TODAY_SLOTS = listOf("slot1" to "training", "slot2" to "calories", "slot3" to WidgetEdition.defaultTile, "slot4" to "week")
     }
 
     override fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, id: Int) {
@@ -884,6 +1025,11 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
 
     override fun onDeleted(context: Context, ids: IntArray) = WidgetSettings.remove(context, ids)
 
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle?) {
+        super.onAppWidgetOptionsChanged(context, manager, id, options)
+        if (WidgetEdition.IS_STORE) onUpdate(context, manager, intArrayOf(id))
+    }
+
     /** [dark]: Farben für dunklen Grund (System dunkel oder Darstellung „Dunkel“). */
     abstract fun fill(
         context: Context,
@@ -921,16 +1067,17 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
         fun header(context: Context, views: RemoteViews, display: WidgetDisplay, id: Int) {
             val corners = listOf(
                 Triple(R.id.ring_streak, WidgetSettings.string(context, id, "topLeft", "streak"), 330),
-                Triple(R.id.ring_battery, WidgetSettings.string(context, id, "topRight", "bodyBattery"), 331),
+                Triple(R.id.ring_battery, WidgetSettings.string(context, id, "topRight", WidgetEdition.defaultTile), 331),
             )
             for ((view, key, code) in corners) {
                 val tile = WidgetTiles.value(display, key)
                 val text = when {
                     key == "hidden" || tile.short == "–" -> null
                     key == "streak" -> "🔥 ${tile.short}"
+                    WidgetEdition.IS_STORE && key == "steps" -> "👟 ${tile.short}"
                     key == "bodyBattery" -> if (view == R.id.ring_battery) "${tile.short} % 🔋" else "🔋 ${tile.short} %"
                     else -> "${tile.title} ${tile.short}"
-                }
+                }?.takeIf { !WidgetEdition.IS_STORE || WidgetBars.fitsCorner(context, id, it) }
                 views.show(view, text)
                 if (text != null) views.setOnClickPendingIntent(view, WidgetTiles.click(context, tile.route, code))
             }
@@ -1007,7 +1154,7 @@ abstract class RingWidget(private val layout: Int, private val route: String) : 
  * Übersicht (Gegenstück zu `VitalsHomeWidget`): außen Erholung, innen Belastung, darunter zwei frei wählbare
  * Zusatzwerte (Standard HRV und Aktivkalorien). Jeder Bereich öffnet seine Seite.
  */
-class VitalsWidget : RingWidget(R.layout.widget_vitals, "today") {
+class VitalsWidget : RingWidget(if (WidgetEdition.IS_STORE) R.layout.widget_balance else R.layout.widget_vitals, "today") {
     override fun fill(
         context: Context,
         views: RemoteViews,
@@ -1020,17 +1167,19 @@ class VitalsWidget : RingWidget(R.layout.widget_vitals, "today") {
         val outer = WidgetTiles.value(display, WidgetSettings.string(context, id, "outerRing", "recovery"), dark)
         val inner = WidgetTiles.value(display, WidgetSettings.string(context, id, "innerRing", "strain"), dark)
         views.setTextViewText(R.id.widget_vitals_recovery, outer.short)
-        views.setTextViewText(R.id.widget_vitals_recovery_label, outer.title.uppercase(Locale.GERMANY))
+        views.setTextViewText(R.id.widget_vitals_recovery_label, WidgetEdition.label(outer.title))
         views.setTextColor(R.id.widget_vitals_recovery, outer.color)
         views.setTextColor(R.id.widget_vitals_recovery_label, outer.color)
         views.setTextViewText(R.id.widget_vitals_strain, inner.short)
-        views.setTextViewText(R.id.widget_vitals_strain_label, inner.title.uppercase(Locale.GERMANY))
+        views.setTextViewText(R.id.widget_vitals_strain_label, WidgetEdition.label(inner.title))
         views.setTextColor(R.id.widget_vitals_strain, inner.color)
         views.setTextColor(R.id.widget_vitals_strain_label, inner.color)
         views.setImageViewBitmap(
             R.id.widget_vitals_rings,
-            rings(context, 96, listOf((outer.fraction ?: 0.0) to outer.color, (inner.fraction ?: 0.0) to inner.color), dark),
+            if (WidgetEdition.IS_STORE) WidgetBars.balance(context, WidgetBars.contentWidth(context, id), outer, inner, dark)
+            else rings(context, 96, listOf((outer.fraction ?: 0.0) to outer.color, (inner.fraction ?: 0.0) to inner.color), dark),
         )
+        if (WidgetEdition.IS_STORE) sleep(context, views, display, dark)
         views.setContentDescription(
             R.id.widget_vitals_rings,
             "${outer.title} ${outer.value}, ${inner.title} ${inner.value}",
@@ -1053,6 +1202,15 @@ class VitalsWidget : RingWidget(R.layout.widget_vitals, "today") {
             R.id.widget_vitals_right_label, R.id.widget_vitals_kcal, 303)
     }
 
+    private fun sleep(context: Context, views: RemoteViews, display: WidgetDisplay, dark: Boolean) {
+        val tile = WidgetTiles.value(display, "sleep", dark)
+        views.setTextViewText(R.id.widget_sleep_label, tile.title)
+        views.setTextViewText(R.id.widget_sleep_value, tile.short)
+        views.setTextColor(R.id.widget_sleep_value, tile.color)
+        views.setImageViewBitmap(R.id.widget_sleep_bar, WidgetBars.bar(context, 72, 6, tile.fraction, tile.color, dark))
+        views.setOnClickPendingIntent(R.id.widget_sleep, WidgetTiles.click(context, tile.route, 305))
+    }
+
     private fun detail(
         context: Context,
         views: RemoteViews,
@@ -1071,7 +1229,7 @@ class VitalsWidget : RingWidget(R.layout.widget_vitals, "today") {
         val tile = WidgetTiles.value(display, key)
         views.setViewVisibility(label, View.VISIBLE)
         views.setViewVisibility(value, View.VISIBLE)
-        views.setTextViewText(label, tile.title.uppercase(Locale.GERMANY))
+        views.setTextViewText(label, WidgetEdition.label(tile.title))
         views.setTextViewText(value, tile.short)
         val open = WidgetTiles.click(context, tile.route, code)
         views.setOnClickPendingIntent(label, open)
@@ -1080,7 +1238,8 @@ class VitalsWidget : RingWidget(R.layout.widget_vitals, "today") {
 }
 
 /** Drei frei wählbare Ringe nebeneinander (Gegenstück zu `RingsOverviewWidget`); jeder öffnet seine Seite. */
-class RingsOverviewWidget : RingWidget(R.layout.widget_rings_three, "today") {
+class RingsOverviewWidget :
+    RingWidget(if (WidgetEdition.IS_STORE) R.layout.widget_values_three else R.layout.widget_rings_three, "today") {
     override fun fill(
         context: Context,
         views: RemoteViews,
@@ -1089,7 +1248,9 @@ class RingsOverviewWidget : RingWidget(R.layout.widget_rings_three, "today") {
         id: Int,
         dark: Boolean,
     ) {
-        views.show(R.id.ring_title, if (WidgetSettings.bool(context, id, "showsTitle", true)) "AIRONLUDI" else null)
+        val showsTitle = WidgetSettings.bool(context, id, "showsTitle", true) &&
+            (!WidgetEdition.IS_STORE || WidgetBars.fitsTitle(context, id))
+        views.show(R.id.ring_title, if (showsTitle) "AIRONLUDI" else null)
         val slots = listOf(
             Triple("slot1" to "sleep", R.id.ring_slot1, intArrayOf(R.id.ring_image1, R.id.ring_value1, R.id.ring_label1)),
             Triple("slot2" to "recovery", R.id.ring_slot2, intArrayOf(R.id.ring_image2, R.id.ring_value2, R.id.ring_label2)),
@@ -1102,9 +1263,16 @@ class RingsOverviewWidget : RingWidget(R.layout.widget_rings_three, "today") {
             views.setViewVisibility(container, if (key == "hidden") View.GONE else View.VISIBLE)
             if (key == "hidden") continue
             val tile = WidgetTiles.value(display, key, dark)
-            views.setImageViewBitmap(ids[0], rings(context, 76, listOf((tile.fraction ?: 0.0) to tile.color), dark, 0.08f))
+            views.setImageViewBitmap(
+                ids[0],
+                if (WidgetEdition.IS_STORE) {
+                    WidgetBars.bar(context, WidgetBars.contentWidth(context, id) * 11 / 28, 10, tile.fraction, tile.color, dark)
+                } else {
+                    rings(context, 76, listOf((tile.fraction ?: 0.0) to tile.color), dark, 0.08f)
+                },
+            )
             views.setTextViewText(ids[1], tile.short)
-            views.setTextViewText(ids[2], tile.title.uppercase(Locale.GERMANY))
+            views.setTextViewText(ids[2], WidgetEdition.label(tile.title))
             views.setContentDescription(ids[0], "${tile.title} ${tile.value}")
             views.setOnClickPendingIntent(container, WidgetTiles.click(context, tile.route, 310 + index))
         }
@@ -1116,7 +1284,8 @@ class RingsOverviewWidget : RingWidget(R.layout.widget_rings_three, "today") {
 }
 
 /** Ein Wert groß im Ring (Gegenstück zu `SingleRingView`); Anzeige frei wählbar, Antippen öffnet ihre Seite. */
-abstract class SingleRingWidget(val defaultTile: String) : RingWidget(R.layout.widget_ring_single, "today") {
+abstract class SingleRingWidget(val defaultTile: String) :
+    RingWidget(if (WidgetEdition.IS_STORE) R.layout.widget_value_single else R.layout.widget_ring_single, "today") {
     private fun tile(context: Context, id: Int) = WidgetSettings.string(context, id, "tile", defaultTile)
 
     override fun rootRoute(context: Context, id: Int) =
@@ -1133,12 +1302,16 @@ abstract class SingleRingWidget(val defaultTile: String) : RingWidget(R.layout.w
         val tile = WidgetTiles.value(display, tile(context, id), dark)
         views.setImageViewBitmap(
             R.id.ring_image,
-            rings(context, 96, listOf((tile.fraction ?: 0.0) to tile.color), dark, 0.065f),
+            if (WidgetEdition.IS_STORE) {
+                WidgetBars.bar(context, WidgetBars.contentWidth(context, id), 12, tile.fraction, tile.color, dark)
+            } else {
+                rings(context, 96, listOf((tile.fraction ?: 0.0) to tile.color), dark, 0.065f)
+            },
         )
         views.setTextViewText(R.id.ring_value, tile.short)
         views.show(R.id.ring_caption, null)
         views.show(R.id.ring_note, null)
-        views.setTextViewText(R.id.ring_label, tile.title.uppercase(Locale.GERMANY))
+        views.show(R.id.ring_label, WidgetEdition.label(tile.title))
         views.setContentDescription(R.id.ring_image, "${tile.title} ${tile.value}")
     }
 
@@ -1203,6 +1376,10 @@ class NutritionWidget : CoachWidget(R.layout.widget_nutrition, "nutrition") {
 
     override fun fill(context: Context, views: RemoteViews, display: WidgetDisplay, id: Int) {
         headerCorner(context, views, display, WidgetSettings.string(context, id, "headerRight", "mealStreak"))
+        views.setTextViewText(
+            R.id.widget_button,
+            if (display.fluidOunces) "+8 fl oz" else "+ ${tr("250 ml Wasser")}",
+        )
         val nutrition = display.nutrition
         if (nutrition == null) {
             views.show(R.id.widget_headline, tr("Ernährung – App öffnen"))
@@ -1317,7 +1494,7 @@ class HealthWidget : CoachWidget(R.layout.widget_health, "health") {
             "stress" to "Stress",
         )
         // Gewählter Wert als Überschrift (Standard Body Battery), darunter bis zu vier Ringe.
-        val chosen = WidgetSettings.string(context, id, "metric", "bodyBattery")
+        val chosen = WidgetSettings.string(context, id, "metric", WidgetEdition.defaultMetric)
         val main = healthItem(display, chosen)
         views.show(
             R.id.widget_headline,
@@ -1325,18 +1502,21 @@ class HealthWidget : CoachWidget(R.layout.widget_health, "health") {
         )
         hideRows(views)
         val items = (0 until health.length()).mapNotNull { health.optJSONObject(it) }
+            .filter { WidgetEdition.offers(it.optString("metric")) }
             .sortedBy { if (it.optString("metric") == chosen) 0 else 1 }
         WidgetRings.show(
             context,
             views,
             items.take(4).map {
                 val metric = it.optString("metric")
+                val isBar = WidgetEdition.showsBar(metric)
                 WidgetRing(
-                    gauge(it),
+                    if (isBar) WidgetTiles.value(display, metric).fraction else gauge(it),
                     WidgetColors.status(it.optString("status")),
                     titles[metric] ?: metric,
                     it.optString("value", "–"),
                     healthRoute(metric),
+                    isBar,
                 )
             },
         )
@@ -1365,9 +1545,7 @@ class GymWidget : CoachWidget(R.layout.widget_gym, "gym") {
         val last = gym.optJSONObject("last")
         val lastText = last?.let {
             val day = WidgetData.day(it.optJSONObject("day"))
-            val date = day?.let { value ->
-                String.format(Locale.ROOT, if (NativeText.isEnglish) "%02d/%02d" else "%02d.%02d.", value.dayOfMonth, value.monthValue)
-            }
+            val date = day?.let { value -> WidgetData.dayAndMonth(value) }
             tr("{0} · {1} · {2} Sätze", it.optString("title"), date ?: "", it.optInt("sets"))
         }
         val planned = gym.optInt("weekPlanned", 0)
@@ -1526,7 +1704,7 @@ class WidgetConfigActivity : Activity() {
         val ringStyle = ConfigEntry.Choice("style", "automatic", tr("Darstellung"), WidgetStyles.all)
         val corners = listOf(
             ConfigEntry.Tile("topLeft", "streak", tr("Oben links")),
-            ConfigEntry.Tile("topRight", "bodyBattery", tr("Oben rechts")),
+            ConfigEntry.Tile("topRight", WidgetEdition.defaultTile, tr("Oben rechts")),
         )
         return when (provider) {
             "TodayWidget" -> tr("Heute") to TodayWidget.TODAY_SLOTS.mapIndexed { index, (key, default) ->
@@ -1541,7 +1719,7 @@ class WidgetConfigActivity : Activity() {
                 ConfigEntry.Toggle("showsDetails", tr("Zusatzwerte zeigen")),
             ) + corners + ringStyle
             "RingsOverviewWidget" -> tr("Drei Ringe") to RingsOverviewWidget.SLOTS.mapIndexed { index, (key, default) ->
-                ConfigEntry.Tile(key, default, "Ring ${index + 1}")
+                ConfigEntry.Tile(key, default, WidgetEdition.slotLabel(index))
             } + ConfigEntry.Toggle("showsTitle", tr("Titel zeigen")) + corners + ringStyle
             "SleepRingWidget" -> tr("Schlaf") to listOf(ConfigEntry.Tile("tile", "sleep", tr("Anzeige"))) + corners + ringStyle
             "RecoveryRingWidget" -> tr("Erholung") to
@@ -1563,7 +1741,7 @@ class WidgetConfigActivity : Activity() {
                     ),
                 ),
             ) + NutritionWidget.SLOTS.mapIndexed { index, (key, default) ->
-                ConfigEntry.Tile(key, default, "Ring ${index + 1}")
+                ConfigEntry.Tile(key, default, WidgetEdition.slotLabel(index))
             } + ConfigEntry.Tile("headerRight", "mealStreak", tr("Kopfzeile rechts")) + style
             "MealsWidget" -> tr("Mahlzeiten") to listOf(
                 ConfigEntry.Toggle("meal.fruehstueck", tr("Frühstück")),
@@ -1576,7 +1754,7 @@ class WidgetConfigActivity : Activity() {
             "HealthWidget" -> "Health" to listOf(
                 ConfigEntry.Choice(
                     "metric",
-                    "bodyBattery",
+                    WidgetEdition.defaultMetric,
                     tr("Wert"),
                     listOf(
                         "bodyBattery" to tr("Body Battery"),
@@ -1585,7 +1763,7 @@ class WidgetConfigActivity : Activity() {
                         "recovery" to tr("Erholung"),
                         "restingHeartRate" to tr("Ruhepuls"),
                         "stress" to "Stress",
-                    ),
+                    ).filter { WidgetEdition.offers(it.first) },
                 ),
                 style,
             )
@@ -1618,10 +1796,12 @@ class WidgetConfigActivity : Activity() {
         finish()
     }
 
+    private val tileOptions get() = WidgetTiles.optionsFor(WidgetData.showsFluidOunces(WidgetData.snapshot(this)))
+
     private fun summary(entry: ConfigEntry): String = when (entry) {
         is ConfigEntry.Tile -> {
             val current = WidgetSettings.string(this, widgetID, entry.key, entry.default)
-            "${entry.label}: ${WidgetTiles.options.toMap()[current] ?: current}"
+            "${entry.label}: ${tileOptions.toMap()[current] ?: current}"
         }
         is ConfigEntry.Choice -> {
             val current = WidgetSettings.string(this, widgetID, entry.key, entry.default)
@@ -1641,7 +1821,7 @@ class WidgetConfigActivity : Activity() {
                 dialog.dismiss()
                 when (val entry = entries[which]) {
                     is ConfigEntry.Tile ->
-                        choose(entry.label, entry.key, entry.default, WidgetTiles.options) { menu(title, entries) }
+                        choose(entry.label, entry.key, entry.default, tileOptions) { menu(title, entries) }
                     is ConfigEntry.Choice ->
                         choose(entry.label, entry.key, entry.default, entry.options) { menu(title, entries) }
                     is ConfigEntry.Toggle -> {
@@ -1673,16 +1853,14 @@ class WidgetConfigActivity : Activity() {
     }
 }
 
-/** „+250 ml“ im Ernährungs-Widget (wie `AddWaterIntent`). */
 class WaterReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION) return
-        WidgetData.addWater(context, 250.0)
+        WidgetData.addWater(context, if (WidgetData.showsFluidOunces(WidgetData.snapshot(context))) 237.0 else 250.0)
         WidgetData.updateAll(context)
     }
 
     companion object {
-        /** „+250 ml“ als Klick (Knopf im Ernährungs-Widget und Anzeige „Wasser +250 ml“). */
         fun pending(context: Context): PendingIntent = PendingIntent.getBroadcast(
             context,
             250,

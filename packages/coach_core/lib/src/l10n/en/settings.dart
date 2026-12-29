@@ -1,5 +1,10 @@
 /// Einstellungen (Ich).
 const settingsEnglish = <String, String>{
+  'Testversion: Abo aktiv': 'Test version: subscription active',
+  'Nur zum Ausprobieren: Kaufen und Wiederherstellen kosten hier nichts.':
+      'For trying things out only: buying and restoring cost nothing here.',
+  'In der Testversion schaltest du das Abo unter Ich › Allgemein um.':
+      'In the test version, you switch the subscription under Me › General.',
   'App bewerten': 'Rate the app',
   'Deine Bewertung hilft anderen, die App zu finden': 'Your rating helps others find the app',
   'Der Store ließ sich nicht öffnen. Versuche es später erneut.': 'Couldn’t open the store. Try again later.',
@@ -178,7 +183,7 @@ const settingsEnglish = <String, String>{
   'vor 1 Stunde': '1 hour ago',
   'vor {0} Stunden': '{0} hours ago',
   'Datenquellen': 'Data sources',
-  'Automatisch beim Öffnen der App und im Hintergrund (siehe unten). Nach Fehlern wartet der automatische Abruf länger; „Jetzt abrufen“ geht immer und holt verpasste Tage nach.': 'Automatically when you open the app and in the background (see below). After errors, automatic fetching waits longer; “Fetch now” always works and catches up on missed days.',
+  'Automatisch beim Öffnen der App und im Hintergrund (siehe unten). Nach Fehlern wartet der automatische Abruf länger; „Jetzt alle abrufen“ geht immer und holt verpasste Tage nach.': 'Automatically when you open the app and in the background (see below). After errors, automatic fetching waits longer; “Fetch all now” always works and catches up on missed days.',
   'Wird abgerufen …': 'Fetching …',
   'Jetzt alle abrufen': 'Fetch all now',
   'Das primäre Gerät gewinnt nur bei seinen Stärken (Garmin: Training, Belastung, {0}; WHOOP: Schlaf, HRV, Erholung). Für alles andere gilt die bewährte Reihenfolge – oder deine Wahl unten. Trainings aller Geräte bleiben erhalten: Zeichnen Garmin und WHOOP dieselbe Einheit auf, stehen beide im Verlauf und im Export.': 'The primary device only wins at its strengths (Garmin: training, load, {0}; WHOOP: sleep, HRV, recovery). Everything else follows the proven order – or your choice below. Workouts from all devices are kept: if Garmin and WHOOP record the same session, both appear in the history and the export.',
@@ -349,6 +354,10 @@ const settingsEnglish = <String, String>{
   'Erinnerung an Mahlzeiten': 'Meal reminder',
   'Statt einer Mitteilung zeigt „Mahlzeiten heute“ die nächste Mahlzeit – zur gewohnten Zeit (Ich › Ernährung › Erinnerungen an Mahlzeiten) als „Zeit fürs Mittagessen“, ohne Ton und ohne Banner. Mitteilungen für Mahlzeiten entfallen dann. Ohne eingeschaltete Essenszeiten gelten 8:00, 12:30 und 19:00 Uhr. Öffnest du die App länger nicht, blendet das System die Karte nach einigen Stunden aus – dann erscheint auch keine Erinnerung.': 'Instead of a notification, “Meals today” shows the next meal – at your usual time (Me › Nutrition › Meal reminders) as “Time for lunch”, without sound or banner. Meal notifications are then dropped. Without meal times set, 8:00, 12:30 and 19:00 apply. If you don’t open the app for a while, the system hides the card after a few hours – then no reminder appears either.',
   'Auf dem Sperrbildschirm statt als Mitteilung': 'On the lock screen instead of a notification',
+  'Nächste Mahlzeit auch auf dem Sperrbildschirm': 'Next meal on the lock screen too',
+  'Die Daueranzeige „Mahlzeiten heute“ nennt auch die nächste Mahlzeit, ohne Ton und ohne Banner. Android erneuert sie nur, während die App läuft. Mitteilungen für Mahlzeiten kommen deshalb weiter zur gewohnten Zeit (Ich › Ernährung › Erinnerungen an Mahlzeiten). Ohne eingeschaltete Essenszeiten gelten in der Anzeige 8:00, 12:30 und 19:00 Uhr.': 'The ongoing “Meals today” display also names the next meal, without sound or banner. Android only refreshes it while the app is running, so meal notifications still arrive at your usual time (Me › Nutrition › Meal reminders). Without meal times set, the display uses 8:00, 12:30 and 19:00.',
+  'Als dauerhafte, lautlose Mitteilung: Serie, Kalorien je Mahlzeit und ein Knopf zum Eintragen. Dort auch: nächste Mahlzeit auf dem Sperrbildschirm, zusätzlich zur Mitteilung.': 'As an ongoing, silent notification: streak, calories per meal and a button to log. Also there: the next meal on the lock screen, in addition to the notification.',
+  'App-Einstellungen öffnen': 'Open app settings',
   'Knöpfe zum Schnellstart': 'Quick start buttons',
   'Zur Wahl stehen Mahlzeit erfassen, Mahlzeit fotografieren, Barcode scannen, 250 ml Wasser, Training starten, Aufzeichnen, AIronQuads und „Bereich öffnen“ (frei wählbar). Dieselben Knöpfe gibt es im Kontrollzentrum und für die Aktionstaste.': 'Choose from log meal, photograph meal, scan barcode, 250 ml water, start workout, record, AIronQuads and “Open section” (any you like). The same buttons are available in Control Centre and for the Action button.',
   'Statt Taschenlampe oder Kamera': 'Instead of torch or camera',
@@ -593,7 +602,11 @@ const settingsEnglish = <String, String>{
   'Pause eintragen': 'Add break',
   'Health Connect': 'Health Connect',
   'Apple Health / Apple Watch': 'Apple Health / Apple Watch',
-  'Übernimmt Schlaf mit Phasen, Ruhepuls, Schritte, Kalorien, Atemfrequenz, Sauerstoff, Gewicht und Trainings. Eine verbundene Uhr hat Vorrang: {0} füllt nur Lücken, Trainings, die die Uhr schon kennt, kommen nicht doppelt. Die HRV übernimmt die App nur ohne Uhr, weil sie hier anders gemessen wird (SDNN statt RMSSD).': 'Imports sleep with stages, resting heart rate, steps, calories, respiratory rate, oxygen, weight and workouts. A connected watch takes priority: {0} only fills gaps, and workouts the watch already knows aren’t duplicated. HRV is only imported without a watch because it’s measured differently here (SDNN instead of RMSSD).',
+  'Übernimmt Schlaf mit Phasen, Ruhepuls, Schritte, Kalorien, Atemfrequenz, Sauerstoff, VO2max, Gewicht und Trainings. Eine verbundene Uhr hat Vorrang: {0} füllt nur Lücken, Trainings, die die Uhr schon kennt, kommen nicht doppelt.': 'Imports sleep with stages, resting heart rate, steps, calories, respiratory rate, oxygen, VO2max, weight and workouts. A connected watch takes priority: {0} only fills gaps, and workouts the watch already knows aren’t duplicated.',
+  'Die HRV übernimmt die App nur ohne Uhr, damit sich die Werte zweier Geräte nicht mischen.':
+      'HRV is only imported without a watch so that values from two devices don’t get mixed.',
+  'Die HRV übernimmt die App nur ohne Uhr, weil sie hier anders gemessen wird (SDNN statt RMSSD).':
+      'HRV is only imported without a watch because it’s measured differently here (SDNN instead of RMSSD).',
   'Daten aus Health Connect übernehmen': 'Import data from Health Connect',
   'Daten aus Apple Health übernehmen': 'Import data from Apple Health',
   'Jetzt importieren': 'Import now',
@@ -741,8 +754,10 @@ const settingsEnglish = <String, String>{
   'Ein Tagebuch für Training und Ernährung mit Empfehlungen für gesunde Erwachsene. Kein Medizinprodukt, keine Diagnose, keine Behandlung.': 'A training and food diary with recommendations for healthy adults. Not a medical device, no diagnosis, no treatment.',
   'Verwendete Daten': 'Data used',
   'Karten': 'Maps',
-  '© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, © MapTiler.':
-      '© OpenStreetMap contributors (ODbL), © OpenMapTiles, OpenFreeMap, © MapTiler.',
+  '© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, Mapzen, © MapTiler.':
+      '© OpenStreetMap contributors (ODbL), © OpenMapTiles, OpenFreeMap, Mapzen, © MapTiler.',
+  '© OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, OpenFreeMap, Mapzen.':
+      '© OpenStreetMap contributors (ODbL), © OpenMapTiles, OpenFreeMap, Mapzen.',
   'Lizenzen': 'Licences',
   'Freie Software, die in der App steckt': 'Free software used in the app',
   'vegan vegetarisch': 'vegan vegetarian',

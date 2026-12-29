@@ -4,12 +4,14 @@ import 'package:flutter/foundation.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../data/settings/settings_store.dart';
 import '../../services/ai/ai_client.dart';
+import '../../ui/error_text.dart';
 import '../endurance/endurance_controller.dart';
 
 /// Was die Ansicht „Heute“ zeigt.
 final class TodaySnapshot {
   TodaySnapshot({
     required this.metrics,
+    required this.measured,
     required this.isFromYesterday,
     required this.recommendation,
     required this.plan,
@@ -20,13 +22,16 @@ final class TodaySnapshot {
     this.focus,
     this.load,
     this.hasRecovery = true,
+    this.isReported = false,
   });
 
   final DailyMetrics? metrics;
+  final DailyMetrics? measured;
 
   /// Gibt es Werte zur Erholung (Schlaf, HRV …)? Ein Tag nur mit Schritten hat keine – dann zeigt die App „unbekannt“
   /// statt „Gut“.
   final bool hasRecovery;
+  final bool isReported;
 
   /// Ampel nur mit Erholungswerten, sonst `null`.
   Recommendation? get recovery => hasRecovery ? recommendation : null;
@@ -122,14 +127,15 @@ final class TodayController extends ChangeNotifier {
     required List<GarminActivity> activities,
     required CoachSettings settings,
     List<CalendarDay> gymDays = const [],
-    List<GymItem> gym = const [],
+    required List<GymItem> gym,
     List<PlanSlot> enduranceToday = const [],
     DateTime? now,
   }) {
     final today = CalendarDay.fromDate(now ?? DateTime.now());
+    final form = FitnessForm.seriesUntil(activities, gym: gym, today: today);
     final state = RecoveryEvaluator.today(
-      days: days,
-      form: FitnessForm.seriesUntil(activities, today: today),
+      days: settings.morningChecks.applyTo(days, today: today),
+      form: form,
       today: today,
     );
     final metrics = state.metrics;
@@ -191,7 +197,11 @@ final class TodayController extends ChangeNotifier {
     }
     snapshot = TodaySnapshot(
       metrics: metrics,
+      measured: metrics?.morningCheck == null
+          ? metrics
+          : RecoveryEvaluator.today(days: days, form: form, today: today).metrics,
       hasRecovery: hasRecovery,
+      isReported: state.isReported,
       isFromYesterday: metrics != null && metrics.day < today,
       recommendation: recommendation,
       plan: plan,
@@ -329,7 +339,7 @@ final class TodayController extends ChangeNotifier {
       });
       noteError = null;
     } on Object catch (error) {
-      noteError = error is AIClientError ? error.message : '$error';
+      noteError = userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
     } finally {
       isLoadingNote = false;
     }

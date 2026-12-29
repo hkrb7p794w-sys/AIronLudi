@@ -20,7 +20,14 @@ enum BikePlace {
 /// Wohin eine Einheit aus dem Plan direkt führt: Kraft in die Gym-Vorschau, Rad-Workouts nach AIronQuads, Laufen in die
 /// Aufzeichnung mit dem Telefon.
 final class UnitStart {
-  const UnitStart({required this.label, required this.icon, required this.open, this.overTabs = false, this.place});
+  const UnitStart({
+    required this.label,
+    required this.icon,
+    required this.open,
+    this.overTabs = false,
+    this.place,
+    this.locked = false,
+  });
 
   final String label;
   final IconData icon;
@@ -30,6 +37,7 @@ final class UnitStart {
   final bool overTabs;
 
   final BikePlace? place;
+  final bool locked;
 
   void start(BuildContext context) =>
       unawaited(Navigator.of(context, rootNavigator: overTabs).push(MaterialPageRoute<void>(builder: (_) => open())));
@@ -49,17 +57,18 @@ final class UnitStart {
         _ => null,
       };
     }
-    return indoor(option);
+    return indoor(option: option);
   }
 
   static UnitStart gym(Widget Function() open) =>
       UnitStart(label: tr('Training vorbereiten'), icon: Icons.play_arrow, open: open);
 
-  static UnitStart indoor([IndoorPlanOption? option]) => UnitStart(
+  static UnitStart indoor({IndoorPlanOption? option, bool locked = false}) => UnitStart(
     label: option?.workout == null ? tr('AIronQuads öffnen') : tr('In AIronQuads fahren'),
     icon: option == null ? Icons.pedal_bike : Icons.play_arrow,
     open: () => IndoorScreen(openPlan: option),
     place: BikePlace.indoor,
+    locked: locked,
   );
 
   /// Einheit des eigenen Wochenplans: Sie nennt nur Sportart und Intensität, darum der Bereich statt eines Workouts.

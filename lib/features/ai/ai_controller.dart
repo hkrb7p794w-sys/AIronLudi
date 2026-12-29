@@ -6,6 +6,7 @@ import '../../data/settings/coach_settings.dart';
 import '../../data/settings/settings_store.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/garmin/garmin_sync_service.dart';
+import '../../ui/error_text.dart';
 import '../today/today_controller.dart';
 import 'coach_facts.dart';
 
@@ -25,6 +26,7 @@ final class AIController extends ChangeNotifier {
     : _today = TodayController(store: store, schedule: schedule);
 
   final TodayController _today;
+  bool _disposed = false;
   bool isAnalyzing = false;
   String? error;
   String? note;
@@ -38,8 +40,14 @@ final class AIController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _today.dispose();
     super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
   }
 
   /// Regeln neu auswerten. Was eine Regel nicht mehr meldet, gilt ab jetzt als „nicht mehr aktuell“.
@@ -60,10 +68,11 @@ final class AIController extends ChangeNotifier {
     );
     snapshot = _today.snapshot;
     final day = CalendarDay.fromDate(time);
+    final checked = settings.morningChecks.applyTo(data.metrics, today: day);
     final rules = InsightRules.build(
       InsightRulesInput(
         now: time,
-        recommendation: data.metrics.any((metrics) => metrics.day >= day.adding(-1)) ? snapshot?.recommendation : null,
+        recommendation: checked.any((metrics) => metrics.day >= day.adding(-1)) ? snapshot?.recommendation : null,
         sleep: SleepCoach.report(days: data.metrics, settings: settings.sleep, goal: settings.profile.goal, today: day),
         gymObservations: GymCoach.observations(sessions: data.gym, today: day),
         nutritionGaps: nutritionGaps(meals: data.meals, settings: settings, garminProfile: sync.profile, today: day),
@@ -77,7 +86,7 @@ final class AIController extends ChangeNotifier {
     inbox = InsightInbox.merge(inbox, rules, now: time);
     if (!listEquals(inbox, settings.insights)) settings.insights = inbox;
     missing = CoachFacts.missing(
-      metrics: data.metrics,
+      metrics: checked,
       activities: data.activities,
       meals: data.meals,
       gym: data.gym,
@@ -148,14 +157,15 @@ final class AIController extends ChangeNotifier {
       );
       final response = await ai.run('ai_insights', input: input, trigger: trigger);
       final insights = InsightAnalysis.insights(response.output, facts: facts, model: response.model, now: time);
-      final before = settings.insights.length;
-      settings.insights = InsightInbox.merge(settings.insights, insights, now: time);
-      added = settings.insights.length - before;
+      final before = settings.insights;
+      final merged = InsightInbox.merge(before, insights, now: time);
+      added = InsightNews.count(before, merged);
+      settings.insights = merged;
       note = added > 0
           ? (added == 1 ? tr('1 neue Empfehlung.') : tr('{0} neue Empfehlungen.', [added]))
           : tr('Keine neuen Empfehlungen – die bisherigen gelten weiter.');
     } on Object catch (failure) {
-      error = failure is AIClientError ? failure.message : '$failure';
+      error = userErrorText(failure, tr('Die Analyse ist fehlgeschlagen. Versuche es noch einmal.'));
     } finally {
       isAnalyzing = false;
       notifyListeners();

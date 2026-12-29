@@ -57,6 +57,14 @@ void main() {
     expect(found, isEmpty, reason: 'Mindestens AppText.caption (12 pt) verwenden.');
   });
 
+  test('keine eigenen Rahmen um Eingabefelder in lib/features', () {
+    final found = [
+      for (final file in Directory('lib/features').listSync(recursive: true).whereType<File>())
+        if (file.path.endsWith('.dart') && file.readAsStringSync().contains('OutlineInputBorder')) file.path,
+    ];
+    expect(found, isEmpty, reason: 'Bitte appFieldDecoration oder AppSearchField aus lib/ui/components.dart nutzen.');
+  });
+
   test('Ausnahmen gibt es noch', () {
     for (final path in _allowed) {
       expect(File(path).existsSync(), isTrue, reason: '$path aus der Ausnahmeliste entfernen');

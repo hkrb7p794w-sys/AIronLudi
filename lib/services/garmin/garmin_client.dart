@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:coach_core/coach_core.dart';
 
 import '../../data/secure/secret_store.dart';
+import '../../ui/error_text.dart';
 import '../http/http_transport.dart';
 import 'garmin_connect_session.dart';
 
@@ -77,10 +78,7 @@ final class GarminClient {
         _count(GarminSource.connect);
         return data;
       } on Object catch (error) {
-        lastConnectError = switch (error) {
-          GarminAPIError(:final message) || GarminConnectError(:final message) => message,
-          _ => '$error',
-        };
+        lastConnectError = userErrorText(error, tr('Bitte versuche es noch einmal.'));
         if (!hasKey) rethrow;
       }
     }

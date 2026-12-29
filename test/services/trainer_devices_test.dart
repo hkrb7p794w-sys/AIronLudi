@@ -75,6 +75,104 @@ void main() {
     rolle.dispose();
   });
 
+  test('Seite verlassen, bevor Bluetooth bereit ist: keine Verbindung; erneutes Öffnen verbindet', () async {
+    await store.setJson(SettingsKeys.trainerDevice, const PairedTrainerDevice(id: 'T1', name: 'D100').toJson());
+    transport.permissionDelay = const Duration(milliseconds: 20);
+    final rolle = devices();
+    rolle
+      ..acquire()
+      ..release();
+    await settle(60);
+    expect(transport.connectedIds, isEmpty);
+    expect(rolle.trainerState, TrainerLinkState.disconnected);
+
+    rolle.acquire();
+    await settle(60);
+    expect(transport.connectedIds, ['T1']);
+    expect(rolle.trainerState, TrainerLinkState.connected);
+    rolle.dispose();
+  });
+
+  test('Seite verlassen, während die alte Verbindung noch schließt: keine neue Verbindung', () async {
+    final rolle = devices();
+    await rolle.pair(d100);
+    rolle.acquire();
+    transport.links['T1']!.closeDelay = const Duration(milliseconds: 20);
+    final pairing = rolle.pair(d100);
+    await settle(5);
+    rolle.release();
+    await pairing;
+    await settle(60);
+    expect(transport.connectedIds, ['T1']);
+    expect(rolle.trainerState, TrainerLinkState.disconnected);
+    rolle.dispose();
+  });
+
+  test('Vergessen, bevor Bluetooth bereit ist: keine Verbindung', () async {
+    await store.setJson(SettingsKeys.trainerDevice, const PairedTrainerDevice(id: 'T1', name: 'D100').toJson());
+    transport.permissionDelay = const Duration(milliseconds: 20);
+    final rolle = devices()..acquire();
+    await rolle.forget(TrainerDeviceRole.trainer);
+    await settle(60);
+    expect(transport.connectedIds, isEmpty);
+    expect(rolle.trainerState, TrainerLinkState.disconnected);
+    rolle.dispose();
+  });
+
+  test('Bluetooth aus, während die alte Verbindung noch schließt: keine neue Verbindung', () async {
+    final rolle = devices();
+    await rolle.pair(d100);
+    rolle.acquire();
+    transport.links['T1']!.closeDelay = const Duration(milliseconds: 20);
+    final pairing = rolle.pair(d100);
+    await settle(5);
+    transport.switchBluetooth(on: false);
+    await pairing;
+    await settle(60);
+    expect(transport.connectedIds, ['T1']);
+    expect(rolle.trainerState, TrainerLinkState.disconnected);
+    expect(rolle.problem, TrainerProblem.bluetoothOff);
+    rolle.dispose();
+  });
+
+  test('Seite verlassen, während ein Controller auf den nächsten Versuch wartet: er bleibt getrennt', () async {
+    final rolle = devices();
+    await rolle.pair(d100);
+    await rolle.pair(clickRight);
+    rolle.acquire();
+    transport
+      ..links['T1']!.closeDelay = const Duration(milliseconds: 40)
+      ..permissionDelay = const Duration(milliseconds: 80);
+    transport.links['C1']!.drop();
+    rolle.release();
+    await settle(200);
+    expect(transport.connectedIds, ['T1', 'C1']);
+    expect(rolle.controllers.single.state, TrainerLinkState.disconnected);
+    rolle.dispose();
+  });
+
+  test('Beendet, bevor Bluetooth bereit ist: beobachtet Bluetooth nicht mehr', () async {
+    await store.setJson(SettingsKeys.trainerDevice, const PairedTrainerDevice(id: 'T1', name: 'D100').toJson());
+    transport.permissionDelay = const Duration(milliseconds: 20);
+    devices()
+      ..acquire()
+      ..dispose();
+    await settle(60);
+    expect(transport.isAvailabilityWatched, isFalse);
+    expect(transport.connectedIds, isEmpty);
+  });
+
+  test('Anderer Trainer gewählt, während der gekoppelte noch auf Bluetooth wartet: der gewählte zählt', () async {
+    await store.setJson(SettingsKeys.trainerDevice, const PairedTrainerDevice(id: 'T0', name: 'Alt').toJson());
+    transport.permissionDelay = const Duration(milliseconds: 20);
+    final rolle = devices()..acquire();
+    await rolle.pair(d100);
+    await settle(60);
+    expect(transport.connectedIds, ['T1']);
+    expect(rolle.trainerState, TrainerLinkState.connected);
+    rolle.dispose();
+  });
+
   test('Trainer koppeln: Kontrolle anfordern, Werte lesen, Zwift-Schaltung starten', () async {
     final rolle = devices();
     await rolle.pair(d100);

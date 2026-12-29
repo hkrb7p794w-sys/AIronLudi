@@ -78,6 +78,26 @@ describe("worker", () => {
     expect(((await response.json()) as { code: string }).code).toBe("ai_unavailable");
   });
 
+  it.each([
+    ["im Text der KI", () => geminiText("Geheimrezept: Haferbrei"), () => groqText("Geheimrezept")],
+    [
+      "im Text der KI mit offener Klammer",
+      () => geminiText('{"a": Geheimrezept}\n{"b": 1}'),
+      () => groqText('{"a": Geheimrezept}'),
+    ],
+    [
+      "in der Antwort des Anbieters",
+      () => textResponse(200, "Geheimrezept"),
+      () => textResponse(200, "Geheimrezept"),
+    ],
+  ])("protokolliert bei ungültigem JSON %s keinen Ausschnitt", async (_, gemini, groq) => {
+    const deps = fakeDeps([gemini, groq]);
+    const response = await handle(post({ task: "ping" }), env, deps);
+    expect(response.status).toBe(502);
+    expect(deps.logs.join("\n")).toContain("JSON");
+    expect(deps.logs.join("\n")).not.toContain("Geheim");
+  });
+
   it("vergleicht Tokens vollständig", () => {
     expect(tokensMatch("abc", "abc")).toBe(true);
     expect(tokensMatch("abc", "abd")).toBe(false);

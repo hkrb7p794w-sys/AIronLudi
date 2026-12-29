@@ -512,4 +512,18 @@ void main() {
     expect(history.saved!.durationSeconds, closeTo(160, 2));
     await settle(tester);
   });
+
+  testWidgets('Aufzeichnung verworfen, während die Anzeige steht: Sperrbildschirm endet ohne Fehler', (tester) async {
+    await launch(tester);
+    await open(tester);
+    await begin(tester);
+    await run(tester, 5);
+    expect(container.read(recordLiveProvider).shown, isTrue);
+    Navigator.of(tester.element(find.byType(RecordScreen))).pop();
+    await settle(tester);
+    container.invalidate(recordProvider);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(host.ride.last, isNull);
+  });
 }

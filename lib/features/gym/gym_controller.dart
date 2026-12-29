@@ -13,6 +13,7 @@ import '../../services/gym/garmin_strength_service.dart';
 import '../../services/gym/rest_alarm.dart';
 import '../../services/health/health_writer.dart';
 import '../../ui/dates.dart';
+import '../../ui/error_text.dart';
 import 'gym_export.dart';
 
 part 'gym_controller_drafts.dart';
@@ -20,6 +21,8 @@ part 'gym_controller_queries.dart';
 
 /// Einheit im Wochenplan.
 typedef PlannedWorkout = ({CalendarDay day, Workout workout, bool done});
+
+typedef _SetReference = ({String exercise, String set});
 
 /// Trainingsplan, laufende Einheit, Progression und Wochenvolumen (Port von `GymViewModel`).
 ///
@@ -69,7 +72,7 @@ final class GymController extends ChangeNotifier {
   DateTime? activeSince;
 
   /// Zuletzt abgehakter Satz – in der Pause wird dafür RIR abgefragt.
-  ({String exercise, int set})? lastDone;
+  _SetReference? _lastDone;
 
   /// Übung, die die Person auf der Fokus-Karte gewählt hat (`null` = automatisch der nächste offene Satz).
   String? focusExerciseID;
@@ -102,7 +105,7 @@ final class GymController extends ChangeNotifier {
   int planCompleteCount = 0;
 
   /// Laufende Stoppuhr einer Halteübung: Satz und Startzeit.
-  ({String exercise, int set, DateTime start})? hold;
+  ({_SetReference set, DateTime start})? _hold;
 
   /// Puls der Einheit beim Beenden (Verbesserung 20); gesetzt vom Provider, wenn ein Pulssender gekoppelt sein kann.
   Future<HeartRateSummary?> Function(GymSession session)? heartRateFor;
@@ -149,7 +152,11 @@ final class GymController extends ChangeNotifier {
     // Dieselbe Ampel wie unter „Heute“.
     final state = RecoveryEvaluator.today(
       days: days,
-      form: FitnessForm.seriesUntil(activities, today: today),
+      form: FitnessForm.seriesUntil(
+        activities,
+        gym: [for (final session in sessions) GymItem.fromSession(session)],
+        today: today,
+      ),
       today: today,
     );
     recovered = state.level == null ? null : state.level == RecoveryLevel.normal;
@@ -193,6 +200,7 @@ final class GymController extends ChangeNotifier {
   void begin(GymSession session, {DateTime? now}) {
     recordLabel = null;
     recordSets.clear();
+    message = null;
     _setActive(session..start = _now(now));
   }
 
@@ -438,7 +446,7 @@ final class GymController extends ChangeNotifier {
     if (exercise == null || set >= exercise.sets.length) return;
     if (exercise.sets[set].done) {
       _rememberUndo(tr('Satz {0} wieder offen', [set + 1]));
-      if (lastDone?.exercise == of && lastDone?.set == set) lastDone = null;
+      if (_lastDone?.set == exercise.sets[set].id) _lastDone = null;
       recordSets.remove(exercise.sets[set].id);
       recordLabel = null;
       _mutate(of, (exercise) => exercise.sets[set].done = false);
@@ -455,12 +463,13 @@ final class GymController extends ChangeNotifier {
     final exercise = session.exercises[exerciseIndex];
     if (set >= exercise.sets.length || exercise.sets[set].done) return;
     exercise.sets[set].done = true;
+    if (_hold?.set.set == exercise.sets[set].id) _hold = null;
     session.lastSetAt = _now(now);
     // „Rückgängig“ stellt den ganzen Stand davor wieder her – ab jetzt ginge dieser Satz dabei verloren.
     undoLabel = _undoSession = null;
     // Nach Aufwärmsätzen die Aufwärmpause aus den Einstellungen, sonst die Pause der Übung.
     final rest = exercise.sets[set].kind == SetKind.warmup ? gym.restWarmup : exercise.restSeconds;
-    lastDone = (exercise: of, set: set);
+    _lastDone = (exercise: of, set: exercise.sets[set].id);
     recordLabel = GymStats.liveRecord(
       exercise.sets[set],
       of: exercise,
@@ -497,34 +506,36 @@ final class GymController extends ChangeNotifier {
 
   /// „Weiter mit Schulterdrücken“ bzw. „Weiter mit Satz 3 · Bankdrücken“ – für Pausenende und Sperrbildschirm.
   String? get nextText => switch (active) {
-    final session? => WorkoutFlow.nextText(session, focus: focusExerciseID, previous: lastDone?.exercise),
+    final session? => WorkoutFlow.nextText(session, focus: focusExerciseID, previous: _lastDone?.exercise),
     null => null,
   };
 
   // Halteübungen (Stoppuhr)
 
   void startHold({required int set, required String of, DateTime? now}) {
+    final exercise = active?.exercises.where((exercise) => exercise.id == of).firstOrNull;
+    if (exercise == null || set >= exercise.sets.length) return;
     // Eine laufende Pause endet mit dem Start des nächsten Satzes.
     restEndsAt = null;
     pendingRest = null;
     unawaited(_alarm?.schedule(null));
     activeSince = _now(now);
-    hold = (exercise: of, set: set, start: _now(now));
+    _hold = (set: (exercise: of, set: exercise.sets[set].id), start: _now(now));
     notifyListeners();
   }
 
   /// Stopp: gemessene Sekunden übernehmen, Satz abhaken, Pause starten. Korrektur danach über [correctHold].
   void stopHold({DateTime? now}) {
     final current = hold;
+    _hold = null;
     if (current == null) return;
-    hold = null;
     final time = _now(now);
     setReps(HoldTimer.seconds(current.start, time), set: current.set, of: current.exercise);
     complete(set: current.set, of: current.exercise, now: time);
   }
 
   void cancelHold() {
-    hold = null;
+    _hold = null;
     notifyListeners();
   }
 
@@ -569,7 +580,9 @@ final class GymController extends ChangeNotifier {
     final position = currentPosition;
     final session = active;
     if (position == null || session == null) return;
-    complete(set: position.set, of: session.exercises[position.exercise].id, now: now);
+    final of = session.exercises[position.exercise].id;
+    if (holding == (exercise: of, set: position.set)) return stopHold(now: now);
+    complete(set: position.set, of: of, now: now);
   }
 
   /// Gewicht bzw. Wiederholungen des aktuellen Satzes ändern (Knöpfe auf dem Sperrbildschirm).
@@ -642,7 +655,7 @@ final class GymController extends ChangeNotifier {
   /// Rückgabewert, den die Ansicht in den Einstellungen speichert – für das nächste Mal.
   ({String exerciseID, int seconds})? adjustRestAndRemember(int seconds, {DateTime? now}) {
     adjustRest(seconds, now: now);
-    final last = lastDone;
+    final last = _lastDone;
     final session = active;
     final index = session?.exercises.indexWhere((exercise) => exercise.id == last?.exercise) ?? -1;
     if (last == null || session == null || index < 0) return null;
@@ -674,8 +687,8 @@ final class GymController extends ChangeNotifier {
     restEndsAt = null;
     activeSince = null;
     pendingRest = null;
-    hold = null;
-    lastDone = null;
+    _hold = null;
+    _lastDone = null;
     focusExerciseID = null;
     undoLabel = _undoSession = null;
     recordLabel = null;
@@ -723,7 +736,7 @@ final class GymController extends ChangeNotifier {
     try {
       await repository.save(session);
     } on Object catch (error) {
-      message = tr('Speichern fehlgeschlagen: {0}', [error]);
+      message = tr('Speichern fehlgeschlagen: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]);
       isSaving = false;
       notifyListeners();
       return null;
@@ -741,7 +754,8 @@ final class GymController extends ChangeNotifier {
         session,
         previous: SessionComparison.previous(session, sessions: sessions),
       ),
-      share: WorkoutShare.gym(session, records: records, now: time)..detail = WorkoutDetail.gymDetail(session),
+      share: WorkoutShare.gym(session, records: records, now: time)
+        ..detail = WorkoutDetail.gymDetail(session, custom: gym.customExercises),
       shareKeys: ['g${session.id}'],
       shareText: GymShareText.session(session, custom: gym.customExercises, now: time),
       heartRate: session.heartRate,
@@ -761,7 +775,7 @@ final class GymController extends ChangeNotifier {
       status += tr('\nGarmin: wird übertragen, sobald du mit dem Garmin-Konto angemeldet bist (Einstellungen).');
     }
     summary.status = status;
-    message = records.isEmpty ? status : '🏆 ${records.join('\n🏆 ')}\n\n$status';
+    if (active == null) message = records.isEmpty ? status : '🏆 ${records.join('\n🏆 ')}\n\n$status';
     isSaving = false;
     notifyListeners();
     return session;

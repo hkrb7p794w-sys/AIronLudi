@@ -224,20 +224,20 @@ abstract final class RunPlanner {
     if (phase == RunPhase.deload) return tr('Locker mit 6 kurzen Steigerungen (20 Sekunden) zum Schluss.');
     final index = math.min(week, 2);
     return switch (level) {
-      ExperienceLevel.beginner => const [
-        '6 × 1 Minute zügig, 2 Minuten gehen oder traben.',
-        '8 × 1 Minute zügig, 2 Minuten traben.',
-        '5 × 2 Minuten zügig, 2 Minuten traben.',
+      ExperienceLevel.beginner => [
+        tr('6 × 1 Minute zügig, 2 Minuten gehen oder traben.'),
+        tr('8 × 1 Minute zügig, 2 Minuten traben.'),
+        tr('5 × 2 Minuten zügig, 2 Minuten traben.'),
       ][index],
-      ExperienceLevel.intermediate => const [
-        '5 × 3 Minuten zügig, 2 Minuten Trabpause.',
-        '4 × 4 Minuten zügig, 3 Minuten Trabpause.',
-        '3 × 8 Minuten an der Schwelle, 2 Minuten Trabpause.',
+      ExperienceLevel.intermediate => [
+        tr('5 × 3 Minuten zügig, 2 Minuten Trabpause.'),
+        tr('4 × 4 Minuten zügig, 3 Minuten Trabpause.'),
+        tr('3 × 8 Minuten an der Schwelle, 2 Minuten Trabpause.'),
       ][index],
-      ExperienceLevel.advanced => const [
-        '6 × 3 Minuten zügig, 2 Minuten Trabpause.',
-        '5 × 4 Minuten zügig, 3 Minuten Trabpause.',
-        '3 × 10 Minuten an der Schwelle, 2 Minuten Trabpause.',
+      ExperienceLevel.advanced => [
+        tr('6 × 3 Minuten zügig, 2 Minuten Trabpause.'),
+        tr('5 × 4 Minuten zügig, 3 Minuten Trabpause.'),
+        tr('3 × 10 Minuten an der Schwelle, 2 Minuten Trabpause.'),
       ][index],
     };
   }

@@ -26,7 +26,8 @@ Trainieren, essen, erholen: {Name} bringt alles zusammen und zeigt dir jeden Mor
 JEDEN TAG KLAR
 • Tagesampel aus Schlaf, Erholung und Belastung
 • Deine Einheit für heute, mit einem Tipp gestartet
-• Widgets für Homescreen und Sperrbildschirm
+• Auch ohne Uhr: Schlaf und Gefühl morgens mit zwei Tipps angeben
+• Widgets für den Homescreen
 
 ERNÄHRUNG OHNE AUFWAND
 • Mahlzeiten per Suche, Barcode, Foto oder Text erfassen
@@ -36,7 +37,7 @@ ERNÄHRUNG OHNE AUFWAND
 TRAINING, DAS MITWÄCHST
 • Kraft: Übungen mit 3D-Animation, Werte vom letzten Mal, Pausentimer
 • Laufen, Gehen und Radfahren mit GPS und Ansagen aufzeichnen
-• Routen planen und ihnen folgen
+• GPX-Strecken laden und ihnen folgen
 
 MIT FREUNDEN
 • Trophäen für Meilensteine in jeder Disziplin
@@ -50,7 +51,8 @@ MIT ABO
 • Zusätzliche Übungen und Auswertungen fürs Gym
 
 DEINE DATEN
-Deine Daten liegen auf deinem Gerät, ein Konto ist freiwillig. Keine Werbung, kein Tracking. KI nur, wenn du zustimmst.
+Deine Gesundheitsdaten liegen auf deinem Gerät und verlassen es nur, wenn du etwas teilst, exportierst oder die KI nutzt. Ein Konto ist
+freiwillig. Keine Werbung, kein Tracking. KI nur, wenn du zustimmst.
 
 Das Abo verlängert sich automatisch, wenn du es nicht mindestens 24 Stunden vor Ablauf kündigst. Verwalten und kündigen
 kannst du es in den Einstellungen deines Store-Kontos. Die Testphase gibt es nur beim Jahresabo.

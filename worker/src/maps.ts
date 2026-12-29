@@ -68,6 +68,17 @@ export function mapsInfo(env: Env): { roundTrip: boolean; tiles: boolean } {
   return { roundTrip: Boolean(env.ORS_API_KEY), tiles: Boolean(env.MAPTILER_API_KEY) };
 }
 
+const releasedForStore = (env: Env, service: "tiles" | "roundtrip") =>
+  (env.MAPS_STORE_RELEASED ?? "").split(",").some((name) => name.trim().toLowerCase() === service);
+
+export function storeMapsInfo(env: Env): { roundTrip: boolean; tiles: boolean } {
+  const { roundTrip, tiles } = mapsInfo(env);
+  return {
+    roundTrip: roundTrip && releasedForStore(env, "roundtrip"),
+    tiles: tiles && releasedForStore(env, "tiles"),
+  };
+}
+
 export async function handleMaps(request: Request, context: MapsContext): Promise<Response | null> {
   const { pathname } = new URL(request.url);
   if (pathname === "/v1/maps/roundtrip") {

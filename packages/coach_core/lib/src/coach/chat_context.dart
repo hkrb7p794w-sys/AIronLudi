@@ -21,6 +21,7 @@ import '../util/german_format.dart';
 import '../util/text_prefix.dart';
 import 'coaching_note.dart';
 import 'fitness_form.dart';
+import 'morning_check.dart';
 import 'sleep_coach.dart';
 
 final _digit = RegExp(r'\p{N}', unicode: true);
@@ -205,6 +206,7 @@ final class ChatFacts {
   NutritionTargets? targets;
   double? eatenKilocalories;
   FormZone? formZone;
+  bool formIsEstimated = false;
   List<String> weekHighlights = [];
   WeightTrendResult? weightTrend;
   RunWeek? runWeek;
@@ -318,7 +320,7 @@ abstract final class ChatContext {
       }
     }
     final zone = facts.formZone;
-    if (zone != null) lines.add('Form (Fitness gegen Ermüdung): ${zone.label}.');
+    if (zone != null) lines.add(_formLine(zone, isEstimated: facts.formIsEstimated));
     final mobility = facts.mobilityLine;
     if (mobility != null) lines.add(mobility);
     for (final finding in facts.activityFindings.take(3)) {
@@ -332,6 +334,10 @@ abstract final class ChatContext {
     }
     return lines;
   }
+
+  static String _formLine(FormZone zone, {required bool isEstimated}) =>
+      'Form (Fitness gegen Ermüdung): ${zone.label}'
+      '${isEstimated ? ', überwiegend aus Dauer und Intensität der Trainings geschätzt, nicht gemessen' : ''}.';
 
   static Map<String, Object?> input(
     ChatFacts facts, {
@@ -565,6 +571,7 @@ abstract final class ChatContext {
       lines.add('Zu wenige Schlafdaten für eine Einschätzung.');
     }
     final metrics = facts.todayMetrics;
+    if (metrics?.reportedContext(includesNumbers: full) case final context?) lines.add('Heute $context.');
     if (full && metrics != null) {
       if (metrics.restingHeartRate case final value?) lines.add('Ruhepuls heute: ${value.truncate()} (gemessen).');
       if (metrics.hrvLastNightAverage case final value?) {
@@ -572,7 +579,7 @@ abstract final class ChatContext {
       }
     }
     final zone = facts.formZone;
-    if (zone != null) lines.add('Form (Fitness gegen Ermüdung): ${zone.label}.');
+    if (zone != null) lines.add(_formLine(zone, isEstimated: facts.formIsEstimated));
     final lastDays = facts.gymSessions.where((session) => session.day >= today.adding(-3)).toList();
     for (final session in _suffix(lastDays, 3)) {
       lines.add('Krafteinheit am ${_short(session.day)}: ${session.title} (erfasst).');

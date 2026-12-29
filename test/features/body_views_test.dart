@@ -1,6 +1,7 @@
 // Körpermaße, Supplemente (samt Zeile auf „Heute“) und Atemübung.
 import 'dart:async';
 
+import 'package:aironludi/app/day_change.dart';
 import 'package:aironludi/features/health/breathing_screen.dart';
 import 'package:aironludi/features/nutrition/body_measures_screen.dart';
 import 'package:aironludi/features/nutrition/supplements_screen.dart';
@@ -12,6 +13,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
+
+final class _SetDay extends CurrentDay {
+  _SetDay(this.day);
+
+  final CalendarDay day;
+
+  @override
+  CalendarDay build() => day;
+
+  void show(CalendarDay day) => state = day;
+}
 
 void main() {
   late ProviderContainer container;
@@ -44,6 +56,22 @@ void main() {
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
 
+    final tile = find.descendant(
+      of: find.byKey(const ValueKey('supplement:creatine')),
+      matching: find.byType(ListTile),
+    );
+    expect(find.byType(Checkbox), findsNothing);
+    expect(tester.getSemantics(tile).value, 'nicht abgehakt');
+    await tester.tapAt(tester.getRect(tile).centerRight - const Offset(8, 0));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: tile, matching: find.byIcon(Icons.check_circle)), findsOneWidget);
+    expect(tester.getSemantics(tile).value, 'abgehakt');
+    expect(container.read(coachSettingsProvider).supplements.isTaken('creatine', today), isTrue);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(container.read(coachSettingsProvider).supplements.isTaken('creatine', today), isFalse);
+
+    tester.view.physicalSize = const Size(1170, 9000);
     Navigator.of(tester.element(find.byType(SupplementsScreen))).pop();
     for (var round = 0; round < 3; round++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
@@ -51,6 +79,8 @@ void main() {
     }
     final row = find.byKey(const ValueKey('heute:supplement:creatine'));
     await tester.ensureVisible(row);
+    expect(find.descendant(of: row, matching: find.byIcon(Icons.radio_button_unchecked)), findsOneWidget);
+    expect(tester.getSemantics(row).value, 'nicht abgehakt');
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(row, findsNothing);
@@ -105,5 +135,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('atem:beenden')), findsNothing);
     expect(settings.habits.answer('relaxation', today), isTrue);
+  });
+
+  testWidgets('Supplemente über Mitternacht: „Heute“ rückt mit, ein früherer Tag bleibt', (tester) async {
+    final evening = CalendarDay(2026, 10, 23);
+    await tester.pumpWidget(
+      await tester.runAsync(
+        () => app(onboarded: true, overrides: [currentDayProvider.overrideWith(() => _SetDay(evening))]),
+      ) as Widget,
+    );
+    await tester.pumpAndSettle();
+    container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+    final settings = container.read(coachSettingsProvider);
+    settings.supplements = settings.supplements.saving(Supplement.suggestions.first);
+    final navigator = Navigator.of(tester.element(find.byType(LiquidTabBar)), rootNavigator: true);
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const SupplementsScreen())));
+    await tester.pumpAndSettle();
+    void midnight(CalendarDay day) => (container.read(currentDayProvider.notifier) as _SetDay).show(day);
+    final tile = find.descendant(
+      of: find.byType(SupplementsScreen),
+      matching: find.text(Supplement.suggestions.first.name),
+    );
+    final id = Supplement.suggestions.first.id;
+
+    midnight(evening.adding(1));
+    await tester.pumpAndSettle();
+    expect(find.text('Heute'), findsWidgets);
+    await tester.tap(tile.first);
+    await tester.pumpAndSettle();
+    expect(settings.supplements.isTaken(id, evening.adding(1)), isTrue);
+    expect(settings.supplements.isTaken(id, evening), isFalse);
+
+    await tester.tap(find.byTooltip('Tag davor'));
+    await tester.pumpAndSettle();
+    midnight(evening.adding(2));
+    await tester.pumpAndSettle();
+    expect(find.text(GermanFormat.date(evening)), findsOneWidget);
+    await tester.tap(tile.first);
+    await tester.pumpAndSettle();
+    expect(settings.supplements.isTaken(id, evening), isTrue);
   });
 }

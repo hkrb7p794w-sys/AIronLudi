@@ -5602,6 +5602,62 @@ Drei neue Funktionen ohne Vorbild in der Swift-App, in beiden Ausgaben und ohne 
   Kreis stehen. Eine beendete Übung beantwortet die Gewohnheit „Atemübung oder Meditation“ für heute, sonst wird nichts gespeichert.
 - Körpermaße und Supplemente liegen in den Einstellungen und kommen damit in die Sicherung, nicht in KI-Anfragen.
 
+## 2026-12-28 – Letzte Prüfung vor dem Release
+
+Spec mit 25 Tickets: `docs/specs/release-pruefung.md`. Festgehalten ist hier, was sich nicht aus dem Code ergibt.
+
+- **Health Connect:** HRV kommt dort als RMSSD, nicht als SDNN. Gelesen werden 120 Tage mit bis zu drei Versuchen; ein
+  unterbrochener Import gilt als nicht erfolgt.
+- **Demo:** `coach.demo` steht nicht in der Sicherung, in der Demo ist Sichern gesperrt, und sie meldet nichts an Rangliste oder
+  Challenges.
+- **„Überall abmelden“** meldet auf dem Gerät erst ab, wenn der Server es bestätigt hat.
+- **Barcodes:** Acht Ziffern gelten zuerst als EAN-8, dann als UPC-E.
+- **Sperren** wirkt überall, wo Personen erscheinen, auch in Kommentaren, Squad-Lobby und Challenges.
+- **Kauf:** Meldet der Store beim Prüfen einen vorübergehenden Fehler, versucht es der Worker ab `purchases.retry_at` erneut; das
+  Abo bleibt bis dahin gültig.
+- **Atemübung** pausiert, sobald die App nicht sichtbar ist. **Teile abgelegter Räder** gelten ebenfalls als abgelegt.
+- **Android-Widgets:** `RemoteViews` behalten beim erneuten Anwenden ausgeblendete Felder. Jede Ansicht setzt ihre Sichtbarkeit
+  deshalb ausdrücklich.
+- **Fehlertexte:** Angezeigt wird nur, was für Menschen geschrieben ist (`userErrorText`). `SqliteException` hängt sonst die
+  gespeicherten Werte an.
+
+## 2026-12-28 – Store ohne Ringe
+
+Die Übersicht mit drei Ringen für Schlaf, Erholung und Belastung erinnert an eine bekannte Uhren-App. Die Store-Ausgabe zeigt deshalb
+eine eigene Karte: Erholung und Belastung laufen von einer Mitte aus gegeneinander (`BalanceCard`), passend zum Namen Trainbalance.
+Auch die Widgets haben dort Balken statt Ringe; Fitnessalter und Stress entfallen, weil es sie ohne Garmin nicht gibt. Die private App
+behält die Ringe (Entscheidung vom 02.12.2026). Schalter: `AppEdition.usesRings`, `WidgetEdition.isStore`, `IS_STORE`.
+
+## 2026-12-28 – Werte ohne Uhr
+
+- **Fitness & Form** rechnet ohne Garmin selbst, aus Dauer und Intensität der Aktivitäten. Krafttraining zählt je Einheit, wenn 42
+  Tage davor und danach keine Garmin-Belastung vorliegt.
+- **Einstufung erst nach 42 Tagen**, auch mit Garmin: Vorher ergab ein einzelner lockerer Lauf „Sehr hohe Belastung“.
+- **Geschätzt bleibt geschätzt:** Überwiegend geschätzte Werte sind gekennzeichnet und stufen die Tagesampel nicht herab.
+- **Kacheln nur mit Quelle:** Werte, die eine Uhr braucht, erscheinen nur, wenn in 30 Tagen etwas gemessen wurde. Leere Seiten
+  unterscheiden Laden, keine Quelle, gescheiterten Abruf und keine Werte.
+- **Morgen-Check:** Fehlen Messwerte von heute, fragt „Heute“ nach Schlaf und Gefühl (`coach.morningChecks`, 60 Tage). Die Angabe ist
+  überall als „Deine Angabe“ gekennzeichnet. Sobald heute ein Erholungswert gemessen ist, kann sie die Ampel nur senken, nie heben.
+- **Was die App verlässt:** Die Angabe geht nur an die KI und in den selbst ausgelösten Export, dort als „nicht gemessen“. Notizen an
+  Workouts und der Garmin-Abgleich enthalten nur „wegen deiner Tagesform“. Schlaf-Coach und Verläufe nutzen nur Messwerte.
+
+## 2026-12-28 – Store-Fassung als Testversion in SideStore
+
+`ios-build.yml` baut mit der Auswahl `edition=store` eine zweite App mit eigener Kennung für dieselbe SideStore-Quelle. `STORE_TEST`
+schaltet dort Anmeldung per Benutzername, App-Token und einen Schalter für das Abo frei. In einem Store-Paket ist das nie gesetzt.
+
+## 2026-12-28 – Kartendienste im Store nur über den eigenen Server
+
+- **Anlass:** Mehrere kostenlose Dienste erlauben gewerbliche Nutzung nicht oder nur in engen Grenzen (FOSSGIS-Server für Valhalla:
+  höchstens 10 Anfragen je Minute über alle Nutzer und kein wesentlicher Teil des Angebots; MapTiler Free: nur nicht gewerblich).
+- **Entscheidung:** Die Store-Ausgabe ruft Routenberechnung, Höhen, Untergrund, Abbiegehinweise, Ortssuche und Wegdaten nur über
+  `/v1/routing/…` des Workers ab. `/v1/health` meldet, was freigegeben ist; alles andere blendet die App aus. Ohne eingerichtete
+  Routenberechnung fehlt der Planer, Zeichnen, GPX, Karte und „Route folgen“ bleiben.
+- **Direkt vom Gerät** kommen nur OpenFreeMap (Karte) und die Geländedaten von AWS (3D). Beide nennt die Datenschutzerklärung.
+- **Schutz:** Tagesdeckel für alle und je Anschluss (IPv6 je /48), gespeichert nur als Hash mit täglich neuem Zufallswert.
+- **Private App und Testversion** nutzen die Dienste weiter direkt.
+- **Quellenangaben** auf Karten laufen über `MapAttributionLabel` und müssen bei jeder Schriftgröße ganz lesbar sein.
+
 ## 2026-12-27 – FTP-Rampentest endet erst bei eingebrochener Leistung
 
 - **Anlass:** Rückmeldung vom 27.12.2026: Der Test war nach etwa 6 Minuten zu Ende und zeigte 68 W.

@@ -4,6 +4,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/day_change.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
@@ -21,13 +22,12 @@ class _SupplementsScreenState extends ConsumerState<SupplementsScreen> {
   /// So weit zurück lassen sich Tage nachtragen.
   static const _maxBack = 13;
 
-  final _today = CalendarDay.today();
-  late CalendarDay _day = _today;
+  CalendarDay? _pastDay;
 
-  String get _dayLabel => switch (_day.daysUntil(_today)) {
+  String _dayLabel(CalendarDay day, CalendarDay today) => switch (day.daysUntil(today)) {
     0 => tr('Heute'),
     1 => tr('Gestern'),
-    _ => GermanFormat.date(_day),
+    _ => GermanFormat.date(day),
   };
 
   Future<void> _edit([Supplement? item]) async {
@@ -49,6 +49,9 @@ class _SupplementsScreenState extends ConsumerState<SupplementsScreen> {
   Widget build(BuildContext context) {
     final settings = ref.watch(coachSettingsProvider);
     final log = settings.supplements;
+    final today = ref.watch(currentDayProvider);
+    final day = _pastDay ?? today;
+    void show(CalendarDay shown) => setState(() => _pastDay = shown < today ? shown : null);
     final suggestions = [
       for (final item in Supplement.suggestions)
         if (!log.items.any((other) => other.id == item.id)) item,
@@ -75,17 +78,15 @@ class _SupplementsScreenState extends ConsumerState<SupplementsScreen> {
                     IconButton(
                       tooltip: tr('Tag davor'),
                       icon: const Icon(Icons.chevron_left),
-                      onPressed: _day.daysUntil(_today) < _maxBack
-                          ? () => setState(() => _day = _day.adding(-1))
-                          : null,
+                      onPressed: day.daysUntil(today) < _maxBack ? () => show(day.adding(-1)) : null,
                     ),
                     Expanded(
-                      child: Text(_dayLabel, textAlign: TextAlign.center, style: AppText.headline(context)),
+                      child: Text(_dayLabel(day, today), textAlign: TextAlign.center, style: AppText.headline(context)),
                     ),
                     IconButton(
                       tooltip: tr('Tag danach'),
                       icon: const Icon(Icons.chevron_right),
-                      onPressed: _day < _today ? () => setState(() => _day = _day.adding(1)) : null,
+                      onPressed: day < today ? () => show(day.adding(1)) : null,
                     ),
                   ],
                 ),
@@ -94,18 +95,15 @@ class _SupplementsScreenState extends ConsumerState<SupplementsScreen> {
                     key: ValueKey('supplement:${item.id}'),
                     children: [
                       Expanded(
-                        child: CheckboxListTile.adaptive(
-                          controlAffinity: ListTileControlAffinity.leading,
-                          title: Text(item.name),
-                          subtitle: Text(
-                            [
-                              if (item.dose.isNotEmpty) item.dose,
-                              tr('{0} von 7 Tagen', [log.count(item.id, until: _day)]),
-                            ].join(' · '),
-                          ),
-                          value: log.isTaken(item.id, _day),
-                          onChanged: (on) =>
-                              settings.supplements = settings.supplements.marking(item.id, _day, taken: on ?? false),
+                        child: _SupplementTile(
+                          name: item.name,
+                          detail: [
+                            if (item.dose.isNotEmpty) item.dose,
+                            tr('{0} von 7 Tagen', [log.count(item.id, until: day)]),
+                          ].join(' · '),
+                          taken: log.isTaken(item.id, day),
+                          onChanged: (taken) =>
+                              settings.supplements = settings.supplements.marking(item.id, day, taken: taken),
                         ),
                       ),
                       IconButton(
@@ -238,7 +236,7 @@ class _SupplementDialogState extends State<_SupplementDialog> {
       actions: [
         if (item != null)
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.of(context).alert),
+            style: TextButton.styleFrom(foregroundColor: AppColors.of(context).alertText),
             onPressed: () => Navigator.of(context).pop((remove: true, name: '', dose: '')),
             child: Text(tr('Entfernen')),
           ),
@@ -269,15 +267,46 @@ class SupplementsTodaySection extends ConsumerWidget {
       header: tr('Supplemente'),
       children: [
         for (final item in open)
-          CheckboxListTile.adaptive(
+          _SupplementTile(
             key: ValueKey('heute:supplement:${item.id}'),
-            controlAffinity: ListTileControlAffinity.leading,
-            title: Text(item.name),
-            subtitle: item.dose.isEmpty ? null : Text(item.dose),
-            value: false,
-            onChanged: (_) => settings.supplements = settings.supplements.marking(item.id, today, taken: true),
+            name: item.name,
+            detail: item.dose,
+            taken: false,
+            onChanged: (taken) => settings.supplements = settings.supplements.marking(item.id, today, taken: taken),
           ),
       ],
     );
   }
+}
+
+class _SupplementTile extends StatelessWidget implements LeadingFormRow {
+  const _SupplementTile({
+    super.key,
+    required this.name,
+    required this.detail,
+    required this.taken,
+    required this.onChanged,
+  });
+
+  final String name;
+  final String detail;
+  final bool taken;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      value: taken ? tr('abgehakt') : tr('nicht abgehakt'),
+      child: ListTile(
+        leading: Icon(
+          taken ? Icons.check_circle : Icons.radio_button_unchecked,
+          size: 28,
+          color: taken ? AppColors.of(context).good : AppColors.muted(context),
+        ),
+        title: Text(name),
+        subtitle: detail.isEmpty ? null : Text(detail),
+        onTap: () => onChanged(!taken),
+      ),
+    ),
+  );
 }

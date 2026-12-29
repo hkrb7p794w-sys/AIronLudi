@@ -3,17 +3,19 @@ import 'dart:math' as math;
 import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
 import '../coach/fitness_form.dart';
-import '../coach/hrv_trend.dart';
+import '../coach/morning_check.dart';
 import '../coach/recommendation.dart';
 import '../coach/recovery_level.dart';
 import '../coach/sleep_coach.dart';
 import '../garmin/daily_metrics.dart';
 import '../l10n/l10n.dart';
+import '../plan/today_focus.dart';
 import '../profile/plan_adjustments.dart';
 import '../profile/user_profile.dart';
 import '../util/enum_codec.dart';
 import '../util/german_format.dart';
 import 'body_battery.dart';
+import 'health_dashboard.dart';
 import 'personal_norm.dart';
 
 /// Einordnung eines Werts im Morgenbericht.
@@ -131,7 +133,7 @@ final class MorningReport {
         PersonalNorm.fromDays(previous, today: reference, field: field);
 
     final items = <MorningItem>[
-      sleepDuration(metrics, need: sleep.targetHours, norm: norm((metrics) => metrics.sleepHours)),
+      _sleepWithOrigin(metrics, need: sleep.targetHours, norm: norm((metrics) => metrics.sleepHours)),
       sleepQuality(metrics),
       sleepStages(metrics, deepNorm: norm((metrics) => metrics.deepSleepSeconds)),
       restingHeartRate(metrics, norm: norm((metrics) => metrics.restingHeartRate)),
@@ -144,8 +146,9 @@ final class MorningReport {
     // Stress des Vortags: der heutige Tagesschnitt ist am Morgen noch nicht aussagekräftig.
     final yesterday = reference.adding(-1);
     final stressDay = lastWhere((metrics) => metrics.day == yesterday);
-    items
-      ..add(
+    final watch = WatchValues.recent(sorted, today: today);
+    items.addAll([
+      if (watch.stress)
         stress(
           stressDay?.stressAverage,
           sleepStress: metrics?.sleepStress,
@@ -155,13 +158,12 @@ final class MorningReport {
             field: (metrics) => metrics.stressAverage,
           ),
         ),
-      )
-      ..add(
+      if (watch.bodyBattery)
         bodyBattery(
           metrics == null ? null : BodyBatteryAnalysis.wakeValue(metrics),
           norm: norm(BodyBatteryAnalysis.wakeValue),
         ),
-      );
+    ]);
     final restingAverage = RecoveryEvaluator.average(
       (metrics) => metrics.restingHeartRate,
       sorted,
@@ -169,16 +171,28 @@ final class MorningReport {
       to: 7,
       today: reference,
     );
+    final trend = metrics == null ? null : RecoveryEvaluator.hrvTrendFor(metrics, sorted);
     final evaluated = metrics == null
         ? null
-        : RecoveryEvaluator.evaluate(
-            metrics,
-            restingHeartRate7DayAverage: restingAverage,
-            hrvTrend: HrvTrend.of(sorted, day: metrics.day),
-          );
+        : RecoveryEvaluator.evaluate(metrics, restingHeartRate7DayAverage: restingAverage, hrvTrend: trend);
+    final isReported =
+        evaluated != null &&
+        RecoveryEvaluator.isReported(
+          metrics!,
+          level: evaluated.level,
+          restingHeartRate7DayAverage: restingAverage,
+          hrvTrend: trend,
+        );
+    final recoveryItem = recovery(metrics, evaluated: evaluated, isReported: isReported);
+    final repeatsSleep = (metrics?.sleepIsReported ?? false) && recoveryItem.status == MorningStatus.attention;
     items
-      ..add(recovery(metrics, evaluated: evaluated))
-      ..add(load(metrics, form: form));
+      ..add(recoveryItem)
+      ..add(load(metrics, form: form, series: formSeries))
+      ..removeWhere(
+        (item) =>
+            item.status == MorningStatus.missing &&
+            !_wasMeasured(item.metric, days: sorted, form: formSeries, today: today),
+      );
 
     // Dieselbe Ampel wie überall. Auffälligkeiten stehen als Hinweise da und ändern die Stufe nicht.
     final level = RecoveryEvaluator.today(days: sorted, form: formSeries, today: today).level;
@@ -203,7 +217,8 @@ final class MorningReport {
       headline: headlineText(level),
       findings: [
         for (final item in items)
-          if (item.status == MorningStatus.attention) item.note,
+          if (item.status == MorningStatus.attention && !(repeatsSleep && item.metric == MorningMetric.sleepDuration))
+            item.note,
       ],
       recommendation: recommendationText(level, sessions: sessions),
       sleepAdvice: sleepAdvice,
@@ -213,6 +228,30 @@ final class MorningReport {
           if (item.status == MorningStatus.missing) item.title,
       ],
     );
+  }
+
+  static bool _wasMeasured(
+    MorningMetric metric, {
+    required List<DailyMetrics> days,
+    required List<FormPoint> form,
+    required CalendarDay today,
+  }) {
+    final start = today.adding(-(WatchValues.windowDays - 1));
+    bool recently(bool Function(DailyMetrics metrics) test) =>
+        days.any((metrics) => start <= metrics.day && metrics.day <= today && test(metrics));
+    return switch (metric) {
+      MorningMetric.sleepDuration => recently((metrics) => metrics.sleepSeconds != null),
+      MorningMetric.sleepQuality => recently((metrics) => metrics.sleepScore != null),
+      MorningMetric.sleepStages => recently(
+        (metrics) => metrics.deepSleepSeconds != null && metrics.remSleepSeconds != null,
+      ),
+      MorningMetric.restingHeartRate => recently((metrics) => metrics.restingHeartRate != null),
+      MorningMetric.hrv => recently((metrics) => (metrics.hrvLastNightAverage ?? metrics.hrvStatus) != null),
+      MorningMetric.recovery => recently(_hasNight),
+      MorningMetric.load =>
+        recently((metrics) => metrics.acuteLoad != null) || form.any((point) => start <= point.day && point.load > 0),
+      MorningMetric.stress || MorningMetric.bodyBattery => true,
+    };
   }
 
   static bool _hasNight(DailyMetrics metrics) =>
@@ -227,6 +266,13 @@ final class MorningReport {
 
   static MorningItem _item(MorningMetric metric, String? value, MorningStatus status, String note) =>
       MorningItem(metric: metric, value: value, status: status, note: note);
+
+  static MorningItem _sleepWithOrigin(DailyMetrics? metrics, {required double need, required PersonalNorm? norm}) {
+    final item = sleepDuration(metrics, need: need, norm: norm);
+    if (metrics == null || !metrics.sleepIsReported) return item;
+    final value = durationText(metrics.sleepSeconds ?? 0);
+    return _item(item.metric, value, item.status, tr('{0} Deine Angabe, nicht gemessen.', [item.note]));
+  }
 
   static MorningItem sleepDuration(DailyMetrics? metrics, {required double need, required PersonalNorm? norm}) {
     final seconds = metrics?.sleepSeconds;
@@ -484,7 +530,7 @@ final class MorningReport {
     );
   }
 
-  static MorningItem recovery(DailyMetrics? metrics, {required Recommendation? evaluated}) {
+  static MorningItem recovery(DailyMetrics? metrics, {required Recommendation? evaluated, bool isReported = false}) {
     final parts = <String>[
       if (metrics?.trainingReadiness case final readiness?) tr('Bereitschaft {0}', [readiness.toInt()]),
       if (metrics?.recoveryHours case final hours?) hours == 0 ? tr('erholt') : tr('noch {0} h', [hours.round()]),
@@ -497,15 +543,30 @@ final class MorningReport {
       MorningMetric.recovery,
       parts.isEmpty ? evaluated.label : parts.join(' · '),
       status,
-      evaluated.level == RecoveryLevel.normal
-          ? tr('Erholungswerte unauffällig.')
-          : tr('Erholung: {0}.', [evaluated.label.toLowerCase()]),
+      isReported
+          ? metrics!.reportedReason!
+          : [..._verdict(metrics, evaluated, repeatsLabel: parts.isEmpty), ?metrics?.reportedReason].join(' '),
     );
+  }
+
+  static List<String> _verdict(DailyMetrics? metrics, Recommendation evaluated, {required bool repeatsLabel}) {
+    if (evaluated.level == RecoveryLevel.normal) return [tr('Erholungswerte unauffällig.')];
+    final verdict = tr('Erholung: {0}.', [evaluated.label.toLowerCase()]);
+    final reported = metrics?.reportedReason;
+    if (reported == null) return [verdict];
+    final causes = TodayFocus.whyText([
+      for (final reason in evaluated.reasons)
+        if (reason != reported) reason,
+    ]);
+    return [
+      if (!repeatsLabel || causes == null) verdict,
+      if (causes != null) tr('Grund: {0}.', [causes]),
+    ];
   }
 
   /// Akute zu chronischer Last der Uhr (0,8–1,3 üblich, über 1,5 deutlich mehr als gewohnt; Gabbett 2016), sonst die
   /// Form aus den eigenen Aktivitäten.
-  static MorningItem load(DailyMetrics? metrics, {required FormPoint? form}) {
+  static MorningItem load(DailyMetrics? metrics, {required FormPoint? form, List<FormPoint> series = const []}) {
     final (acute, chronic) = (metrics?.acuteLoad, metrics?.chronicLoad);
     if (acute != null && chronic != null && chronic > 0) {
       final ratio = acute / chronic;
@@ -525,12 +586,23 @@ final class MorningReport {
     }
     if (form?.formPercent case final percent?) {
       final zone = FormZone.of(percent);
+      if (FitnessForm.isMostlyEstimated(series)) {
+        return _item(
+          MorningMetric.load,
+          zone.estimatedLabel,
+          MorningStatus.normal,
+          tr('Aus Dauer und Intensität deiner Trainings geschätzt.'),
+        );
+      }
       return _item(
         MorningMetric.load,
         zone.label,
         zone == FormZone.high ? MorningStatus.attention : MorningStatus.normal,
         zone == FormZone.high ? tr('Sehr hohe Belastung in den letzten Tagen.') : zone.explanation,
       );
+    }
+    if (series.isNotEmpty && !FitnessForm.isReliable(series)) {
+      return _item(MorningMetric.load, null, MorningStatus.normal, FitnessForm.classificationNote);
     }
     return _item(MorningMetric.load, null, MorningStatus.missing, tr('Keine Belastungswerte'));
   }

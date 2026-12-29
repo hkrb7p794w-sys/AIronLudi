@@ -15,17 +15,21 @@ enum WorkoutWriterError implements Exception {
 
   String get message => switch (this) {
     unavailable => tr('Die Gesundheitsdaten des Telefons sind auf diesem Gerät nicht verfügbar.'),
-    notAuthorized when Platform.isAndroid => tr(
-      'Keine Schreibberechtigung für Trainings. In Health Connect die Berechtigungen von AIronLudi prüfen.',
-    ),
-    notAuthorized => tr(
-      'Keine Schreibberechtigung für Trainings. In den Einstellungen des Geräts › Apps › Health › Datenzugriff & '
-      'Geräte › AIronLudi prüfen.',
-    ),
+    notAuthorized => notAuthorizedMessage(isAndroid: Platform.isAndroid),
     notEntitled => tr(
       'Dieser Installation fehlt die Berechtigung dafür (SideStore mit kostenloser Apple-ID entfernt sie).',
     ),
   };
+
+  static String notAuthorizedMessage({required bool isAndroid}) => isAndroid
+      ? tr(
+          'Keine Schreibberechtigung für Training, Strecke und Kalorien. In Health Connect die Berechtigungen von '
+          'AIronLudi prüfen.',
+        )
+      : tr(
+          'Keine Schreibberechtigung für Trainings. In den Einstellungen des Geräts › Apps › Health › Datenzugriff & '
+          'Geräte › AIronLudi prüfen.',
+        );
 
   @override
   String toString() => message;
@@ -47,14 +51,26 @@ abstract interface class RideSaving {
 
 /// Health ist optional (SideStore kann das Entitlement entfernen); Fehler landen als Text in der App.
 final class HealthWorkoutWriter implements WorkoutSaving, RideSaving {
-  HealthWorkoutWriter({Health? health, bool? isIOS}) : _health = health ?? Health(), _isIOS = isIOS ?? Platform.isIOS;
+  HealthWorkoutWriter({Health? health, bool? isIOS})
+    : _health = health ?? Health(),
+      _isIOS = isIOS ?? Platform.isIOS,
+      _isSupported = isIOS != null || Platform.isIOS || Platform.isAndroid;
 
   final Health _health;
   final bool _isIOS;
+  final bool _isSupported;
+
+  static const _workoutAccess = {HealthDataType.WORKOUT: HealthDataAccess.READ_WRITE};
+
+  static const _healthConnectRideAccess = {
+    ..._workoutAccess,
+    HealthDataType.DISTANCE_DELTA: HealthDataAccess.WRITE,
+    HealthDataType.TOTAL_CALORIES_BURNED: HealthDataAccess.WRITE,
+  };
 
   @override
   Future<bool> get isAvailable async {
-    if (!_isIOS && !Platform.isAndroid) return false;
+    if (!_isSupported) return false;
     try {
       await _health.configure();
       return await _health.isHealthConnectAvailable();
@@ -65,7 +81,7 @@ final class HealthWorkoutWriter implements WorkoutSaving, RideSaving {
 
   @override
   Future<void> save(GymSession session) async {
-    await _authorize();
+    await _authorize(_workoutAccess);
     await _write(
       () => _health.writeWorkoutData(
         activityType: HealthWorkoutActivityType.TRADITIONAL_STRENGTH_TRAINING,
@@ -82,7 +98,7 @@ final class HealthWorkoutWriter implements WorkoutSaving, RideSaving {
   /// gespeichert wird. Unterwegs mit dem Telefon aufgezeichnet: Laufen, Gehen oder Radfahren im Freien.
   @override
   Future<void> saveRide(RideRecording ride) async {
-    await _authorize();
+    await _authorize(_isIOS ? _workoutAccess : _healthConnectRideAccess);
     final id = 'aironludi-${ride.isOutdoor ? 'weg' : 'rolle'}-${ride.start.millisecondsSinceEpoch ~/ 1000}';
     await _write(
       () => _health.writeWorkoutData(
@@ -104,10 +120,10 @@ final class HealthWorkoutWriter implements WorkoutSaving, RideSaving {
     );
   }
 
-  Future<void> _authorize() async {
+  Future<void> _authorize(Map<HealthDataType, HealthDataAccess> requested) async {
     if (!await isAvailable) throw WorkoutWriterError.unavailable;
-    const types = [HealthDataType.WORKOUT];
-    const access = [HealthDataAccess.READ_WRITE];
+    final types = requested.keys.toList();
+    final access = requested.values.toList();
     // Auf iOS heißt `false` aus `requestAuthorization`, dass HealthKit die Anfrage nicht angenommen hat (siehe
     // `PluginHealthSource.requestAccess`).
     if (await _health.hasPermissions(types, permissions: access) != true &&
@@ -161,30 +177,35 @@ final class HealthWorkoutWriter implements WorkoutSaving, RideSaving {
 /// Prüft, ob Health in dieser Installation funktioniert (wie `HealthKitProbe`): Rechte anfragen, Workouts der letzten
 /// 30 Tage lesen und das Ergebnis mit `HealthAccessDiagnosis.evaluate` bewerten.
 final class HealthProbe {
-  HealthProbe({Health? health}) : _health = health ?? Health();
+  HealthProbe({Health? health, bool? isIOS})
+    : _health = health ?? Health(),
+      _isIOS = isIOS ?? Platform.isIOS,
+      _isSupported = isIOS != null || Platform.isIOS || Platform.isAndroid;
 
   final Health _health;
+  final bool _isIOS;
+  final bool _isSupported;
 
-  static const readTypes = [
+  List<HealthDataType> get _readTypes => [
     HealthDataType.WORKOUT,
     HealthDataType.SLEEP_ASLEEP,
     HealthDataType.HEART_RATE,
     HealthDataType.RESTING_HEART_RATE,
-    HealthDataType.HEART_RATE_VARIABILITY_SDNN,
+    _isIOS ? HealthDataType.HEART_RATE_VARIABILITY_SDNN : HealthDataType.HEART_RATE_VARIABILITY_RMSSD,
   ];
 
   static HealthErrorInfo _info(Object error) =>
       HealthErrorInfo(domain: error.runtimeType.toString(), code: 0, message: '$error');
 
   Future<HealthAccessDiagnosis> run() async {
-    if (!Platform.isIOS && !Platform.isAndroid) return HealthAccessDiagnosis.unavailable;
+    if (!_isSupported) return HealthAccessDiagnosis.unavailable;
     try {
       await _health.configure();
       if (!await _health.isHealthConnectAvailable()) return HealthAccessDiagnosis.unavailable;
     } on Object {
       return HealthAccessDiagnosis.unavailable;
     }
-    final types = readTypes.where(_health.isDataTypeAvailable).toList();
+    final types = _readTypes;
     HealthErrorInfo? authorizationError;
     try {
       await _health.requestAuthorization(

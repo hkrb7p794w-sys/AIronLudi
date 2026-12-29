@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import '../app/app_terms.dart';
 import '../calendar/calendar_day.dart';
+import '../coach/morning_check.dart';
 import '../json/json_value.dart';
 import '../l10n/l10n.dart';
 import '../util/enum_codec.dart';
@@ -129,6 +130,9 @@ final class DailyMetrics {
   /// Strain 0–21, wie ihn der Anbieter selbst angibt (WHOOP-Zyklus).
   double? dayStrain;
 
+  MorningCheck? morningCheck;
+  bool sleepIsReported = false;
+
   double? get sleepHours {
     final seconds = sleepSeconds;
     return seconds == null ? null : (seconds / 360).roundToDouble() / 10;
@@ -227,7 +231,9 @@ final class DailyMetrics {
     ..acuteLoad = acuteLoad
     ..chronicLoad = chronicLoad
     ..heartRateCurve = heartRateCurve
-    ..dayStrain = dayStrain;
+    ..dayStrain = dayStrain
+    ..morningCheck = morningCheck
+    ..sleepIsReported = sleepIsReported;
 
   /// Namen der befüllten Felder – für die Diagnose in der App.
   List<String> get presentFields {

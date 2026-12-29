@@ -15,8 +15,10 @@ import '../../services/providers.dart';
 import '../../services/share/export_folders.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
+import '../../ui/error_text.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
+import 'demo_section.dart';
 
 /// Datensicherung: automatisch in einen Ordner, als Datei teilen, Sicherung einspielen.
 class BackupScreen extends ConsumerStatefulWidget {
@@ -62,7 +64,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         await settings.setString(SettingsKeys.backupFolder, path);
       }
     } on Object catch (error) {
-      await _message(tr('Der Ordner ließ sich nicht wählen: {0}', [error]));
+      await _message(
+        tr('Der Ordner ließ sich nicht wählen: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]),
+      );
       return;
     }
     final name = p.basename(settings.string(SettingsKeys.backupFolder) ?? '');
@@ -90,7 +94,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       await file.writeAsBytes(backup.encoded());
       if (mounted) setState(() => _shared = file);
     } on Object catch (error) {
-      await _message(tr('Sicherung konnte nicht erstellt werden: {0}', [error]));
+      await _message(
+        tr('Sicherung konnte nicht erstellt werden: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]),
+      );
     }
   }
 
@@ -105,22 +111,26 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   }
 
   Future<void> _restore() async {
-    final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['json']);
-    final path = files.isEmpty ? null : files.first.path;
-    if (path == null || !mounted) return;
-    final bytes = await File(path).readAsBytes();
-    // Sicherung der bisherigen Android-App (eigenes Format) – sonst die der iPhone-App bzw. dieser App.
-    if (KotlinBackup.decode(bytes) case final android?) {
+    final KotlinBackup? android;
+    AppBackup? own;
+    try {
+      final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['json']);
+      if (files.isEmpty || !mounted) return;
+      final bytes = await File(files.first.path!).readAsBytes();
+      android = KotlinBackup.decode(bytes);
+      if (android == null) own = AppBackup.decode(bytes);
+    } on BackupFailure catch (error) {
+      await _message(error.message);
+      return;
+    } on Object {
+      await _message(tr('Die Datei ließ sich nicht lesen. Bitte wähle die Sicherung noch einmal aus.'));
+      return;
+    }
+    if (android != null) {
       await _restoreAndroid(android);
       return;
     }
-    final AppBackup backup;
-    try {
-      backup = AppBackup.decode(bytes);
-    } on Object catch (error) {
-      await _message('$error');
-      return;
-    }
+    final backup = own!;
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -139,7 +149,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       if (!mounted) return;
       await _restored(result.text);
     } on Object catch (error) {
-      await _message(tr('Einspielen hat nicht geklappt: {0}', [error]));
+      await _message(
+        tr('Einspielen hat nicht geklappt: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]),
+      );
     }
   }
 
@@ -189,8 +201,27 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           : tr(' Danach die Einrichtung abschließen (Sportarten, Ziel) – die Android-App kannte kein Profil.');
       await _restored('${result.text}$skipped$onboarding');
     } on Object catch (error) {
-      await _message(tr('Einspielen hat nicht geklappt: {0}', [error]));
+      await _message(
+        tr('Einspielen hat nicht geklappt: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]),
+      );
     }
+  }
+
+  Widget _demoLock() {
+    final session = ref.watch(userSessionProvider);
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('Datensicherung'))),
+      body: ListView(
+        children: [
+          FormSection(
+            footer: tr(
+              'In der Demo sind Sichern und Einspielen gesperrt, damit sich erfundene und eigene Daten nicht vermischen.',
+            ),
+            children: [if (session != null) LeaveDemoTile(session: session)],
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -200,6 +231,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final lastSeconds = settings.doubleValue(SettingsKeys.backupLastAuto);
     final last = lastSeconds == null ? null : DateTime.fromMicrosecondsSinceEpoch((lastSeconds * 1e6).round());
     final error = settings.string(SettingsKeys.backupLastError);
+    if (ref.watch(appModelProvider).isDemo) return _demoLock();
     return Scaffold(
       appBar: AppBar(title: Text(tr('Datensicherung'))),
       body: ListView(
@@ -225,7 +257,13 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                     if (error != null)
                       ListTile(
                         leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),
-                        title: Text(error, style: Theme.of(context).textTheme.bodySmall),
+                        title: Text(
+                          storedErrorText(
+                            error,
+                            tr('Die Sicherung hat nicht geklappt. Prüfe den Ordner oder wähle ihn neu.'),
+                          ),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                       ),
                     ListTile(
                       leading: const Icon(Icons.refresh),

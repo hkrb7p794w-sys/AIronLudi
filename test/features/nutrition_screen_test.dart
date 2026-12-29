@@ -1,8 +1,10 @@
 // Ernährungsansicht: Schnelleintrag, Mahlzeitenliste, Übersicht anpassen.
 import 'dart:convert';
 
+import 'package:aironludi/app/language.dart';
 import 'package:aironludi/data/repositories/meal_repository.dart';
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/nutrition/meal_portion_views.dart';
 import 'package:aironludi/features/nutrition/nutrition_screen.dart';
 import 'package:aironludi/features/nutrition/product_search_screen.dart';
 import 'package:aironludi/services/http/http_transport.dart';
@@ -11,10 +13,12 @@ import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
+import '../screenshots/screenshots_test.dart' show loadFonts;
 
 void main() {
   Future<void> openNutrition(WidgetTester tester) async {
@@ -167,6 +171,23 @@ void main() {
     await tester.tap(find.text('Anderen Tag hierher kopieren'));
     await tester.pumpAndSettle();
     expect(find.text('Kopieren · 1.600 kcal'), findsOneWidget);
+    expect(
+      find.descendant(of: find.widgetWithText(CheckboxListTile, 'Wasser'), matching: find.text('500 ml')),
+      findsOneWidget,
+    );
+    Units.system = UnitSystem.imperial;
+    addTearDown(() => Units.system = UnitSystem.metric);
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Wasser'));
+    await tester.pump();
+    expect(
+      find.descendant(of: find.widgetWithText(CheckboxListTile, 'Wasser'), matching: find.text('17 fl oz')),
+      findsOneWidget,
+    );
+    Units.system = UnitSystem.metric;
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Wasser'));
+    await tester.pump();
+    final chips = tester.element(find.byType(ChoiceChip).first);
+    expect(ChipTheme.of(chips).backgroundColor, LiquidTheme.of(chips).chipOnCard);
     await tester.tap(find.widgetWithText(CheckboxListTile, 'Pizza'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kopieren · 700 kcal'));
@@ -261,6 +282,156 @@ void main() {
     await wait();
     expect(await tester.runAsync(() => container.read(mealRepositoryProvider).all()), isEmpty);
   });
+
+  for (final (language, breakfast) in [(AppLanguage.german, 'Frühstück'), (AppLanguage.english, 'Breakfast')]) {
+    testWidgets('Doppelte Schrift auf 360 pt (${language.name}): Meldung lesbar, Wochentage und Mahlzeiten ganz', (
+      tester,
+    ) async {
+      await tester.runAsync(loadFonts);
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(() => L10n.language = AppLanguage.german);
+      final scope = (await tester.runAsync(() async {
+        final scope = await app(
+          onboarded: true,
+          overrides: [offersEnglishProvider.overrideWithValue(true)],
+        ) as UncontrolledProviderScope;
+        final now = DateTime.now();
+        await scope.container
+            .read(mealRepositoryProvider)
+            .save(
+              StoredMeal(
+                day: CalendarDay.fromDate(now),
+                createdAt: now,
+                category: MealCategory.breakfast,
+                title: 'Pizza',
+                items: [QuickMealItem.quick(name: 'Pizza', kilocalories: 1427)],
+              ),
+            );
+        await scope.container.read(languageProvider.notifier).select(language);
+        return scope;
+      }))!;
+      await tester.pumpWidget(scope);
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text(tr('Ernährung'))));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      int lines(Finder text) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: text, matching: find.byType(RichText)),
+        );
+        final length = paragraph.text.toPlainText().length;
+        return {
+          for (final box in paragraph.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: length)))
+            box.top.round(),
+        }.length;
+      }
+
+      for (final day in Weekday.values) {
+        expect(lines(find.text(day.short)), 1, reason: day.short);
+      }
+      final add = find.text('+250 ml');
+      await _reveal(tester, add);
+      await tester.tap(add);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      final label = find.text(tr('{0} ml Wasser', [250]));
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: label, matching: find.byType(RichText)),
+      );
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(paragraph.size.width, greaterThan(80));
+      expect(lines(find.text(tr('Rückgängig'))), 1);
+      await _reveal(tester, find.text(breakfast));
+      expect(lines(find.text(breakfast)), 1);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final (system, row, chips, undo, entry, stored) in [
+    (
+      UnitSystem.imperial,
+      'Wasser 8 / {0}\u00a0fl\u00a0oz',
+      ['8', '12', '16', '24'],
+      '8 fl oz Wasser',
+      '8 fl oz',
+      237.0,
+    ),
+    (
+      UnitSystem.metric,
+      'Wasser 0,25 / {0} l',
+      ['150', '200', '250', '330', '500', '750', '1 l'],
+      '250 ml Wasser',
+      '250 ml',
+      250.0,
+    ),
+  ]) {
+    testWidgets('Wasser (${system.code}): Knopf, Stand, Mengen, Einträge und „Rückgängig“', (tester) async {
+      Units.system = system;
+      addTearDown(() => Units.system = UnitSystem.metric);
+      await tester.pumpWidget(
+        await tester.runAsync(
+          () => app(
+            onboarded: true,
+            overrides: [deviceCountryProvider.overrideWithValue(system == UnitSystem.imperial ? 'US' : 'DE')],
+          ),
+        ) as Widget,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Ernährung')));
+      Future<void> wait() async {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+        await tester.pumpAndSettle();
+      }
+
+      await wait();
+      final container = ProviderScope.containerOf(tester.element(find.byType(NutritionScreen)));
+      final line = find.textContaining(RegExp(r'^Wasser \d'));
+      await _reveal(tester, line);
+      final before = tester.widget<Text>(line).data!;
+      final target = RegExp(r'/ ([\d.,]+)').firstMatch(before)!.group(1)!;
+      await tester.tap(find.text('+$entry'));
+      await wait();
+      expect(find.text(undo), findsOneWidget);
+      expect(tester.widget<Text>(line).data, row.replaceAll('{0}', target));
+      final meals = await tester.runAsync(() => container.read(mealRepositoryProvider).all());
+      expect(meals!.single.items.single.grams, stored);
+
+      await tester.tap(line);
+      await tester.pumpAndSettle();
+      final sheet = find.byType(WaterSheet);
+      final labels = tester.widgetList<Text>(
+        find.descendant(
+          of: find.descendant(of: sheet, matching: find.byType(ActionChip)),
+          matching: find.byType(Text),
+        ),
+      );
+      final unit = system == UnitSystem.imperial ? 'fl oz' : 'ml';
+      expect(labels.map((text) => text.data), [for (final chip in chips) chip.endsWith('l') ? chip : '$chip $unit']);
+      expect(
+        find.descendant(
+          of: find.descendant(of: sheet, matching: find.byType(ListTile)),
+          matching: find.text(entry),
+        ),
+        findsOneWidget,
+      );
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      await _reveal(tester, find.text('Alle Nährstoffe'));
+      await tester.tap(find.text('Alle Nährstoffe'));
+      await tester.pumpAndSettle();
+      final fluid = find.widgetWithText(ListTile, 'Flüssigkeit');
+      await tester.scrollUntilVisible(fluid, 200, scrollable: _nutritionList);
+      expect(
+        find.descendant(of: fluid, matching: find.textContaining(RegExp('^${stored == 237 ? 8 : 250} / \\d+ $unit\$'))),
+        findsOneWidget,
+      );
+    });
+  }
 
   testWidgets('Übersicht anpassen: Karte ausblenden bleibt gespeichert', (tester) async {
     await openNutrition(tester);

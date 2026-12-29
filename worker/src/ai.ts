@@ -73,6 +73,14 @@ export async function generate(
 
 /** JSON aus einer Modellantwort, auch wenn sie in ```json … ``` eingepackt ist. */
 export function parseJsonOutput(text: string): unknown {
+  try {
+    return parseJsonValues(text);
+  } catch {
+    throw new SyntaxError("Antwort ist kein gültiges JSON");
+  }
+}
+
+function parseJsonValues(text: string): unknown {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
   const body = (fenced?.[1] ?? text).trim();
   try {

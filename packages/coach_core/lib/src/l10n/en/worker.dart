@@ -247,4 +247,17 @@ const workerEnglish = <String, String>{
   'Zu viele Anfragen. Bitte warte eine Minute.': 'Too many requests. Please wait a minute.',
   'Du hast schon sehr viel geteilt. Zieh etwas zurück oder warte ein paar Tage.':
       'You’ve already shared a lot. Withdraw something or wait a few days.',
+  'Von deinem Anschluss kamen heute sehr viele Kartenanfragen. Morgen geht es weiter.':
+      'There were a lot of map requests from your connection today. You can carry on tomorrow.',
+  'Dieser Kartendienst ist nicht eingerichtet.': 'This map service isn’t set up.',
+  'Der Kartendienst ist gerade nicht erreichbar.': 'The map service isn’t available right now.',
+  'Der Kartendienst ist gerade ausgelastet. Bitte versuche es gleich noch einmal.':
+      'The map service is busy right now. Please try again in a moment.',
+  'Hier gibt es keinen passenden Weg.': 'There’s no suitable path here.',
+  'Die Routenberechnung ist heute ausgelastet. Morgen geht es weiter.':
+      'Route planning is at capacity today. You can carry on tomorrow.',
+  'Die Ortssuche ist heute ausgelastet. Morgen geht es weiter.':
+      'Place search is at capacity today. You can carry on tomorrow.',
+  'Die Wegdaten sind heute ausgelastet. Morgen geht es weiter.':
+      'Path data is at capacity today. You can carry on tomorrow.',
 };

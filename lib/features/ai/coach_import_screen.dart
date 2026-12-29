@@ -106,7 +106,14 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     );
     final path = files.isEmpty ? null : files.first.path;
     if (path == null || !mounted) return;
-    final bytes = await File(path).readAsBytes();
+    final Uint8List bytes;
+    try {
+      bytes = await File(path).readAsBytes();
+    } on FileSystemException {
+      if (mounted) setState(() => _error = tr('Die Datei ließ sich nicht lesen. Wähle sie noch einmal aus.'));
+      return;
+    }
+    if (!mounted) return;
     _text.text = utf8.decode(bytes, allowMalformed: true);
     _check();
   }
@@ -168,7 +175,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
     } on Object catch (error) {
       setState(() {
         _preview = null;
-        _error = '$error';
+        _error = userErrorText(error, tr('Der Import hat nicht geklappt. Bitte versuche es noch einmal.'));
       });
     }
   }
@@ -299,7 +306,7 @@ class _CoachImportScreenState extends ConsumerState<CoachImportScreen> {
                   minLines: 6,
                   maxLines: 14,
                   style: AppText.footnote(context).copyWith(fontFamily: 'monospace'),
-                  decoration: InputDecoration(border: OutlineInputBorder(), hintText: tr('Antwort einfügen')),
+                  decoration: appFieldDecoration(context, hintText: tr('Antwort einfügen')),
                 ),
               ),
               ListTile(

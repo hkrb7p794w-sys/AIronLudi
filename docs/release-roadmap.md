@@ -1,6 +1,6 @@
 # Release-Roadmap der Store-Ausgabe
 
-Stand 26.12.2026. Führt vom heutigen Stand bis zur Veröffentlichung und ersetzt den Zeitplan in
+Stand 28.12.2026. Führt vom heutigen Stand bis zur Veröffentlichung und ersetzt den Zeitplan in
 `docs/commercialization/05_recht_marketing_und_roadmap.md` (Abschnitt 3); Supabase und RevenueCat von dort sind nicht nötig, der
 eigene Worker übernimmt Konten und Abo.
 
@@ -12,6 +12,7 @@ eigene Worker übernimmt Konten und Abo.
 | | Schritt | Kosten | Was danach geht |
 |---|---|---|---|
 | ✅ | **Name gewählt:** Trainbalance (26.12.2026), Untertitel „AI Coach: Training & Food“ | – | Alles andere mit dem Namen |
+| ⚖️ | Nachgebildetes Protokoll des „Zwift Click“ und der virtuellen Schaltung: darf es in eine verkaufte App? Sonst dort weglassen | – | Kein Streit mit dem Hersteller |
 | 👤⚖️ | Name beim DPMA und EUIPO (TMview) recherchieren, möglichst anmelden | Recherche 0 €, Anmeldung DPMA ab ≈ 290 € | Kein Umbenennen nach dem Start |
 | 👤 | Gewerbe anmelden, Nebentätigkeit beim Arbeitgeber klären, Steuerfragen | ≈ 20–60 € | Verträge mit Apple und Google |
 | 👤 | Apple Developer Program | 99 $ im Jahr | TestFlight, Abo, Anmelden mit Apple |
@@ -61,7 +62,8 @@ eigene Worker übernimmt Konten und Abo.
 | ✅ | Käufe serverseitig geprüft | `purchases.ts` |
 | ✅ | Notfallplan: Datenpanne, Wiederherstellen, Schlüssel tauschen | `docs/betrieb.md` |
 | 👤 | Bezahlter Cloudflare-Tarif, sobald die freien Grenzen knapp werden | ab 5 $ im Monat |
-| ⏳ | Eigener Karten- und Routendienst bei Wachstum | `docs/commercialization/01…` |
+| ✅ | Kartendienste im Store nur über den eigenen Server, nur mit gewerblicher Erlaubnis, sonst ausgeblendet | `routing.ts`, `docs/decisions.md` |
+| 👤⏳ | Routenplaner im Store: Anbieter mit schriftlicher Erlaubnis für Weiterleitung und Zwischenspeicher oder eigener Valhalla-Server | `docs/einrichtung.md`, Abschnitt 8 |
 
 ## 5. Recht
 
@@ -91,6 +93,8 @@ eigene Worker übernimmt Konten und Abo.
 
 ## 7. Testen
 
+0. 👤 Store-Fassung vorab in SideStore ansehen (`docs/einrichtung.md`, Abschnitt 11). Kauf, Anmeldung mit Apple oder Google und Apple
+   Health gehen dort nicht.
 1. 👤 TestFlight und interner Test mit zwei eigenen Geräten: `store/listing/angaben.md`, Abschnitt „Prüfliste vor dem Einreichen“.
 2. 👤 Beta mit 12 bis 30 Personen, mindestens 14 Tage. Rückmeldungen als GitHub-Issue, Claude behebt sie.
 3. Weiter erst, wenn eine Woche lang nichts Schweres gemeldet wurde und Kauf, Kündigung und Wiederherstellen auf beiden Plattformen

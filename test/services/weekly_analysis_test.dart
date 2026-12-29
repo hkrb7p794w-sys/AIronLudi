@@ -20,6 +20,7 @@ void main() {
 
   late List<String> tasks;
   late int status;
+  late String text;
 
   /// Nachgebauter Worker: Analyse mit einer belegten Empfehlung (Beleg f1 = erste Tatsache der App).
   final worker = FakeHttpTransport((request) {
@@ -36,7 +37,7 @@ void main() {
                 'thema': 'erholung',
                 'betreff': 'schlaf',
                 'titel': 'Vor harten Tagen früher schlafen',
-                'text': 'Vor Intervallen 8 Stunden Schlaf einplanen.',
+                'text': text,
                 'richtung': 'mehr',
                 'belege': ['f1'],
               },
@@ -52,6 +53,7 @@ void main() {
   Future<(ProviderContainer, FakeNotificationCenter)> open(WidgetTester tester) async {
     tasks = [];
     status = 200;
+    text = 'Vor Intervallen 8 Stunden Schlaf einplanen.';
     final center = FakeNotificationCenter();
     final widget = await tester.runAsync(
       () => app(
@@ -95,6 +97,37 @@ void main() {
     // Gleiche Woche: kein zweiter Lauf.
     expect(await tester.runAsync(() => container.read(weeklyAnalysisProvider).runIfDue()), isNull);
     expect(tasks, hasLength(1));
+  });
+
+  testWidgets('gezählt wird Geändertes, nicht Unverändertes und weiter Verworfenes', (tester) async {
+    final (container, center) = await open(tester);
+    final settings = container.read(coachSettingsProvider);
+    settings.weeklyAnalysis = const WeeklyAnalysisSettings(enabled: true);
+    Future<int?> run() {
+      center.pending.clear();
+      return tester.runAsync<int?>(() {
+        settings.weeklyAnalysis = const WeeklyAnalysisSettings(enabled: true);
+        return container.read(weeklyAnalysisProvider).runIfDue();
+      });
+    }
+
+    expect(await run(), 1);
+    expect(await run(), 0);
+    expect(center.pending, isNot(contains(WeeklyAnalysisService.notificationId)));
+    text = 'Vor Intervallen 9 Stunden Schlaf einplanen.';
+    expect(await run(), 1);
+    expect(center.pending, contains(WeeklyAnalysisService.notificationId));
+    final id = settings.insights.firstWhere((insight) => insight.text == text).id;
+    await tester.runAsync(() async {
+      settings.insights = InsightInbox.setStatus(
+        InsightStatus.dismissed,
+        id: id,
+        insights: settings.insights,
+        now: DateTime.now(),
+      );
+    });
+    text = 'Vor Intervallen 10 Stunden Schlaf einplanen.';
+    expect(await run(), 0);
   });
 
   testWidgets('Mitteilung abgeschaltet: Analyse läuft, meldet sich aber nicht', (tester) async {

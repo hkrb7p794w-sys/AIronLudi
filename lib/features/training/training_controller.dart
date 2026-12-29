@@ -41,9 +41,13 @@ final class TrendCard {
 /// Verläufe und Kennzahlen wie im Home-Assistant-Dashboard (Erholung, Laufen/Rad/Schwimmen, Herzfrequenz).
 /// Gerechnet wird in `coach_core`; hier wird nur zusammengestellt (Port von `TrainingViewModel`).
 final class TrainingController extends ChangeNotifier {
+  static const recoveryDays = 28;
+
   CalendarDay today = CalendarDay.today();
   List<TrendCard> recovery = const [];
   List<TrainingTile> tiles = const [];
+  bool hasReadinessValues = false;
+  bool hasLoaded = false;
   DailyMetrics? sleepStages;
   List<WeekVolume> weeks = const [];
   MetricTrend? vo2Run;
@@ -66,6 +70,7 @@ final class TrainingController extends ChangeNotifier {
   }) {
     final today = CalendarDay.fromDate(now ?? DateTime.now());
     this.today = today;
+    hasLoaded = true;
     final sorted = [...days]..sort((a, b) => a.day.compareTo(b.day));
     TrendCard card(
       String title,
@@ -78,7 +83,7 @@ final class TrainingController extends ChangeNotifier {
       unit: unit,
       digits: digits,
       higherIsBetter: higherIsBetter,
-      trend: MetricTrend(MetricTrend.values(sorted, field), days: 28, today: today),
+      trend: MetricTrend(MetricTrend.values(sorted, field), days: recoveryDays, today: today),
     );
     recovery = [
       card(tr('HRV · 7-Tage-Schnitt'), 'ms', (metrics) => metrics.hrvWeeklyAverage, higherIsBetter: null),
@@ -106,6 +111,7 @@ final class TrainingController extends ChangeNotifier {
     final vo2 = runVO2.lastOrNull?.value ?? profile?.vo2MaxRunning;
     tiles = tilesFor(latest: latest, vo2Max: vo2, vo2MaxBike: bikeVO2.lastOrNull?.value ?? profile?.vo2MaxCycling);
 
+    hasReadinessValues = WatchValues.recent(sorted, today: today).readiness;
     this.analyses = analyses;
     restingHeartRate = found(lastWhere((metrics) => metrics.restingHeartRate != null))?.restingHeartRate;
     weeks = WeekVolume.history(activities, today: today, weeks: 12);
@@ -198,7 +204,7 @@ final class TrainingController extends ChangeNotifier {
       ('SpO2', text(metrics?.spo2Average, '%')),
       (tr('VO2max Laufen'), text(vo2Max, '', 1)),
       (tr('VO2max Rad'), text(vo2MaxBike, '', 1)),
-      (tr('Fitnessalter'), text(metrics?.fitnessAge, 'J.', 1)),
+      (tr('Fitnessalter'), text(metrics?.fitnessAge, tr('J.'), 1)),
       (tr('Schritte'), text(metrics?.steps)),
       (tr('Ruhekalorien'), text(metrics?.restingKilocalories, 'kcal')),
       (tr('Puls tief / hoch'), heart),

@@ -8,6 +8,7 @@ import 'package:coach_core/coach_core.dart';
 class FakeTrainerTransport implements TrainerTransport {
   BleAvailability state = BleAvailability.poweredOn;
   bool permissionGranted = true;
+  Duration? permissionDelay;
   int failConnects = 0;
   bool scanning = false;
 
@@ -22,6 +23,13 @@ class FakeTrainerTransport implements TrainerTransport {
   final _availability = StreamController<BleAvailability>.broadcast(sync: true);
   final _scan = StreamController<FoundTrainerDevice>.broadcast(sync: true);
 
+  bool get isAvailabilityWatched => _availability.hasListener;
+
+  void switchBluetooth({required bool on}) {
+    state = on ? BleAvailability.poweredOn : BleAvailability.poweredOff;
+    _availability.add(state);
+  }
+
   void found(FoundTrainerDevice device) => _scan.add(device);
 
   @override
@@ -31,7 +39,10 @@ class FakeTrainerTransport implements TrainerTransport {
   Stream<BleAvailability> get availabilityChanges => _availability.stream;
 
   @override
-  Future<bool> requestPermissions() async => permissionGranted;
+  Future<bool> requestPermissions() async {
+    if (permissionDelay case final delay?) await Future<void>.delayed(delay);
+    return permissionGranted;
+  }
 
   @override
   Stream<FoundTrainerDevice> get scanResults => _scan.stream;

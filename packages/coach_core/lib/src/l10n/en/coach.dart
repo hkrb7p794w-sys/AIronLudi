@@ -58,6 +58,7 @@ const coachEnglish = <String, String>{
   'Keine Einheit aufgezeichnet.': 'No session recorded.',
   '{0} % {1} Trainingszeit als {2}.': '{0}% {1} training time than {2}.',
   'Etwa so viel Trainingszeit wie {0}.': 'About as much training time as {0}.',
+  '{0}-mal so viel Trainingszeit wie {1}.': '{0} times as much training time as {1}.',
   'Im Schnitt {0} min {1} Schlaf als {2}.': 'On average {0} min {1} sleep than {2}.',
   'Der Ruhepuls lag {0} Schläge {1} als {2}.': 'Resting heart rate was {0} beats {1} than {2}.',
   'höher': 'higher',
@@ -175,4 +176,22 @@ const coachEnglish = <String, String>{
   'Motivation und Begleiter': 'Motivation and companion',
   'Gewohnheiten (offene Fragen)': 'Habits (open questions)',
   'Woche und Ziele': 'Week and goals',
+  'Erschöpft': 'Exhausted',
+  'Müde': 'Tired',
+  'Okay': 'Okay',
+  'Topfit': 'Great',
+  '{0} Schlaf · {1}': '{0} sleep · {1}',
+  'Deine Angabe': 'Your entry',
+  'Deine Angabe: {0}': 'Your entry: {0}',
+  '{0} Deine Angabe, nicht gemessen.': '{0} Your entry, not measured.',
+  'Wie geht es dir heute?': 'How are you today?',
+  'Für heute fehlen Messwerte. Mit deiner Angabe zeigt die App trotzdem Schlaf, Erholung und Tagesampel.':
+      'There are no readings for today. With your entry the app still shows sleep, recovery and daily status.',
+  'Deine Schlafdauer ist inzwischen gemessen. Dein Gefühl zählt weiter für die Tagesampel.':
+      'Your sleep duration has now been measured. How you feel still counts for the daily status.',
+  'Heute ausblenden': 'Hide for today',
+  'Gefühl: {0}': 'Feeling: {0}',
+  'Angabe nachtragen': 'Add your entry',
+  'Deine Angabe von heute steht auf „Heute“ und im Morgenbericht.':
+      'Your entry for today is on “Today” and in the morning report.',
 };

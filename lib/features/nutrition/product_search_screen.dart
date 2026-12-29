@@ -9,6 +9,7 @@ import '../../data/repositories/meal_repository.dart';
 import '../../services/nutrition/open_food_facts_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/kpi_ring.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
@@ -223,15 +224,22 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
 
   Future<void> _search(String key) async {
     setState(() => _loading = key);
+    String? problem;
     try {
       final products = await ref.read(openFoodFactsProvider).search(_query.text);
       _online[key] = [for (final product in products) FoodProduct.openFoodFacts(product)];
     } on FoodLookupError catch (error) {
-      _error = error.message;
+      problem = error.message;
     } on Object catch (error) {
-      _error = tr('Open Food Facts nicht erreichbar: {0}', [error]);
+      problem = tr('Open Food Facts nicht erreichbar: {0}', [
+        userErrorText(error, tr('Bitte versuche es noch einmal.')),
+      ]);
     }
-    if (mounted) setState(() => _loading = null);
+    if (!mounted) return;
+    setState(() {
+      if (_loading == key) _loading = null;
+      if (_key == key) _error = problem;
+    });
   }
 
   int _indexOf(FoodProduct product) => _basket.indexWhere((entry) => entry.product.id == product.id);
@@ -323,7 +331,7 @@ class _ProductSearchScreenState extends ConsumerState<ProductSearchScreen> {
       if (code == null || !mounted) return;
       FoodProduct? product;
       for (final item in widget.own) {
-        if (item.barcode == code) product = FoodProduct.own(item);
+        if (OpenFoodFacts.sameBarcode(item.barcode, code)) product = FoodProduct.own(item);
       }
       if (product == null) {
         setState(() => _lookingUp = true);

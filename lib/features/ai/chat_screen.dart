@@ -5,10 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/edition.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
+import '../../ui/liquid.dart';
+import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
+import '../account/account_views.dart';
+import '../settings/settings_index.dart';
+import '../settings/settings_screen.dart';
+import '../subscription/paywall_screen.dart';
 import '../today/today_controller.dart';
 import 'ai_data.dart';
 import 'coach_facts.dart';
@@ -19,6 +27,22 @@ final class _Message {
   final bool fromCoach;
   final String text;
   final List<String> sources;
+}
+
+enum _Remedy {
+  signIn(Icons.login),
+  settings(Icons.settings_outlined),
+  subscribe(Icons.workspace_premium_outlined);
+
+  const _Remedy(this.icon);
+
+  final IconData icon;
+
+  String get label => switch (this) {
+    signIn => tr('Anmelden'),
+    settings => tr('Einstellungen öffnen'),
+    subscribe => tr('Abo ansehen'),
+  };
 }
 
 /// Chat mit dem Coach. Die App schickt nur Fakten aus ihren Regeln (im Modus „reduziert“ ohne Rohwerte); die KI
@@ -45,6 +69,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _draft = TextEditingController();
   final _scroll = ScrollController();
   bool _sending = false;
+  String? _failure;
+  _Remedy? _remedy;
 
   @override
   void initState() {
@@ -62,6 +88,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void _append(_Message message) {
     if (!mounted) return;
     setState(() => _messages.add(message));
+    _scrollToEnd();
+  }
+
+  void _fail(String reason, {_Remedy? remedy}) {
+    if (!mounted) return;
+    setState(() {
+      _failure = reason;
+      _remedy = remedy;
+    });
+    _scrollToEnd();
+  }
+
+  _Remedy get _setup => ref.read(editionProvider).showsServerSettings ? _Remedy.settings : _Remedy.signIn;
+
+  _Remedy? _remedyFor(Object error) {
+    if (error == AIClientError.signedOut) return _Remedy.signIn;
+    if (error == AIClientError.unauthorized) return _setup;
+    if (error == AIClientError.plusRequired || (error is AIHttpError && error.code == 'plus_required')) {
+      return _Remedy.subscribe;
+    }
+    return null;
+  }
+
+  Future<void> _resolve(_Remedy remedy) => switch (remedy) {
+    _Remedy.signIn => presentAccountAuth(context, AccountAuthMode.login),
+    _Remedy.subscribe => PaywallScreen.show(context, PlusFeature.coach),
+    _Remedy.settings => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen(open: SettingsPage.technik))),
+  };
+
+  void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         unawaited(
@@ -75,25 +133,37 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
+  List<ChatMessage> _history(Iterable<_Message> messages) => [
+    for (final message in messages) (role: message.fromCoach ? 'coach' : 'user', text: message.text),
+  ];
+
   Future<void> _send(String text) async {
     final question = text.trim();
     if (question.isEmpty || _sending) return;
-    final history = [for (final message in _messages) (role: message.fromCoach ? 'coach' : 'user', text: message.text)];
+    final history = _history(_messages);
     _append(_Message(fromCoach: false, text: question));
     _draft.clear();
-    final ai = ref.read(aiClientProvider);
-    if (!ai.isConfigured) {
-      _append(
-        _Message(
-          fromCoach: true,
-          text: tr('Für den Chat brauche ich den KI-Worker – richte ihn in den Einstellungen ein.'),
-        ),
-      );
-      return;
-    }
-    setState(() => _sending = true);
+    await _answer(question, history);
+  }
+
+  Future<void> _retry() async {
+    if (_sending) return;
+    await _answer(_messages.last.text, _history(_messages.take(_messages.length - 1)));
+  }
+
+  Future<void> _answer(String question, List<ChatMessage> history) async {
+    setState(() {
+      _failure = null;
+      _sending = true;
+    });
     try {
+      final ai = ref.read(aiClientProvider);
+      if (!ai.isConfigured) {
+        _fail(tr('Für den Chat brauche ich den KI-Worker – richte ihn in den Einstellungen ein.'), remedy: _setup);
+        return;
+      }
       final data = await loadAIData(ref);
+      if (!mounted) return;
       final facts = CoachFacts.chat(
         settings: ref.read(coachSettingsProvider),
         sync: ref.read(garminSyncServiceProvider),
@@ -102,7 +172,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         metrics: data.metrics,
         activities: data.activities,
         meals: data.meals,
-        gymDays: [for (final session in data.gym) session.day],
         gym: data.gym,
       );
       final input = ChatContext.focusedInput(facts, question: question, history: history, today: CalendarDay.today());
@@ -114,8 +183,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             : _Message(fromCoach: true, text: answer.text, sources: answer.sources),
       );
     } on Object catch (error) {
-      // Der Grund gehört in die Antwort: KI aus, offline oder überlastet sind etwas anderes als fehlende Daten.
-      _append(_Message(fromCoach: true, text: error is AIClientError ? error.message : '$error'));
+      if (!mounted) return;
+      _fail(
+        userErrorText(error, tr('Die Anfrage ist fehlgeschlagen. Versuche es noch einmal.')),
+        remedy: _remedyFor(error),
+      );
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -155,6 +227,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ),
                 ],
                 for (final message in _messages) _Bubble(message: message),
+                if (_failure case final failure?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: LiquidSurface(
+                      child: Column(
+                        children: [
+                          ErrorNotice(title: tr('Keine Antwort'), message: failure, onRetry: () => unawaited(_retry())),
+                          if (_remedy case final remedy?) ...[
+                            FormSection.rowDivider(leading: true),
+                            ListTile(
+                              leading: Icon(remedy.icon),
+                              title: Text(remedy.label),
+                              textColor: theme.colorScheme.primary,
+                              iconColor: theme.colorScheme.primary,
+                              onTap: () => unawaited(_resolve(remedy)),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
                 if (_sending)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -188,11 +281,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             minLines: 1,
                             maxLines: 4,
                             textInputAction: TextInputAction.send,
-                            decoration: InputDecoration(hintText: tr('Frage stellen'), border: OutlineInputBorder()),
+                            decoration: appFieldDecoration(context, hintText: tr('Frage stellen')),
                             onSubmitted: _send,
                           ),
                         ),
                         IconButton.filled(
+                          style: filledIconButtonStyle(context),
                           tooltip: tr('Senden'),
                           icon: const Icon(Icons.arrow_upward),
                           onPressed: _draft.text.trim().isEmpty || _sending ? null : () => _send(_draft.text),

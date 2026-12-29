@@ -60,13 +60,14 @@ import { inLanguage, type Language, parseLanguage } from "./language";
 import { handleLeague, type LeagueStore, removeLeagueEntries } from "./league";
 import { legalPage } from "./legal";
 import { cleanUp } from "./maintenance";
-import { type CounterStore, handleMaps, type MapsCache, mapsInfo } from "./maps";
+import { type CounterStore, handleMaps, type MapsCache, mapsInfo, storeMapsInfo } from "./maps";
 import { type OwnedStore, removeOwned } from "./owned";
 import { pageLanguage } from "./pages";
 import { listPriceUsd, parsePreference, providerInfo } from "./providers";
 import { hasPlans, linkPurchase, type Plan, planOf } from "./purchases";
 import { openIdentity, openLimits, openUsed, reserveOpen } from "./quota";
 import { handleReports } from "./reports";
+import { handleRouting, routingInfo } from "./routing";
 import { handleShare, type ShareStore, sharePage } from "./share";
 import { handleSharedRoutes } from "./shared-routes";
 import { handleSharedWorkouts } from "./shared-workouts";
@@ -91,7 +92,7 @@ import { handleWatch, isWatchDeviceRoute, removeWatchData, type WatchStore } fro
 import { handleWeather } from "./weather";
 import { handleWhoop, whoopCallbackPage, whoopConfigured } from "./whoop";
 
-export const VERSION = "0.24.0";
+export const VERSION = "0.27.0";
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 4;
 /** Die App wartet 120 s; vorher soll eine verständliche Antwort kommen statt eines Abbruchs. */
@@ -196,7 +197,7 @@ export async function handle(
       ownKeys: { anthropic: Object.keys(CLAUDE_MODELS) },
       configured: Boolean(env.COACH_APP_TOKEN),
       whoop: whoopConfigured(env),
-      maps: mapsInfo(env),
+      maps: { ...mapsInfo(env), store: { ...routingInfo(env), ...storeMapsInfo(env) } },
     });
   }
 
@@ -235,6 +236,10 @@ export async function handle(
         counters: env.LEAGUE as unknown as CounterStore | undefined,
       })) ?? json(404, { error: "Nicht gefunden" })
     );
+  }
+
+  if (pathname.startsWith("/v1/routing/")) {
+    return handleRouting(request, { env, deps, version: VERSION, cache: cache ?? defaultCache() });
   }
 
   if (pathname === "/v1/weather/forecast") {

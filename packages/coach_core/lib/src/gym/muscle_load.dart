@@ -613,6 +613,7 @@ final class MuscleStatus {
     required this.averageWeeklySets,
     required this.lastLoaded,
     required this.recovery,
+    this.hasSets = false,
   });
 
   final Muscle muscle;
@@ -626,6 +627,7 @@ final class MuscleStatus {
   /// Letzte nennenswerte Belastung.
   final DateTime? lastLoaded;
   final MuscleRecovery recovery;
+  final bool hasSets;
 
   String get id => muscle.rawValue;
 
@@ -706,10 +708,12 @@ abstract final class MuscleLoad {
     final weekly = <Muscle, double>{};
     final monthly = <Muscle, double>{};
     final last = <Muscle, DateTime>{};
+    final touched = <Muscle>{};
     for (final item in sessions) {
       if (item.start.isAfter(now)) continue;
       final load = session(item, custom: custom);
       for (final MapEntry(key: muscle, value: sets) in load.entries) {
+        if (sets > 0) touched.add(muscle);
         if (!item.start.isBefore(week)) weekly[muscle] = (weekly[muscle] ?? 0) + sets;
         if (!item.start.isBefore(month)) monthly[muscle] = (monthly[muscle] ?? 0) + sets;
         final finished = item.end ?? item.start;
@@ -736,6 +740,7 @@ abstract final class MuscleLoad {
             averageWeeklySets: ((monthly[muscle] ?? 0) / 4 * 10).roundToDouble() / 10,
             lastLoaded: lastLoaded,
             recovery: recovery,
+            hasSets: touched.contains(muscle),
           );
         }(),
     ];

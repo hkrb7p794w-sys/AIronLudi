@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { handle } from "../src/index";
 import { legalPage } from "../src/legal";
+import type { Env } from "../src/types";
 import { env, fakeDeps } from "./helpers";
 
 const operator = {
@@ -104,6 +105,36 @@ describe("öffentliche Seiten für die Stores", () => {
       "Anonyme Statistik",
     ]) {
       expect(html).toContain(part);
+    }
+  });
+
+  it("Datenschutz: nennt genau die Kartendienste der Store-Ausgabe", async () => {
+    const DB = {} as NonNullable<Env["DB"]>;
+    const recipients = async (language: "de" | "en", extra: Partial<Env>) =>
+      (await legalPage("/privacy", language, { ...operator, DB, ...extra }, "Probe")?.text()) ?? "";
+    for (const [language, viaServer] of [
+      ["de", "Kartendienste über unseren Server"],
+      ["en", "Map services via our server"],
+    ] as const) {
+      const plain = await recipients(language, { MAPTILER_API_KEY: "x", ORS_API_KEY: "x" });
+      expect(plain).toContain(`${viaServer} (Photon (komoot), Overpass (FOSSGIS))`);
+      expect(plain).toContain("OpenFreeMap");
+      expect(plain).toContain("Amazon Web Services");
+      expect(plain).not.toMatch(/Polar|intervals\.icu|Nominatim|BRouter|Valhalla|MapTiler|openrouteservice/i);
+
+      const full = await recipients(language, {
+        MAPTILER_API_KEY: "x",
+        MAPS_STORE_RELEASED: "tiles",
+        MAPS_ROUTE_URL: "https://maps.example/route",
+        MAPS_ROUTING_NAME: "Stadia <Maps>",
+      });
+      expect(full).toContain("Stadia &#60;Maps&#62;, Photon (komoot), Overpass (FOSSGIS), MapTiler)");
+
+      const off = await recipients(language, {
+        MAPS_PLACES_DAILY_LIMIT: "0",
+        MAPS_FEATURES_DAILY_LIMIT: "0",
+      });
+      expect(off).not.toContain(viaServer);
     }
   });
 });

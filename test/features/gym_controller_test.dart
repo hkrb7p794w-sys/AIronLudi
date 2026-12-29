@@ -1,7 +1,10 @@
 // Port von `GymViewModelTests`.
+import 'dart:async';
+
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/repositories/gym_repository.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
+import 'package:aironludi/features/gym/active_workout_screen.dart';
 import 'package:aironludi/features/gym/gym_controller.dart';
 import 'package:aironludi/services/gym/rest_alarm.dart';
 import 'package:aironludi/services/health/health_writer.dart';
@@ -22,6 +25,20 @@ final class StubWriter implements WorkoutSaving {
   Future<void> save(GymSession session) async {
     if (error case final error?) throw error;
     saved.add(session);
+  }
+}
+
+final class SlowWriter implements WorkoutSaving {
+  final started = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<bool> get isAvailable async => true;
+
+  @override
+  Future<void> save(GymSession session) {
+    started.complete();
+    return release.future;
   }
 }
 
@@ -501,5 +518,141 @@ void main() {
     expect(gym.active!.exercises.first.sets[1].reps, 40);
     gym.restFinished(gym.restEndsAt!, now: gym.restEndsAt);
     expect(alarm.played, [RestSound.chime]);
+  });
+
+  group('Laufende Einheit', () {
+    GymController benchPress() => controller()
+      ..update(sessions: const [], activities: const [], days: const [], gym: GymSettings(), now: now)
+      ..startEmpty(now: now)
+      ..addExercise(ExerciseLibrary.byID['bankdruecken']!);
+
+    test('Supersatz mit übersprungener Partnerübung: Pause statt Sprung', () {
+      final gym = benchPress()..addExercise(ExerciseLibrary.byID['klimmzug']!);
+      final [bench, pullUp] = gym.active!.exercises;
+      gym
+        ..toggleSuperset(bench.id)
+        ..skip(pullUp.id)
+        ..complete(set: 0, of: bench.id, now: now);
+      expect(gym.focusExerciseID, bench.id);
+      expect(gym.restEndsAt, isNotNull);
+      gym.dispose();
+    });
+
+    test('neue Einheit ohne alte Meldung', () async {
+      final gym = benchPress();
+      await gym.finish(repository: repository, writer: StubWriter(), now: now);
+      expect(gym.message, isNotNull);
+      gym.startEmpty(now: now);
+      expect(gym.message, isNull);
+      gym.dispose();
+    });
+
+    test('Abgleich der alten Einheit meldet sich nicht in der neuen', () async {
+      final gym = benchPress();
+      gym.complete(set: 0, of: gym.active!.exercises.first.id, now: now);
+      final writer = SlowWriter();
+      final finishing = gym.finish(repository: repository, writer: writer, now: now);
+      await writer.started.future;
+      final summary = gym.finished!;
+      gym.startEmpty(now: now);
+      writer.release.complete();
+      await finishing;
+      expect(gym.message, isNull);
+      expect(summary.status, startsWith('Gespeichert und in Apple Health eingetragen.'));
+      gym.dispose();
+    });
+
+    test('Satz löschen: RIR-Frage folgt dem erledigten Satz oder verschwindet', () {
+      final gym = benchPress();
+      final id = gym.active!.exercises.first.id;
+      gym
+        ..complete(set: 1, of: id, now: now)
+        ..removeSet(0, from: id);
+      expect(gym.lastDone, (exercise: id, set: 0));
+      gym.removeSet(0, from: id);
+      expect(gym.lastDone, isNull);
+      gym.undo();
+      expect(gym.lastDone, (exercise: id, set: 0));
+      gym.dispose();
+    });
+
+    test('Aufwärmsätze und Löschen: die Haltezeit landet im gestarteten Satz', () {
+      final gym = benchPress();
+      final exercise = gym.active!.exercises.first;
+      for (var set = 0; set < 3; set++) {
+        gym.setWeight(80, set: set, of: exercise.id);
+      }
+      final held = exercise.sets.first;
+      gym
+        ..startHold(set: 0, of: exercise.id, now: now)
+        ..insertWarmUp(exercise.id, level: null);
+      final position = gym.active!.exercises.first.sets.indexWhere((set) => set.id == held.id);
+      expect(position, greaterThan(0));
+      expect(gym.hold, (exercise: exercise.id, set: position, start: now));
+      gym.stopHold(now: now.add(const Duration(seconds: 42)));
+      final sets = gym.active!.exercises.first.sets;
+      expect((sets[position].reps, sets[position].done), (42, true));
+      expect(sets.where((set) => set.done), hasLength(1));
+
+      gym
+        ..startHold(set: position + 1, of: exercise.id, now: now)
+        ..removeSet(position + 1, from: exercise.id);
+      expect(gym.hold, isNull);
+      gym.stopHold(now: now.add(const Duration(seconds: 50)));
+      expect(gym.active!.exercises.first.sets.where((set) => set.done), hasLength(1));
+      gym.dispose();
+    });
+
+    test('Haltesatz nach Aufwärmsätzen: Live-Aktivität und Fokus-Karte meinen denselben Satz', () {
+      final gym = benchPress();
+      final exercise = gym.active!.exercises.first;
+      for (var set = 0; set < 3; set++) {
+        gym.setWeight(80, set: set, of: exercise.id);
+      }
+      final held = exercise.sets.first;
+      gym
+        ..startHold(set: 0, of: exercise.id, now: now)
+        ..insertWarmUp(exercise.id, level: null);
+      final session = gym.active!;
+      final position = session.exercises.first.sets.indexWhere((set) => set.id == held.id);
+      expect(position, greaterThan(0));
+      gym.complete(set: position + 1, of: exercise.id, now: now);
+      final focused = focusTarget(session, gym.focusExerciseID, holding: gym.holding)!;
+      expect(focused.set, position);
+      expect(gym.currentPosition!.set, position);
+      expect(gym.liveState(now: now)!.setNumber, position + 1);
+      gym.completeCurrent(now: now);
+      expect(gym.active!.exercises.first.sets[position].done, isTrue);
+      expect(gym.hold, isNull);
+      gym.dispose();
+    });
+
+    test('„Satz erledigt“ der Live-Aktivität übernimmt beim Haltesatz die gemessene Zeit', () {
+      final gym = benchPress();
+      final exercise = gym.active!.exercises.first;
+      gym
+        ..startHold(set: 0, of: exercise.id, now: now)
+        ..completeCurrent(now: now.add(const Duration(seconds: 37)));
+      final set = gym.active!.exercises.first.sets.first;
+      expect((set.reps, set.done), (37, true));
+      expect(gym.hold, isNull);
+      gym.dispose();
+    });
+
+    test('eigene Zeit-Übung: die geteilte Einheit kennzeichnet sie', () async {
+      final custom = ExerciseInfo.custom(
+        name: 'Wandsitz',
+        group: MuscleGroup.legs,
+        equipment: Equipment.bodyweight,
+        tracking: ExerciseTracking.time,
+      );
+      final gym = controller()..startEmpty(now: now);
+      gym.gym = GymSettings()..addCustom(custom);
+      gym.addExercise(custom);
+      gym.complete(set: 0, of: gym.active!.exercises.single.id, now: now);
+      await gym.finish(repository: repository, writer: StubWriter(), now: now.add(const Duration(minutes: 5)));
+      expect(gym.finished!.share!.detail!.exercises.single.timed, isTrue);
+      gym.dispose();
+    });
   });
 }

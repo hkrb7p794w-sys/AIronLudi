@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:coach_core/coach_core.dart';
 import 'package:collection/collection.dart';
@@ -12,7 +13,6 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
-import '../../ui/platform_names.dart';
 import '../../ui/tokens.dart';
 import '../today/now_views.dart';
 import '../training/sleep_coach_screen.dart';
@@ -21,28 +21,50 @@ import 'body_battery_screen.dart';
 import 'breathing_screen.dart';
 import 'mobility_screen.dart';
 import 'morning_report_views.dart';
+import 'value_sources.dart';
 
 /// Daten für die Widgets: Tageswerte plus Ersatzquellen (Wägungen, Belastung aus den eigenen Aktivitäten).
 final class HealthData {
   HealthData({
-    required this.days,
+    required List<DailyMetrics> days,
     required List<WeightEntry> weights,
     required List<GarminActivity> activities,
+    required List<GymItem> gym,
+    required CalendarDay today,
+  }) : this._(
+         days: days,
+         weights: weights,
+         today: today,
+         form: FitnessForm.seriesUntil(activities, gym: gym, today: today),
+       );
+
+  HealthData._({
+    required this.days,
+    required List<WeightEntry> weights,
+    required List<FormPoint> form,
     required this.today,
-  }) : extra = {
+  }) : _estimatedDays = {
+         for (final point in form)
+           if (point.estimated > point.load / 2) point.day,
+       },
+       extra = {
          HealthWidget.weight: [
            for (final entry in WeightTrend.merged(weights)) DayValue(day: entry.day, value: entry.kilograms),
          ],
          // Ohne Garmin-Konto: Tagesbelastung aus den eigenen Aktivitäten (gleiche Grundlage wie „Fitness & Form“).
          HealthWidget.trainingLoad: [
-           for (final point in FitnessForm.seriesUntil(activities, today: today))
+           for (final point in form)
              if (point.load > 0) DayValue(day: point.day, value: point.load.roundToDouble()),
          ],
        };
 
   final List<DailyMetrics> days;
   final Map<HealthWidget, List<DayValue>> extra;
+  final Set<CalendarDay> _estimatedDays;
   final CalendarDay today;
+
+  bool isEstimated(HealthWidget kind, CalendarDay day) =>
+      kind == HealthWidget.trainingLoad && _estimatedDays.contains(day) && metrics(day)?.acuteLoad == null;
 
   Set<HealthWidget> get available => HealthDashboard.available(days: days, extra: extra, today: today);
 
@@ -102,6 +124,10 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
 
   List<DailyMetrics> _days = const [];
   List<GarminActivity> _activities = const [];
+  List<GymItem> _gym = const [];
+  TodayFocus? _focus;
+
+  bool _loaded = false;
 
   @override
   void initState() {
@@ -114,15 +140,38 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
     final results = await (
       ref.read(metricsRepositoryProvider).range(from: today.adding(-400), to: today),
       ref.read(activityRepositoryProvider).all(),
+      ref.read(gymRepositoryProvider).sessions(),
     ).wait;
     if (!mounted) return;
     setState(() {
       _days = [...results.$1]..sort((a, b) => a.day.compareTo(b.day));
       _activities = results.$2;
+      _gym = [for (final session in results.$3) GymItem.fromSession(session)];
+      _focus = plannedFocus(ref, days: _days, activities: _activities, gym: _gym);
+      _loaded = true;
     });
   }
 
+  Future<void> _fetch() async {
+    await ref.read(appModelProvider).syncNow();
+    if (mounted) await _reload();
+  }
+
   void _push(Widget screen) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)));
+
+  static const _spacing = 12.0;
+
+  int _columns(BuildContext context, double width, List<HealthDashboardEntry> entries) {
+    var columns = (width >= 600 ? 3 : 2) - (hasLargeText(context) ? 1 : 0);
+    while (columns > 1 &&
+        !entries.every(
+          (entry) =>
+              HealthWidgetCard.titleFits(context, entry.kind.title, (width - _spacing * (columns - 1)) / columns),
+        )) {
+      columns--;
+    }
+    return columns;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -130,14 +179,26 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
     final settings = ref.watch(coachSettingsProvider);
     final model = ref.watch(appModelProvider);
     final today = CalendarDay.today();
-    final data = HealthData(days: _days, weights: model.allWeights, activities: _activities, today: today);
+    final data = HealthData(days: _days, weights: model.allWeights, activities: _activities, gym: _gym, today: today);
     final available = data.available;
     final visible = settings.healthDashboard.visible(available);
-    final report = MorningReportBuilder.make(settings: settings, days: _days, activities: _activities, focus: null);
+    final report = MorningReportBuilder.make(
+      settings: settings,
+      days: _days,
+      activities: _activities,
+      gym: _gym,
+      focus: _focus,
+    );
+    final hidesValues = settings.healthDashboard.entries.any((entry) => entry.hidden && available.contains(entry.kind));
     final missing = [
       for (final entry in settings.healthDashboard.entries)
-        if (!entry.hidden && !available.contains(entry.kind)) entry,
+        if (!entry.hidden && !entry.kind.isWatchOnly && !available.contains(entry.kind)) entry,
     ];
+    final addable = available.isEmpty
+        ? null
+        : tr('Für deine Übersicht fehlen noch Werte; {0} kannst du über „Anpassen“ hinzufügen.', [
+            available.map((kind) => kind.title).join(', '),
+          ]);
     final theme = Theme.of(context);
     final secondary = theme.colorScheme.onSurfaceVariant;
     return Scaffold(
@@ -156,10 +217,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          await model.syncNow();
-          await _reload();
-        },
+        onRefresh: _fetch,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -189,7 +247,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
             const SizedBox(height: 16),
             _Card(onTap: () => _push(const BreathingScreen()), child: const BreathingSummary()),
             const SizedBox(height: 16),
-            if (visible.isEmpty)
+            if (visible.isEmpty && hidesValues)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 32),
                 child: Column(
@@ -197,35 +255,47 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
                   children: [
                     Icon(Icons.monitor_heart_outlined, size: 44, color: secondary),
                     Text(
-                      available.isEmpty ? tr('Noch keine Werte') : tr('Alle Widgets ausgeblendet'),
+                      tr('Alle Widgets ausgeblendet'),
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     Text(
-                      available.isEmpty
-                          ? tr(
-                              'Verbinde in den Einstellungen eine Datenquelle (Uhr, WHOOP oder {0}) und '
-                              'ziehe nach unten zum Abrufen.',
-                              [healthStoreName],
-                            )
-                          : tr('Tippe auf „Anpassen“, um Widgets einzublenden oder hinzuzufügen.'),
+                      tr('Tippe auf „Anpassen“, um Widgets einzublenden oder hinzuzufügen.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: secondary),
                     ),
                   ],
                 ),
               )
+            else if (visible.isEmpty)
+              _Card(
+                child: Column(
+                  children: [
+                    MissingValuesNotice(
+                      loaded: _loaded,
+                      unconnected: addable ?? healthSourcesText,
+                      connected: addable ?? noValuesText(days: WatchValues.windowDays),
+                      onFetch: _fetch,
+                    ),
+                    const ReportedTodayNote(),
+                  ],
+                ),
+              )
             else
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final columns = (constraints.maxWidth >= 600 ? 3 : 2) - (hasLargeText(context) ? 1 : 0);
+                  final columns = _columns(context, constraints.maxWidth, visible);
+                  final cardWidth = (constraints.maxWidth - _spacing * (columns - 1)) / columns;
+                  final showsIcons = visible.every(
+                    (entry) => HealthWidgetCard.titleFits(context, entry.kind.title, cardWidth, besideIcon: true),
+                  );
                   return Column(
-                    spacing: 12,
+                    spacing: _spacing,
                     children: [
                       for (final row in visible.slices(columns))
                         IntrinsicHeight(
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: 12,
+                            spacing: _spacing,
                             children: [
                               for (final entry in row)
                                 Expanded(
@@ -235,7 +305,12 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
                                       HealthWidget.sleep => const SleepCoachScreen(),
                                       final kind => HealthMetricDetail(kind: kind, data: data),
                                     }),
-                                    child: HealthWidgetCard(entry: entry, data: data),
+                                    child: HealthWidgetCard(
+                                      entry: entry,
+                                      data: data,
+                                      width: cardWidth,
+                                      showsIcon: showsIcons,
+                                    ),
                                   ),
                                 ),
                               for (var index = row.length; index < columns; index++) const Spacer(),
@@ -246,7 +321,14 @@ class _HealthScreenState extends ConsumerState<HealthScreen> with TrainingDataRe
                   );
                 },
               ),
-            if (missing.isNotEmpty)
+            if (visible.isNotEmpty &&
+                settings.morningChecks.on(today) != null &&
+                missing.any((entry) => entry.kind == HealthWidget.sleep))
+              const Padding(
+                padding: EdgeInsets.only(top: 16),
+                child: _Card(child: ReportedTodayNote()),
+              ),
+            if (_loaded && missing.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 16),
                 child: Text(
@@ -278,7 +360,7 @@ class _Card extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
-      child: Padding(padding: const EdgeInsets.all(12), child: child),
+      child: Padding(padding: const EdgeInsets.all(HealthWidgetCard._cardPadding), child: child),
     ),
   );
 }
@@ -295,10 +377,47 @@ HorizontalRangeAnnotation _band(PersonalNorm norm, {double alpha = 0.12, String 
 
 /// Ein Widget: aktueller Wert, Einordnung gegen den eigenen Bereich und je nach Darstellung ein kleiner Verlauf.
 class HealthWidgetCard extends StatelessWidget {
-  const HealthWidgetCard({super.key, required this.entry, required this.data});
+  const HealthWidgetCard({
+    super.key,
+    required this.entry,
+    required this.data,
+    required this.width,
+    required this.showsIcon,
+  });
 
   final HealthDashboardEntry entry;
   final HealthData data;
+  final double width;
+  final bool showsIcon;
+
+  static const double _cardPadding = 12;
+  static const double _iconSize = 16;
+  static const double _iconGap = 6;
+
+  static TextStyle titleStyle(BuildContext context) => AppText.caption(context).copyWith(fontWeight: FontWeight.w600);
+
+  static double _titleWidth(double cardWidth, {required bool besideIcon}) =>
+      cardWidth - 2 * _cardPadding - (besideIcon ? _iconSize + _iconGap : 0);
+
+  static bool titleFits(BuildContext context, String title, double cardWidth, {bool besideIcon = false}) =>
+      widestWordWidth(
+        context,
+        title,
+        titleStyle(context).copyWith(fontSize: WholeWordsText.minFontSize),
+        scaler: TextScaler.noScaling,
+      ) <=
+      _titleWidth(cardWidth, besideIcon: besideIcon);
+
+  Widget _title(BuildContext context, String title, Color color) {
+    final style = titleStyle(context).copyWith(color: color);
+    return Text(
+      title,
+      maxLines: title.contains(' ') ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+      textScaler: WholeWordsText.scalerFor(context, title, style, _titleWidth(width, besideIcon: showsIcon)),
+      style: style,
+    );
+  }
 
   String _valueText(DayValue? latest) {
     if (latest == null) return '–';
@@ -312,11 +431,12 @@ class HealthWidgetCard extends StatelessWidget {
   }
 
   String _caption(DayValue latest, PersonalNorm? norm) {
-    final when = latest.day != data.today
+    final day = latest.day != data.today
         ? '${shortDate(latest.day)} · '
         : entry.kind == HealthWidget.bodyBattery
         ? tr('Beim Aufwachen · ')
         : '';
+    final when = data.isEstimated(entry.kind, latest.day) ? '$day${tr('geschätzt')} · ' : day;
     if (norm == null) return tr('{0}Eigener Bereich ab 7 Tagen', [when]);
     return when +
         switch (norm.position(latest.value)) {
@@ -333,13 +453,13 @@ class HealthWidgetCard extends StatelessWidget {
     if (norm != null &&
         (entry.kind == HealthWidget.sleep || entry.kind == HealthWidget.hrv) &&
         norm.position(latest.value) == NormPosition.below) {
-      return AppColors.of(context).caution;
+      return AppColors.of(context).cautionText;
     }
     if (norm == null || higher == null) return secondary;
     return switch (norm.position(latest.value)) {
       NormPosition.within => secondary,
-      NormPosition.above => higher ? AppColors.of(context).good : AppColors.of(context).caution,
-      NormPosition.below => higher ? AppColors.of(context).caution : AppColors.of(context).good,
+      NormPosition.above => higher ? AppColors.of(context).goodText : AppColors.of(context).cautionText,
+      NormPosition.below => higher ? AppColors.of(context).cautionText : AppColors.of(context).goodText,
     };
   }
 
@@ -359,17 +479,10 @@ class HealthWidgetCard extends StatelessWidget {
           spacing: 6,
           children: [
             Row(
-              spacing: 6,
+              spacing: _iconGap,
               children: [
-                Icon(kind.icon, size: 16, color: kind.color),
-                Expanded(
-                  child: Text(
-                    kind.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.caption(context).copyWith(fontWeight: FontWeight.w600, color: secondary),
-                  ),
-                ),
+                if (showsIcon) Icon(kind.icon, size: _iconSize, color: kind.color),
+                Expanded(child: _title(context, kind.title, secondary)),
               ],
             ),
             FittedBox(
@@ -380,7 +493,6 @@ class HealthWidgetCard extends StatelessWidget {
             if (latest != null)
               Text(
                 _caption(latest, norm),
-                maxLines: 2,
                 style: AppText.caption(context).copyWith(color: _color(context, latest, norm)),
               )
             else
@@ -412,9 +524,15 @@ class _MiniChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final norm = this.norm;
+    final values = [
+      for (final point in series) point.value,
+      if (norm != null) ...[norm.low, norm.high],
+    ];
     return ExcludeSemantics(
       child: LineChart(
         LineChartData(
+          minY: values.reduce(math.min),
+          maxY: values.reduce(math.max),
           lineBarsData: [
             LineChartBarData(
               spots: [for (final point in series) FlSpot(_x(point.day), point.value)],
@@ -526,6 +644,9 @@ class _HealthMetricDetailState extends State<HealthMetricDetail> {
           ),
           FormSection(
             header: tr('Werte'),
+            footer: latest != null && widget.data.isEstimated(kind, latest.day)
+                ? tr('Aus Dauer und Intensität deiner Trainings geschätzt.')
+                : null,
             children: [
               LabeledRow(label: tr('Tage mit Werten'), value: tr('{0} von {1}', [series.length, _window])),
               if (latest != null)

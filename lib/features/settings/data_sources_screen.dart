@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/edition.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/tokens.dart';
 import 'background_refresh_screen.dart';
 
@@ -33,6 +34,7 @@ class DataSourcesScreen extends ConsumerStatefulWidget {
 
 class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
   bool _syncing = false;
+  String? _failure;
   Map<DataKind, DataProvider> _today = const {};
 
   @override
@@ -50,7 +52,25 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
     final model = ref.read(appModelProvider);
     model.settings.sources = preferences;
     await model.applySourcePreferences();
-    await _loadToday();
+    if (mounted) await _loadToday();
+  }
+
+  Future<void> _syncAll() async {
+    final model = ref.read(appModelProvider);
+    setState(() {
+      _syncing = true;
+      _failure = null;
+    });
+    try {
+      await model.syncNow();
+      if (mounted) await _loadToday();
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() => _failure = userErrorText(error, tr('Beim Abrufen ist etwas schiefgegangen.')));
+      }
+    } finally {
+      if (mounted) setState(() => _syncing = false);
+    }
   }
 
   @override
@@ -70,7 +90,7 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
             header: tr('Anbieter'),
             footer: tr(
               'Automatisch beim Öffnen der App und im Hintergrund (siehe unten). Nach Fehlern wartet der automatische '
-              'Abruf länger; „Jetzt abrufen“ geht immer und holt verpasste Tage nach.',
+              'Abruf länger; „Jetzt alle abrufen“ geht immer und holt verpasste Tage nach.',
             ),
             children: [
               for (final provider in ref.watch(editionProvider).dataProviders)
@@ -79,13 +99,20 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
                 leading: const Icon(Icons.sync),
                 title: Text(_syncing ? tr('Wird abgerufen …') : tr('Jetzt alle abrufen')),
                 enabled: !_syncing && connected.isNotEmpty,
-                onTap: () async {
-                  setState(() => _syncing = true);
-                  await model.syncNow();
-                  await _loadToday();
-                  if (mounted) setState(() => _syncing = false);
-                },
+                onTap: () => unawaited(_syncAll()),
               ),
+              if (_failure case final notice?)
+                Semantics(
+                  liveRegion: true,
+                  child: ListTile(
+                    leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),
+                    title: Text(tr('Abruf abgebrochen')),
+                    subtitle: Text(
+                      tr('{0}\nTippe auf „Jetzt alle abrufen“, um es erneut zu versuchen.', [notice]),
+                      style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
+                    ),
+                  ),
+                ),
             ],
           ),
           const BackgroundRefreshSection(),
@@ -204,16 +231,16 @@ class _ProviderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final error = state?.lastError;
+    final lastFailure = state?.lastError;
     final status = connected
-        ? (error == null ? tr('verbunden') : tr('Fehler'))
+        ? (lastFailure == null ? tr('verbunden') : tr('Fehler'))
         : switch (provider.availability) {
             ProviderAvailability.available => tr('nicht verbunden'),
             ProviderAvailability.planned => tr('noch nicht eingebaut'),
             ProviderAvailability.unavailable => tr('nicht verfügbar'),
           };
     final color = connected
-        ? (error == null ? AppColors.of(context).good : AppColors.of(context).caution)
+        ? (lastFailure == null ? AppColors.of(context).good : AppColors.of(context).caution)
         : Theme.of(context).colorScheme.onSurfaceVariant;
     final small = Theme.of(context).textTheme.bodySmall;
     return StackingTile(
@@ -223,11 +250,9 @@ class _ProviderRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (connected && state != null) ...[
-            if (error != null)
+            if (lastFailure != null)
               Text(
-                tr('Letzter Fehler: {0}', [error]),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                tr('Letzter Fehler: {0}', [storedErrorText(lastFailure, tr('Die Daten kamen nicht an.'))]),
                 style: small?.copyWith(color: AppColors.of(context).caution),
               ),
             if (state!.lastSuccess case final success?) Text(tr('Zuletzt erfolgreich {0}', [relativeTime(success)])),

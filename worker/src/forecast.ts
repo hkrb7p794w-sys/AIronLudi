@@ -9,7 +9,7 @@
  * Ohne Anmeldung, der Ort kommt auf 0,01° (≈ 1 km) gerundet an und wird weder gespeichert noch protokolliert.
  */
 
-import type { Env } from "./types";
+import { type Env, UPSTREAM_TIMEOUT_MS } from "./types";
 import type { WeatherContext } from "./weather";
 
 const SOURCE = "https://api.met.no/weatherapi/locationforecast/2.0/complete";
@@ -149,6 +149,7 @@ export async function handleForecast(
   try {
     const response = await deps.fetch(`${SOURCE}?lat=${place.lat}&lon=${place.lon}`, {
       headers: { accept: "application/json", "user-agent": `coach-worker/1.0 ${contact}` },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     if (response.status === 429)
       return json(429, { error: "Wetterdienst ausgelastet", code: "rate_limited" });

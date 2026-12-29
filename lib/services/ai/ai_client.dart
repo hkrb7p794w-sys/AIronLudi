@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 
 import '../../data/secure/secret_store.dart';
 import '../../data/settings/settings_store.dart';
+import '../../ui/error_text.dart';
 import '../http/http_transport.dart';
 
 /// Antwort des Workers auf eine KI-Aufgabe.
@@ -205,6 +206,8 @@ final class AIClient {
        _clock = clock ?? DateTime.now;
 
   static const urlKey = SettingsKeys.workerURL;
+
+  static const _generatePath = 'v1/ai/generate';
 
   /// Aus: Ein gespeicherter eigener Claude-Key gilt nicht (`AppEdition.allowsOwnAIKey`).
   final bool allowsOwnKey;
@@ -421,7 +424,7 @@ final class AIClient {
             model: null,
             ok: false,
             milliseconds: _milliseconds(started),
-            error: '$error',
+            error: userErrorText(error, tr('Die Anfrage ist fehlgeschlagen. Versuche es noch einmal.')),
           ),
         );
       }
@@ -489,7 +492,7 @@ final class AIClient {
         ],
     };
     final data = await send(
-      'v1/ai/generate',
+      _generatePath,
       method: 'POST',
       body: utf8.encode(jsonEncode(body)),
       timeout: const Duration(seconds: 120),
@@ -588,6 +591,7 @@ final class AIClient {
         status: status,
         code: code,
         detail: detail ?? tr('Unbekannter Fehler (Fehlercode {0}).', [status]),
+        ai: path == _generatePath,
       ),
       code: code,
     );

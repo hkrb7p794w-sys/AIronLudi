@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/features/health/breathing_screen.dart';
 import 'package:aironludi/features/health/habits_screen.dart';
 import 'package:aironludi/features/training/period_review_screen.dart';
 import 'package:aironludi/features/training/training_pages.dart';
@@ -26,8 +27,8 @@ void main() {
   late ProviderContainer container;
   final today = CalendarDay.today();
 
-  Future<void> start(WidgetTester tester, {double textScale = 1}) async {
-    tester.view.physicalSize = const Size(1170, 2532);
+  Future<void> start(WidgetTester tester, {double textScale = 1, double height = 2532}) async {
+    tester.view.physicalSize = Size(1170, height);
     tester.view.devicePixelRatio = 3;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
@@ -44,7 +45,7 @@ void main() {
   }
 
   testWidgets('Gewohnheiten auswählen und beantworten; „Heute“ erinnert, solange etwas offen ist', (tester) async {
-    await start(tester);
+    await start(tester, height: 9000);
     await _settle(tester);
     final row = find.byKey(const ValueKey('heute:gewohnheiten'));
     expect(row, findsNothing);
@@ -175,6 +176,62 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('In diesem Zeitraum ist nichts aufgezeichnet.'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  Future<void> background(WidgetTester tester, {required bool hidden}) async {
+    for (final state
+        in hidden
+            ? const [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]
+            : const [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump();
+  }
+
+  for (final covered in [false, true]) {
+    final where = covered ? 'hinter einer anderen Seite' : 'im Hintergrund';
+    testWidgets('Atemübung hält $where an und zählt erst nach vollem Ablauf', (tester) async {
+      await start(tester);
+      final settings = container.read(coachSettingsProvider);
+      settings.habits = HabitLog(
+        habits: [
+          for (final habit in Habit.suggestions)
+            if (habit.id == 'relaxation') habit,
+        ],
+      );
+      bool? answered() => settings.habits.answer('relaxation', CalendarDay.today());
+      await push(tester, const BreathingScreen());
+      await tester.tap(find.text('1 min'));
+      await tester.pump();
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('atem:starten')), 200);
+      await tester.tap(find.byKey(const ValueKey('atem:starten')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 10));
+      final navigator = Navigator.of(tester.element(find.byType(BreathingScreen)));
+      if (covered) {
+        unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      } else {
+        await background(tester, hidden: true);
+      }
+      await tester.pump(const Duration(minutes: 3));
+      if (covered) {
+        navigator.pop();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      } else {
+        await background(tester, hidden: false);
+      }
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Geschafft'), findsNothing);
+      expect(find.byKey(const ValueKey('atem:beenden')), findsOneWidget);
+      expect(answered(), isNot(true));
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pumpAndSettle();
+      expect(find.text('Geschafft'), findsOneWidget);
+      expect(answered(), isTrue);
     });
   }
 }

@@ -427,7 +427,13 @@ class _IndoorRouteDetailScreenState extends ConsumerState<IndoorRouteDetailScree
                   ],
                 ),
               ),
-              _HeightsSection(heights: _saved.heights, progress: _terrain, error: _terrainError, onLoad: _fillHeights),
+              if (ref.watch(mapServicesProvider).height)
+                _HeightsSection(
+                  heights: _saved.heights,
+                  progress: _terrain,
+                  error: _terrainError,
+                  onLoad: _fillHeights,
+                ),
               _ConditionsSection(
                 wind: _wind,
                 weather: _weather,

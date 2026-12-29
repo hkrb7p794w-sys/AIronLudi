@@ -1,5 +1,6 @@
 // Verlauf: Meine/Freunde, Filter, Detailseite; „Nach dem Training“ auf Heute.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/repositories/metrics_repository.dart';
@@ -227,4 +228,99 @@ void main() {
     await tester.scrollUntilVisible(find.text('KILOMETER'), 300, scrollable: find.byType(Scrollable).first);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Suchtext steht nach „Freunde“ und zurück wieder im Feld', (tester) async {
+    await _start(tester, [
+      _run(1, DateTime.now().subtract(const Duration(days: 2))),
+      _run(2, DateTime.now().subtract(const Duration(days: 3)), name: 'Abendlauf'),
+    ]);
+    await tester.tap(find.descendant(of: find.byType(LiquidTabBar), matching: find.text('Verlauf')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Suchen'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Abend');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Freunde'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Meine'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Abend');
+    expect(find.byType(FeedRow), findsOneWidget);
+    await tester.tap(find.byTooltip('Suche schließen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Suchen'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(find.byType(FeedRow), findsNWidgets(2));
+  });
+
+  testWidgets('Aktivität sofort verlassen: kein Fehler, der Bericht ist gespeichert', (tester) async {
+    final folder = await tester.runAsync(() => Directory.systemTemp.createTemp('aktivitaet'));
+    addTearDown(() => folder!.deleteSync(recursive: true));
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      await tester.runAsync(
+        () => app(
+          onboarded: true,
+          overrides: [activityFoldersProvider.overrideWithValue((support: folder!.path, cache: folder.path))],
+        ),
+      ) as Widget,
+    );
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.byType(LiquidTabBar)));
+    final store = container.read(garminSyncServiceProvider).reportStore;
+    final activity = _run(9, DateTime.now().subtract(const Duration(days: 1)));
+    store.cacheFile(File('packages/coach_core/test/fixtures/run.zip').readAsBytesSync(), id: activity.id);
+    final navigator = Navigator.of(tester.element(find.byType(LiquidTabBar)));
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => ActivityDetailScreen(activity: activity))));
+    await tester.pump();
+    navigator.pop();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ActivityDetailScreen), findsNothing);
+    for (var round = 0; round < 20 && store.report(activity.id) == null; round++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    expect(tester.takeException(), isNull);
+    expect(store.report(activity.id), isNotNull);
+  });
+
+  for (final (system, assisted) in const [(UnitSystem.metric, '-20 kg × 8'), (UnitSystem.imperial, '-44,1 lb × 8')]) {
+    testWidgets('Sätze in der Aktivität: Haltezeit in Sekunden, Unterstützung mit Gewicht (${system.name})', (
+      tester,
+    ) async {
+      final container = await _start(tester, const []);
+      Units.system = system;
+      addTearDown(() => Units.system = UnitSystem.metric);
+      final activity = _run(11, DateTime.now().subtract(const Duration(days: 1)))..typeKey = 'strength_training';
+      final session = GymSession(
+        workoutKey: null,
+        title: 'Halten und Hilfe',
+        start: DateTime.now().subtract(const Duration(days: 1)),
+        exercises: [
+          for (final (id, reps, weightKg) in const [('klimmzug', 8, -20.0), ('plank', 60, 0.0)])
+            LoggedExercise(
+              exerciseID: id,
+              name: ExerciseLibrary.byID[id]!.name,
+              group: ExerciseLibrary.byID[id]!.group,
+              sets: [LoggedSet(reps: reps, weightKg: weightKg, done: true)],
+            ),
+        ],
+      )..garmin = GarminLink(status: GarminLinkStatus.enriched, activityID: activity.id, updatedAt: DateTime.now());
+      unawaited(container.read(gymRepositoryProvider).save(session));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      unawaited(
+        Navigator.of(tester.element(find.byType(LiquidTabBar)))
+            .push(MaterialPageRoute<void>(builder: (_) => ActivityDetailScreen(activity: activity))),
+      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      expect(find.text(assisted, skipOffstage: false), findsOneWidget);
+      expect(find.text('60 s', skipOffstage: false), findsOneWidget);
+    });
+  }
 }

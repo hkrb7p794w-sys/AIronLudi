@@ -38,7 +38,7 @@ void main() {
   });
 
   WidgetPublisher publisher(WidgetHost host, {bool onboarded = true}) {
-    final settings = CoachSettings(store);
+    final settings = CoachSettings(store, clock: () => now);
     settings.profile = settings.profile.copy()
       ..onboardingDone = onboarded
       ..mode = ProfileMode.personal
@@ -166,6 +166,68 @@ void main() {
     expect(vitals.averageHeartRate, 70);
   });
 
+  test('Morgen-Check: Stand zeigt Schlaf und Erholung aus der Eingabe von heute', () async {
+    final host = DirectoryWidgetHost(folder);
+    CoachSettings(store, clock: () => now).morningChecks = const MorningCheckLog().saving(
+      MorningCheck(day: today, sleepMinutes: 450, feeling: MorningFeeling.tired),
+    );
+    await publisher(host).publish(now: now);
+    final vitals = (await WidgetStore(host).loadSnapshot())!.vitals!;
+    expect(vitals.recovery.value, 'Mäßig');
+    expect(vitals.sleep?.value, '7,5 h');
+  });
+
+  test('Morgen-Check: Ruhepuls und HRV von gestern bleiben im Stand stehen', () async {
+    final host = DirectoryWidgetHost(folder);
+    await MetricsRepository(db).merge(
+      DailyMetrics(today.adding(-1))
+        ..restingHeartRate = 52
+        ..hrvLastNightAverage = 61
+        ..sleepSeconds = 7 * 3600,
+    );
+    Future<(double?, List<String?>)> published() async {
+      await publisher(host).publish(now: now);
+      final snapshot = (await WidgetStore(host).loadSnapshot())!;
+      return (
+        snapshot.vitals?.hrv,
+        [
+          for (final item in snapshot.health)
+            if ({HealthMetric.restingHeartRate, HealthMetric.hrv}.contains(item.metric)) item.value,
+        ],
+      );
+    }
+
+    final before = await published();
+    expect(before.$1, 61);
+    expect(before.$2, hasLength(2));
+    CoachSettings(store, clock: () => now).morningChecks = const MorningCheckLog().saving(
+      MorningCheck(day: today, sleepMinutes: 450, feeling: MorningFeeling.good),
+    );
+    final after = await published();
+    expect(after.$1, 61);
+    expect(after.$2, before.$2);
+  });
+
+  test('Ampel der Widgets rechnet die Form über denselben Zeitraum wie die Screens', () async {
+    final activities = [
+      for (var offset = 0; offset < 175; offset++)
+        GarminActivity(offset + 1)
+          ..typeKey = 'running'
+          ..startLocal = '${today.adding(-offset).iso} 07:00:00'
+          ..durationSeconds = 3600
+          ..trainingLoad = offset > 120 ? 400 : (offset < 7 ? 55 : 30),
+    ];
+    final day = DailyMetrics(today)..sleepSeconds = 8 * 3600;
+    await ActivityRepository(db).upsertAll(activities);
+    await MetricsRepository(db).merge(day);
+    RecoveryLevel? level(Iterable<GarminActivity> known) =>
+        RecoveryEvaluator.todayFromActivities(days: [day], activities: [...known], gym: const [], today: today).level;
+    expect(level(activities.take(121)), RecoveryLevel.locker);
+    expect(level(activities), RecoveryLevel.normal);
+    final snapshot = await publisher(DirectoryWidgetHost(folder)).snapshot(now: now);
+    expect(snapshot.today.level, RecoveryLevel.normal);
+  });
+
   test('Aktivkalorien aus Gesamt- und Grundumsatz, wenn Garmin sie nicht direkt liefert', () async {
     final host = DirectoryWidgetHost(folder);
     await MetricsRepository(db).merge(
@@ -232,6 +294,51 @@ void main() {
     // Nächste Woche: derselbe Wochenplan.
     expect(snapshot.upcoming!.last.sessions, isEmpty);
     expect(snapshot.display(today.adding(1)).snapshot.today.nextSession, tuesday.sessions.single);
+  });
+
+  test('US-Maße: Stand trägt fl oz, Wasser bleibt in ml; metrisch fehlt das Feld', () async {
+    final host = DirectoryWidgetHost(folder);
+    Future<Map<Object?, Object?>> published() async {
+      await publisher(host).publish(now: now);
+      return jsonDecode(File('${folder.path}/${WidgetSnapshot.fileName}').readAsStringSync()) as Map;
+    }
+
+    await MealRepository(db).save(
+      StoredMeal(
+        day: today,
+        createdAt: now,
+        category: MealCategory.other,
+        title: 'Wasser',
+        items: [MealItem.water(milliliters: 237)],
+      ),
+    );
+    expect((await published()).containsKey('waterInFluidOunces'), isFalse);
+    Units.system = UnitSystem.imperial;
+    addTearDown(() => Units.system = UnitSystem.metric);
+    final raw = await published();
+    expect(raw['waterInFluidOunces'], isTrue);
+    expect((raw['nutrition']! as Map)['waterMilliliters'], 237);
+  });
+
+  test('Wasserknopf der Widgets: „+8 fl oz“ trägt 237 ml ein, sonst 250 ml', () {
+    final swift = File(p.join('ios', 'CoachWidgets', 'HomeWidgets.swift')).readAsStringSync();
+    final core = File(p.join('ios', 'CoachWidgets', 'WidgetCore.swift')).readAsStringSync();
+    final kotlin = File(
+      p.join('android', 'app', 'src', 'main', 'kotlin', 'io', 'github', 'hkrb7p794w', 'aironludi', 'HomeWidgets.kt'),
+    ).readAsStringSync();
+    expect(core, contains('public var waterInFluidOunces: Bool?'));
+    expect(kotlin, contains('optBoolean("waterInFluidOunces", false)'));
+    expect(swift, contains('AddWaterIntent(milliliters: fluidOunces ? 237 : 250)'));
+    expect(swift, contains('fluidOunces ? value.showing("+8 fl oz") : value'));
+    expect(kotlin, contains('showsFluidOunces(WidgetData.snapshot(context))) 237.0 else 250.0'));
+    expect('if (display.fluidOunces) "+8 fl oz" else "+ '.allMatches(kotlin), hasLength(2));
+    expect(kotlin, contains('if (fluidOunces && key == ADD_WATER) tr("Wasser +8 fl oz (Knopf)") else name'));
+    expect(kotlin, contains('WidgetTiles.optionsFor(WidgetData.showsFluidOunces(WidgetData.snapshot(this)))'));
+    expect('tileOptions'.allMatches(kotlin), hasLength(3));
+    expect('WidgetTiles.options.'.allMatches(kotlin), isEmpty);
+    for (final source in [swift, kotlin]) {
+      expect(source, contains('${Units.millilitersPerFluidOunce}'));
+    }
   });
 
   test('Kachel-Katalog und Widgets sind auf iPhone und Android gleich', () {

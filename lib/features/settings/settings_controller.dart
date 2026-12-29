@@ -5,6 +5,7 @@ import '../../app/app_model.dart';
 import '../../data/settings/settings_store.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/garmin/garmin_connect_session.dart';
+import '../../ui/error_text.dart';
 
 /// Zustand der Einstellungsseite (Port von `SettingsViewModel`): Garmin-Key, Garmin-Konto, KI-Worker.
 final class SettingsController extends ChangeNotifier {
@@ -52,10 +53,8 @@ final class SettingsController extends ChangeNotifier {
   bool get hasGarminKey => _model.garmin.hasKey;
   bool get hasAIToken => _ai.hasToken;
 
-  static String _message(Object error) => switch (error) {
-    GarminAPIError(:final message) || GarminConnectError(:final message) || AIClientError(:final message) => message,
-    _ => '$error',
-  };
+  static String _message(Object error) =>
+      userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
 
   void _busy(bool value) {
     isBusy = value;

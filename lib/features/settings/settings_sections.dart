@@ -14,6 +14,7 @@ import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
 import '../../ui/design_theme.dart';
+import '../../ui/error_text.dart';
 import '../../ui/liquid.dart';
 import '../../ui/platform_names.dart';
 import '../../ui/share_origin.dart';
@@ -272,6 +273,19 @@ class _TrainingBreakSectionState extends ConsumerState<TrainingBreakSection> {
   }
 }
 
+String healthImportFooter({required bool isAndroid}) {
+  final scope = tr(
+    'Übernimmt Schlaf mit Phasen, Ruhepuls, Schritte, Kalorien, Atemfrequenz, Sauerstoff, VO2max, Gewicht und '
+    'Trainings. Eine verbundene Uhr hat Vorrang: {0} füllt nur Lücken, Trainings, die die Uhr '
+    'schon kennt, kommen nicht doppelt.',
+    [healthStoreName],
+  );
+  final variability = isAndroid
+      ? tr('Die HRV übernimmt die App nur ohne Uhr, damit sich die Werte zweier Geräte nicht mischen.')
+      : tr('Die HRV übernimmt die App nur ohne Uhr, weil sie hier anders gemessen wird (SDNN statt RMSSD).');
+  return '$scope $variability';
+}
+
 /// Apple Health / Health Connect als zweite Quelle neben Garmin.
 class HealthImportSection extends ConsumerWidget {
   const HealthImportSection({super.key});
@@ -286,13 +300,7 @@ class HealthImportSection extends ConsumerWidget {
         final available = snapshot.data ?? false;
         return FormSection(
           header: Platform.isAndroid ? tr('Health Connect') : tr('Apple Health / Apple Watch'),
-          footer: tr(
-            'Übernimmt Schlaf mit Phasen, Ruhepuls, Schritte, Kalorien, Atemfrequenz, Sauerstoff, Gewicht und '
-            'Trainings. Eine verbundene Uhr hat Vorrang: {0} füllt nur Lücken, Trainings, die die Uhr '
-            'schon kennt, kommen nicht doppelt. Die HRV übernimmt die App nur ohne Uhr, weil sie hier anders '
-            'gemessen wird (SDNN statt RMSSD).',
-            [healthStoreName],
-          ),
+          footer: healthImportFooter(isAndroid: Platform.isAndroid),
           children: available
               ? [
                   SwitchListTile.adaptive(
@@ -532,7 +540,11 @@ class _AndroidShareRowState extends ConsumerState<AndroidShareRow> {
         _error = null;
       });
     } on Object catch (error) {
-      if (mounted) setState(() => _error = tr('Link nicht erstellt: {0}', [error]));
+      if (mounted) {
+        setState(
+          () => _error = tr('Link nicht erstellt: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]),
+        );
+      }
     } finally {
       if (mounted) setState(() => _working = false);
     }

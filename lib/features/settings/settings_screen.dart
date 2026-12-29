@@ -47,12 +47,15 @@ import 'season_plan_settings.dart';
 import 'settings_controller.dart';
 import 'settings_index.dart';
 import 'settings_sections.dart';
+import 'store_test_section.dart';
 import 'users_screen.dart';
 import 'whoop_section.dart';
 
 /// Einstellungen: Profil, dann die Bereiche als eigene Seiten (wie `SettingsView.swift`).
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key, this.isTab = false});
+  const SettingsScreen({super.key, this.isTab = false, this.open});
+
+  final SettingsPage? open;
 
   /// Als Reiter „Ich“ (Stufe 4 des Roasts): großer Titel, kein „Fertig“, oben Freunde & Liga und KI.
   final bool isTab;
@@ -67,6 +70,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   String _query = '';
 
   AppEdition get _edition => ref.read(editionProvider);
+  bool get _isStoreTest => ref.read(storeTestProvider);
 
   @override
   void initState() {
@@ -76,6 +80,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ai: ref.read(aiClientProvider),
       settings: ref.read(settingsStoreProvider),
     );
+    if (widget.open case final page?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _push(_destination(page));
+      });
+    }
   }
 
   @override
@@ -99,6 +108,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// Abschnitte eines Bereichs.
   List<Widget> _sections(SettingsPage area) => switch (area) {
     SettingsPage.general => [
+      const StoreTestSection(),
       const AppearanceSettingsSection(),
       const PrivacySettingsSection(),
       const ConsentSettingsSection(),
@@ -208,7 +218,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     ],
     SettingsPage.technik => [
-      if (_edition.showsServerSettings) _AISection(controller: _controller),
+      if (_edition.showsServerSettings || _isStoreTest) _AISection(controller: _controller),
       if (_edition.hasGarminAccess) _GarminKeySection(controller: _controller),
       const DemoSection(),
       FormSection(
@@ -455,35 +465,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// Suchfeld über allen Einstellungen (Verbesserungen Punkt 12).
   Widget _searchField() => Padding(
     padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-    child: TextField(
+    child: AppSearchField(
       key: const ValueKey('einstellungen-suche'),
       controller: _search,
-      textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
-        hintText: tr('Einstellungen durchsuchen'),
-        prefixIcon: const Icon(Icons.search),
-        isDense: true,
-        // Wie die Suche beim Erfassen: gefüllte Pille.
-        filled: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide.none),
-        suffixIcon: _query.isEmpty
-            ? null
-            : IconButton(
-                tooltip: tr('Suche leeren'),
-                icon: const Icon(Icons.cancel),
-                onPressed: () => setState(() {
-                  _search.clear();
-                  _query = '';
-                }),
-              ),
-      ),
+      hint: tr('Einstellungen durchsuchen'),
       onChanged: (text) => setState(() => _query = text),
     ),
   );
 
   /// Treffer mit Weg; Antippen öffnet die Seite, auf der die Einstellung steht.
   List<Widget> _results(UserProfile profile) {
-    final hits = SettingsSearch.find(_query, profile: profile, edition: _edition);
+    final hits = SettingsSearch.find(_query, profile: profile, edition: _edition, storeTest: _isStoreTest);
     if (hits.isEmpty) {
       return [
         FormSection(

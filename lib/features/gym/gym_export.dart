@@ -3,6 +3,7 @@ import 'package:coach_core/coach_core.dart';
 import '../../data/repositories/gym_repository.dart';
 import '../../services/garmin/garmin_connect_session.dart';
 import '../../services/health/health_writer.dart';
+import '../../ui/error_text.dart';
 import '../../ui/platform_names.dart';
 
 /// Fertige Gym-Einheit übertragen: als FIT-Datei nach Garmin Connect und in Apple Health bzw. Health Connect. Beide geben eine Meldung
@@ -23,7 +24,7 @@ abstract final class GymExport {
     } on GarminConnectError catch (error) {
       return tr('Garmin: {0}', [error.message]);
     } on Object catch (error) {
-      return tr('Garmin: {0}', [error]);
+      return tr('Garmin: {0}', [userErrorText(error, tr('Nicht übertragen. Bitte versuche es noch einmal.'))]);
     }
   }
 
@@ -41,7 +42,10 @@ abstract final class GymExport {
       await repository.setSavedToHealth(session.id, value: true);
       return tr('Gespeichert und in {0} eingetragen.', [healthStoreName]);
     } on Object catch (error) {
-      return tr('Gespeichert. {0}: {1}', [healthStoreName, error]);
+      return tr('Gespeichert. {0}: {1}', [
+        healthStoreName,
+        userErrorText(error, tr('Nicht eingetragen. Erlaube den Zugriff in den Einstellungen des Geräts.')),
+      ]);
     }
   }
 }

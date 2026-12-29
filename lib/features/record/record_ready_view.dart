@@ -295,31 +295,46 @@ class RecordSignalNotice extends StatelessWidget {
         tr('GPS wird gesucht … Du kannst trotzdem starten.'),
       ),
     };
+    final label = settings ? tr('Einstellungen') : tr('Erneut versuchen');
     final action = settings
-        ? TextButton(onPressed: () => unawaited(DeviceLocationSource.openSettings()), child: Text(tr('Einstellungen')))
+        ? TextButton(onPressed: () => unawaited(DeviceLocationSource.openSettings()), child: Text(label))
         : problem == null
         ? null
-        : TextButton(onPressed: record.retryLocation, child: Text(tr('Erneut versuchen')));
+        : TextButton(onPressed: record.retryLocation, child: Text(label));
+    final style = AppText.callout(context);
     return Semantics(
       liveRegion: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Row(
-            spacing: LiquidSpacing.s,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final besideIcon = constraints.maxWidth - _iconSize - LiquidSpacing.s;
+          final actionWidth = action == null
+              ? 0.0
+              : textWidth(context, label, Theme.of(context).textTheme.labelLarge) + _buttonPadding + LiquidSpacing.s;
+          final below =
+              action != null &&
+              (hasLargeText(context) || widestWordWidth(context, text, style) + 1 > besideIcon - actionWidth);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Icon(icon, color: color, size: 20),
-              Expanded(child: Text(text, style: AppText.callout(context))),
-              if (!hasLargeText(context)) ?action,
+              Row(
+                spacing: LiquidSpacing.s,
+                children: [
+                  Icon(icon, color: color, size: _iconSize),
+                  Expanded(child: WholeWordsText(text, style: style)),
+                  if (!below) ?action,
+                ],
+              ),
+              if (below) action,
             ],
-          ),
-          // Große Schrift: Knopf darunter, sonst bleibt für den Hinweis kein Platz.
-          if (hasLargeText(context)) ?action,
-        ],
+          );
+        },
       ),
     );
   }
+
+  static const _iconSize = 20.0;
+  static const _buttonPadding = 24.0;
 }
 
 /// Ziel mit „Ohne“ als Wahl ([MenuPickerTile] kennt kein `null`).
@@ -343,14 +358,14 @@ class _GoalTile extends StatelessWidget {
   );
 }
 
-class _RouteSheet extends StatelessWidget {
+class _RouteSheet extends ConsumerWidget {
   const _RouteSheet({required this.routes, required this.selected});
 
   final List<PlannedRoute> routes;
   final PlannedRoute? selected;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
+  Widget build(BuildContext context, WidgetRef ref) => SafeArea(
     child: ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
       child: ListView(
@@ -372,7 +387,13 @@ class _RouteSheet extends StatelessWidget {
             ),
           ListTile(
             leading: const Icon(Icons.add_location_alt_outlined),
-            title: Text(routes.isEmpty ? tr('Noch keine Route – jetzt planen') : tr('Neue Route planen')),
+            title: Text(
+              !ref.watch(mapServicesProvider).route
+                  ? tr('Route laden oder zeichnen')
+                  : routes.isEmpty
+                  ? tr('Noch keine Route – jetzt planen')
+                  : tr('Neue Route planen'),
+            ),
             onTap: () => Navigator.of(context).pop((route: null, plan: true)),
           ),
         ],

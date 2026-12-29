@@ -29,10 +29,11 @@ final class NoRouteFound implements Exception {
 
 /// Antwort unbrauchbar oder Dienst gestört (Rate-Limit, Wartung) – ein anderer Router kann helfen.
 final class RoutingUnavailable implements Exception {
-  const RoutingUnavailable(this.message, {this.retryAfter});
+  const RoutingUnavailable(this.message, {this.retryAfter, this.saysWhatToDo = false});
 
   final String message;
   final Duration? retryAfter;
+  final bool saysWhatToDo;
 
   @override
   String toString() => message;
@@ -202,15 +203,16 @@ abstract final class ValhallaFormat {
     if (json is! Map) throw RoutingUnavailable(tr('Antwort des Routers unlesbar.'));
     if (json['error'] != null || json['error_code'] != null) {
       final code = json['error_code'];
-      final message = '${json['error'] ?? tr('Kein Weg gefunden')}';
       // 4xx-Fehler zum Weg (z. B. 171 „No suitable edges“, 442 „No path could be found“).
-      if (code is num && code >= 100 && code < 500) throw NoRouteFound(message);
-      throw RoutingUnavailable(message);
+      if (code is num && code >= 100 && code < 500) {
+        throw NoRouteFound(tr('Kein Weg gefunden. Verschiebe einen Punkt.'));
+      }
+      throw RoutingUnavailable(tr('Der Router ist gerade gestört.'));
     }
     final trip = json['trip'];
     if (trip is! Map) throw RoutingUnavailable(tr('Antwort des Routers ohne Strecke.'));
     final legs = trip['legs'];
-    if (legs is! List || legs.isEmpty) throw NoRouteFound(tr('Kein Weg gefunden.'));
+    if (legs is! List || legs.isEmpty) throw NoRouteFound(tr('Kein Weg gefunden. Verschiebe einen Punkt.'));
     final points = <GeoPoint>[];
     for (final leg in legs) {
       final shape = leg is Map ? leg['shape'] : null;
@@ -218,7 +220,7 @@ abstract final class ValhallaFormat {
       final decoded = Geo.decodePolyline(shape);
       points.addAll(points.isEmpty ? decoded : decoded.skip(1));
     }
-    if (points.length < 2) throw NoRouteFound(tr('Kein Weg gefunden.'));
+    if (points.length < 2) throw NoRouteFound(tr('Kein Weg gefunden. Verschiebe einen Punkt.'));
     final summary = trip['summary'];
     // Nie übers Wasser: Fähren sind abgewertet (`use_ferry` 0), aber nicht verboten – eine Route mit Fähre verwerfen.
     if (summary is Map && summary['has_ferry'] == true) {
@@ -228,7 +230,7 @@ abstract final class ValhallaFormat {
     return RoutedPath(
       points: points,
       distanceMeters: kilometers is num ? kilometers * 1000 : Geo.length(points),
-      engine: engineName,
+      engine: json['engine'] is String ? json['engine'] as String : engineName,
     );
   }
 
@@ -337,14 +339,16 @@ abstract final class BRouterFormat {
       json = jsonDecode(body);
     } on FormatException {
       // BRouter antwortet bei Fehlern mit Klartext („target island detected …“).
-      throw NoRouteFound(body.trim().isEmpty ? tr('Kein Weg gefunden.') : body.trim());
+      throw NoRouteFound(tr('Kein Weg gefunden. Verschiebe einen Punkt.'));
     }
     if (json is! Map) throw RoutingUnavailable(tr('Antwort von BRouter unlesbar.'));
     final features = json['features'];
     final feature = features is List && features.isNotEmpty ? features.first : null;
     final geometry = feature is Map ? feature['geometry'] : null;
     final coordinates = geometry is Map ? geometry['coordinates'] : null;
-    if (coordinates is! List || coordinates.length < 2) throw NoRouteFound(tr('Kein Weg gefunden.'));
+    if (coordinates is! List || coordinates.length < 2) {
+      throw NoRouteFound(tr('Kein Weg gefunden. Verschiebe einen Punkt.'));
+    }
     final points = <GeoPoint>[
       for (final item in coordinates)
         if (item case [final num longitude, final num latitude, ...final rest])
@@ -354,7 +358,7 @@ abstract final class BRouterFormat {
             elevation: rest.firstOrNull is num ? (rest.first as num).toDouble() : null,
           ),
     ];
-    if (points.length < 2) throw NoRouteFound(tr('Kein Weg gefunden.'));
+    if (points.length < 2) throw NoRouteFound(tr('Kein Weg gefunden. Verschiebe einen Punkt.'));
     final properties = feature is Map ? feature['properties'] : null;
     // BRouter kann Fähren nicht ausschließen: steht `route=ferry` in den Wegmerkmalen, die Route verwerfen.
     final messages = properties is Map ? properties['messages'] : null;

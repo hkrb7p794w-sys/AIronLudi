@@ -2,6 +2,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:aironludi/data/db/database.dart';
+import 'package:aironludi/data/repositories/metrics_repository.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/ai/coach_exchange.dart';
 import 'package:aironludi/features/gym/active_workout_screen.dart';
@@ -10,14 +12,20 @@ import 'package:aironludi/features/gym/workout_parts.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
 import 'package:aironludi/features/plan/my_week_screen.dart';
 import 'package:aironludi/features/plan/plan_screen.dart';
+import 'package:aironludi/features/training/training_controller.dart';
 import 'package:aironludi/services/providers.dart';
+import 'package:aironludi/ui/components.dart';
 import 'package:aironludi/ui/liquid.dart';
 import 'package:coach_core/coach_core.dart';
+import 'package:drift/drift.dart' show LazyDatabase;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../app_test.dart' show app;
+import '../support/inter_font.dart';
 
 final _schedule = SeasonSchedule.load(File('packages/coach_core/assets/season-plan.json').readAsStringSync())!;
 
@@ -330,5 +338,113 @@ void main() {
     settings.handledMissed = ['${today.adding(-20).iso}-0-run-easy'];
     MissedSessionSection.handle(settings, ['${today.iso}-0-run-easy']);
     expect(settings.handledMissed, ['${today.iso}-0-run-easy']);
+  });
+  for (final scale in [1.0, 1.4, 2.0]) {
+    testWidgets('Saisonplan: Titel „Woche“ in einer anderen Woche bei 320 pt und Schrift $scale', (tester) async {
+      await _openPlan(tester, UserProfile.seasonPlan);
+      final next = find.widgetWithIcon(IconButton, Icons.chevron_right);
+      final step = tester.widget<IconButton>(next).onPressed != null
+          ? next
+          : find.widgetWithIcon(IconButton, Icons.chevron_left);
+      await tester.tap(step);
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(960, 2100);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('Heute')), findsOneWidget);
+      final title = find.descendant(of: find.byType(AppBar), matching: find.text('Woche'));
+      expect(tester.renderObject<RenderParagraph>(title).didExceedMaxLines, isFalse);
+      expect(tester.getRect(title).height, greaterThanOrEqualTo(12));
+    });
+  }
+
+  testWidgets('Meine Woche bei 360 pt und doppelter Schrift: keine Zeile läuft über', (tester) async {
+    await tester.runAsync(loadInter);
+    await _openPlan(
+      tester,
+      UserProfile(
+        mode: ProfileMode.personal,
+        onboardingDone: true,
+        schedule: WeekSchedule([
+          for (var day = 0; day < 7; day++) const [SessionSlot(TrainingSport.run)],
+        ]),
+      ),
+    );
+    tester.view.physicalSize = const Size(1080, 6000);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    expect(find.text('Ausführlich'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  Future<ProviderContainer> openManual(WidgetTester tester, {List<Override> overrides = const []}) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(await tester.runAsync(() => app(onboarded: true, overrides: overrides)) as Widget);
+    await tester.pumpAndSettle();
+    final navigator = Navigator.of(tester.element(find.byType(LiquidTabBar)), rootNavigator: true);
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('Darunter')))));
+    await tester.pumpAndSettle();
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const ManualActivityScreen())));
+    await tester.pumpAndSettle();
+    return ProviderScope.containerOf(tester.element(find.byType(ManualActivityScreen)));
+  }
+
+  testWidgets('Nachtragen: Doppeltipp auf „Sichern“ speichert einmal und schließt eine Seite', (tester) async {
+    final container = await openManual(tester);
+    await tester.tap(find.text('Sichern'));
+    await tester.tap(find.text('Sichern'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    final stored = await tester.runAsync(() => container.read(activityRepositoryProvider).all());
+    expect(stored, hasLength(1));
+    expect(find.text('Darunter'), findsOneWidget);
+  });
+
+  for (final leaves in [false, true]) {
+    final how = leaves ? 'auch nach dem Verlassen' : 'die Seite bleibt offen';
+    testWidgets('Nachtragen: Ein Fehler beim Speichern wird ohne Rohtext gemeldet, $how', (tester) async {
+      final gate = Completer<void>();
+      final broken = CoachDatabase(
+        LazyDatabase(() async {
+          await gate.future;
+          throw StateError('Sqlite kaputt');
+        }),
+      );
+      await openManual(tester, overrides: [activityRepositoryProvider.overrideWithValue(ActivityRepository(broken))]);
+      await tester.tap(find.text('Sichern'));
+      await tester.pump();
+      expect(tester.widget<BarTextButton>(find.byType(BarTextButton)).onPressed, isNull);
+      if (leaves) {
+        Navigator.of(tester.element(find.byType(ManualActivityScreen))).pop();
+        await tester.pump(const Duration(seconds: 1));
+      }
+      gate.complete();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          leaves
+              ? 'Das Training wurde nicht gespeichert. Trage es noch einmal nach.'
+              : 'Nicht gespeichert. Tippe noch einmal auf Sichern.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Sqlite'), findsNothing);
+      expect(find.byType(ManualActivityScreen), leaves ? findsNothing : findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  test('Fitnessalter steht auf Englisch mit englischer Einheit', () {
+    final metrics = DailyMetrics(CalendarDay(2026, 10, 1))..fitnessAge = 31.5;
+    String value() => TrainingController.tilesFor(latest: metrics, vo2Max: null, vo2MaxBike: null).single.value;
+    expect(value(), '31,5 J.');
+    L10n.language = AppLanguage.english;
+    addTearDown(() => L10n.language = AppLanguage.german);
+    expect(value(), '31.5 yrs');
   });
 }

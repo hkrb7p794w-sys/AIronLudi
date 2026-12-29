@@ -50,10 +50,13 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: AppColors.badgeTint),
+      borderRadius: BorderRadius.circular(10),
+    ),
     child: Text(
       text,
-      style: AppText.caption(context).copyWith(fontWeight: FontWeight.w600, color: color),
+      style: AppText.caption(context).copyWith(fontWeight: FontWeight.w600, color: AppColors.textOn(context, color)),
     ),
   );
 }
@@ -84,6 +87,7 @@ class ZoneShareBar extends StatelessWidget {
             child: SizedBox(
               height: 10,
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 1,
                 children: [
                   for (final (index, share) in shares.indexed)
@@ -146,8 +150,18 @@ class FeedRow extends StatelessWidget {
   /// Zusätzlicher Wert hinter den Kennzahlen (z. B. „Strain 8,9“ auf „Heute“).
   final String? extra;
 
+  static const _iconSize = 32.0;
+  static const _gap = 12.0;
+  static const _padding = 16.0;
+  static const _chevronSize = 17.0;
+  static const _dateGap = 4.0;
+  static const _titleStyle = TextStyle(fontWeight: FontWeight.w600);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, constraints) => _content(context, constraints.maxWidth));
+
+  Widget _content(BuildContext context, double width) {
     final sport = SessionMatcher.sport(entry.sport);
     // „Anderes“ (Bouldern, Yoga, HIIT …): Symbol der feineren Sportart.
     final kind = switch (entry.activity) {
@@ -159,6 +173,14 @@ class FeedRow extends StatelessWidget {
     // Ab hier bliebe neben dem Datum nur noch Platz für halbe Wörter.
     final largeText = MediaQuery.textScalerOf(context).scale(10) > 14;
     final date = Text(formatDay(entry.day), style: AppText.caption(context).copyWith(color: secondary));
+    final titleRoom = width - 2 * _padding - _iconSize - _gap - (onTap == null ? 0 : _gap + _chevronSize);
+    final dateBelow =
+        largeText ||
+        widestWordWidth(context, entry.title, _titleStyle) +
+                _dateGap +
+                textWidth(context, formatDay(entry.day), AppText.caption(context)) +
+                1 >
+            titleRoom;
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -181,16 +203,19 @@ class FeedRow extends StatelessWidget {
                           entry.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          textScaler: dateBelow
+                              ? WholeWordsText.scalerFor(context, entry.title, _titleStyle, titleRoom)
+                              : null,
+                          style: _titleStyle,
                         ),
                       ),
-                      if (!largeText) ...[const SizedBox(width: 4), date],
+                      if (!dateBelow) ...[const SizedBox(width: _dateGap), date],
                     ],
                   ),
-                  if (largeText) date,
+                  if (dateBelow) date,
                   if (entry.values.isNotEmpty || extra != null)
                     Text(
-                      [...entry.values, ?extra].join(' · '),
+                      [...entry.values, ?extra].join(' · ').replaceAll(' bpm', '\u00a0bpm').replaceAll('Ø ', 'Ø\u00a0'),
                       style: AppText.caption(context).copyWith(color: secondary),
                     ),
                   Wrap(

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:aironludi/app/user_providers.dart';
 import 'package:aironludi/app/user_session.dart';
 import 'package:aironludi/data/backup/backup_service.dart';
+import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/repositories/meal_repository.dart';
 import 'package:aironludi/data/secure/secret_store.dart';
 import 'package:aironludi/data/settings/settings_store.dart';
@@ -182,6 +183,160 @@ void main() {
     );
     expect(File(p.join(folders.documents!, 'coach-${demo.id}.sqlite')).existsSync(), isFalse);
     session.dispose();
+  });
+
+  test('Demo-Start: erst vollständig und gekennzeichnet taucht der Demo-Benutzer im Verzeichnis auf', () async {
+    final session = await start();
+    await session.container.read(mealRepositoryProvider).save(meal('Eigene Linsen'));
+    UserDirectory? duringStart;
+    await session.add(
+      username: DemoSection.username,
+      prepare: (container) async {
+        await DemoSection.prepareDemo(container);
+        duringStart = await UserDirectoryStore(folders.support).load();
+      },
+    );
+    expect(duringStart!.users.map((user) => user.username), ['ich']);
+    expect(duringStart!.active.isLegacy, isTrue);
+
+    expect(session.user.username, DemoSection.username);
+    expect(session.container.read(settingsStoreProvider).boolValue(SettingsKeys.demo), isTrue);
+    expect(await session.container.read(mealRepositoryProvider).all(), hasLength(greaterThan(10)));
+    await DemoSection.leaveDemo(session);
+    expect(session.users.map((user) => user.username), ['ich']);
+    expect((await session.container.read(mealRepositoryProvider).all()).single.title, 'Eigene Linsen');
+    session.dispose();
+  });
+
+  test('Demo-Start bricht ab: kein neuer Benutzer, weiter beim bisherigen, ein neuer Versuch gelingt', () async {
+    final session = await start();
+    await expectLater(
+      session.add(username: DemoSection.username, prepare: (_) async => throw const FileSystemException('voll')),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(session.user.isLegacy, isTrue);
+    expect(session.users, hasLength(1));
+    expect((await UserDirectoryStore(folders.support).load()).users, hasLength(1));
+    await session.add(username: DemoSection.username, prepare: DemoSection.prepareDemo);
+    expect(session.user.username, DemoSection.username);
+    session.dispose();
+  });
+
+  test('ein von Hand angelegter Benutzer „demo“ wird nicht allein am Namen zur Demo und nie gelöscht', () async {
+    final session = await start();
+    final own = await session.add(username: DemoSection.username);
+    await session.container.read(mealRepositoryProvider).save(meal('Echte Linsen'));
+    expect(session.container.read(settingsStoreProvider).boolValue(SettingsKeys.demo), isFalse);
+    await DemoSection.leaveDemo(session);
+    expect(session.user, own);
+    expect(session.users, hasLength(2));
+    expect((await session.container.read(mealRepositoryProvider).all()).single.title, 'Echte Linsen');
+    session.dispose();
+  });
+
+  test('eigener Benutzer versehentlich als Demo gekennzeichnet: Beenden löscht nichts', () async {
+    final session = await start();
+    for (final name in [null, 'ben']) {
+      if (name != null) await session.add(username: name);
+      final user = session.user;
+      await session.container.read(mealRepositoryProvider).save(meal('Linsen'));
+      await session.container.read(settingsStoreProvider).setBool(SettingsKeys.demo, true);
+      await DemoSection.leaveDemo(session);
+      expect(session.user, user);
+      expect(session.container.read(settingsStoreProvider).boolValue(SettingsKeys.demo), isFalse);
+      expect((await session.container.read(mealRepositoryProvider).all()).single.title, 'Linsen');
+    }
+    expect(session.users, hasLength(2));
+    session.dispose();
+  });
+
+  test('Demo-Start bricht ab: die eben angelegten Dateien verschwinden, die eigenen bleiben', () async {
+    final session = await start();
+    await session.container.read(mealRepositoryProvider).save(meal('Eigene Linsen'));
+    LocalUser? draft;
+    await expectLater(
+      session.add(
+        username: DemoSection.username,
+        prepare: (container) async {
+          draft = container.read(currentUserProvider);
+          await DemoSection.prepareDemo(container);
+          throw const FileSystemException('voll');
+        },
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+    for (final file in UserLocation(draft!).databaseFiles(folders.documents!)) {
+      expect(file.existsSync(), isFalse);
+    }
+    expect((await session.container.read(mealRepositoryProvider).all()).single.title, 'Eigene Linsen');
+    session.dispose();
+  });
+
+  test('Speicher des neuen Benutzers nur im Arbeitsspeicher: nichts wird angelegt', () async {
+    var prepared = false;
+    final store = UserDirectoryStore(folders.support);
+    final session = UserSession(
+      directory: await store.load(),
+      store: store,
+      open: (user, session) async {
+        if (user.isLegacy) return open(user, session);
+        final database = CoachDatabase(NativeDatabase.memory());
+        return ProviderContainer(
+          overrides: [
+            appStorageProvider.overrideWithValue(
+              AppStorage(
+                database: database,
+                settings: await SettingsStore.open(database),
+                secrets: await Secrets.load(InMemorySecretStore()),
+                openError: 'voll',
+              ),
+            ),
+          ],
+        );
+      },
+      folders: folders,
+      secrets: keychain.store,
+      waitForFrame: () async {},
+    );
+    await session.start();
+    await expectLater(
+      session.add(username: DemoSection.username, prepare: (_) async => prepared = true),
+      throwsA(isA<UserDirectoryError>()),
+    );
+    expect(prepared, isFalse);
+    expect((session.user.isLegacy, session.users.length), (true, 1));
+    expect((await store.load()).users, hasLength(1));
+    session.dispose();
+  });
+
+  test('Store: ein leerer „demo“ ohne Kennzeichen bleibt unberührt, die Demo entsteht daneben', () async {
+    final session = await start();
+    final leftover = await session.add(username: DemoSection.username, activate: false);
+    await DemoSection.openDemo(session, canSwitchUsers: false);
+    expect(session.user.username, 'demo2');
+    expect(session.container.read(settingsStoreProvider).boolValue(SettingsKeys.demo), isTrue);
+    expect(session.users, contains(leftover));
+    await DemoSection.leaveDemo(session);
+    expect(session.user.isLegacy, isTrue);
+    expect(session.users.map((user) => user.username), ['ich', 'demo']);
+    session.dispose();
+  });
+
+  test('ein „demo“ mit eigenen Einträgen oder in der privaten Ausgabe wird geöffnet, keine zweite Demo', () async {
+    for (final canSwitchUsers in [true, false]) {
+      final session = await start();
+      var own = session.users.where((user) => user.username == DemoSection.username).firstOrNull;
+      own ??= await session.add(username: DemoSection.username, activate: false);
+      if (!canSwitchUsers) {
+        await session.inspect(own, (container) => container.read(mealRepositoryProvider).save(meal('Echte Linsen')));
+      }
+      await DemoSection.openDemo(session, canSwitchUsers: canSwitchUsers);
+      expect(session.user, own);
+      expect(session.users, hasLength(2));
+      expect(session.container.read(settingsStoreProvider).boolValue(SettingsKeys.demo), isFalse);
+      await session.switchTo(UserDirectory.legacyID);
+      session.dispose();
+    }
   });
 
   test('Wechsel räumt auf: Live-Aktivitäten, Mitteilungen, Widgets; alter Container ist weg', () async {

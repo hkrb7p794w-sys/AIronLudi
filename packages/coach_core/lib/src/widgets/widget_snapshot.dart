@@ -920,6 +920,7 @@ final class WidgetSnapshot {
     this.vitals,
     this.upcoming,
     this.races,
+    this.waterInFluidOunces,
     this.version = currentVersion,
   });
 
@@ -956,6 +957,8 @@ final class WidgetSnapshot {
   /// Kommende Wettkämpfe, der nächste zuerst; fehlt in älteren Ständen.
   List<WidgetRace>? races;
 
+  final bool? waterInFluidOunces;
+
   WidgetHealth? healthFor(HealthMetric metric) => health.firstWhereOrNull((item) => item.metric == metric);
 
   WidgetSnapshot copy() => WidgetSnapshot(
@@ -970,6 +973,7 @@ final class WidgetSnapshot {
     vitals: vitals,
     upcoming: upcoming,
     races: races,
+    waterInFluidOunces: waterInFluidOunces,
     version: version,
   );
 
@@ -1053,17 +1057,25 @@ final class WidgetSnapshot {
   }
 
   /// Gesundheitswerte aus dem Morning Report; Body Battery zusätzlich als Zahl für den Ring.
-  static List<WidgetHealth> healthFrom(MorningReport report, {required double? bodyBattery}) => [
-    for (final metric in HealthMetric.values)
-      if (report.items.firstWhereOrNull((item) => item.metric == metric.reportMetric) case final item?)
-        WidgetHealth(
-          metric: metric,
-          value: item.value,
-          gauge: metric == HealthMetric.bodyBattery && item.status != MorningStatus.missing ? bodyBattery : null,
-          status: item.status,
-          note: item.note,
-        ),
-  ];
+  static List<WidgetHealth> healthFrom(MorningReport report, {required double? bodyBattery, MorningReport? fallback}) =>
+      [
+        for (final metric in HealthMetric.values)
+          if (_item(report, metric, fallback: fallback) case final item?)
+            WidgetHealth(
+              metric: metric,
+              value: item.value,
+              gauge: metric == HealthMetric.bodyBattery && item.status != MorningStatus.missing ? bodyBattery : null,
+              status: item.status,
+              note: item.note,
+            ),
+      ];
+
+  static MorningItem? _item(MorningReport report, HealthMetric metric, {required MorningReport? fallback}) {
+    MorningItem? find(MorningReport? report) =>
+        report?.items.firstWhereOrNull((item) => item.metric == metric.reportMetric);
+    final item = find(report);
+    return item != null && item.status != MorningStatus.missing ? item : find(fallback) ?? item;
+  }
 
   /// Ernährung des Tages aus Zielen und Summen; Wasser zählt mit, die letzte Mahlzeit ohne reines Wasser.
   static WidgetNutrition nutritionFrom({
@@ -1107,6 +1119,7 @@ final class WidgetSnapshot {
     'vitals': ?vitals?.toJson(),
     'upcoming': ?upcoming?.map((item) => item.toJson()).toList(),
     'races': ?races?.map((race) => race.toJson()).toList(),
+    'waterInFluidOunces': ?waterInFluidOunces,
   };
 
   static WidgetSnapshot? fromJson(Object? json) {
@@ -1150,6 +1163,7 @@ final class WidgetSnapshot {
       vitals: vitals,
       upcoming: upcoming,
       races: races,
+      waterInFluidOunces: json['waterInFluidOunces'] == true ? true : null,
     );
   }
 
@@ -1167,7 +1181,8 @@ final class WidgetSnapshot {
       other.mealStreak == mealStreak &&
       other.vitals == vitals &&
       const ListEquality<WidgetDay>().equals(other.upcoming, upcoming) &&
-      const ListEquality<WidgetRace>().equals(other.races, races);
+      const ListEquality<WidgetRace>().equals(other.races, races) &&
+      other.waterInFluidOunces == waterInFluidOunces;
 
   @override
   int get hashCode => Object.hash(version, day, today, nutrition, gym, streak, mealStreak, vitals);
