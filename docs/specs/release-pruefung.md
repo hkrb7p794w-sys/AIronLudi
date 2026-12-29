@@ -618,7 +618,7 @@ ist aus Sicht des Codes nichts Bekanntes mehr offen, das Nutzer trifft oder eine
 
 ### T24: Fehlermeldungen ohne technischen Rohtext
 
-- **Status:** in Arbeit
+- **Status:** erledigt
 - **Verbrauch:** 1160701
 - **Abhängig von:** T14, T16, T18, T21, T22, T25
 - **UI:** ja
