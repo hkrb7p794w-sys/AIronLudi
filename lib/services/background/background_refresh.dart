@@ -30,6 +30,21 @@ enum RefreshTrigger {
   shortcut,
 }
 
+class BackgroundHost {
+  const BackgroundHost();
+
+  bool get isIOS => Platform.isIOS;
+  bool get isAndroid => Platform.isAndroid;
+  Workmanager get workmanager => Workmanager();
+
+  Future<ProviderContainer> openContainer() async =>
+      createAppContainer(notificationCenter: await _notificationCenter(), background: true);
+
+  static Future<NotificationCenterBridge?> _notificationCenter() =>
+      DeviceNotificationCenter.create(onAnswer: (_) {})
+          .then<NotificationCenterBridge?>((center) => center, onError: (Object _) => null);
+}
+
 /// Hintergrundabruf (Port von `AppModel.backgroundRefresh`/`scheduleBackgroundRefresh`): Das System entscheidet, wann
 /// (und ob) er läuft. Den frühesten Zeitpunkt legt [BackgroundRefreshPlan] fest: tagsüber alle 2 Stunden, nachts kurz
 /// nach der Aufstehzeit. Holt neue Werte und versorgt die Widgets. Ohne Planung holt die App die Daten beim nächsten
@@ -62,11 +77,16 @@ abstract final class BackgroundRefresh {
   /// Beim Verlassen der App und nach jedem Hintergrundlauf: nächsten Abruf planen. iOS ersetzt den geplanten durch
   /// einen mit neuem frühesten Zeitpunkt; unter Android bleibt der regelmäßige bestehen, die Morgenaufgabe wird neu
   /// gestellt – außer aus ihr selbst heraus ([replaceMorning] `false`), sonst bräche WorkManager sie ab.
-  static Future<void> schedule(SleepSettings sleep, {DateTime? now, bool replaceMorning = true}) async {
+  static Future<void> schedule(
+    SleepSettings sleep, {
+    DateTime? now,
+    bool replaceMorning = true,
+    BackgroundHost host = const BackgroundHost(),
+  }) async {
     final at = now ?? DateTime.now();
     try {
-      final ios = Platform.isIOS;
-      await Workmanager().registerPeriodicTask(
+      final ios = host.isIOS;
+      await host.workmanager.registerPeriodicTask(
         task,
         task,
         frequency: interval,
@@ -75,7 +95,7 @@ abstract final class BackgroundRefresh {
         existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
       );
       if (!ios && replaceMorning) {
-        await Workmanager().registerOneOffTask(
+        await host.workmanager.registerOneOffTask(
           morningTask,
           morningTask,
           initialDelay: BackgroundRefreshPlan.nextMorning(now: at, sleep: sleep).difference(at),
@@ -90,17 +110,17 @@ abstract final class BackgroundRefresh {
 
   /// Automatisch einzutragende Fotos warten: Auswertung im Hintergrund planen – „zu einem besseren Zeitpunkt“, sobald
   /// Netz da ist. Der regelmäßige Abruf nimmt sie ebenfalls mit.
-  static Future<void> scheduleMeals() async {
+  static Future<void> scheduleMeals({BackgroundHost host = const BackgroundHost()}) async {
     try {
-      if (Platform.isIOS) {
-        await Workmanager().registerProcessingTask(
+      if (host.isIOS) {
+        await host.workmanager.registerProcessingTask(
           mealsTask,
           mealsTask,
           initialDelay: mealsDelay,
           constraints: Constraints(networkType: NetworkType.connected),
         );
       } else {
-        await Workmanager().registerOneOffTask(
+        await host.workmanager.registerOneOffTask(
           mealsTask,
           mealsTask,
           initialDelay: mealsDelay,
@@ -117,16 +137,15 @@ abstract final class BackgroundRefresh {
 
   /// Wartende Fotos auswerten und eintragen; `false`, solange noch welche offen sind (Android versucht es dann später
   /// erneut, iOS plant den nächsten Lauf).
-  static Future<bool> runMeals() async {
-    final center = await _notificationCenter();
-    final container = await createAppContainer(notificationCenter: center, background: true);
+  static Future<bool> runMeals({BackgroundHost host = const BackgroundHost()}) async {
+    final container = await host.openContainer();
     try {
       if (container.read(appModelProvider).isDemo) return true;
       final service = container.read(pendingMealServiceProvider);
-      await service.processDue(notify: true);
+      await _logPendingMeals(container);
       if (!service.hasAutoLog) return true;
-      if (Platform.isIOS) await scheduleMeals();
-      return !Platform.isAndroid;
+      if (host.isIOS) await scheduleMeals(host: host);
+      return !host.isAndroid;
     } finally {
       await _markRun(container);
       final database = container.read(databaseProvider);
@@ -145,15 +164,44 @@ abstract final class BackgroundRefresh {
     }
   }
 
-  static Future<NotificationCenterBridge?> _notificationCenter() =>
-      DeviceNotificationCenter.create(onAnswer: (_) {})
-          .then<NotificationCenterBridge?>((center) => center, onError: (Object _) => null);
+  static Future<void> _publishWidgets(ProviderContainer container) => container.read(widgetPublisherProvider).publish();
 
-  /// Ein Durchlauf im Hintergrund: wartende Fotos eintragen, abrufen, wenn fällig, dann die Widgets versorgen und den
-  /// nächsten Lauf planen. Der Kurzbefehl ([RefreshTrigger.shortcut]) hat wenig Zeit: Er ruft nur ab und versorgt die
-  /// Widgets; Fotos und Wochenanalyse bleiben dem regelmäßigen Abruf und dem Öffnen der App.
-  static Future<bool> run([RefreshTrigger trigger = RefreshTrigger.schedule]) async {
-    final container = await createAppContainer(notificationCenter: await _notificationCenter(), background: true);
+  static Future<void> _logPendingMeals(ProviderContainer container) async {
+    final logged = await container.read(pendingMealServiceProvider).processDue(notify: true);
+    if (logged.isNotEmpty) await _succeeds(() => _publishWidgets(container));
+  }
+
+  static Future<bool> _succeeds(Future<void> Function() work) async {
+    try {
+      await work();
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  static Future<void> _fetch(ProviderContainer container, {required bool requested}) async {
+    final model = container.read(appModelProvider);
+    Future<void> publish() => _publishWidgets(container);
+    await model.start();
+    if (!requested) {
+      await model.syncIfDue(onDayValues: publish);
+    } else if (BackgroundRefreshPlan.requestedSyncIsDue(lastSync: model.lastSync, now: DateTime.now())) {
+      // Wie „Jetzt abrufen“: ohne Wartezeit nach Fehlern, nur nicht zweimal in wenigen Minuten.
+      model.refreshGoalGuards();
+      await model.syncNow(onDayValues: publish);
+    }
+  }
+
+  /// Ein Durchlauf im Hintergrund: abrufen, wenn fällig, und die Widgets versorgen (schon nach den Tageswerten jeder
+  /// Quelle), dann wartende Fotos eintragen und den nächsten Lauf planen. Der Kurzbefehl ([RefreshTrigger.shortcut])
+  /// hat wenig Zeit: Er ruft nur ab und versorgt die Widgets; Fotos und Wochenanalyse bleiben dem regelmäßigen Abruf
+  /// und dem Öffnen der App.
+  static Future<bool> run([
+    RefreshTrigger trigger = RefreshTrigger.schedule,
+    BackgroundHost host = const BackgroundHost(),
+  ]) async {
+    final container = await host.openContainer();
     SleepSettings? planWith;
     try {
       final model = container.read(appModelProvider);
@@ -161,30 +209,16 @@ abstract final class BackgroundRefresh {
       if (model.isDemo || !settings.isReady) return true;
       planWith = settings.sleep;
       final requested = trigger == RefreshTrigger.shortcut;
-      if (!requested) {
-        // Zuerst: die Hintergrundzeit ist knapp, und ein nachgetragenes Foto ist wichtiger als neue Werte.
-        try {
-          await container.read(pendingMealServiceProvider).processDue(notify: true);
-        } on Object {
-          // Offene Fotos bleiben für den nächsten Lauf.
-        }
-      }
-      await model.start();
-      if (!requested) {
-        await model.syncIfDue();
-      } else if (BackgroundRefreshPlan.requestedSyncIsDue(lastSync: model.lastSync, now: DateTime.now())) {
-        // Wie „Jetzt abrufen“: ohne Wartezeit nach Fehlern, nur nicht zweimal in wenigen Minuten.
-        model.refreshGoalGuards();
-        await model.syncNow();
-      }
-      // Neue Nacht- und Tageswerte auch auf dem Homescreen.
-      await container.read(widgetPublisherProvider).publish();
+      final fetched = await _succeeds(() => _fetch(container, requested: requested));
+      final published = await _succeeds(() => _publishWidgets(container));
+      if (requested) return fetched && published;
+      await _succeeds(() => _logPendingMeals(container));
       // Wochenanalyse mit den frischen Werten, falls eingeschaltet und fällig; meldet sich per Mitteilung.
-      if (!requested) await container.read(weeklyAnalysisProvider).runIfDue();
+      await _succeeds(() => container.read(weeklyAnalysisProvider).runIfDue());
       return true;
     } finally {
       // Auch nach einem Fehler: Sonst bliebe unter iOS der starre Folgetermin von workmanager (2 Stunden).
-      if (planWith != null) await schedule(planWith, replaceMorning: trigger != RefreshTrigger.morning);
+      if (planWith != null) await schedule(planWith, replaceMorning: trigger != RefreshTrigger.morning, host: host);
       await _markRun(container);
       final database = container.read(databaseProvider);
       container.dispose();

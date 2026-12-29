@@ -77,18 +77,29 @@ final class HealthImportService extends ChangeNotifier {
 
   /// Import seit dem letzten Mal (mit drei Tagen Überlappung, weil Schlaf und Werte nachträglich eintreffen).
   Future<void> importNow({required bool garminConnected, DateTime? now}) async {
-    if (!isEnabled || isImporting || !await isAvailable) return;
-    isImporting = true;
-    notifyListeners();
-    try {
-      await _import(garminConnected, now ?? DateTime.now());
-    } finally {
-      isImporting = false;
-      notifyListeners();
-    }
+    final finish = await importDays(garminConnected: garminConnected, now: now);
+    await finish?.call();
   }
 
-  Future<void> _import(bool garminConnected, DateTime now) async {
+  Future<Future<void> Function()?> importDays({required bool garminConnected, DateTime? now}) async {
+    if (!isEnabled || isImporting || !await isAvailable) return null;
+    isImporting = true;
+    notifyListeners();
+    Future<void> Function()? finish;
+    try {
+      finish = await _importDays(garminConnected, now ?? DateTime.now());
+    } finally {
+      if (finish == null) _endImport();
+    }
+    return finish;
+  }
+
+  void _endImport() {
+    isImporting = false;
+    notifyListeners();
+  }
+
+  Future<Future<void> Function()?> _importDays(bool garminConnected, DateTime now) async {
     final last = lastImport;
     final fullStart = DateTime(now.year, now.month, now.day - firstImportDays, now.hour, now.minute);
     final regularStart = last == null
@@ -106,13 +117,13 @@ final class HealthImportService extends ChangeNotifier {
       lastResult = userErrorText(error, tr('Bitte versuche es noch einmal.'));
       lastProblem = null;
       isEnabled = false;
-      return;
+      return null;
     } on Object catch (error) {
       lastResult = tr('Keine Berechtigung: {0}', [
         userErrorText(error, tr('Erlaube den Zugriff in den Einstellungen des Geräts.')),
       ]);
       lastProblem = lastResult;
-      return;
+      return null;
     }
 
     // Tageswerte
@@ -173,7 +184,31 @@ final class HealthImportService extends ChangeNotifier {
       problems.add(tr('Puls'));
     }
     final daysUpdated = await _saveMetrics(map, now);
+    return () async {
+      try {
+        if (!isEnabled) return;
+        await _importActivitiesAndWeights(
+          now: now,
+          dayStart: dayStart,
+          regularStart: regularStart,
+          isBackfill: isBackfill,
+          daysUpdated: daysUpdated,
+          problems: problems,
+        );
+      } finally {
+        _endImport();
+      }
+    };
+  }
 
+  Future<void> _importActivitiesAndWeights({
+    required DateTime now,
+    required DateTime dayStart,
+    required DateTime regularStart,
+    required bool isBackfill,
+    required int daysUpdated,
+    required List<String> problems,
+  }) async {
     // Workouts
     var added = 0;
     try {

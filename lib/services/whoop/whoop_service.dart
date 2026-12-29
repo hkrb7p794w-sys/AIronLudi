@@ -286,8 +286,13 @@ final class WhoopService extends ChangeNotifier {
   /// Holt Erholung, Schlaf, Zyklen und Trainings seit dem letzten Abruf (beim ersten Mal 90 Tage) und übernimmt
   /// sie. Gibt eine kurze Zusammenfassung zurück.
   Future<String> sync() async {
+    final finish = await syncDays();
+    return finish();
+  }
+
+  Future<Future<String> Function()> syncDays() async {
     if (!isConnected) throw WhoopError(tr('WHOOP ist nicht verbunden.'), reconnect: true);
-    if (isSyncing) return lastResult ?? '';
+    if (isSyncing) return () async => lastResult ?? '';
     isSyncing = true;
     notifyListeners();
     try {
@@ -298,6 +303,31 @@ final class WhoopService extends ChangeNotifier {
       final recovery = await _collection('/v2/recovery', start: start, end: now, maxPages: pages);
       final sleep = await _collection('/v2/activity/sleep', start: start, end: now, maxPages: pages);
       final cycle = await _collection('/v2/cycle', start: start, end: now, maxPages: pages);
+      final days = WhoopImport.days(
+        recoveries: [for (final item in recovery.records) ?WhoopRecovery.fromJson(item)],
+        sleeps: [for (final item in sleep.records) ?WhoopSleep.fromJson(item)],
+        cycles: [for (final item in cycle.records) ?WhoopCycle.fromJson(item)],
+      );
+      await sources?.ingestDays(days, from: DataProvider.whoop, now: now);
+      return () => _finish(now: now, range: range, dayCount: days.length);
+    } on Object {
+      _endSync();
+      rethrow;
+    }
+  }
+
+  void _endSync() {
+    isSyncing = false;
+    notifyListeners();
+  }
+
+  Future<String> _finish({
+    required DateTime now,
+    required ({DateTime start, DateRange? window}) range,
+    required int dayCount,
+  }) async {
+    try {
+      if (!isConnected) return lastResult ?? '';
       // Einmalig Trainings wie beim ersten Abruf: Bis 03.12.2026 entfernte der Abgleich Trainings vom Morgen des
       // Starttags; erneut geliefert kommen sie zurück.
       final restore = _settings.string(SettingsKeys.whoopWorkoutsRestored) == null;
@@ -309,18 +339,11 @@ final class WhoopService extends ChangeNotifier {
         maxPages: WhoopImport.maxPages(now.difference(workoutRange.start).inDays + 1),
       );
 
-      final days = WhoopImport.days(
-        recoveries: [for (final item in recovery.records) ?WhoopRecovery.fromJson(item)],
-        sleeps: [for (final item in sleep.records) ?WhoopSleep.fromJson(item)],
-        cycles: [for (final item in cycle.records) ?WhoopCycle.fromJson(item)],
-      );
       final activities = [
         for (final item in workout.records)
           if (WhoopWorkout.fromJson(item) case final workout?) WhoopImport.activity(workout),
       ];
-      final store = sources;
-      if (store != null) await store.ingestDays(days, from: DataProvider.whoop, now: now);
-      final allowed = await store?.recordActivities(
+      final allowed = await sources?.recordActivities(
         activities,
         from: DataProvider.whoop,
         window: workoutRange.window,
@@ -341,12 +364,11 @@ final class WhoopService extends ChangeNotifier {
       }
       await _settings.setDate(SettingsKeys.whoopLastSync, now);
       if (restore) await _settings.setString(SettingsKeys.whoopWorkoutsRestored, CalendarDay.fromDate(now).iso);
-      final result = tr('{0} Tage, {1} neue Trainings von WHOOP', [days.length, added]);
+      final result = tr('{0} Tage, {1} neue Trainings von WHOOP', [dayCount, added]);
       await _settings.setString(SettingsKeys.whoopLastResult, result);
       return result;
     } finally {
-      isSyncing = false;
-      notifyListeners();
+      _endSync();
     }
   }
 }
