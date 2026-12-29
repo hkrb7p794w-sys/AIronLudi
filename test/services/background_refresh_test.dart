@@ -73,6 +73,7 @@ final class _LoggingWidgetHost implements WidgetHost {
 
   final Directory folder;
   final List<String> events;
+  bool failing = false;
 
   @override
   Future<Directory?> container() async => folder;
@@ -81,7 +82,10 @@ final class _LoggingWidgetHost implements WidgetHost {
   Future<bool> removeQueueEntries(File file, Set<String> ids) async => false;
 
   @override
-  Future<void> reloadWidgets() async => events.add('Widgets');
+  Future<void> reloadWidgets() async {
+    if (failing) throw StateError('kaputt');
+    events.add('Widgets');
+  }
 }
 
 final class _LoggingHealth implements HealthSource {
@@ -144,6 +148,8 @@ void main() {
   late List<String> events;
   late Directory folder;
   late _LoggingHealth health;
+  late _LoggingWidgetHost widgetHost;
+  late bool garminFails;
   late CalendarDay today;
   late bool garminNight;
   late bool whoopNight;
@@ -157,6 +163,8 @@ void main() {
     events = [];
     folder = Directory.systemTemp.createTempSync('background');
     health = _LoggingHealth(events);
+    widgetHost = _LoggingWidgetHost(folder, events);
+    garminFails = false;
     today = CalendarDay.today();
     garminNight = false;
     whoopNight = true;
@@ -173,6 +181,7 @@ void main() {
 
   FutureOr<HttpResponse> garmin(HttpRequest request) {
     final path = request.url.path;
+    if (garminFails) return HttpResponse(500, const []);
     if (path.endsWith('/token')) return HttpResponse(200, utf8.encode(_longLivedToken));
     if (path.contains('/activities/search')) {
       log('Garmin: Aktivitäten');
@@ -251,7 +260,7 @@ void main() {
             return photoFails ? HttpResponse(503, utf8.encode('{"error": "overloaded"}')) : _json(_mealAnalysis);
           }),
         ),
-        widgetHostProvider.overrideWithValue(_LoggingWidgetHost(folder, events)),
+        widgetHostProvider.overrideWithValue(widgetHost),
         weeklyAnalysisProvider.overrideWith((ref) => _LoggingWeeklyAnalysis(ref, events)),
       ],
     ) as UncontrolledProviderScope;
@@ -385,6 +394,85 @@ void main() {
       await publisher.publish();
       expect(reloads(), 2);
     });
+  });
+
+  test('geöffnete App: hängende Garmin-Aktivitäten sperren WHOOP und Health nicht', () async {
+    final hanging = hangingActivities = Completer<HttpResponse>();
+    final host = await open(withWhoop: true, withHealth: true);
+    final container = host.container;
+    final model = container.read(appModelProvider);
+    await model.start();
+    final sync = model.syncNow();
+    await activitiesReached.future;
+    expect(container.read(healthImportServiceProvider).isImporting, isFalse);
+    expect(container.read(whoopServiceProvider).isSyncing, isFalse);
+    hanging.complete(_json(const <Object>[]));
+    await sync;
+    expect(events, [
+      'Garmin: Tage',
+      'Garmin: Aktivitäten',
+      'WHOOP: Tage',
+      'WHOOP: Aktivitäten',
+      'Health: Tage',
+      'Health: Aktivitäten',
+    ]);
+    await container.read(databaseProvider).close();
+    container.dispose();
+  });
+
+  test('Datenbankfehler im Garmin-Abschluss: WHOOP und Health laufen weiter und bleiben nicht hängen', () async {
+    final hanging = hangingActivities = Completer<HttpResponse>();
+    final host = await open(withWhoop: true, withHealth: true);
+    final whoopService = host.container.read(whoopServiceProvider);
+    final healthService = host.container.read(healthImportServiceProvider);
+    final run = BackgroundRefresh.run(RefreshTrigger.shortcut, host);
+    await activitiesReached.future;
+    await host.container
+        .read(databaseProvider)
+        .customStatement(
+          'CREATE TRIGGER voll BEFORE INSERT ON setting_records '
+          "WHEN NEW.key = '${SettingsKeys.sourcesSyncStates}' BEGIN SELECT RAISE(ABORT, 'voll'); END",
+        );
+    hanging.complete(_json(const <Object>[]));
+    expect(await run, isFalse);
+    expect(events, containsAllInOrder(['Garmin: Aktivitäten', 'WHOOP: Aktivitäten', 'Health: Aktivitäten']));
+    expect(whoopService.isSyncing, isFalse);
+    expect(healthService.isImporting, isFalse);
+  });
+
+  test('Fehler beim Versorgen der Widgets bricht die Aktivitäten nicht ab', () async {
+    widgetHost.failing = true;
+    final host = await open(withWhoop: true, withHealth: true);
+    await BackgroundRefresh.run(RefreshTrigger.schedule, host);
+    expect(events, containsAllInOrder(['Garmin: Aktivitäten', 'WHOOP: Aktivitäten', 'Health: Aktivitäten']));
+  });
+
+  test('scheitern die Tageswerte von Garmin, laufen WHOOP und Health weiter', () async {
+    garminFails = true;
+    final host = await open(withWhoop: true, withHealth: true);
+    final model = host.container.read(appModelProvider);
+    await BackgroundRefresh.run(RefreshTrigger.schedule, host);
+    expect(model.syncErrors.keys, [DataProvider.garmin]);
+    expect(events, [
+      'WHOOP: Tage',
+      'Widgets',
+      'Health: Tage',
+      'WHOOP: Aktivitäten',
+      'Health: Aktivitäten',
+      'Wochenanalyse',
+    ]);
+  });
+
+  test('geöffnete App: scheitern die Tageswerte von Garmin, laufen WHOOP und Health weiter', () async {
+    garminFails = true;
+    final host = await open(withWhoop: true, withHealth: true);
+    final model = host.container.read(appModelProvider);
+    await model.start();
+    await model.syncNow();
+    expect(model.syncErrors.keys, [DataProvider.garmin]);
+    expect(events, ['WHOOP: Tage', 'WHOOP: Aktivitäten', 'Health: Tage', 'Health: Aktivitäten']);
+    await host.container.read(databaseProvider).close();
+    host.container.dispose();
   });
 
   test('während der Garmin-Aktivitäten getrennte Quellen liefern keine Aktivitäten mehr', () async {

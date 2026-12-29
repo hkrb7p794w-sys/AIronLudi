@@ -333,14 +333,38 @@ final class AppModel extends ChangeNotifier {
   }
 
   Future<_FinishSync?> _healthDays(DayValuesCallback? onDayValues) async {
-    final _FinishSync? finish;
-    try {
-      finish = await health.importDays(garminConnected: garmin.isConfigured);
-    } on Object catch (error, stack) {
-      return () => Future<void>.error(error, stack);
-    }
+    final finish = await health.importDays(garminConnected: garmin.isConfigured);
     if (finish != null) await _announce(onDayValues);
     return finish;
+  }
+
+  Future<void> _syncSourceBySource() async {
+    for (final fetchDays in [_garminDays, _whoopDays, _healthDays]) {
+      final finish = await fetchDays(null);
+      await finish?.call();
+    }
+  }
+
+  Future<void> _syncDaysFirst(DayValuesCallback onDayValues) async {
+    final postponed = <_FinishSync>[];
+    (Object, StackTrace)? failure;
+    Future<void> attempt(Future<void> Function() work) async {
+      try {
+        await work();
+      } on Object catch (error, stack) {
+        failure ??= (error, stack);
+      }
+    }
+
+    for (final fetchDays in [_garminDays, _whoopDays, _healthDays]) {
+      await attempt(() async {
+        if (await fetchDays(onDayValues) case final finish?) postponed.add(finish);
+      });
+    }
+    for (final finish in postponed) {
+      await attempt(finish);
+    }
+    if (failure case (final error, final stack)?) Error.throwWithStackTrace(error, stack);
   }
 
   /// Erst Garmin, dann WHOOP, dann Health: Health ergänzt nur, was die Uhren nicht liefern.
@@ -349,14 +373,7 @@ final class AppModel extends ChangeNotifier {
     isSyncing = true;
     notifyListeners();
     try {
-      final remaining = [
-        ?await _garminDays(onDayValues),
-        ?await _whoopDays(onDayValues),
-        ?await _healthDays(onDayValues),
-      ];
-      for (final finish in remaining) {
-        await finish();
-      }
+      await (onDayValues == null ? _syncSourceBySource() : _syncDaysFirst(onDayValues));
       refreshGoalGuards();
       if (health.isEnabled) {
         if (health.lastProblem case final problem?) {

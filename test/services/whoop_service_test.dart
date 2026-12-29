@@ -101,6 +101,20 @@ void main() {
     jsonEncode(WhoopToken(accessToken: 'a1', refreshToken: 'r1', expiresAt: now.add(expiresIn)).toJson()),
   );
 
+  test('Tageswerte scheitern: der nächste Abruf läuft wieder', () async {
+    await connected();
+    var fails = true;
+    final whoop = service(
+      workerRespond: (_) => _json({}, status: 404),
+      apiRespond: (_) => fails ? _json({}, status: 500) : _json({'records': <Object>[]}),
+    );
+    await expectLater(whoop.sync(), throwsA(isA<WhoopError>()));
+    expect(whoop.isSyncing, isFalse);
+    fails = false;
+    await whoop.sync();
+    expect(whoop.lastSync, isNotNull);
+  });
+
   test('Verbinden: state vom Worker, Rücksprung prüft ihn, Code getauscht, Profil gemerkt', () async {
     final whoop = service(
       workerRespond: (request) => request.url.path.endsWith('authorize')
