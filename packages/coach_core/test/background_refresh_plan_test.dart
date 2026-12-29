@@ -61,6 +61,84 @@ void main() {
       expect((morning.day, morning.hour, morning.minute), (15, 6, 50));
     });
 
+    DateTime next(DateTime now, {SleepSettings? settings, bool hasLastNight = false, bool hasSource = true}) =>
+        BackgroundRefreshPlan.next(
+          now: now,
+          sleep: settings ?? sleep,
+          hasLastNight: hasLastNight,
+          hasSource: hasSource,
+        );
+
+    DateTime? retry(DateTime now, {SleepSettings? settings, bool hasLastNight = false, bool hasSource = true}) =>
+        BackgroundRefreshPlan.retry(
+          now: now,
+          sleep: settings ?? sleep,
+          hasLastNight: hasLastNight,
+          hasSource: hasSource,
+        );
+
+    test('Vor 6:50 ist der nächste Abruf 6:50, auch wenn die Nacht schon da ist', () {
+      for (final now in [monday(0), monday(6, 20), monday(6, 30), monday(6, 49)]) {
+        for (final hasLastNight in [false, true]) {
+          expect(next(now, hasLastNight: hasLastNight), monday(6, 50), reason: '$now $hasLastNight');
+          expect(retry(now, hasLastNight: hasLastNight), isNull, reason: '$now $hasLastNight');
+        }
+      }
+    });
+
+    test('Ab 6:50 ohne Nacht alle 30 Minuten, höchstens bis 10:30', () {
+      expect(next(monday(6, 50)), monday(7, 20));
+      expect(retry(monday(6, 50)), monday(7, 20));
+      expect(next(monday(10)), monday(10, 30));
+      expect(retry(monday(10)), monday(10, 30));
+      expect(next(monday(10, 1)), monday(12, 1));
+      expect(retry(monday(10, 1)), isNull);
+    });
+
+    test('Mit Nacht oder ohne Quelle zwei Stunden', () {
+      expect(next(monday(6, 50), hasLastNight: true), monday(8, 50));
+      expect(retry(monday(6, 50), hasLastNight: true), isNull);
+      expect(next(monday(7), hasSource: false), monday(9));
+      expect(retry(monday(7), hasSource: false), isNull);
+    });
+
+    test('Abends und nachts gilt der nächste Morgen', () {
+      final tomorrow = DateTime.utc(2026, 12, 15, 6, 50);
+      expect(next(monday(22)), tomorrow);
+      expect(next(monday(20, 50)), tomorrow);
+      expect(next(monday(20, 49)), monday(22, 49));
+      expect(retry(monday(22)), isNull);
+    });
+
+    test('Nachfassen richtet sich nach freien Tagen und gestelltem Wecker', () {
+      final free = SleepSettings()
+        ..usesFreeDayTime = true
+        ..freeWakeHour = 9
+        ..freeWakeMinute = 0;
+      final saturday = DateTime.utc(2026, 12, 19, 7);
+      expect(next(saturday, settings: free), DateTime.utc(2026, 12, 19, 9, 20));
+      expect(retry(saturday, settings: free), isNull);
+      expect(retry(DateTime.utc(2026, 12, 19, 12, 30), settings: free), DateTime.utc(2026, 12, 19, 13));
+      expect(retry(DateTime.utc(2026, 12, 19, 12, 31), settings: free), isNull);
+
+      final alarm = SleepSettings()..alarm = const SleepAlarm(minutes: 5 * 60 + 15, onlyDay: CalendarDay(2026, 12, 14));
+      expect(retry(monday(5, 35), settings: alarm), monday(6, 5));
+      expect(retry(monday(8, 45), settings: alarm), monday(9, 15));
+      expect(retry(monday(8, 46), settings: alarm), isNull);
+    });
+
+    test('Zeitumstellung: Grenzen gelten in Ortszeit', () {
+      for (final (month, day) in [(3, 28), (10, 31)]) {
+        DateTime at(int hour, [int minute = 0]) => DateTime(2027, month, day, hour, minute);
+        expect(next(DateTime(2027, month, day - 1, 22)), at(6, 50));
+        expect(next(at(1)), at(6, 50));
+        expect(retry(at(6, 49)), isNull);
+        expect(retry(at(6, 50)), at(7, 20));
+        expect(retry(at(10)), at(10, 30));
+        expect(retry(at(10, 1)), isNull);
+      }
+    });
+
     test('Kurzbefehl holt neu, wenn der letzte Abruf mindestens 5 Minuten her ist', () {
       final now = monday(7);
       expect(BackgroundRefreshPlan.requestedSyncIsDue(lastSync: null, now: now), isTrue);
