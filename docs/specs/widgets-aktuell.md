@@ -101,7 +101,7 @@ Beides wird einsetzbar, damit Tests unter Linux laufen (neue Datei `test/service
 
 ### T3: Morgens fasst die App unter iOS und Android nach
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T1, T2
 - **UI:** nein
 - **Modell:** opus
