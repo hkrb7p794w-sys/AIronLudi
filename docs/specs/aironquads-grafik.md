@@ -1,7 +1,7 @@
 # Spec: Wesentlich bessere Grafik der 3D-Fahrt in AIronQuads
 
 Stand: 2026-12-28
-Geprüft: 2026-12-28 (809211c92a)
+Geprüft: 2026-12-29 (07df31f75f)
 
 ## Ziel
 
@@ -54,6 +54,8 @@ eine Filmstufe. Ablauf, Bedienung und Kamera bleiben, und die Fahrt bleibt auf d
   `MeshLambertMaterial` auf, Lichtstärken also abstimmen. Der Haken `style` ändert den Stil direkt, ein Rückgabewert zählt nicht. Die
   Kamera hat keine Drehung in der View-Matrix: `scene.fog`, `-mvPosition.z`, Sprites und `sizeAttenuation` rechnen falsch, Entfernungen über
   `uniforms.eye` bestimmen. Schattenrichtung und -länge liefert `stage.shadow()`. `drop()` räumt einen ausgefallenen Baustein auf.
+  Höhen: `map.queryTerrainElevation` kostet je Aufruf über 0,1 ms; viele Abfragen über `map.terrain.getElevationForLngLatZoom` mit einmal je Umbau
+  bestimmter Zoomstufe (wie in `water.js`). Material und Shader beim Umbau behalten, nur Geometrie tauschen; am Stück höchstens etwa 12 ms rechnen.
   `arrange` bekommt auch `widths`, `own` und `mask`. Streckenbilder und Kacheln des Prüfstands: `~/.cache/aironquads-tiles`.
 - **Kamera:** Neigung 78°, 36,87° Sichtfeld, Horizont bei etwa 39 % von oben.
 
@@ -110,7 +112,7 @@ Richtung zu Bildpunkt, Stichproben der Exporte (`MeshPhysicalMaterial`, `Data3DT
 
 ### T2: Berechneter Himmel mit plastischen Wolken
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T1
 - **UI:** ja
 - **Modell:** sonnet
@@ -139,7 +141,8 @@ zurück, Nord ohne Naht.
 
 ### T3: Wasser mit Wellen, Spiegelung und Ufer
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 310939
 - **Abhängig von:** T1
 - **UI:** ja
 - **Modell:** sonnet
@@ -169,7 +172,7 @@ Ufer, Kanten am Kachelrand zählen nicht als Ufer, Brücke bleibt ausgespart.
 
 ### T4: Berge mit Fels, Schnee und feinem Relief
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** T1
 - **UI:** ja
 - **Modell:** sonnet
@@ -197,7 +200,8 @@ gemeinsamen Rand zweier Kacheln, fehlende Daten.
 
 ### T5: Häuser, Bäume und Gras mit Material und Schatten
 
-- **Status:** offen
+- **Status:** in Arbeit
+- **Verbrauch:** 330249
 - **Abhängig von:** T1
 - **UI:** ja
 - **Modell:** sonnet
