@@ -104,6 +104,11 @@ final class GarminSyncService {
       : null;
 
   Future<SyncReport> sync({DateTime? now}) async {
+    final finish = await syncDays(now: now);
+    return finish();
+  }
+
+  Future<Future<SyncReport> Function()> syncDays({DateTime? now}) async {
     final at = now ?? DateTime.now();
     if (!_client.isConfigured) throw GarminAPIError.missingKey;
     _client.resetSources();
@@ -158,7 +163,11 @@ final class GarminSyncService {
         if (range.start <= key && key <= range.end) key: value,
     };
     report.daysUpdated = await _store(merged, at);
-    report.activitiesUpdated = await _syncActivities(range.start, report: report);
+    return () => _finish(report, today: today, at: at);
+  }
+
+  Future<SyncReport> _finish(SyncReport report, {required CalendarDay today, required DateTime at}) async {
+    report.activitiesUpdated = await _syncActivities(report.range.start, report: report);
     if (_settings.string(activityBackfillKey) == null) {
       // Einmalig 13 Wochen Aktivitäten für die Wochenbalken und die HFmax nachladen.
       final errorsBefore = report.errors.length;

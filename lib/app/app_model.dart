@@ -39,6 +39,9 @@ final class NoActiveGym implements ActiveGym {
   void discardAbandoned() {}
 }
 
+typedef DayValuesCallback = Future<void> Function();
+typedef _FinishSync = Future<void> Function();
+
 /// Zentrale Abhängigkeiten der App und Status des Garmin-Abrufs (Port von `AppModel`).
 final class AppModel extends ChangeNotifier {
   AppModel({
@@ -247,7 +250,7 @@ final class AppModel extends ChangeNotifier {
 
   /// Beim Öffnen der App: nur abrufen, wenn eine Quelle verbunden ist und der letzte Abruf länger her ist. Nach
   /// Fehlschlägen wartet der automatische Abruf länger (1 min … 6 h); manuell geht es immer.
-  Future<void> syncIfDue() async {
+  Future<void> syncIfDue({DayValuesCallback? onDayValues}) async {
     if (isDemo) return;
     refreshGoalGuards();
     gym.discardAbandoned();
@@ -261,12 +264,13 @@ final class AppModel extends ChangeNotifier {
         (sources.syncStates[DataProvider.whoop]?.isDue(now: now, minimumInterval: SyncPlan.minimumInterval) ?? true) &&
         SyncPlan.isDue(lastSync: whoop.lastSync, now: now);
     if ((garmin.isConfigured && garminDue && SyncPlan.isDue(lastSync: sync.lastSync, now: now)) || whoopDue) {
-      await syncNow();
+      await syncNow(onDayValues: onDayValues);
       return;
     }
     try {
       if (health.isEnabled && SyncPlan.isDue(lastSync: health.lastImport, now: now)) {
-        await health.importNow(garminConnected: garmin.isConfigured);
+        final finish = await _healthDays(onDayValues);
+        await finish?.call();
       }
     } finally {
       if (!hasCheckedSourcesToday && !isSyncing) {
@@ -278,39 +282,98 @@ final class AppModel extends ChangeNotifier {
 
   static String _message(Object error) => userErrorText(error, tr('Die Daten kamen nicht an.'));
 
+  Future<bool> _recordingFailure(DataProvider provider, Future<void> Function() work) async {
+    try {
+      await work();
+      return true;
+    } on Object catch (error) {
+      syncErrors[provider] = _message(error);
+      await sources.recordFailure(provider, error: _message(error));
+      return false;
+    }
+  }
+
+  static Future<void> _announce(DayValuesCallback? onDayValues) async {
+    try {
+      await onDayValues?.call();
+    } on Object {
+      return;
+    }
+  }
+
+  Future<_FinishSync?> _garminDays(DayValuesCallback? onDayValues) async {
+    if (!garmin.isConfigured) {
+      syncErrors.remove(DataProvider.garmin);
+      return null;
+    }
+    late final Future<SyncReport> Function() finish;
+    if (!await _recordingFailure(DataProvider.garmin, () async => finish = await sync.syncDays())) return null;
+    await _announce(onDayValues);
+    return () => _recordingFailure(DataProvider.garmin, () async {
+      lastReport = await finish();
+      syncErrors.remove(DataProvider.garmin);
+      await sources.recordSuccess(DataProvider.garmin);
+    });
+  }
+
+  Future<_FinishSync?> _whoopDays(DayValuesCallback? onDayValues) async {
+    final whoop = this.whoop;
+    if (whoop == null || !whoop.isConnected) {
+      syncErrors.remove(DataProvider.whoop);
+      return null;
+    }
+    late final Future<String> Function() finish;
+    if (!await _recordingFailure(DataProvider.whoop, () async => finish = await whoop.syncDays())) return null;
+    await _announce(onDayValues);
+    return () => _recordingFailure(DataProvider.whoop, () async {
+      await finish();
+      syncErrors.remove(DataProvider.whoop);
+      if (whoop.isConnected) await sources.recordSuccess(DataProvider.whoop);
+    });
+  }
+
+  Future<_FinishSync?> _healthDays(DayValuesCallback? onDayValues) async {
+    final finish = await health.importDays(garminConnected: garmin.isConfigured);
+    if (finish != null) await _announce(onDayValues);
+    return finish;
+  }
+
+  Future<void> _syncSourceBySource() async {
+    for (final fetchDays in [_garminDays, _whoopDays, _healthDays]) {
+      final finish = await fetchDays(null);
+      await finish?.call();
+    }
+  }
+
+  Future<void> _syncDaysFirst(DayValuesCallback onDayValues) async {
+    final postponed = <_FinishSync>[];
+    (Object, StackTrace)? failure;
+    Future<void> attempt(Future<void> Function() work) async {
+      try {
+        await work();
+      } on Object catch (error, stack) {
+        failure ??= (error, stack);
+      }
+    }
+
+    for (final fetchDays in [_garminDays, _whoopDays, _healthDays]) {
+      await attempt(() async {
+        if (await fetchDays(onDayValues) case final finish?) postponed.add(finish);
+      });
+    }
+    for (final finish in postponed) {
+      await attempt(finish);
+    }
+    if (failure case (final error, final stack)?) Error.throwWithStackTrace(error, stack);
+  }
+
   /// Erst Garmin, dann WHOOP, dann Health: Health ergänzt nur, was die Uhren nicht liefern.
-  Future<void> syncNow() async {
+  Future<void> syncNow({DayValuesCallback? onDayValues}) async {
     if (isSyncing || isDemo) return;
     isSyncing = true;
     notifyListeners();
     try {
-      if (garmin.isConfigured) {
-        try {
-          lastReport = await sync.sync();
-          syncErrors.remove(DataProvider.garmin);
-          await sources.recordSuccess(DataProvider.garmin);
-        } on Object catch (error) {
-          syncErrors[DataProvider.garmin] = _message(error);
-          await sources.recordFailure(DataProvider.garmin, error: _message(error));
-        }
-      } else {
-        syncErrors.remove(DataProvider.garmin);
-      }
-      // WHOOP nach Garmin: Vorrang je Datenart regeln die Quellen-Einstellungen (WHOOP-Stärken: Schlaf, HRV, Recovery).
-      final whoop = this.whoop;
-      if (whoop != null && whoop.isConnected) {
-        try {
-          await whoop.sync();
-          syncErrors.remove(DataProvider.whoop);
-          await sources.recordSuccess(DataProvider.whoop);
-        } on Object catch (error) {
-          syncErrors[DataProvider.whoop] = _message(error);
-          await sources.recordFailure(DataProvider.whoop, error: _message(error));
-        }
-      } else {
-        syncErrors.remove(DataProvider.whoop);
-      }
-      await health.importNow(garminConnected: garmin.isConfigured);
+      await (onDayValues == null ? _syncSourceBySource() : _syncDaysFirst(onDayValues));
       refreshGoalGuards();
       if (health.isEnabled) {
         if (health.lastProblem case final problem?) {

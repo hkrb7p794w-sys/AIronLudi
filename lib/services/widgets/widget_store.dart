@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:coach_core/coach_core.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -132,6 +133,13 @@ final class WidgetStore {
   }
 
   Future<WidgetSnapshot?> loadSnapshot() async => WidgetSnapshot.fromJson(await _read(WidgetSnapshot.fileName));
+
+  Future<bool> hasSameContent(WidgetSnapshot snapshot) async => const DeepCollectionEquality().equals(
+    _content(await _read(WidgetSnapshot.fileName)),
+    _content(jsonDecode(jsonEncode(snapshot.toJson()))),
+  );
+
+  static Object? _content(Object? json) => json is Map ? ({...json}..remove('createdAt')) : json;
 
   /// Sprache für die nativen Texte (`NativeText.swift`, `NativeText.kt`).
   static const languageFile = 'widget-language.json';

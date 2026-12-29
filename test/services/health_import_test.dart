@@ -250,6 +250,23 @@ void main() {
     expect(service.lastProblem, 'Nicht lesbar: Atemfrequenz');
   });
 
+  test('Tageswerte lassen sich nicht speichern: der nächste Import läuft wieder', () async {
+    final service = HealthImportService(
+      source: FakeHealthSource()..samples[HealthQuantity.steps] = [sample(yesterday, 8000)],
+      settings: settings,
+      metrics: MetricsRepository(db),
+      activities: ActivityRepository(db),
+    )..isEnabled = true;
+    await db.customStatement(
+      "CREATE TRIGGER voll BEFORE INSERT ON daily_metrics_records BEGIN SELECT RAISE(ABORT, 'voll'); END",
+    );
+    await expectLater(service.importNow(garminConnected: false, now: now), throwsA(anything));
+    expect(service.isImporting, isFalse);
+    await db.customStatement('DROP TRIGGER voll');
+    await service.importNow(garminConnected: false, now: now);
+    expect(service.lastImport, now);
+  });
+
   test('tägliche Abrufe kürzen den Schlaf nicht', () async {
     final source = FakeHealthSource()
       ..nights = [
