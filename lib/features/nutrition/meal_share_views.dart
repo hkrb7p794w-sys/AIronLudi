@@ -12,13 +12,14 @@ import '../../services/ai/ai_client.dart';
 import '../../services/nutrition/meal_share_service.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 import '../social/social_views.dart';
 import 'nutrition_controller.dart';
 
-String _errorText(Object error) => error is AIClientError ? error.message : '$error';
+String _errorText(Object error) => userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
 
 /// Teilen einer Mahlzeit: legt den Code an und bietet die Nachricht zum Weitergeben an (Port von `ShareMealSheet`).
 class ShareMealScreen extends ConsumerStatefulWidget {

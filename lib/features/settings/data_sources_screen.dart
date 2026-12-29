@@ -101,14 +101,14 @@ class _DataSourcesScreenState extends ConsumerState<DataSourcesScreen> {
                 enabled: !_syncing && connected.isNotEmpty,
                 onTap: () => unawaited(_syncAll()),
               ),
-              if (_failure case final failure?)
+              if (_failure case final notice?)
                 Semantics(
                   liveRegion: true,
                   child: ListTile(
                     leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),
                     title: Text(tr('Abruf abgebrochen')),
                     subtitle: Text(
-                      tr('{0}\nTippe auf „Jetzt alle abrufen“, um es erneut zu versuchen.', [failure]),
+                      tr('{0}\nTippe auf „Jetzt alle abrufen“, um es erneut zu versuchen.', [notice]),
                       style: AppText.footnote(context).copyWith(color: AppColors.muted(context)),
                     ),
                   ),
@@ -231,16 +231,16 @@ class _ProviderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final error = state?.lastError;
+    final lastFailure = state?.lastError;
     final status = connected
-        ? (error == null ? tr('verbunden') : tr('Fehler'))
+        ? (lastFailure == null ? tr('verbunden') : tr('Fehler'))
         : switch (provider.availability) {
             ProviderAvailability.available => tr('nicht verbunden'),
             ProviderAvailability.planned => tr('noch nicht eingebaut'),
             ProviderAvailability.unavailable => tr('nicht verfügbar'),
           };
     final color = connected
-        ? (error == null ? AppColors.of(context).good : AppColors.of(context).caution)
+        ? (lastFailure == null ? AppColors.of(context).good : AppColors.of(context).caution)
         : Theme.of(context).colorScheme.onSurfaceVariant;
     final small = Theme.of(context).textTheme.bodySmall;
     return StackingTile(
@@ -250,11 +250,9 @@ class _ProviderRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (connected && state != null) ...[
-            if (error != null)
+            if (lastFailure != null)
               Text(
-                tr('Letzter Fehler: {0}', [error]),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                tr('Letzter Fehler: {0}', [storedErrorText(lastFailure, tr('Die Daten kamen nicht an.'))]),
                 style: small?.copyWith(color: AppColors.of(context).caution),
               ),
             if (state!.lastSuccess case final success?) Text(tr('Zuletzt erfolgreich {0}', [relativeTime(success)])),

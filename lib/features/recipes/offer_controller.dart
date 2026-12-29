@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../data/atomic_file.dart';
 import '../../data/settings/settings_store.dart';
 import '../../services/ai/ai_client.dart';
+import '../../ui/error_text.dart';
 
 /// Angebote der Woche aus Supermarkt-Prospekten. Ohne Zutun sucht die KI die Angebote der Lieblingsmärkte mit der
 /// Google-Suche (Worker-Aufgabe `offer_search`, nach jedem Angebotswechsel montags und donnerstags neu, siehe
@@ -247,7 +248,13 @@ final class OfferController extends ChangeNotifier {
     } on AIClientError catch (error) {
       return (catalog: null, failure: error.message);
     } on Object catch (error) {
-      return (catalog: null, failure: '$error');
+      return (
+        catalog: null,
+        failure: userErrorText(
+          error,
+          tr('Laden hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.'),
+        ),
+      );
     }
   }
 
@@ -421,7 +428,10 @@ final class OfferController extends ChangeNotifier {
       } on AIClientError catch (error) {
         return (catalog: null, failure: error.message);
       } on Object catch (error) {
-        return (catalog: null, failure: '$error');
+        return (
+          catalog: null,
+          failure: userErrorText(error, tr('Das Auswerten hat nicht geklappt. Bitte versuche es noch einmal.')),
+        );
       }
     }
     return (catalog: null, failure: AIErrorText.message(status: 502, code: null, detail: ''));

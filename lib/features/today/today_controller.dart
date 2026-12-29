@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../data/settings/settings_store.dart';
 import '../../services/ai/ai_client.dart';
+import '../../ui/error_text.dart';
 import '../endurance/endurance_controller.dart';
 
 /// Was die Ansicht „Heute“ zeigt.
@@ -338,7 +339,7 @@ final class TodayController extends ChangeNotifier {
       });
       noteError = null;
     } on Object catch (error) {
-      noteError = error is AIClientError ? error.message : '$error';
+      noteError = userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
     } finally {
       isLoadingNote = false;
     }

@@ -180,8 +180,6 @@ const routesEnglish = <String, String>{
   'Bitte zuerst einen Startpunkt wählen: Adresse, Standort oder Pin auf der Karte.':
       'Please choose a starting point first: address, location or pin on the map.',
   'Wegenetz wird abgefragt …': 'Querying path network …',
-  '{0} Die öffentlichen Routing-Server sind gerade nicht erreichbar – bitte gleich noch einmal versuchen.':
-      '{0} The public routing servers are unavailable right now – please try again in a moment.',
   'VORSCHLÄGE': 'SUGGESTIONS',
   'Neu würfeln': 'Shuffle',
   'Das Ziel liegt weiter als die Wunschdistanz – kürzer geht es nicht.':
@@ -406,7 +404,6 @@ const routesEnglish = <String, String>{
   'Anspruchsvolle Bergwege (SAC {0})': 'Demanding mountain trails (SAC {0})',
   'Bergwege (SAC 2)': 'Mountain trails (SAC 2)',
   '{0} m Treppen': '{0} m of steps',
-  'Overpass hat die Abfrage abgebrochen: {0}': 'Overpass cancelled the request: {0}',
   'Keine Stundenwerte': 'No hourly values',
   'klar': 'clear',
   'leicht bewölkt': 'partly cloudy',
@@ -534,4 +531,10 @@ const routesEnglish = <String, String>{
   'Route laden oder zeichnen': 'Load or draw a route',
   '„{0}“ gespeichert. Die Datei hat keine Höhen, deshalb ist die Strecke flach.':
       '“{0}” saved. The file has no elevation data, so the course is flat.',
+  'Der Router ist gerade gestört.': 'The router is having problems right now.',
+  'Die Abbiegehinweise sind gerade nicht abrufbar.': 'Turn directions are not available right now.',
+  'Die Wegdaten sind gerade nicht abrufbar.': 'Way data is not available right now.',
+  'Keine Abbiegehinweise.': 'No turn directions.',
+  'Overpass hat die Abfrage abgebrochen.': 'Overpass cancelled the request.',
+  'Wegdaten nicht gefunden.': 'Way data not found.',
 };

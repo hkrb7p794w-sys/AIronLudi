@@ -100,7 +100,6 @@ const nutritionEnglish = <String, String>{
   'z. B. noch 150 g Hähnchenbrust und 1 EL Olivenöl': 'e.g. another 150 g chicken breast and 1 tbsp olive oil',
   'Wird ergänzt …': 'Adding …',
   'Per KI ergänzen': 'Add with AI',
-  'Das hat nicht geklappt: {0}. Bitte erneut versuchen.': 'That didn’t work: {0}. Please try again.',
   'Reste fotografieren': 'Photograph leftovers',
   'Foto aus der Mediathek': 'Photo from library',
   'Reste werden geschätzt …': 'Estimating leftovers …',

@@ -8,7 +8,7 @@ import '../../app/bootstrap.dart';
 import '../../data/repositories/meal_repository.dart';
 import '../../data/settings/settings_store.dart';
 import '../../data/storage.dart';
-import '../nutrition/pending_meal_service.dart' show MealAnalyzer;
+import '../../ui/error_text.dart';
 import '../providers.dart';
 import '../widgets/widget_providers.dart';
 import 'background_refresh.dart';
@@ -119,7 +119,7 @@ abstract final class VoiceShortcuts {
           );
         } on Object catch (error) {
           after?.call(BackgroundRefresh.scheduleMeals);
-          return VoiceAnswers.mealPending(MealAnalyzer.message(error));
+          return VoiceAnswers.mealPending(userErrorText(error, ''));
         }
     }
   }

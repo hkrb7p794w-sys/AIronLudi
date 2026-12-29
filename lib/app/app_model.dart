@@ -8,12 +8,12 @@ import '../data/repositories/source_store.dart';
 import '../data/settings/coach_settings.dart';
 import '../services/endurance/season_transfer_service.dart';
 import '../services/garmin/garmin_client.dart';
-import '../services/garmin/garmin_connect_session.dart';
 import '../services/garmin/garmin_sync_service.dart';
 import '../services/gym/garmin_strength_service.dart';
 import '../services/health/health_import_service.dart';
 import '../services/reminders/reminder_service.dart';
 import '../services/whoop/whoop_service.dart';
+import '../ui/error_text.dart';
 
 /// Was der App-Zustand von der laufenden Krafteinheit wissen muss (Port des Zugriffs auf `GymViewModel.shared`).
 abstract interface class ActiveGym {
@@ -276,10 +276,7 @@ final class AppModel extends ChangeNotifier {
     }
   }
 
-  static String _message(Object error) => switch (error) {
-    GarminAPIError(:final message) || GarminConnectError(:final message) => message,
-    _ => '$error',
-  };
+  static String _message(Object error) => userErrorText(error, tr('Die Daten kamen nicht an.'));
 
   /// Erst Garmin, dann WHOOP, dann Health: Health ergänzt nur, was die Uhren nicht liefern.
   Future<void> syncNow() async {
@@ -307,8 +304,8 @@ final class AppModel extends ChangeNotifier {
           syncErrors.remove(DataProvider.whoop);
           await sources.recordSuccess(DataProvider.whoop);
         } on Object catch (error) {
-          syncErrors[DataProvider.whoop] = '$error';
-          await sources.recordFailure(DataProvider.whoop, error: '$error');
+          syncErrors[DataProvider.whoop] = _message(error);
+          await sources.recordFailure(DataProvider.whoop, error: _message(error));
         }
       } else {
         syncErrors.remove(DataProvider.whoop);
@@ -347,7 +344,7 @@ final class AppModel extends ChangeNotifier {
       final log = await trainingLog();
       return await transfer.run(schedule: season, activities: log.activities, gymDays: log.gymDays);
     } on Object catch (error) {
-      return tr('Übertragung hat nicht geklappt: {0}', [error]);
+      return tr('Übertragung hat nicht geklappt: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]);
     }
   }
 }

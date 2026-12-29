@@ -9,10 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../platform/notifications.dart';
 import '../../services/providers.dart';
-import '../../services/routing/location_source.dart';
 import '../../services/routing/routing_providers.dart';
 import '../../services/trainer/ride_voice.dart';
 import '../../ui/covered_insets.dart';
+import '../../ui/error_text.dart';
 import '../../ui/liquid.dart';
 import '../../ui/tokens.dart';
 import 'my_location.dart';
@@ -124,7 +124,9 @@ class _FollowRouteScreenState extends ConsumerState<FollowRouteScreen> with Widg
         .listen(
           _onPosition,
           onError: (Object error) {
-            if (mounted) setState(() => _problem = error is LocationProblem ? error.message : '$error');
+            if (mounted) {
+              setState(() => _problem = userErrorText(error, tr('Der Standort lässt sich gerade nicht bestimmen.')));
+            }
           },
         );
     _watch.start();

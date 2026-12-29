@@ -254,6 +254,8 @@ final class _HeldLobbyWorker {
 
   void answerPoll() => _pollAnswer.complete(_squad('ABC234'));
 
+  void breakPoll() => _pollAnswer.completeError(StateError('errno 7'));
+
   void failPoll() => _pollAnswer.complete(_json({'error': 'Diesen Squad gibt es nicht (mehr).'}, status: 404));
 }
 
@@ -330,6 +332,12 @@ void main() {
       await pumpEventQueue();
       expect(squads.squad?.code, 'ABC234');
       expect(squads.error, isNull);
+    });
+
+    test('unbekannter Fehler beim Abgleich: eigener Satz', () async {
+      worker.breakPoll();
+      await pumpEventQueue();
+      expect(squads.error, 'Der Abgleich hat nicht geklappt.');
     });
 
     test('als Fehler nach dem Verlassen: keine Meldung', () async {

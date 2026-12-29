@@ -8,6 +8,7 @@ import 'package:aironludi/services/health/health_source.dart';
 import 'package:aironludi/services/http/http_transport.dart';
 import 'package:aironludi/services/providers.dart';
 import 'package:aironludi/ui/liquid.dart';
+import 'package:coach_core/coach_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -127,5 +128,23 @@ void main() {
     available.complete(false);
     await wait(tester);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('„Letzter Fehler“ wird ganz gezeigt, nicht auf zwei Zeilen gekürzt', (tester) async {
+    final container = await open(tester);
+    final sources = container.read(appModelProvider).sources;
+    unawaited(sources.recordFailure(DataProvider.appleHealth, error: 'Erlaube den Zugriff in den Einstellungen.'));
+    await wait(tester);
+    final row = find.textContaining('Letzter Fehler: ', skipOffstage: false);
+    expect(tester.widget<Text>(row).maxLines, isNull);
+  });
+
+  testWidgets('früher gespeicherter Rohtext als letzter Fehler erscheint nicht', (tester) async {
+    final container = await open(tester);
+    final sources = container.read(appModelProvider).sources;
+    unawaited(sources.recordFailure(DataProvider.appleHealth, error: 'SqliteException(1): no such table'));
+    await wait(tester);
+    expect(find.text('Letzter Fehler: Die Daten kamen nicht an.', skipOffstage: false), findsOneWidget);
+    expect(find.textContaining('SqliteException', skipOffstage: false), findsNothing);
   });
 }

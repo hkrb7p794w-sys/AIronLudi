@@ -93,7 +93,7 @@ void main() {
   }
 
   /// WHOOP ohne Garmin: verbunden, Abruf scheitert, solange [offline] stimmt.
-  WhoopService whoop({required bool Function() offline}) {
+  WhoopService whoop({required bool Function() offline, bool broken = false}) {
     final secrets = Secrets.memory({
       SecretKey.whoopToken: jsonEncode(
         WhoopToken(
@@ -109,6 +109,7 @@ void main() {
       settings: store,
       activities: ActivityRepository(db),
       transport: FakeHttpTransport((_) {
+        if (broken) throw StateError('SocketException errno 7');
         if (offline()) throw const HttpTransportException('Keine Verbindung zum Server.');
         return HttpResponse(200, utf8.encode(jsonEncode({'records': <Object>[]})));
       }),
@@ -186,6 +187,13 @@ void main() {
     offline = false;
     await app.syncNow();
     expect(app.lastError, isNull);
+  });
+
+  test('unbekannter Abruffehler: Satz ohne Rohtext', () async {
+    final app = model(whoop: whoop(offline: () => false, broken: true));
+    await app.start();
+    await app.syncNow();
+    expect(app.lastError, 'WHOOP: Die Daten kamen nicht an.');
   });
 
   test('Abruffehler je Quelle: getrennte Quelle verliert ihren Fehler, Meldung nennt die Quelle', () async {

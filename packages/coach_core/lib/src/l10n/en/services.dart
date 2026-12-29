@@ -74,9 +74,6 @@ const servicesEnglish = <String, String>{
       '{0} sets written to the Garmin watch recording – one activity with calories, heart rate and exercises.',
   'Keine Sicherung vorhanden.': 'No backup available.',
   'Ursprüngliche Sätze der Uhr wiederhergestellt.': 'Original sets from the watch restored.',
-  'Die Datei ließ sich nicht öffnen ({0}). Ist es ein GymBook-Backup?':
-      'The file could not be opened ({0}). Is it a GymBook backup?',
-  'Die Datei enthält kein GymBook-Protokoll ({0}).': 'The file does not contain a GymBook log ({0}).',
   '{0} Einheiten übernommen ({1} im Backup, {2} Sätze)': '{0} sessions imported ({1} in the backup, {2} sets)',
   ', {0} Übungen neu angelegt': ', {0} exercises created',
   ', {0} schon vorhanden': ', {0} already there',
@@ -126,8 +123,6 @@ const servicesEnglish = <String, String>{
   'Dafür ist die Anmeldung mit dem Garmin-Konto nötig (Ich › Training und Fitness › Garmin-Konto). Alternativ den FIT-Kurs teilen.': 'This requires signing in to your Garmin account (Me › Training and fitness › Garmin account). Alternatively, share the FIT course.',
   'Garmin hat den Kurs nicht angenommen. Teile ihn als FIT-Datei.':
       'Garmin did not accept the course. Share it as a FIT file.',
-  'Senden hat nicht geklappt: {0}. Teile den Kurs alternativ als FIT-Datei.':
-      'Sending failed: {0}. Alternatively, share the course as a FIT file.',
   'Ortungsdienste sind ausgeschaltet. Setze den Start alternativ auf der Karte.':
       'Location services are off. You can set the start on the map instead.',
   'Ohne Standortfreigabe: Setze den Start mit einem Pin auf der Karte.':
@@ -158,7 +153,7 @@ const servicesEnglish = <String, String>{
   '{0} antwortet mit Status {1}.': '{0} responded with status {1}.',
   'Höhendaten gerade nicht verfügbar ({0}).': 'Elevation data currently unavailable ({0}).',
   'BRouter ist gerade ausgelastet ({0}).': 'BRouter is currently overloaded ({0}).',
-  'Kein Weg gefunden.': 'No route found.',
+  'Kein Weg gefunden. Verschiebe einen Punkt.': 'No route found. Move a point.',
   'BRouter liefert keine Höhen einzeln.': 'BRouter does not provide separate elevations.',
   'Kein Router erreichbar.': 'No routing service reachable.',
   'Keine Höhendaten verfügbar.': 'No elevation data available.',
@@ -326,4 +321,31 @@ const servicesEnglish = <String, String>{
       'Something went wrong on the server. Please try again in a few minutes. (Error code {0})',
   'Gerade kommen zu viele Anfragen. Bitte warte kurz und versuche es noch einmal.':
       'There are too many requests right now. Please wait a moment and try again.',
+  'Aufnahme ließ sich nicht starten. Bitte versuche es noch einmal.':
+      'Recording could not be started. Please try again.',
+  'Bitte versuche es noch einmal.': 'Please try again.',
+  'Das Speichern hat nicht geklappt. Bitte versuche es noch einmal.': 'Saving did not work. Please try again.',
+  'Das hat nicht geklappt. Bitte versuche es noch einmal.': 'That did not work. Please try again.',
+  'Der Import hat nicht geklappt. Bitte versuche es noch einmal.': 'The import did not work. Please try again.',
+  'Die Datei enthält kein GymBook-Protokoll.': 'The file does not contain a GymBook log.',
+  'Die Datei ließ sich nicht öffnen. Ist es ein GymBook-Backup?':
+      'The file could not be opened. Is it a GymBook backup?',
+  'Die Prüfung hat nicht geklappt. Erlaube den Zugriff in den Einstellungen des Geräts und prüfe noch einmal.':
+      'The check did not work. Allow access in the device settings and check again.',
+  'Die Sicherung hat nicht geklappt. Prüfe den Ordner oder wähle ihn neu.':
+      'The backup did not work. Check the folder or choose it again.',
+  'Die Verbindung ließ sich nicht prüfen. Bitte versuche es noch einmal.':
+      'The connection could not be checked. Please try again.',
+  'Erlaube den Zugriff in den Einstellungen des Geräts.': 'Allow access in the device settings.',
+  'Laden hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.':
+      'Loading did not work. Check your connection and try again.',
+  'Der Kurs kam nicht bei Garmin an.': 'The course didn’t reach Garmin.',
+  '{0} Du kannst den Kurs auch als FIT-Datei teilen.': '{0} You can also share the course as a FIT file.',
+  'Der Ordner ließ sich nicht beschreiben. Prüfe den freien Speicher oder wähle den Ordner neu.':
+      'Couldn’t write to the folder. Check the free storage or choose the folder again.',
+  'Die Auswertung hat nicht geklappt. Bitte versuche es noch einmal.': 'The analysis didn’t work. Please try again.',
+  'Die Daten kamen nicht an.': 'The data didn’t arrive.',
+  'Nicht eingetragen. Erlaube den Zugriff in den Einstellungen des Geräts.':
+      'Not added. Allow access in your device settings.',
+  'Nicht übertragen. Bitte versuche es noch einmal.': 'Not sent. Please try again.',
 };

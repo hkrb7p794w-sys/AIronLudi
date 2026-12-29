@@ -12,6 +12,7 @@ import '../../data/repositories/meal_repository.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../data/settings/settings_store.dart';
 import '../../services/ai/ai_client.dart';
+import '../../ui/error_text.dart';
 import '../ai/coach_facts.dart';
 
 /// Rezeptideen für einen frei gewählten Zeitraum (1 bis 14 Tage): gleiche Tagesziele aus dem Durchschnitt einer
@@ -338,7 +339,10 @@ final class RecipeController extends ChangeNotifier {
         }
         return (plan: null, failure: error.message);
       } on Object catch (error) {
-        return (plan: null, failure: error is AIClientError ? error.message : '$error');
+        return (
+          plan: null,
+          failure: userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.')),
+        );
       }
     }
     return (plan: null, failure: AIErrorText.message(status: 502, code: null, detail: ''));
@@ -386,7 +390,10 @@ final class RecipeController extends ChangeNotifier {
     } on AIHttpError catch (error) {
       return (recipes: const <Recipe>[], error: error.message);
     } on Object catch (error) {
-      return (recipes: const <Recipe>[], error: error is AIClientError ? error.message : '$error');
+      return (
+        recipes: const <Recipe>[],
+        error: userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.')),
+      );
     }
   }
 

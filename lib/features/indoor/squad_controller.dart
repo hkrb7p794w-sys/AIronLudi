@@ -5,8 +5,8 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/settings/settings_store.dart';
 import '../../platform/notifications.dart';
-import '../../services/ai/ai_client.dart';
 import '../../services/squads/squad_service.dart';
+import '../../ui/error_text.dart';
 import 'indoor_ride_controller.dart';
 
 /// Squad, in dem du gerade bist (je Benutzer): Wartebereich mit gemeinsamem Start und während der Fahrt der Abgleich
@@ -112,7 +112,10 @@ class SquadController extends ChangeNotifier {
     notifyListeners();
   }
 
-  static String _message(Object error) => error is AIClientError ? error.message : '$error';
+  static String _syncMessage(Object error) => userErrorText(error, tr('Der Abgleich hat nicht geklappt.'));
+
+  static String _message(Object error) =>
+      userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -336,7 +339,7 @@ class SquadController extends ChangeNotifier {
       error = null;
     } on Object catch (failure) {
       if (visit != _visit) return;
-      error = _message(failure);
+      error = _syncMessage(failure);
     } finally {
       _inFlight = false;
     }
@@ -383,7 +386,7 @@ class SquadController extends ChangeNotifier {
       }
       error = null;
     } on Object catch (failure) {
-      error = _message(failure);
+      error = _syncMessage(failure);
     } finally {
       _inFlight = false;
     }

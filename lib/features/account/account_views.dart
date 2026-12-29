@@ -11,6 +11,7 @@ import '../../services/ai/ai_client.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
+import '../../ui/error_text.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
@@ -20,11 +21,7 @@ import 'recovery_code_screen.dart';
 import 'sso_screen.dart';
 import 'usage_statistics_screen.dart';
 
-String _errorText(Object error) => switch (error) {
-  AIClientError(:final message) => message,
-  SsoException(:final message) => message,
-  _ => '$error',
-};
+String _errorText(Object error) => userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
 
 enum AccountAuthMode {
   login('Anmelden'),

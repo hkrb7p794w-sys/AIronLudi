@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/settings/coach_settings.dart';
 import '../../services/ai/ai_client.dart';
+import '../../ui/error_text.dart';
 
 /// Rezepte aus einem Foto von Kühlschrank oder Vorratsschrank: Foto an die KI, erkannte Lebensmittel korrigieren,
 /// Rückfragen zu kleinen fehlenden Zutaten beantworten („Ist noch Butter da?“). Die Antworten klären die Vorschläge
@@ -125,7 +126,7 @@ final class PantryController extends ChangeNotifier {
     } on AIClientError catch (error) {
       errorMessage = error.message;
     } on Object catch (error) {
-      errorMessage = '$error';
+      errorMessage = userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
     } finally {
       isWorking = false;
       notifyListeners();

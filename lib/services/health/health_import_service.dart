@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../data/repositories/metrics_repository.dart';
 import '../../data/repositories/source_store.dart';
 import '../../data/settings/settings_store.dart';
+import '../../ui/error_text.dart';
 import '../garmin/activity_stores.dart';
 import 'health_source.dart';
 
@@ -102,12 +103,14 @@ final class HealthImportService extends ChangeNotifier {
     } on HealthNotEntitled catch (error) {
       // Kann in dieser Installation nie klappen: abschalten und erklären, statt bei jedem Abruf einen Fehler zu melden
       // (wie `HealthAccessDiagnosis` es verlangt). Wer neu installiert, schaltet Health wieder ein.
-      lastResult = '$error';
+      lastResult = userErrorText(error, tr('Bitte versuche es noch einmal.'));
       lastProblem = null;
       isEnabled = false;
       return;
     } on Object catch (error) {
-      lastResult = tr('Keine Berechtigung: {0}', [error]);
+      lastResult = tr('Keine Berechtigung: {0}', [
+        userErrorText(error, tr('Erlaube den Zugriff in den Einstellungen des Geräts.')),
+      ]);
       lastProblem = lastResult;
       return;
     }

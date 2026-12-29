@@ -116,6 +116,21 @@ void main() {
     expect(find.textContaining('keine IronLudi-Sicherung'), findsOneWidget);
   });
 
+  testWidgets('Datenbankfehler beim Sichern: Satz statt SQL', (tester) async {
+    final container = await pump(tester);
+    await tester.runAsync(() => container.read(databaseProvider).customStatement('DROP TABLE meal_records'));
+
+    await tester.scrollUntilVisible(find.text('Sicherung erstellen'), 200);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Sicherung erstellen'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sicherung konnte nicht erstellt werden: Bitte versuche es noch einmal.'), findsOneWidget);
+    expect(find.textContaining(RegExp('SqliteException|SELECT|meal_records')), findsNothing);
+  });
+
   for (final (name, uri) in [
     ('fehlt', Uri.file('${Directory.systemTemp.path}/gibt-es-nicht/sicherung.json')),
     ('hat keinen lokalen Pfad', Uri.parse('content://anbieter/sicherung.json')),

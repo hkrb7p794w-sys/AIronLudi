@@ -13,16 +13,19 @@ import 'package:flutter_test/flutter_test.dart';
 class _FakeReports implements ReportService {
   final calls = <String>[];
   String? error;
+  bool broken = false;
   List<ContentReport> reports = [];
 
   @override
   Future<void> report(ReportKind kind, String id, ReportReason reason) async {
+    if (broken) throw StateError('errno 7');
     if (error case final message?) throw AIClientError.network(message);
     calls.add('${kind.name} $id ${reason.name}');
   }
 
   @override
   Future<List<ContentReport>> open() async {
+    if (broken) throw StateError('errno 7');
     if (error case final message?) throw AIClientError.network(message);
     return reports;
   }
@@ -90,6 +93,14 @@ void main() {
     expect(find.textContaining('Nicht gemeldet. '), findsOneWidget);
     expect(sent, isNull);
 
+    service.broken = true;
+    await tester.ensureVisible(find.text('Beleidigung oder Hass'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Beleidigung oder Hass'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nicht gemeldet. Bitte versuche es noch einmal.'), findsOneWidget);
+    service.broken = false;
+
     service.error = null;
     await tester.ensureVisible(find.text('Beleidigung oder Hass'));
     await tester.pumpAndSettle();
@@ -139,6 +150,13 @@ void main() {
     await tester.tap(find.text('Erneut versuchen'));
     await tester.pumpAndSettle();
     expect(find.text('Keine offenen Meldungen.'), findsOneWidget);
+  });
+
+  testWidgets('Betreiber: unbekannter Fehler wiederholt den Titel nicht', (tester) async {
+    service.broken = true;
+    await open(tester, const ReportsScreen());
+    expect(find.text('Das hat nicht geklappt'), findsOneWidget);
+    expect(find.text('Bitte versuche es noch einmal.'), findsOneWidget);
   });
 
   test('unbekannte Art einer neueren Version wird übergangen', () {

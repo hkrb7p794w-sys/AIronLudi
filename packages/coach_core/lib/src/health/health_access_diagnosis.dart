@@ -66,7 +66,9 @@ sealed class HealthAccessDiagnosis {
       count,
     ]),
     HealthWorking() => tr('Schreiben erlaubt.'),
-    HealthFailed(:final message) => message,
+    HealthFailed() => tr(
+      'Die Prüfung hat nicht geklappt. Erlaube den Zugriff in den Einstellungen des Geräts und prüfe noch einmal.',
+    ),
   };
 
   /// Leitet die Diagnose aus den Rohergebnissen der Health-Aufrufe ab.

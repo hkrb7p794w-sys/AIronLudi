@@ -56,6 +56,8 @@ final class FakeRouting implements RoutingBackend {
   /// Kein Weg bekannt (z. B. Brücke nach Baustelle in OSM gesperrt).
   bool noRoute = false;
 
+  bool down = false;
+
   /// Wegpunkte je Anfrage.
   final List<List<GeoPoint>> waypointLists = [];
   final List<Set<RoutePreference>> preferences = [];
@@ -75,6 +77,7 @@ final class FakeRouting implements RoutingBackend {
     this.preferences.add(preferences);
     disciplines.add(discipline);
     if (noRoute) throw const NoRouteFound('Kein Weg');
+    if (down) throw const RoutingUnavailable('Der Router ist gerade gestört.');
     final points = <GeoPoint>[];
     for (var index = 1; index < waypoints.length; index++) {
       final a = waypoints[index - 1];
@@ -613,6 +616,17 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
   }
+
+  testWidgets('Router gestört: jeder Satz nur einmal', (tester) async {
+    final routing = FakeRouting()..down = true;
+    await openPlanner(tester, routing);
+    await tapCentered(tester, find.text('Aktueller Standort'), delta: -300);
+    await tapCentered(tester, find.text('Routen vorschlagen'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Bitte gleich noch einmal versuchen.', skipOffstage: false), findsOneWidget);
+    expect(find.textContaining('Routing-Server', skipOffstage: false), findsNothing);
+  });
 
   testWidgets('Frei planen: Luftlinie, wo die Karte keinen Weg kennt', (tester) async {
     final routing = FakeRouting();

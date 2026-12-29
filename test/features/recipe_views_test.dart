@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:path/path.dart' as p;
+import 'package:sqlite3/common.dart';
 
 import '../app_test.dart' show app;
 
@@ -93,6 +94,9 @@ void main() {
       ],
     };
 
+    Exception? failure;
+    setUp(() => failure = null);
+
     /// App mit Worker-Attrappe (antwortet auf „Was jetzt?“ mit drei Gerichten) und einem Plan für heute.
     Future<(ProviderContainer, RecipeController, List<String>)> start(WidgetTester tester) async {
       tester.view.physicalSize = const Size(1170, 4200);
@@ -100,6 +104,7 @@ void main() {
       addTearDown(tester.view.reset);
       final tasks = <String>[];
       final transport = FakeHttpTransport((request) {
+        if (failure case final error?) throw error;
         final body = jsonDecode(utf8.decode(request.body!)) as Map;
         tasks.add(body['task'] as String);
         final output = {
@@ -190,6 +195,25 @@ void main() {
       expect(controller.plan!.days.single.recipes.single.title, 'Chili sin Carne');
       expect(find.byType(RecipeDetailScreen), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Datenbankfehler beim Tauschen: Satz statt SQL und Werte', (tester) async {
+      final (_, controller, _) = await start(tester);
+      failure = SqliteException(
+        extendedResultCode: 19,
+        message: 'UNIQUE constraint failed',
+        causingStatement: 'INSERT INTO settings VALUES (?)',
+        parametersToStatement: ['Privatwert'],
+      );
+      final recipe = controller.plan!.days.single.recipes.single;
+      await open(tester, RecipeDetailScreen(recipe: recipe, controller: controller));
+
+      await tester.tap(find.text('Anderes Gericht vorschlagen'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Das hat nicht geklappt. Bitte versuche es noch einmal.'), findsOneWidget);
+      expect(find.textContaining(RegExp('SqliteException|INSERT|Privatwert')), findsNothing);
     });
 
     testWidgets('Rezept ohne Plan (Kühlschrank): kein Tauschen; eingetragen bleibt eingetragen', (tester) async {

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/secure/secret_store.dart';
 import '../../data/settings/coach_settings.dart';
+import '../../ui/error_text.dart';
 import '../garmin/garmin_calendar.dart';
 import '../garmin/garmin_connect_session.dart';
 import '../http/http_transport.dart';
@@ -55,15 +56,11 @@ final class SeasonTransferService extends ChangeNotifier {
       lastSucceeded = true;
       return name == null || name.isEmpty ? tr('Verbunden.') : tr('Verbunden als {0}.', [name]);
     } on Object catch (error) {
-      return _detail(error);
+      return userErrorText(error, tr('Die Verbindung ließ sich nicht prüfen. Bitte versuche es noch einmal.'));
     }
   }
 
-  static String _detail(Object error) => switch (error) {
-    GarminAPIError(:final message) || GarminConnectError(:final message) || IntervalsError(:final message) => message,
-    HttpTransportException(:final message) => message,
-    _ => '$error',
-  };
+  static String _detail(Object error) => userErrorText(error, tr('Bitte versuche es noch einmal.'));
 
   Future<int?> _createGarmin(SeasonTransferItem item) =>
       GarminCalendar.create(_connect.sendJson, payload: GarminWorkout.payload(item.watch!), day: item.day);

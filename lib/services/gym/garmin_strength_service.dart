@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import '../../data/repositories/gym_repository.dart';
 import '../../data/repositories/metrics_repository.dart';
+import '../../ui/error_text.dart';
 import '../garmin/garmin_connect_session.dart';
 
 /// Gym-Einheiten mit Garmin Connect abgleichen: Sätze in die Aufzeichnung der Uhr schreiben (eine Aktivität mit
@@ -25,10 +26,7 @@ final class GarminStrengthService {
 
   bool hasBackup(int activityID) => _backupFile(activityID)?.existsSync() ?? false;
 
-  static String _message(Object error) => switch (error) {
-    GarminAPIError(:final message) || GarminConnectError(:final message) => message,
-    _ => '$error',
-  };
+  static String _message(Object error) => userErrorText(error, tr('Nicht übertragen. Bitte versuche es noch einmal.'));
 
   /// Wartende Einheiten der letzten 14 Tage abgleichen (auch nach längerer Zeit ohne Anmeldung); fehlgeschlagene werden
   /// nach 6 Stunden erneut versucht. Gibt eine Meldung für die zuletzt bearbeitete zurück.
@@ -181,14 +179,14 @@ final class GarminStrengthService {
   Future<String> restore(GymSession session, {required int activityID, required GarminConnectSession garmin}) async {
     try {
       final file = _backupFile(activityID);
-      if (file == null) throw FileSystemException(tr('Keine Sicherung vorhanden.'));
+      if (file == null) return tr('Garmin: {0}', [tr('Keine Sicherung vorhanden.')]);
       final data = file.readAsBytesSync();
       await garmin.sendJson(method: 'PUT', path: GarminConnect.exerciseSetsPath(activityID), json: data);
       // Ohne Verbindung: „Abgleichen“ steht wieder zur Wahl; die Sicherung bleibt erhalten.
       await _gym.setGarmin(session.id, null);
       return tr('Ursprüngliche Sätze der Uhr wiederhergestellt.');
     } on Object catch (error) {
-      return tr('Garmin: {0}', [error is FileSystemException ? error.message : _message(error)]);
+      return tr('Garmin: {0}', [_message(error)]);
     }
   }
 }

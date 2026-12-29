@@ -7,6 +7,7 @@ import 'package:aironludi/data/settings/settings_store.dart';
 import 'package:aironludi/data/storage.dart';
 import 'package:aironludi/features/indoor/indoor_providers.dart';
 import 'package:aironludi/features/indoor/indoor_screen.dart';
+import 'package:aironludi/features/indoor/lost_rides_views.dart';
 import 'package:aironludi/features/routes/route_detail_screen.dart';
 import 'package:aironludi/features/routes/route_parts.dart';
 import 'package:aironludi/features/routes/routes_screen.dart';
@@ -87,6 +88,24 @@ void main() {
     final stored = await tester.runAsync(() => container.read(activityRepositoryProvider).byID(id));
     expect(stored?.averagePower, 200);
     expect(find.text('Die Fahrten stehen wieder im Verlauf.'), findsOneWidget);
+  });
+
+  testWidgets('AIronQuads: Zurückholen scheitert: ein Satz ohne Rohtext und ohne Doppelung', (tester) async {
+    final ride = _ride();
+    final id = ride.activity().id;
+    final container = await open(
+      tester,
+      LostRidesScreen(
+        rides: [LostRide(id: id, recording: ride)],
+      ),
+      [],
+    );
+    unawaited(container.read(databaseProvider).customStatement('DROP TABLE activity_records'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('quads:zurueckholen')));
+    await _settle(tester);
+    expect(find.text('Das hat nicht geklappt. Bitte versuche es noch einmal.'), findsOneWidget);
+    expect(find.textContaining('SqliteException'), findsNothing);
   });
 
   testWidgets('Routen: GPX-Datei laden, Sportart wählen, Höhen aus dem Geländemodell', (tester) async {

@@ -9,6 +9,7 @@ import '../../app/edition.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
+import '../../ui/error_text.dart';
 import '../../ui/tokens.dart';
 import 'claude_key_screen.dart';
 
@@ -189,7 +190,14 @@ class _AIUsageScreenState extends ConsumerState<AIUsageScreen> {
         if (list.isEmpty) _providerError = tr('Der Worker meldet keine Anbieterliste (ältere Version).');
       });
     } on Object catch (error) {
-      if (mounted) setState(() => _providerError = '$error');
+      if (mounted) {
+        setState(
+          () => _providerError = userErrorText(
+            error,
+            tr('Laden hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.'),
+          ),
+        );
+      }
     }
   }
 

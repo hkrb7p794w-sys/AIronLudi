@@ -13,6 +13,7 @@ import '../../services/gym/garmin_strength_service.dart';
 import '../../services/gym/rest_alarm.dart';
 import '../../services/health/health_writer.dart';
 import '../../ui/dates.dart';
+import '../../ui/error_text.dart';
 import 'gym_export.dart';
 
 part 'gym_controller_drafts.dart';
@@ -735,7 +736,7 @@ final class GymController extends ChangeNotifier {
     try {
       await repository.save(session);
     } on Object catch (error) {
-      message = tr('Speichern fehlgeschlagen: {0}', [error]);
+      message = tr('Speichern fehlgeschlagen: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]);
       isSaving = false;
       notifyListeners();
       return null;

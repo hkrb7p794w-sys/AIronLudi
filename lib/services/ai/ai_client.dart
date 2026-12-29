@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 
 import '../../data/secure/secret_store.dart';
 import '../../data/settings/settings_store.dart';
+import '../../ui/error_text.dart';
 import '../http/http_transport.dart';
 
 /// Antwort des Workers auf eine KI-Aufgabe.
@@ -423,7 +424,7 @@ final class AIClient {
             model: null,
             ok: false,
             milliseconds: _milliseconds(started),
-            error: '$error',
+            error: userErrorText(error, tr('Die Anfrage ist fehlgeschlagen. Versuche es noch einmal.')),
           ),
         );
       }

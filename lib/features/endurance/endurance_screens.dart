@@ -13,6 +13,7 @@ import '../../services/providers.dart';
 import '../../services/store/subscription_service.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
+import '../../ui/error_text.dart';
 import '../../ui/share_origin.dart';
 import '../../ui/tokens.dart';
 import '../../ui/weekday_picker.dart';

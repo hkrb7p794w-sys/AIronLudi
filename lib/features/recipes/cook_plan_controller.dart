@@ -11,6 +11,7 @@ import '../../data/atomic_file.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/nutrition/cook_share_service.dart';
+import '../../ui/error_text.dart';
 
 /// Gemeinsam kochen und vorkochen: Vorschläge für eine oder zwei Personen, gespeichert als `cook-plans.json` (Port von
 /// `RecipeViewModel`, Teil Kochpläne).
@@ -122,7 +123,7 @@ final class CookPlanController extends ChangeNotifier {
     } on AIClientError catch (error) {
       cookError = error.message;
     } on Object catch (error) {
-      cookError = '$error';
+      cookError = userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
     } finally {
       isCooking = false;
       notifyListeners();

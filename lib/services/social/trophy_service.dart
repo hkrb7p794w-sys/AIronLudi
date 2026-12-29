@@ -9,6 +9,7 @@ import '../../data/repositories/meal_repository.dart';
 import '../../data/repositories/metrics_repository.dart';
 import '../../data/settings/coach_settings.dart';
 import '../../data/settings/settings_store.dart';
+import '../../ui/error_text.dart';
 import '../account/account_service.dart';
 import '../ai/ai_client.dart';
 import 'game_service.dart';
@@ -188,7 +189,8 @@ final class TrophyService extends ChangeNotifier {
     await _store.setJson(SettingsKeys.trophyNews, news.toJson());
   }
 
-  static String _message(Object error) => error is AIClientError ? error.message : '$error';
+  static String _message(Object error) =>
+      userErrorText(error, tr('Laden hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.'));
 
   static Map<Object?, Object?>? _map(List<int> data) {
     try {

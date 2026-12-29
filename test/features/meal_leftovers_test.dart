@@ -199,4 +199,52 @@ void main() {
     expect(draft.items.map((item) => item.grams), [150, 150]);
     expect(find.textContaining('Übrig: 100 g Nudeln gekocht'), findsOneWidget);
   });
+
+  test('KI-Korrektur und Reste: unbekannter Fehler nennt die Auswertung', () async {
+    ai = AIClient(
+      secrets: Secrets.memory({SecretKey.aiAppToken: 'tok'}),
+      settings: store,
+      transport: FakeHttpTransport((_) => throw StateError('errno 7')),
+    );
+    final broken = NutritionController(
+      meals: MealRepository(db),
+      settings: CoachSettings(store),
+      ai: ai,
+      openFoodFacts: OpenFoodFactsClient(transport: FakeHttpTransport((_) => HttpResponse(404, const []))),
+      pendingStore: PendingAnalysisStore(store, folder: temp.path),
+    );
+    expect(await broken.leftovers(pasta(), photo), isNull);
+    expect(broken.errorMessage, 'Die Auswertung hat nicht geklappt. Bitte versuche es noch einmal.');
+  });
+
+  testWidgets('Reste fotografieren scheitert: die Meldung steht ohne Rahmen da', (tester) async {
+    ai = AIClient(
+      secrets: Secrets.memory({SecretKey.aiAppToken: 'tok'}),
+      settings: store,
+      transport: FakeHttpTransport((_) => throw StateError('errno 7')),
+    );
+    model = NutritionController(
+      meals: MealRepository(db),
+      settings: CoachSettings(store),
+      ai: ai,
+      openFoodFacts: OpenFoodFactsClient(transport: FakeHttpTransport((_) => HttpResponse(404, const []))),
+      pendingStore: PendingAnalysisStore(store, folder: temp.path),
+    );
+    await openEditor(
+      tester,
+      MealDraft(title: 'Nudeln', category: MealCategory.lunch, hint: '', items: pasta(), photo: photo),
+    );
+    final tile = find.byKey(const ValueKey('nutrition:reste'));
+    await tester.dragUntilVisible(tile, find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reste fotografieren').last);
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Die Auswertung hat nicht geklappt. Bitte versuche es noch einmal.'), findsOneWidget);
+  });
 }

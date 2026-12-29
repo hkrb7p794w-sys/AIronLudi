@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:coach_core/coach_core.dart';
 
+import '../data/backup/backup_folder_access.dart';
 import '../services/account/sso_sign_in.dart';
 import '../services/ai/ai_client.dart';
 import '../services/endurance/intervals_client.dart';
 import '../services/fuel/fuel_weather_service.dart';
 import '../services/garmin/garmin_connect_session.dart';
+import '../services/gym/gym_book_reader.dart';
 import '../services/health/health_source.dart';
 import '../services/health/health_writer.dart';
 import '../services/http/http_transport.dart';
@@ -20,6 +22,10 @@ import '../services/trainer/indoor_route_store.dart';
 import '../services/whoop/whoop_service.dart';
 
 String userErrorText(Object error, String fallback) => _knownText(error) ?? fallback;
+
+String storedErrorText(String stored, String fallback) => _technicalText.hasMatch(stored) ? fallback : stored;
+
+final _technicalText = RegExp('Exception|Error:|http');
 
 String? _knownText(Object? error) => switch (error) {
   ParallelWaitError(:final Object? errors) => _parts(
@@ -47,7 +53,11 @@ String? _knownText(Object? error) => switch (error) {
   GpxFormatException(:final message) ||
   ZwoFormatException(:final message) ||
   TerrainUnavailable(:final message) ||
-  WatchPackageTooLarge(:final message) => message,
+  WatchPackageTooLarge(:final message) ||
+  BackupFolderError(:final message) ||
+  GymBookReadError(:final message) ||
+  NoRouteFound(:final message) ||
+  RoutingUnavailable(:final message) => message,
   HealthAccessDenied() || HealthNotEntitled() => '$error',
   _ => null,
 };

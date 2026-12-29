@@ -11,6 +11,7 @@ import '../../services/garmin/power_curve_service.dart';
 import '../../services/providers.dart';
 import '../../ui/chart_axes.dart';
 import '../../ui/components.dart';
+import '../../ui/error_text.dart';
 import '../../ui/tokens.dart';
 import '../activities/activity_detail_screen.dart';
 
@@ -47,7 +48,14 @@ class _PowerCurveScreenState extends ConsumerState<PowerCurveScreen> {
         _error = null;
       });
     } on Object catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) {
+        setState(
+          () => _error = userErrorText(
+            error,
+            tr('Laden hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.'),
+          ),
+        );
+      }
     }
   }
 

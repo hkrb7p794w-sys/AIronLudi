@@ -9,6 +9,7 @@ import '../../data/storage.dart';
 import '../../services/providers.dart';
 import '../../ui/components.dart';
 import '../../ui/dates.dart';
+import '../../ui/error_text.dart';
 import '../../ui/tokens.dart';
 import 'exercise_picker.dart';
 
@@ -87,7 +88,11 @@ class _GymSessionEditScreenState extends ConsumerState<GymSessionEditScreen> {
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Nicht gespeichert: {0}', [error]))));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(tr('Nicht gespeichert: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))])),
+        ),
+      );
     }
   }
 

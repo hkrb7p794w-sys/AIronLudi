@@ -202,7 +202,7 @@ class _WorkoutDetailSectionsState extends ConsumerState<WorkoutDetailSections> {
     try {
       text = await action();
     } on Object catch (error) {
-      text = tr('Hat nicht geklappt: {0}', [error]);
+      text = tr('Hat nicht geklappt: {0}', [userErrorText(error, tr('Bitte versuche es noch einmal.'))]);
     }
     if (!mounted) return;
     setState(() {

@@ -252,4 +252,6 @@ const recipesEnglish = <String, String>{
       '{0} don’t match your diet or allergens and aren’t used.',
   'Für {0} gab es keine passenden Rezepte. {1}': 'There were no matching recipes for {0}. {1}',
   '{0}{1}{2}.': '{0}{1}{2}.',
+  'Das Auswerten hat nicht geklappt. Bitte versuche es noch einmal.':
+      'Reading the offers didn’t work. Please try again.',
 };

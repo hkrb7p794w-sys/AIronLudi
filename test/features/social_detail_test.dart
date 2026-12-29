@@ -174,6 +174,7 @@ void main() {
       return detail;
     });
     expect(find.text('Erneut versuchen'), findsOneWidget);
+    expect(find.text('Die Werte des Trainings konnten nicht geladen werden. Prüfe die Verbindung.'), findsOneWidget);
     await tester.tap(find.text('Erneut versuchen'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();

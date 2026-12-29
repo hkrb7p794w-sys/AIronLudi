@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:coach_core/coach_core.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../ui/error_text.dart';
 import '../account/account_service.dart';
 import '../ai/ai_client.dart';
 
@@ -76,7 +77,8 @@ final class GameService extends ChangeNotifier {
 
   static Never _unexpected() => throw AIClientError.network(tr('Unerwartete Antwort des Workers.'));
 
-  static String _message(Object error) => error is AIClientError ? error.message : '$error';
+  static String _message(Object error) =>
+      userErrorText(error, tr('Laden hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.'));
 
   Future<void> refresh() async {
     if (_disposed || !isAvailable) return;

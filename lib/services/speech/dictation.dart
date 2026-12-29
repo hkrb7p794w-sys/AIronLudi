@@ -101,9 +101,9 @@ final class Dictation extends ChangeNotifier {
         return;
       }
       isRecording = true;
-    } on Object catch (failure) {
+    } on Object {
       await _engine.stop();
-      error = tr('Aufnahme ließ sich nicht starten: {0}', [failure]);
+      error = tr('Aufnahme ließ sich nicht starten. Bitte versuche es noch einmal.');
     }
     notifyListeners();
   }

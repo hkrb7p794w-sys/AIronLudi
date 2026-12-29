@@ -33,10 +33,12 @@ void main() {
       const SocketException('Failed host lookup: coach-ai.example.dev'),
       const FileSystemException('Cannot open', '/data/user/0/privat.txt'),
       StateError('kaputt'),
-      const BackupFolderError('content://privat'),
-      const GymBookOpenError('/data/privat.sqlite'),
-      const RoutingUnavailable('openrouteservice: https://example.com'),
-      const NoRouteFound('<html>'),
+      SqliteException(
+        extendedResultCode: 19,
+        message: 'UNIQUE constraint failed',
+        causingStatement: 'INSERT INTO meals VALUES (?)',
+        parametersToStatement: ['Privatwert'],
+      ),
     ]) {
       expect(userErrorText(error, _fallback), _fallback, reason: '${error.runtimeType}');
     }
@@ -70,6 +72,13 @@ void main() {
       const ZwoFormatException('M'): 'M',
       const TerrainUnavailable('N'): 'N',
       const WatchPackageTooLarge('O'): 'O',
+      const BackupFolderError('Ordner weg.'): 'Ordner weg.',
+      const GymBookOpenError('/data/privat.sqlite'): 'Die Datei ließ sich nicht öffnen. Ist es ein GymBook-Backup?',
+      const GymBookQueryError('no such table: ZEXERCISE'): 'Die Datei enthält kein GymBook-Protokoll.',
+      const RoutingUnavailable('Router gestört.'): 'Router gestört.',
+      const NoRouteFound('Kein Weg gefunden.'): 'Kein Weg gefunden.',
+      const AIClientError.http(429, 'Das KI-Kontingent ist gerade ausgeschöpft.'):
+          'Das KI-Kontingent ist gerade ausgeschöpft.',
       const HealthAccessDenied(): '${const HealthAccessDenied()}',
       const HealthNotEntitled(): '${const HealthNotEntitled()}',
     };
@@ -107,6 +116,18 @@ void main() {
       transport.send(HttpRequest(method: 'GET', url: Uri.parse('https://coach-ai.example.dev'))),
       throwsA(isA<HttpTransportException>().having((e) => e.message, 'message', 'Unbekannter Netzwerkfehler.')),
     );
+  });
+
+  test('früher gespeicherter Rohtext wird durch den allgemeinen Satz ersetzt', () {
+    for (final raw in [
+      'SqliteException(1): no such table',
+      'PlatformException(write, …)',
+      'FormatError: unexpected',
+      'ClientException: http://example.com',
+    ]) {
+      expect(storedErrorText(raw, 'Satz.'), 'Satz.', reason: raw);
+    }
+    expect(storedErrorText('Keine Verbindung zum Server.', 'Satz.'), 'Keine Verbindung zum Server.');
   });
 }
 

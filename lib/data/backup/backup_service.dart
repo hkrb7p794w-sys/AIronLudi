@@ -5,6 +5,7 @@ import 'package:coach_core/coach_core.dart';
 import 'package:drift/drift.dart';
 import 'package:path/path.dart' as p;
 
+import '../../ui/error_text.dart';
 import '../db/database.dart';
 import '../repositories/json_bytes.dart';
 import '../repositories/meal_repository.dart';
@@ -415,7 +416,10 @@ final class BackupService {
       await _settings.remove(SettingsKeys.backupLastError);
       return true;
     } on Object catch (error) {
-      await _settings.setString(SettingsKeys.backupLastError, '$error');
+      await _settings.setString(
+        SettingsKeys.backupLastError,
+        userErrorText(error, tr('Die Sicherung hat nicht geklappt. Prüfe den Ordner oder wähle ihn neu.')),
+      );
       return false;
     }
   }

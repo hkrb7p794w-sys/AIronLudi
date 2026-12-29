@@ -473,8 +473,6 @@ const accountEnglish = <String, String>{
   '{0} Kommentare': '{0} comments',
   'Dein Beitrag': 'Your post',
   'Werte werden geladen …': 'Loading values …',
-  'Die Werte des Trainings konnten nicht geladen werden ({0}). Prüfe die Verbindung.':
-      'The workout’s values couldn’t be loaded ({0}). Check your connection.',
   'Für diesen Beitrag hast du nur die Eckdaten geteilt.': 'You only shared the key facts for this post.',
   '{0} hat für dieses Training nur die Eckdaten geteilt. Alle Werte erscheinen bei Trainings, die mit einer aktuellen App-Version geteilt werden.': '{0} only shared the key facts for this workout. All values appear for workouts shared with a current app version.',
   ', gewählt': ', selected',
@@ -585,4 +583,6 @@ const accountEnglish = <String, String>{
       'The file couldn’t be read. Please choose the backup again.',
   'Der Speicher dieses Benutzers lässt sich nicht öffnen.': 'This user’s storage can’t be opened.',
   'Die Demo ließ sich nicht starten. Bitte erneut versuchen.': 'The demo couldn’t be started. Please try again.',
+  'Die Werte des Trainings konnten nicht geladen werden. {0}': 'The workout values couldn’t be loaded. {0}',
+  'Prüfe die Verbindung.': 'Check your connection.',
 };
