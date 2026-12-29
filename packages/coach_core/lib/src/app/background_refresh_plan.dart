@@ -5,7 +5,7 @@ import '../coach/sleep_coach.dart';
 /// einmalige Morgenaufgabe neben dem regelmäßigen Abruf). Das System entscheidet weiter selbst, ob und wann genau –
 /// aber es bekommt einen sinnvollen frühesten Zeitpunkt.
 ///
-/// Nachts zielt der Abruf auf den Morgen: kurz nach der Aufstehzeit (mit freien Tagen und
+/// Tagsüber alle zwei Stunden. Nachts zielt der Abruf auf den Morgen: kurz nach der Aufstehzeit (mit freien Tagen und
 /// gestelltem Wecker aus dem Schlaf-Coach), wenn die Uhr die Nacht übertragen hat. Vorher verbrauchte ein Abruf um 1 Uhr
 /// nur das Kontingent des Systems und brachte noch keinen Schlaf.
 abstract final class BackgroundRefreshPlan {
