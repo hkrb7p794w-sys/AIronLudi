@@ -101,7 +101,6 @@ const healthEnglish = <String, String>{
       'The connection dropped or the strap had no skin contact. Moisten the strap, put it on and measure again.',
   'Viele Schläge passten nicht zusammen – meist durch Bewegung. Ruhig liegen bleiben, normal atmen und neu messen.':
       'Many beats didn’t fit together – usually because of movement. Lie still, breathe normally and measure again.',
-  'Verbunden – Gurt anlegen': 'Connected – put on the strap',
   'Puls {0} bpm': 'Heart rate {0} bpm',
   'Verbindet …': 'Connecting …',
   'Verbindung unterbrochen, verbindet erneut …': 'Connection lost, reconnecting …',

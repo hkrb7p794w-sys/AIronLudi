@@ -31,3 +31,5 @@ Test oder Linter abfangen kann, gehört dorthin statt hierher.
 - 1× Zustand hing an der Uhrzeit und war nach der Rückkehr in die App veraltet (Kurze Wege, T6)
 - 1× Ampelfarbe als Textfarbe mit zu wenig Kontrast statt `AppColors.goodFill` bzw. Textfarbe (Kurze Wege, T4)
 - 1× Menü öffnete am Rand der Zeile, weil der Kontext der Zeile statt des Knopfs als Anker diente (Kurze Wege, T3)
+- 1× Test traf nur einen von zwei Zweigen einer Regel, die Übergabe eines Werts zwischen App und `coach_core` blieb unbelegt (Rampentest, T1)
+- 1× Schutzzweige gegen hängende Zustände (Fehler beim Neuaufbau, Zeitgrenze) ohne Test (Rampentest, T2)

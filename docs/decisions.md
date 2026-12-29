@@ -3101,7 +3101,8 @@ Nachtrag vom 12.12.2026 (weitere Schwächen):
 - **Click v2 nur rechts:** „+“ schaltet schwerer, „B“ leichter (Belegung wie BikeControl „nur rechts“). Die rechte
   Hälfte meldet ohne Freischaltung; die linke braucht etwa täglich die Zwift-App und ist deshalb nur Zugabe.
 - **FTP-Test:** Rampentest (5 min Einfahren, dann jede Minute 20 W mehr ab halber FTP, 80–200 W), FTP = 75 % der
-  besten Minute; endet, wenn die Trittfrequenz 10 s unter 50 U/min fällt. „FTP übernehmen“ schreibt im Saisonplan den
+  besten Minute; endet, wenn die Trittfrequenz 10 s unter 50 U/min fällt (abgelöst am 27.12.2026, siehe „FTP-Rampentest
+  endet erst bei eingebrochener Leistung“). „FTP übernehmen“ schreibt im Saisonplan den
   Testwert (`TestKind.ftp`, mit Verlauf), sonst die Schwelle des Ausdauerplans.
 - **Einheiten:** Im Saisonplan die Zwift-Einheit der Woche (die Ramp-Woche startet den eigenen Test), sonst die
   offenen Rad-Einheiten der nächsten 7 Tage aus dem Ausdauerplan; Watt aus der FTP (ohne FTP 200 W).
@@ -5656,3 +5657,32 @@ schaltet dort Anmeldung per Benutzername, App-Token und einen Schalter für das 
 - **Schutz:** Tagesdeckel für alle und je Anschluss (IPv6 je /48), gespeichert nur als Hash mit täglich neuem Zufallswert.
 - **Private App und Testversion** nutzen die Dienste weiter direkt.
 - **Quellenangaben** auf Karten laufen über `MapAttributionLabel` und müssen bei jeder Schriftgröße ganz lesbar sein.
+
+## 2026-12-27 – FTP-Rampentest endet erst bei eingebrochener Leistung
+
+- **Anlass:** Rückmeldung vom 27.12.2026: Der Test war nach etwa 6 Minuten zu Ende und zeigte 68 W.
+- **Ursache:** Den Abbruch entschied allein die Trittfrequenz, und eine fehlende zählte als 0. Ohne verwertbare
+  Trittfrequenz endete der Test nach der ersten Stufe; 68 W sind 75 % dieser Stufe (90 W).
+- **Abbruch jetzt nach Leistung:** zehn Sekunden in Folge unter 10 W, oder unter der halben Zielleistung und dabei ohne
+  Trittfrequenz bzw. unter 50 U/min. Ohne gemessene Leistung (Verbindung weg) endet der Test nicht von selbst.
+- **Kein Wert statt eines falschen:** Eine FTP gibt es erst ab drei Stufen (180 s mit Leistung nach dem Einfahren).
+- **Kleine FTP:** Unter 150 W beginnt die Rampe bei halber FTP (mindestens 50 W) und steigt um 10 W je Minute, sonst wäre
+  der Test nach wenigen Stufen vorbei.
+- **Grenze:** Wer nach dem Aufgeben mit 50 U/min oder mehr locker weitertritt, beendet den Test selbst, ebenso, wenn der
+  Trainer im Stand gar keine Werte mehr sendet.
+- **Abweichung von Swift:** keine Vorlage in Coach-App.
+
+## 2026-12-27 – Pulssender: verbunden, aber ohne Messung
+
+- **Anlass:** Rückmeldung vom 27.12.2026: Der Forerunner stand auf „Verbunden – wartet auf Puls (Gurt anlegen)“, es kam
+  kein Puls. Ein WHOOP funktionierte am selben Telefon.
+- **Lücke im Code:** Nach dem Verbinden prüfte die App nie, ob Messungen kommen. Warum die Uhr schwieg, ist am Gerät nicht
+  nachgestellt; am ehesten lief „Herzfrequenz übertragen“ nicht.
+- **Lösung:** Kommt 10 s lang nichts, verbindet die App neu, danach alle 30 s, solange eine Ansicht den Puls braucht. Bis zur
+  ersten Messung steht „Das Gerät sendet keinen Puls“ da. Die Texte unterscheiden Uhr und Gurt, auf
+  den Seiten „Pulssender“ und HRV-Messung gleich. „Erneut versuchen“ verbindet dort sofort neu.
+- **Hautkontakt:** Meldet eine Garmin-Uhr einen plausiblen Puls und zugleich „kein Hautkontakt“, gilt der Puls. Bei
+  Brustgurten nicht, denn dort ist der Wert dann oft veraltet.
+- **Trennen und neu verbinden:** Ein neues Verbinden wartet ein laufendes Trennen ab, höchstens 5 s. Bisher konnte der
+  Stand hängen bleiben, wenn eine Ansicht zu- und die nächste sofort aufging.
+- **Abweichung von Swift:** keine Vorlage in Coach-App.

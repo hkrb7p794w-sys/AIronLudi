@@ -20,6 +20,10 @@ class FakeHeartRateTransport implements HeartRateTransport {
   final connectedIds = <String>[];
   bool scanning = false;
   FakeHeartRateLink? link;
+  Duration connectDelay = Duration.zero;
+  Duration closeDelay = Duration.zero;
+  final _links = <FakeHeartRateLink>[];
+  bool connectedWhileClosing = false;
 
   // Synchron: ein Ereignis gilt sofort, dann zeichnet schon das nächste `pump()` die Änderung.
   final _availability = StreamController<BleAvailability>.broadcast(sync: true);
@@ -61,20 +65,26 @@ class FakeHeartRateTransport implements HeartRateTransport {
   @override
   Future<HeartRateLink> connect(String id, {required Duration timeout}) async {
     connectedIds.add(id);
+    if (_links.any((link) => link.isClosing)) connectedWhileClosing = true;
     if (failConnects > 0) {
       failConnects -= 1;
       throw StateError('Pulssender nicht erreichbar');
     }
     if (serviceMissing) throw const HeartRateServiceMissing();
-    return link = FakeHeartRateLink();
+    if (connectDelay > Duration.zero) await Future<void>.delayed(connectDelay);
+    _links.add(link = FakeHeartRateLink(closeDelay: closeDelay));
+    return link!;
   }
 }
 
 class FakeHeartRateLink implements HeartRateLink {
+  FakeHeartRateLink({this.closeDelay = Duration.zero});
+
+  Duration closeDelay;
+  bool isClosing = false;
   final _values = StreamController<List<int>>.broadcast(sync: true);
   final _connection = StreamController<bool>.broadcast(sync: true);
   bool closed = false;
-  Duration? closeDelay;
 
   /// Messung mit 8-Bit-Puls; `contact: false` meldet fehlenden Hautkontakt; [rr] RR-Intervalle in 1/1024 s.
   void beat(int bpm, {bool? contact, List<int> rr = const []}) => _values.add([
@@ -93,7 +103,11 @@ class FakeHeartRateLink implements HeartRateLink {
 
   @override
   Future<void> close() async {
-    if (closeDelay case final delay?) await Future<void>.delayed(delay);
+    if (closeDelay > Duration.zero) {
+      isClosing = true;
+      await Future<void>.delayed(closeDelay);
+      isClosing = false;
+    }
     closed = true;
   }
 }

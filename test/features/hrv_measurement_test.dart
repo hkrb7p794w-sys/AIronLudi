@@ -19,7 +19,11 @@ void main() {
   late FakeHeartRateTransport transport;
   late DateTime now;
 
-  Future<ProviderContainer> open(WidgetTester tester, {bool paired = true}) async {
+  Future<ProviderContainer> open(
+    WidgetTester tester, {
+    bool paired = true,
+    PairedHeartRateSensor sensor = const PairedHeartRateSensor(id: 'AA:01', name: 'HRM-Pro'),
+  }) async {
     transport = FakeHeartRateTransport();
     now = DateTime(2026, 12, 11, 7);
     tester.view.physicalSize = const Size(1170, 2532);
@@ -42,10 +46,7 @@ void main() {
       ),
     ) as UncontrolledProviderScope;
     if (paired) {
-      root.container
-          .read(settingsStoreProvider)
-          .setJson(SettingsKeys.heartRateSensor, const PairedHeartRateSensor(id: 'AA:01', name: 'HRM-Pro').toJson())
-          .ignore();
+      root.container.read(settingsStoreProvider).setJson(SettingsKeys.heartRateSensor, sensor.toJson()).ignore();
     }
     await tester.pumpWidget(root);
     await tester.pumpAndSettle();
@@ -89,6 +90,76 @@ void main() {
     await pop(tester);
   });
 
+  testWidgets('schweigender Brustgurt: Rat beginnt mit dem Gurt, „Erneut versuchen“ verbindet sofort neu', (
+    tester,
+  ) async {
+    await open(tester);
+    await push(tester, const HrvMeasurementScreen());
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump();
+    expect(find.textContaining(RegExp(r'^Brustgurt anfeuchten und anlegen\.')), findsOneWidget);
+    expect(transport.connectedIds, hasLength(2));
+
+    final retry = find.widgetWithText(ListTile, 'Erneut versuchen');
+    expect(tester.widget<ListTile>(retry).enabled, isTrue);
+    transport.connectDelay = const Duration(seconds: 1);
+    await tester.tap(retry);
+    await tester.pump();
+    expect(transport.connectedIds, hasLength(3));
+    expect(tester.widget<ListTile>(retry).enabled, isFalse);
+    expect(find.text('Verbindet neu …'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(tester.widget<ListTile>(retry).enabled, isTrue);
+    await pop(tester);
+  });
+
+  testWidgets('Brustgurt nicht erreichbar: „Erneut versuchen“ bleibt gesperrt, solange die App selbst sucht', (
+    tester,
+  ) async {
+    await open(tester);
+    transport.failConnects = 100;
+    await push(tester, const HrvMeasurementScreen());
+    for (final seconds in [2, 5, 10]) {
+      await tester.pump(Duration(seconds: seconds));
+      await tester.pump();
+    }
+    expect(find.text('Pulssender nicht erreichbar'), findsOneWidget);
+    expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'Erneut versuchen')).enabled, isFalse);
+    await pop(tester);
+  });
+
+  testWidgets('Erlaubnis fehlt: „Erneut versuchen“ geht auch, während noch nach Sendern gesucht wird', (tester) async {
+    final container = await open(tester);
+    final monitor = container.read(heartRateMonitorProvider);
+    await monitor.scan();
+    transport.permissionGranted = false;
+    await push(tester, const HrvMeasurementScreen());
+    expect(monitor.isScanning, isTrue);
+    expect(find.text('Keine Erlaubnis für Bluetooth'), findsOneWidget);
+    expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'Erneut versuchen')).enabled, isTrue);
+    await monitor.stopScan();
+    await pop(tester);
+  });
+
+  testWidgets('Garmin-Uhr: Statuszeile passt zur Uhr, nirgends „Gurt anlegen“', (tester) async {
+    await open(
+      tester,
+      sensor: const PairedHeartRateSensor(id: 'AA:02', name: 'Forerunner 265'),
+    );
+    await push(tester, const HrvMeasurementScreen());
+    expect(find.text('Verbunden – wartet auf Puls'), findsOneWidget);
+    expect(find.textContaining('Gurt anlegen'), findsNothing);
+    transport.link!.beat(0);
+    await tester.pump();
+    expect(find.text('Verbunden – die Uhr misst noch keinen Puls'), findsOneWidget);
+    expect(find.textContaining('Gurt anlegen'), findsNothing);
+    transport.link!.beat(60);
+    await tester.pump();
+    expect(find.text('Puls 60 bpm'), findsOneWidget);
+    await pop(tester);
+  });
+
   testWidgets('Messung: Start erst mit Puls, 2 Minuten, Ergebnis gespeichert', (tester) async {
     final semantics = tester.ensureSemantics();
     final container = await open(tester);
@@ -98,7 +169,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HrvMeasurementScreen), findsOneWidget);
     expect(transport.connectedIds, ['AA:01']);
-    expect(find.text('Verbunden – Gurt anlegen'), findsOneWidget);
+    expect(find.text('Verbunden – wartet auf Puls'), findsOneWidget);
     expect(startButton(tester).onPressed, isNull, reason: 'ohne Puls kein Start');
 
     transport.link!.beat(60, rr: const [1024]);
