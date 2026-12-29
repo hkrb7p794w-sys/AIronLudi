@@ -1,7 +1,7 @@
 # Spec: Wesentlich bessere Grafik der 3D-Fahrt in AIronQuads
 
 Stand: 2026-12-28
-Geprüft: 2026-12-29 (07df31f75f)
+Geprüft: 2026-12-29 (2de206a547)
 
 ## Ziel
 
@@ -113,11 +113,12 @@ Richtung zu Bildpunkt, Stichproben der Exporte (`MeshPhysicalMaterial`, `Data3DT
 ### T2: Berechneter Himmel mit plastischen Wolken
 
 - **Status:** in Arbeit
+- **Verbrauch:** 340042
 - **Abhängig von:** T1
 - **UI:** ja
 - **Modell:** sonnet
 - **Umfang:** normal
-- **Dateien:** `assets/map3d/sky.js`, `assets/map3d/stage.js`, `assets/map3d/ride.html`, `tool/map3d/sky.test.mjs`
+- **Dateien:** `assets/map3d/sky.js`, `assets/map3d/stage.js`, `assets/map3d/ride.html`, `tool/map3d/sky.test.mjs`, `tool/map3d/stage.test.mjs`, `tool/map3d/shots.mjs`
 
 **Ziel:** Der Himmel ist hell um die Sonne, tiefblau oben, dunstig am Horizont und trägt Wolken mit Licht- und Schattenseite.
 
@@ -142,7 +143,7 @@ zurück, Nord ohne Naht.
 ### T3: Wasser mit Wellen, Spiegelung und Ufer
 
 - **Status:** in Arbeit
-- **Verbrauch:** 310939
+- **Verbrauch:** 544359
 - **Abhängig von:** T1
 - **UI:** ja
 - **Modell:** sonnet
@@ -201,7 +202,7 @@ gemeinsamen Rand zweier Kacheln, fehlende Daten.
 ### T5: Häuser, Bäume und Gras mit Material und Schatten
 
 - **Status:** in Arbeit
-- **Verbrauch:** 330249
+- **Verbrauch:** 761900
 - **Abhängig von:** T1
 - **UI:** ja
 - **Modell:** sonnet
