@@ -537,3 +537,17 @@ test('Ein ausgeblendetes nahes Haus kehrt nach dem Nachholen eines anderen zurü
   world.build(houses);
   assert.equal(standing(homes(), true), first + caught);
 });
+
+test('Umbauen, Nachholen und Ausblenden legen keine neuen Globalen an', () => {
+  const { own, world, frame } = stageWorld();
+  clock(own, 0);
+  const houses = [block(5, 20), block(150, 5)];
+  const before = Object.getOwnPropertyNames(own);
+  towards(world, 0, 0, 0);
+  world.build(houses);
+  world.build([houses[1]]);
+  towards(world, 100, 0, 90);
+  world.build(houses);
+  frame();
+  assert.deepEqual(Object.getOwnPropertyNames(own), before);
+});

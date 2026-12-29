@@ -720,7 +720,7 @@
     if (!built || built.site !== anchor) return;
     const { x, y } = me.group.position;
     if (Math.hypot(x - built.x, y - built.y) < CATCH_UP_EVERY) return;
-    pending = built.x === Infinity, due = [];
+    const pending = built.x === Infinity, due = [];
     Object.assign(built, { x, y });
     for (const [house, { ring, spans }] of built.records) {
       if (spans.length && spans[0][0] >= PER_SET && closeBy(ring)) due.push([Math.min(...ring.map((p) => Math.hypot(p[0] - x, p[1] - y))), house]);
