@@ -47,6 +47,7 @@ Abständen nach, holt die Werte vor allem anderen und zeigt, wie die Aktualisier
 ### T1: Der Plan fasst morgens alle 30 Minuten nach, bis die Nacht da ist
 
 - **Status:** in Arbeit
+- **Verbrauch:** 146931
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** sonnet
