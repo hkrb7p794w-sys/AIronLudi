@@ -568,7 +568,7 @@
     scene.add(mesh);
     return mesh;
   }));
-  const PER_SET = FACADES.length + 2, FEW_NEWCOMERS = 40;
+  const PER_SET = FACADES.length + 2, FEW_NEWCOMERS = 40, CATCH_UP_EVERY = 20, CATCH_UP_BUDGET = 2;
 
   let map, renderer, anchor = null, height = () => 0, stale = true, built = null, heading = 0;
   const shadowAt = new T.Vector3();
@@ -641,20 +641,19 @@
 
   /// Häuser mit Fenstern; rechteckige bis 13 m Höhe bekommen ein Satteldach, alle anderen ein Flachdach.
   function place(house, sets, near) {
-    const ring = house.polygon[0].slice(0, -1).map((p) => meters(p[0], p[1]));
-    if (ring.length < 3) return [];
+    const ring = house.polygon[0].slice(0, -1).map((p) => meters(p[0], p[1])), spans = [];
+    if (ring.length < 3) return { ring, spans };
     let twice = 0;
     for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length]; twice += p[0] * q[1] - q[0] * p[1]; }
-    if (Math.abs(twice) < 12) return [];
+    if (Math.abs(twice) < 12) return { ring, spans };
     const some = Math.ceil(ring.length / 6);
     let base = Infinity;
     for (let i = 0; i < house.polygon[0].length; i += some) base = Math.min(base, ground(house.polygon[0][i][0], house.polygon[0][i][1]));
     const low = base + (house.properties.render_min_height || 0) - (house.properties.render_min_height ? 0 : 0.8);
     const far = near || closeBy(ring) ? 0 : 1, shapes = shapesOf(sets[far]), from = shapes.map((shape) => shape.position.length);
     shell({ ring, base, low, height: house.height, seed: houseSeed(...house.polygon[0][0]), wall: house.wall, roof: house.roof, dark, simple: far === 1 }, sets[far]);
-    const spans = [];
     shapes.forEach((shape, i) => { if (shape.position.length > from[i]) spans.push([far * PER_SET + i, from[i], shape.position.length]); });
-    return spans;
+    return { ring, spans };
   }
 
   function upload(index, shape) {
@@ -677,23 +676,60 @@
   }
 
   function rebuild(houses) {
-    const sets = [blank(), blank()], records = new Map();
-    for (const house of houses) records.set(house, { spans: place(house, sets), shown: true });
+    const sets = [blank(), blank()], records = new Map(), { x, y } = me.group.position;
+    for (const house of houses) records.set(house, { ...place(house, sets), shown: true });
     sets.flatMap(shapesOf).forEach((shape, i) => upload(i, shape));
-    built = { site: anchor, records, detail: sets[0] };
+    built = { site: anchor, records, x, y };
     stale = true;
   }
 
-  function admit(newcomers) {
-    const grown = new Set();
-    for (const house of newcomers) {
-      const spans = place(house, [built.detail], true);
-      spans.forEach(([index]) => grown.add(index));
-      built.records.set(house, { spans, shown: true });
+  const joined = (first, second) => {
+    const all = new Float32Array(first.length + second.length);
+    all.set(first);
+    all.set(second, first.length);
+    return all;
+  };
+
+  function grow(index, shape) {
+    const mesh = homes[index], old = mesh.geometry, added = shape.build(), geometry = new T.BufferGeometry();
+    for (const [name, attribute] of Object.entries(added.attributes)) geometry.setAttribute(name, new T.BufferAttribute(joined(old.attributes[name].array, attribute.array), attribute.itemSize));
+    mesh.userData.original = joined(mesh.userData.original, added.attributes.position.array);
+    mesh.geometry = geometry;
+    mesh.visible = true;
+    old.dispose();
+  }
+
+  function admit(houses, until = Infinity) {
+    const detail = blank(), placed = [];
+    for (const house of houses) {
+      placed.push([house, place(house, [detail], true)]);
+      if (performance.now() >= until) break;
     }
-    for (const index of grown) upload(index, shapesOf(built.detail)[index]);
-    for (const record of built.records.values()) if (!record.shown && record.spans.some(([index]) => grown.has(index))) show(record, false);
+    const offsets = homes.slice(0, PER_SET).map((mesh) => mesh.geometry.attributes.position.array.length);
+    shapesOf(detail).forEach((shape, i) => { if (shape.triangles) grow(i, shape); });
+    for (const [house, { ring, spans }] of placed) {
+      const before = built.records.get(house), record = { ring, spans: spans.map(([i, from, to]) => [i, from + offsets[i], to + offsets[i]]), shown: true };
+      if (before && !before.shown) show(record, false);
+      if (before) show(before, false);
+      built.records.set(house, record);
+    }
     stale = true;
+    return placed.length;
+  }
+
+  function catchUp() {
+    if (!built || built.site !== anchor) return;
+    const { x, y } = me.group.position;
+    if (Math.hypot(x - built.x, y - built.y) < CATCH_UP_EVERY) return;
+    const until = performance.now() + CATCH_UP_BUDGET, due = [];
+    Object.assign(built, { x, y });
+    for (const [house, { ring, spans }] of built.records) {
+      if (spans.length && spans[0][0] >= PER_SET && closeBy(ring)) due.push([Math.min(...ring.map((p) => Math.hypot(p[0] - x, p[1] - y))), house]);
+    }
+    if (!due.length) return;
+    due.sort((a, b) => a[0] - b[0]);
+    const done = admit(due.map(([, house]) => house), until);
+    if (done < due.length) built.x = Infinity;
   }
 
   function build(houses) {
@@ -758,6 +794,7 @@
       if (!anchor) return;
       heading = (at.bearing * Math.PI) / 180;
       seatOn(me, at, 1.3);
+      catchUp();
       me.body.rotation.y = lean;
       me.pedal(angle);
       for (const wheel of me.wheels) wheel.rotation.x = -rolled / 0.34;

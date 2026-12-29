@@ -405,3 +405,91 @@ test('Die Dachziegel haben ein Relief, auf dem Dach und im Bild', () => {
   const roof = homes().find((mesh) => mesh.visible && mesh.castShadow && !mesh.material.metalnessMap && mesh.material.normalMap.image.width === 128);
   assert.deepEqual(Array.from(roof.material.normalMap.image.data), Array.from(normal));
 });
+
+const towards = (world, east, north, bearing) => world.ride({ lng: 8 + east, lat: 50 + north, bearing }, 0, 0, 0);
+const triangles = (meshes, near) => meshes.filter((mesh) => mesh.castShadow === near).reduce((total, mesh) => total + corners(mesh), 0);
+const standing = (meshes, near) => snapshot(meshes.filter((mesh) => mesh.castShadow === near)).reduce((total, list) => total + list.length / 9 - flattened(list), 0);
+const clock = (context, step) => {
+  let now = 0;
+  context.performance = { now: () => (now += step) };
+};
+
+test('Nach dem Abbiegen bekommen die Häuser neben dem Fahrer die volle Fassung', () => {
+  const { own, world, homes, frame, renderer } = stageWorld();
+  clock(own, 0);
+  const houses = [block(5, 20), block(150, 5), block(170, -15)];
+  towards(world, 0, 0, 0);
+  world.build(houses);
+  frame();
+  const meshes = homes(), far = standing(meshes, false), near = triangles(meshes, true);
+  assert.ok(far > 0);
+  towards(world, 10, 0, 90);
+  assert.equal(triangles(homes(), true), near);
+  let updates = 0;
+  renderer.shadowMap.render = function () { if (this.needsUpdate) updates++; this.needsUpdate = false; };
+  towards(world, 100, 0, 90);
+  frame();
+  assert.equal(updates, 1);
+  assert.ok(triangles(homes(), true) > near + 100);
+  assert.equal(standing(homes(), false), 0);
+  const upgraded = standing(homes(), true), geometries = homes().map((mesh) => mesh.geometry);
+  world.build([houses[0], houses[2]]);
+  assert.ok(standing(homes(), true) < upgraded - 50);
+  assert.equal(standing(homes(), false), 0);
+  world.build(houses);
+  assert.equal(standing(homes(), true), upgraded);
+  assert.equal(standing(homes(), false), 0);
+  assert.ok(homes().every((mesh, i) => mesh.geometry === geometries[i]));
+});
+
+test('Ein ausgeblendetes Haus bleibt beim Nachholen ausgeblendet und kommt in der vollen Fassung zurück', () => {
+  const { own, world, homes } = stageWorld();
+  clock(own, 0);
+  const houses = [block(5, 20), block(150, 5)];
+  towards(world, 0, 0, 0);
+  world.build(houses);
+  const before = standing(homes(), true);
+  world.build([houses[0]]);
+  towards(world, 100, 0, 90);
+  assert.equal(standing(homes(), true), before);
+  assert.equal(standing(homes(), false), 0);
+  world.build(houses);
+  assert.ok(standing(homes(), true) > before + 50);
+  assert.equal(standing(homes(), false), 0);
+});
+
+test('Reicht die Zeit nicht, kommt das nächste Haus zuerst und der Rest beim folgenden Schritt', () => {
+  const { own, world, homes } = stageWorld();
+  clock(own, 5);
+  towards(world, 0, 0, 0);
+  world.build([block(5, 20), block(185, 0), block(150, 0)]);
+  const meshes = () => homes().filter((mesh) => mesh.castShadow);
+  const beyond = (from) => snapshot(meshes()).flat().some((value, i, all) => i % 3 === 0 && value > from && value < from + 11 && all[i + 1] < 12);
+  towards(world, 100, 0, 90);
+  assert.deepEqual([beyond(149), beyond(184)], [true, false]);
+  towards(world, 101, 0, 90);
+  assert.deepEqual([beyond(149), beyond(184)], [true, true]);
+});
+
+test('Beim Nachbauen bleibt ein ausgeblendetes Haus ausgeblendet', () => {
+  const { world, homes } = stageWorld();
+  const [a, b, c] = [block(5, 20), block(-20, 40), block(9, 60)];
+  world.build([a, c]);
+  world.build([c]);
+  const hidden = standing(homes(), true);
+  world.build([b, c]);
+  const fresh = stageWorld();
+  fresh.world.build([b, c]);
+  assert.ok(standing(homes(), true) > hidden);
+  assert.equal(standing(homes(), true), standing(fresh.homes(), true));
+});
+
+test('Nach einem neuen Bezugspunkt bleibt von der alten Geometrie nichts, auch bei wenigen Häusern', () => {
+  const { world, homes, site } = stageWorld();
+  world.build([block(5, 20), block(-20, 40)]);
+  world.settle(site());
+  world.build([block(9, 60)]);
+  const fresh = stageWorld();
+  fresh.world.build([block(9, 60)]);
+  assert.equal(triangles(homes(), true), triangles(fresh.homes(), true));
+});
