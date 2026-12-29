@@ -202,7 +202,7 @@ gemeinsamen Rand zweier Kacheln, fehlende Daten.
 
 ### T5: Häuser, Bäume und Gras mit Material und Schatten
 
-- **Status:** in Arbeit
+- **Status:** erledigt
 - **Verbrauch:** 1970597
 - **Abhängig von:** T1
 - **UI:** ja
