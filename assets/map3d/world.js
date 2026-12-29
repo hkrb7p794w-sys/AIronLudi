@@ -2,19 +2,40 @@
 (() => {
   const random = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
-  const rgb = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+  const known = new Map();
+  const rgb = (hex) => {
+    let value = known.get(hex);
+    if (!value) { const c = new THREE.Color(hex); known.set(hex, value = [c.r, c.g, c.b]); }
+    return value;
+  };
+  const NO_UV = [[0, 0], [0, 0], [0, 0]];
+  const turned = (a, b, c, normal) => ((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])) * normal[0]
+    + ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])) * normal[1]
+    + ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) * normal[2] < 0;
   const shaded = (color, factor) => color.map((value) => value * factor);
   const clamp = (value) => Math.min(1, Math.max(0, value));
 
   /// Sammelt Flächen mit Farbe, Richtung und Texturlage zu einem Netz.
   class Shape {
     position = []; normal = []; color = []; uv = []; lamp = [];
-    tri(points, normals, color, uvs = [[0, 0], [0, 0], [0, 0]], lamp = 0) {
-      points.forEach((p, i) => { this.position.push(...p); this.normal.push(...(normals[i] || normals[0])); this.color.push(...(color.length === 3 && color[0].length ? color[i] : color)); this.uv.push(...uvs[i]); this.lamp.push(lamp); });
+    vertex(p, n, c, t, lamp) {
+      this.position.push(p[0], p[1], p[2]);
+      this.normal.push(n[0], n[1], n[2]);
+      this.color.push(c[0], c[1], c[2]);
+      this.uv.push(t[0], t[1]);
+      this.lamp.push(lamp);
+    }
+    tri(points, normals, color, uvs = NO_UV, lamp = 0) {
+      for (let i = 0; i < 3; i++) this.vertex(points[i], normals[i] || normals[0], color, uvs[i], lamp);
     }
     quad(a, b, c, d, normal, color, uv = [[0, 0], [1, 0], [1, 1], [0, 1]], lamp = 0) {
-      this.tri([a, b, c], [normal], color, [uv[0], uv[1], uv[2]], lamp);
-      this.tri([a, c, d], [normal], color, [uv[0], uv[2], uv[3]], lamp);
+      const back = turned(a, b, c, normal), second = back ? d : b, fourth = back ? b : d, u = uv[back ? 3 : 1], w = uv[back ? 1 : 3];
+      this.vertex(a, normal, color, uv[0], lamp);
+      this.vertex(second, normal, color, u, lamp);
+      this.vertex(c, normal, color, uv[2], lamp);
+      this.vertex(a, normal, color, uv[0], lamp);
+      this.vertex(c, normal, color, uv[2], lamp);
+      this.vertex(fourth, normal, color, w, lamp);
     }
     get triangles() { return this.position.length / 9; }
     build() {
@@ -46,8 +67,10 @@
     return rgb(wall);
   }
 
-  function shell(house, into = { walls: FACADES.map(() => new Shape()), roofs: new Shape(), stone: new Shape() }) {
-    const { dark, seed } = house, ring = [...house.ring];
+  const blank = () => ({ walls: FACADES.map(() => new Shape()), roofs: new Shape(), stone: new Shape() });
+
+  function shell(house, into = blank()) {
+    const { dark, seed, simple } = house, ring = [...house.ring];
     let area = 0;
     ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; area += p[0] * q[1] - q[0] * p[1]; });
     if (area < 0) ring.reverse();
@@ -58,17 +81,25 @@
     let u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs), a = ex, b = ey;
     if (u1 - u0 < v1 - v0) { [u0, u1, v0, v1] = [v0, v1, -u1, -u0]; a = ey; b = [-ex[0], -ex[1]]; }
     const wide = v1 - v0, pitched = area > 0.78 * (u1 - u0) * wide && house.height <= 13 && wide < 16 && area > 25, rise = pitched ? Math.min(4.2, wide * 0.38) : 0;
-    const { base, low } = house, top = base + Math.max(2.6, house.height - rise * 0.8), tall = top - base;
+    const { base, low } = house, raised = low > base, floor0 = raised ? low : base, top = raised ? Math.max(low + 0.6, base + house.height - rise * 0.8) : base + Math.max(2.6, house.height - rise * 0.8), tall = top - floor0;
     const kind = facadeKind(house.height, seed), walls = into.walls[kind], { roofs, stone } = into;
-    const tint = wallTint(kind, house.wall, seed, dark), cover = rgb(house.roof), plan = openings(ring, seed);
+    const tint = wallTint(kind, house.wall, seed, dark), cover = rgb(house.roof);
     const plinth = rgb(dark ? '#3a3835' : '#8f877c'), trim = rgb(dark ? '#4a4a48' : '#d9d4c8'), board = rgb(dark ? '#2a221c' : '#6e5646');
-    const ground = tall <= FLOOR + 1.2 ? tall : FLOOR + 0.1;
+    const ground = raised ? 0 : tall <= FLOOR + 1.2 ? tall : FLOOR + 0.1;
+    let plan;
     const floors = ground < tall ? Math.min(MOST_FLOORS, Math.max(1, Math.round((tall - ground) / FLOOR))) : 0;
 
     const edge = (p, q, index, peak) => {
       const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (length < 0.2) return;
-      const normal = [(q[1] - p[1]) / length, -(q[0] - p[0]) / length, 0], { bays: count, door } = plan[index];
+      const normal = [(q[1] - p[1]) / length, -(q[0] - p[0]) / length, 0];
+      if (simple) {
+        const count = bays(length), shift = Math.floor(random(seed, index + 11) * 50), across = count || 0.18, storeys = Math.max(1, Math.round(tall / FLOOR)), v0 = ((low - floor0) / tall) * storeys;
+        walls.quad([p[0], p[1], low], [q[0], q[1], low], [q[0], q[1], top], [p[0], p[1], top], normal, tint, [[shift, v0], [shift + across, v0], [shift + across, storeys], [shift, storeys]], Math.floor(random(seed * 97 + index, 1) * 997));
+        if (peak) walls.tri([[p[0], p[1], top], [q[0], q[1], top], peak], [normal], tint, [[0, 0], [0.18, 0], [0.09, 0.18]]);
+        return;
+      }
+      const { bays: count, door } = plan[index];
       const along = (t, z, out = 0) => [p[0] + ((q[0] - p[0]) * t) / length + normal[0] * out, p[1] + ((q[1] - p[1]) * t) / length + normal[1] * out, z];
       const panel = (from, to, z0, z1, uv, lamp = 0, out = 0, shape = walls, color = tint) => shape.quad(along(from, z0, out), along(to, z0, out), along(to, z1, out), along(from, z1, out), normal, color, uv, lamp);
       const plinthed = (from, to) => {
@@ -80,6 +111,9 @@
       let floorLamp = 1;
       if (!count) {
         panel(0, length, low, top, strip(PLAIN, 0, length / BAY));
+      } else if (raised) {
+        const shift = Math.floor(random(seed, index + 11) * 50), step = tall / floors;
+        for (let floor = 0; floor < floors; floor++) panel(0, length, floor0 + floor * step, floor0 + (floor + 1) * step, strip(UPPER, shift, shift + count), lamp());
       } else {
         const bay = length / count, shift = Math.floor(random(seed, index + 11) * 50), foot = base + Math.min(SOCLE, ground * 0.2);
         const run = (from, to) => { if (to > from) panel(from * bay, to * bay, foot, base + ground, strip(GROUND, shift + from, shift + to), lamp()); };
@@ -107,10 +141,7 @@
     if (pitched) {
       const at = (u, w) => [a[0] * u + b[0] * w, a[1] * u + b[1] * w], mid = (v0 + v1) / 2, over = 0.45, drop = (rise / (wide / 2)) * over;
       const c = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], ridge = [[...at(u0, mid), top + rise], [...at(u1, mid), top + rise]];
-      const sides = c.map((p) => ring.reduce((best, _, i) => { const q = ring[(i + 1) % ring.length]; const d = Math.hypot(ring[i][0] - p[0], ring[i][1] - p[1]) + Math.hypot(q[0] - p[0], q[1] - p[1]); return d < best[0] ? [d, i] : best; }, [Infinity, 0])[1]);
-      const front = plan.findIndex((side) => side.door >= 0), boxed = c.map((p, i) => ({ ...plan[sides[i]], bays: bays(Math.hypot(c[(i + 1) % 4][0] - p[0], c[(i + 1) % 4][1] - p[1])) }));
-      boxed.forEach((side, i) => { side.door = front >= 0 && i === 0 ? Math.floor(random(seed, 5) * side.bays) : -1; });
-      plan.splice(0, plan.length, ...boxed);
+      plan = simple ? null : openings(c, seed);
       edge(c[0], c[1], 0); edge(c[1], c[2], 1, ridge[1]); edge(c[2], c[3], 2); edge(c[3], c[0], 3, ridge[0]);
       const r0 = [...at(u0 - over, mid), top + rise + 0.08], r1 = [...at(u1 + over, mid), top + rise + 0.08], slope = Math.hypot(rise, wide / 2), n = (u1 - u0) / 2.4, m = slope / 1.6;
       const lower = (p, by) => [p[0], p[1], p[2] - by];
@@ -118,6 +149,7 @@
         const eave = side < 0 ? v0 - over : v1 + over, e0 = [...at(u0 - over, eave), top - drop + 0.08], e1 = [...at(u1 + over, eave), top - drop + 0.08];
         const normal = unit([b[0] * side * rise, b[1] * side * rise, wide / 2]), outward = [b[0] * side, b[1] * side, 0];
         if (side < 0) roofs.quad(e0, e1, r1, r0, normal, cover, [[0, 0], [n, 0], [n, m], [0, m]]); else roofs.quad(e1, e0, r0, r1, normal, cover, [[0, 0], [n, 0], [n, m], [0, m]]);
+        if (simple) continue;
         stone.quad(lower(e0, 0.2), lower(e1, 0.2), e1, e0, outward, board, [[0, 0], [n, 0], [n, 0.1], [0, 0.1]]);
         stone.quad(lower(e0, 0.2), lower(r0, 0.2), r0, e0, [-a[0], -a[1], 0], board, [[0, 0], [m, 0], [m, 0.1], [0, 0.1]]);
         stone.quad(lower(e1, 0.2), lower(r1, 0.2), r1, e1, [a[0], a[1], 0], board, [[0, 0], [m, 0], [m, 0.1], [0, 0.1]]);
@@ -125,17 +157,19 @@
         const crest = (end) => [end[0], end[1], end[2] + 0.09];
         roofs.quad(lip(r0), lip(r1), crest(r1), crest(r0), normal, shaded(cover, 0.75), [[0, 0], [n, 0], [n, 0.2], [0, 0.2]]);
       }
-      chimney = true;
+      chimney = !simple;
+      if (simple) return { kind, pitched, chimney, plan, ...into };
       const u = u0 + (u1 - u0) * (random(seed, 21) < 0.5 ? 0.25 : 0.72), w = mid + (random(seed, 22) < 0.5 ? -1 : 1) * wide * 0.16, half = 0.32;
       const foot = top + rise * (1 - Math.abs(w - mid) / (wide / 2)) - 0.25, head = top + rise + 0.55, soot = rgb(dark ? '#3c2b25' : random(seed, 23) < 0.6 ? '#9b5a47' : '#a8a29a');
       const box = [at(u - half, w - half), at(u + half, w - half), at(u + half, w + half), at(u - half, w + half)];
       box.forEach((p, i) => { const q = box[(i + 1) % 4], n2 = unit([q[1] - p[1], p[0] - q[0], 0]); stone.quad([...p, foot], [...q, foot], [...q, head], [...p, head], n2, soot, [[0, 0], [0.3, 0], [0.3, 0.6], [0, 0.6]]); });
       stone.quad(...box.map((p) => [...p, head]), [0, 0, 1], shaded(soot, 0.35));
     } else {
+      plan = simple ? null : openings(ring, seed);
       ring.forEach((p, i) => edge(p, ring[(i + 1) % ring.length], i));
       const flat = rgb(dark ? '#3b3d43' : random(seed, 24) < 0.5 ? '#8d8f92' : '#a39a8c');
       for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(ring.map((p) => new THREE.Vector2(...p)), [])) stone.tri([[...ring[i], top], [...ring[j], top], [...ring[k], top]], [[0, 0, 1]], flat, [i, j, k].map((n) => [ring[n][0] / 4, ring[n][1] / 4]));
-      ring.forEach((p, i) => {
+      if (!simple) ring.forEach((p, i) => {
         const q = ring[(i + 1) % ring.length], length = Math.hypot(q[0] - p[0], q[1] - p[1]);
         if (length < 0.2) return;
         const normal = [(q[1] - p[1]) / length, -(q[0] - p[0]) / length, 0], out = (point, by, z) => [point[0] + normal[0] * by, point[1] + normal[1] * by, z];
@@ -148,7 +182,11 @@
     return { kind, pitched, chimney, plan, ...into };
   }
 
-  const noise = (x, y, seed) => random(x * 7.13 + seed, y * 3.91);
+  const noise = (x, y, seed) => {
+    let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed + 1, 1274126177);
+    h = Math.imul(h ^ (h >>> 13), 1103515245);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
   const inside = (x, y, [x0, y0, x1, y1], grow = 0) => x >= x0 - grow && x < x1 + grow && y >= y0 - grow && y < y1 + grow;
 
   function wallPixel(kind, x, y, px, py, out) {
@@ -159,7 +197,6 @@
       const tone = 0.82 + 0.34 * noise(Math.floor(brick) % 8, row, 3) + grain * 0.08;
       out.color = mortar ? [196, 188, 176] : [164 * tone, 82 * tone, 62 * tone];
       out.height = mortar ? -0.25 : grain * 0.15;
-      out.tint = mortar ? 0 : 1;
     } else if (FACADES[kind] === 'timber') {
       const board = x * 12, gap = board - Math.floor(board) < 0.1, tone = 205 + 40 * noise(Math.floor(board), 0, 4) + grain * 20 + Math.sin(y * 60 + noise(Math.floor(board), 1, 4) * 9) * 6;
       out.color = gap ? [95, 88, 80] : [tone, tone, tone];
@@ -264,11 +301,10 @@
 
   function relief(heights, width, height, strength, cell = height) {
     const data = new Uint8Array(width * height * 4);
-    const at = (x, y) => heights[(Math.floor(y / cell) * cell + (((y % cell) + cell) % cell)) * width + ((x + width) % width)];
     for (let y = 0; y < height; y++) {
-      const low = Math.floor(y / cell) * cell, high = low + cell - 1;
+      const first = Math.floor(y / cell) * cell, row = y * width, below = Math.max(first, y - 1) * width, above = Math.min(first + cell - 1, y + 1) * width;
       for (let x = 0; x < width; x++) {
-        const dx = (at(x + 1, y) - at(x - 1, y)) * strength, dy = (heights[Math.min(high, y + 1) * width + x] - heights[Math.max(low, y - 1) * width + x]) * strength, i = (y * width + x) * 4, length = Math.hypot(dx, dy, 1);
+        const dx = (heights[row + (x + 1 === width ? 0 : x + 1)] - heights[row + (x === 0 ? width : x) - 1]) * strength, dy = (heights[above + x] - heights[below + x]) * strength, i = (row + x) * 4, length = Math.sqrt(dx * dx + dy * dy + 1);
         data[i] = 127.5 - (127.5 * dx) / length;
         data[i + 1] = 127.5 - (127.5 * dy) / length;
         data[i + 2] = 127.5 + 127.5 / length;
@@ -279,12 +315,15 @@
   }
 
   function paint(width, height, cell, strength, pixel) {
-    const color = new Uint8Array(width * height * 4), surface = new Uint8Array(width * height * 4), heights = new Float32Array(width * height), out = {};
+    const color = new Uint8Array(width * height * 4), surface = new Uint8Array(width * height * 4), heights = new Float32Array(width * height), out = { color: null, height: 0, rough: 0, metal: 0, tint: 0, glass: 0 };
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         pixel(x, y, out);
         const i = (y * width + x) * 4;
-        for (let k = 0; k < 3; k++) color[i + k] = Math.max(0, Math.min(255, out.color[k]));
+        const [red, green, blue] = out.color;
+        color[i] = red > 255 ? 255 : red;
+        color[i + 1] = green > 255 ? 255 : green;
+        color[i + 2] = blue > 255 ? 255 : blue;
         color[i + 3] = out.tint * 255;
         surface[i] = out.glass * 255;
         surface[i + 1] = out.rough * 255;
@@ -459,7 +498,7 @@
       shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform float night;\nvarying float vLamp;\nvoid main() {')
         .replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, sampledDiffuseColor.a); diffuseColor.a = 1.0;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float pane = texture2D(roughnessMap, vRoughnessMapUv).r;'
-          + ' float chance = fract(sin(dot(vec2(floor(vMapUv.x), floor(vLamp + 0.5) * 0.173), vec2(12.9898, 78.233))) * 43758.5453);'
+          + ' float chance = fract(sin(dot(vec2(floor(vMapUv.x) + 61.0 * floor(vMapUv.y), floor(vLamp + 0.5) * 0.173), vec2(12.9898, 78.233))) * 43758.5453);'
           + ' diffuseColor.rgb *= mix(1.0, 0.75 + 0.5 * fract(chance * 7.31), pane);'
           + ' totalEmissiveRadiance += night * pane * step(0.62, chance) * (0.45 + 0.75 * fract(chance * 13.7)) * vec3(1.0, 0.56, 0.2);');
     };
@@ -474,9 +513,16 @@
   const materials = {
     wood: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }), leaves: foliage(leaves, 1.1), needles: foliage(needles, 1),
     blades: evenly(new T.MeshBasicMaterial({ map: blades, alphaTest: 0.4, side: T.DoubleSide, vertexColors: true })),
-    facades: FACADES.map((_, kind) => panes(surfaced(facadeImages(kind), 128, 128 * ROWS, (surface) => ({ metalnessMap: surface, metalness: 1 })))),
+    facades: [], plain: [],
     tiles: surfaced(tileImages(), 128, 128, () => ({})), stone,
   };
+
+  const glazed = (images, height) => panes(surfaced(images, 128, height, (surface) => ({ metalnessMap: surface, metalness: 1 })));
+  FACADES.forEach((_, kind) => {
+    const images = facadeImages(kind);
+    materials.facades.push(glazed(images, 128 * ROWS));
+    materials.plain.push(glazed(Object.fromEntries(Object.entries(images).map(([name, data]) => [name, data.slice(UPPER * 128 * 128 * 4, (UPPER + 1) * 128 * 128 * 4)])), 128));
+  });
 
   const scene = new T.Scene(), camera = new T.Camera();
   scene.environmentIntensity = dark ? 0.6 : 0.4;
@@ -505,8 +551,8 @@
     })));
   }
   const tuft = new Shape();
-  for (const a of [0, 1.05, 2.1]) card(tuft, [0, 0, 0.5], [Math.cos(a), Math.sin(a), 0], [0, 0, 1], 0.5, [0, 0, 1], [[0.86, 0.86, 0.86], [0.86, 0.86, 0.86], [0.86, 0.86, 0.86]]);
-  for (let i = 0; i < tuft.position.length / 3; i++) tuft.color.splice(i * 3, 3, ...(tuft.position[i * 3 + 2] > 0.5 ? [1.08, 1.08, 1.02] : [0.86, 0.86, 0.86]));
+  for (const a of [0, 1.05, 2.1]) card(tuft, [0, 0, 0.5], [Math.cos(a), Math.sin(a), 0], [0, 0, 1], 0.5, [0, 0, 1], [1, 1, 1]);
+  tuft.color = tuft.position.flatMap((z, i) => (i % 3 !== 2 ? [] : z > 0.5 ? [1.08, 1.08, 1.02] : [0.86, 0.86, 0.86]));
   const grass = new T.InstancedMesh(tuft.build(), materials.blades, 5000);
   const post = new T.InstancedMesh((() => {
     const s = new Shape(), w = 0.06, side = (z0, z1, c) => [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([x, y]) => s.quad([w * (x + y), w * (y - x), z0], [w * (x - y), w * (y + x), z0], [w * (x - y), w * (y + x), z1], [w * (x + y), w * (y - x), z1], [x, y, 0], c));
@@ -515,9 +561,16 @@
   })(), materials.wood, 60);
   for (const mesh of [grass, post]) { mesh.count = 0; mesh.frustumCulled = false; scene.add(mesh); }
   grass.setColorAt(0, new T.Color());
-  const homes = [...materials.facades, materials.tiles, materials.stone].map((material) => { const mesh = shadowed(new T.Mesh(new T.BufferGeometry(), material)); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh); return mesh; });
+  const homes = [materials.facades, materials.plain].flatMap((walls, far) => [...walls, materials.tiles, materials.stone].map((material) => {
+    const mesh = shadowed(new T.Mesh(new T.BufferGeometry(), material));
+    mesh.castShadow = !far;
+    mesh.frustumCulled = mesh.visible = false;
+    scene.add(mesh);
+    return mesh;
+  }));
+  const PER_SET = FACADES.length + 2, FEW_NEWCOMERS = 40;
 
-  let map, renderer, anchor = null, height = () => 0, stale = true;
+  let map, renderer, anchor = null, height = () => 0, stale = true, built = null, heading = 0;
   const shadowAt = new T.Vector3();
   const cyclist = window.rideRider(stage, scene), me = cyclist('#e8551f'), others = [];
   const meters = (lng, lat) => [(lng - anchor.lng) * anchor.kx, (lat - anchor.lat) * anchor.ky];
@@ -577,18 +630,78 @@
     post.instanceMatrix.needsUpdate = true;
   }
 
+  const closeBy = (ring) => {
+    const { x, y } = me.group.position, dx = Math.sin(heading), dy = Math.cos(heading);
+    return ring.some((p) => {
+      const along = Math.min(110, Math.max(-20, (p[0] - x) * dx + (p[1] - y) * dy));
+      return Math.hypot(p[0] - x - along * dx, p[1] - y - along * dy) < 90;
+    });
+  };
+  const shapesOf = (into) => [...into.walls, into.roofs, into.stone];
+
   /// Häuser mit Fenstern; rechteckige bis 13 m Höhe bekommen ein Satteldach, alle anderen ein Flachdach.
-  function build(houses) {
-    const into = { walls: FACADES.map(() => new Shape()), roofs: new Shape(), stone: new Shape() };
-    for (const house of houses) {
-      const ring = house.polygon[0].slice(0, -1).map((p) => meters(p[0], p[1]));
-      if (ring.length < 3) continue;
-      const area = Math.abs(ring.reduce((sum, p, i) => { const q = ring[(i + 1) % ring.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
-      if (area < 6) continue;
-      const some = Math.ceil(ring.length / 6), base = Math.min(...house.polygon[0].filter((_, i) => i % some === 0).map((p) => ground(p[0], p[1]))), low = base + (house.properties.render_min_height || 0) - (house.properties.render_min_height ? 0 : 0.8);
-      shell({ ring, base, low, height: house.height, seed: houseSeed(...house.polygon[0][0]), wall: house.wall, roof: house.roof, dark }, into);
+  function place(house, sets, near) {
+    const ring = house.polygon[0].slice(0, -1).map((p) => meters(p[0], p[1]));
+    if (ring.length < 3) return [];
+    let twice = 0;
+    for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length]; twice += p[0] * q[1] - q[0] * p[1]; }
+    if (Math.abs(twice) < 12) return [];
+    const some = Math.ceil(ring.length / 6);
+    let base = Infinity;
+    for (let i = 0; i < house.polygon[0].length; i += some) base = Math.min(base, ground(house.polygon[0][i][0], house.polygon[0][i][1]));
+    const low = base + (house.properties.render_min_height || 0) - (house.properties.render_min_height ? 0 : 0.8);
+    const far = near || closeBy(ring) ? 0 : 1, shapes = shapesOf(sets[far]), from = shapes.map((shape) => shape.position.length);
+    shell({ ring, base, low, height: house.height, seed: houseSeed(...house.polygon[0][0]), wall: house.wall, roof: house.roof, dark, simple: far === 1 }, sets[far]);
+    const spans = [];
+    shapes.forEach((shape, i) => { if (shape.position.length > from[i]) spans.push([far * PER_SET + i, from[i], shape.position.length]); });
+    return spans;
+  }
+
+  function upload(index, shape) {
+    const mesh = homes[index];
+    mesh.geometry.dispose();
+    mesh.geometry = shape.build();
+    mesh.visible = shape.triangles > 0;
+    mesh.userData.original = mesh.geometry.attributes.position.array.slice();
+  }
+
+  function show(record, shown) {
+    for (const [index, from, to] of record.spans) {
+      const mesh = homes[index], position = mesh.geometry.attributes.position;
+      if (shown) position.array.set(mesh.userData.original.subarray(from, to), from); else position.array.fill(0, from, to);
+      position.addUpdateRange(from, to - from);
+      position.needsUpdate = true;
+      if (index < PER_SET) stale = true;
     }
-    [...into.walls, into.roofs, into.stone].forEach((shape, i) => { homes[i].geometry.dispose(); homes[i].geometry = shape.build(); homes[i].visible = shape.triangles > 0; });
+    record.shown = shown;
+  }
+
+  function rebuild(houses) {
+    const sets = [blank(), blank()], records = new Map();
+    for (const house of houses) records.set(house, { spans: place(house, sets), shown: true });
+    sets.flatMap(shapesOf).forEach((shape, i) => upload(i, shape));
+    built = { site: anchor, records, detail: sets[0] };
+    stale = true;
+  }
+
+  function admit(newcomers) {
+    const grown = new Set();
+    for (const house of newcomers) {
+      const spans = place(house, [built.detail], true);
+      spans.forEach(([index]) => grown.add(index));
+      built.records.set(house, { spans, shown: true });
+    }
+    for (const index of grown) upload(index, shapesOf(built.detail)[index]);
+    for (const record of built.records.values()) if (!record.shown && record.spans.some(([index]) => grown.has(index))) show(record, false);
+    stale = true;
+  }
+
+  function build(houses) {
+    const newcomers = built && built.site === anchor ? houses.filter((house) => !built.records.has(house)) : null;
+    if (!newcomers || newcomers.length > FEW_NEWCOMERS) return rebuild(houses);
+    if (newcomers.length) admit(newcomers);
+    const wanted = new Set(houses);
+    for (const [house, record] of built.records) if (wanted.has(house) !== record.shown) show(record, !record.shown);
   }
 
   return {
@@ -603,6 +716,7 @@
         Object.assign(renderer.shadowMap, { enabled: true, type: T.PCFShadowMap, autoUpdate: false });
         const castShadows = renderer.shadowMap.render;
         renderer.shadowMap.render = (...args) => {
+          if (!renderer.shadowMap.needsUpdate) return castShadows.apply(renderer.shadowMap, args);
           const [near, far] = gl.getParameter(gl.DEPTH_RANGE);
           gl.depthRange(0, 1);
           castShadows.apply(renderer.shadowMap, args);
@@ -642,6 +756,7 @@
     trees, verge, build,
     ride(at, angle, rolled, lean) {
       if (!anchor) return;
+      heading = (at.bearing * Math.PI) / 180;
       seatOn(me, at, 1.3);
       me.body.rotation.y = lean;
       me.pedal(angle);
@@ -660,5 +775,5 @@
     },
   };
 };
-  window.rideWorld = Object.assign(world, { FACADES, facadeKind, houseSeed, bays, openings, shell, facadeImages });
+  window.rideWorld = Object.assign(world, { FACADES, facadeKind, houseSeed, bays, openings, shell, facadeImages, tileImages });
 })();

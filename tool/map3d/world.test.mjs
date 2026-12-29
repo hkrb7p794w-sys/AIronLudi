@@ -184,7 +184,6 @@ test('Die Schattenkarte entsteht nur nach 10 m neu und rechnet mit voller Tiefe'
   assert.ok(sun.shadow.camera.right >= 80 && sun.shadow.camera.left <= -80);
   assert.ok(Math.abs(sun.target.position.x - 10.5) < 1e-6);
   const meshes = scene.children.filter((child) => child.isMesh);
-  assert.ok(meshes.filter((mesh) => mesh.material.metalnessMap).every((mesh) => mesh.castShadow && mesh.receiveShadow));
   assert.ok(meshes.filter((mesh) => mesh.isInstancedMesh && mesh.instanceMatrix.count === 900).every((mesh) => mesh.castShadow && mesh.receiveShadow));
   assert.deepEqual(scene.children.find((child) => child.isHemisphereLight).position.toArray().join(), '0,0,1');
 });
@@ -206,4 +205,203 @@ test('Gras nimmt die Farbe der Wiese an', () => {
   const meadow = new T.Color('#a3b474');
   assert.ok(apart(used, meadow) < apart(new T.Color('#2d4429'), meadow) / 2);
   assert.ok(grass.material.isMeshBasicMaterial);
+});
+
+function stageWorld(dark = false) {
+  const own = load(), T = own.THREE, stage = own.rideStage(dark);
+  let renderer;
+  const asked = [], range = [0, 0.997];
+  const gl = {
+    DEPTH_RANGE: 1, drawingBufferWidth: 390, drawingBufferHeight: 780,
+    getParameter: () => { asked.push(1); return [...range]; }, depthRange: (near, far) => { range[0] = near; range[1] = far; },
+  };
+  own.rideParts = [];
+  own.THREE = { ...T, WebGLRenderer: class {
+    shadowMap = { needsUpdate: false, render() { this.needsUpdate = false; } };
+    constructor() { renderer = this; }
+  } };
+  const rider = new T.Group();
+  own.rideRider = () => () => ({ group: rider, body: new T.Group(), wheels: [], pedal() {} });
+  const world = own.rideWorld(stage);
+  let scene;
+  const attach = stage.attach;
+  stage.attach = (given) => { ({ scene } = given); attach(given); };
+  stage.draw = () => renderer.shadowMap.render([], scene, null);
+  world.layer.onAdd({ getCanvas() {}, queryTerrainElevation: () => 0, transform: { cameraToCenterDistance: 20 } }, gl);
+  const site = () => ({ lng: 8, lat: 50, kx: 1, ky: 1, z: 0, grid: new Map() });
+  world.settle(site());
+  const frame = () => world.layer.render(gl, { defaultProjectionData: { mainMatrix: new T.Matrix4().elements } });
+  const homes = () => scene.children.filter((child) => child.isMesh && !child.isInstancedMesh && child.material.map);
+  return { own, T, stage, world, scene, renderer, rider, asked, frame, homes, site };
+}
+
+const block = (east, north, wide = 10, deep = 9, height = 8, extra = {}) => ({
+  polygon: [[[8 + east, 50 + north], [8 + east + wide, 50 + north], [8 + east + wide, 50 + north + deep], [8 + east, 50 + north + deep], [8 + east, 50 + north]]],
+  height, wall: '#f3ead8', roof: '#a4523a', properties: {}, ...extra,
+});
+const town = () => Array.from({ length: 3000 }, (_, i) => block((i % 60) * 14 - 420, Math.floor(i / 60) * 14 - 350, 10, 9, 6 + (i % 14)));
+const corners = (mesh) => (mesh.geometry.attributes.position?.count || 0) / 3;
+const snapshot = (meshes) => meshes.map((mesh) => Array.from(mesh.geometry.attributes.position?.array || []));
+const flattened = (positions) => {
+  let count = 0;
+  for (let i = 0; i < positions.length; i += 9) if (positions.slice(i, i + 9).every((value) => value === 0)) count++;
+  return count;
+};
+
+test('Viele Häuser: nah volle Details mit Schatten, fern eine einfache Hülle ohne, zusammen höchstens 90 000 Dreiecke', () => {
+  const { world, homes } = stageWorld();
+  world.build(town());
+  const meshes = homes(), near = meshes.filter((mesh) => mesh.castShadow), far = meshes.filter((mesh) => !mesh.castShadow);
+  assert.equal(near.length, 8);
+  assert.equal(far.length, 8);
+  assert.ok(meshes.every((mesh) => mesh.receiveShadow));
+  const sum = (list) => list.reduce((total, mesh) => total + corners(mesh), 0);
+  assert.ok(sum(near) > 1000 && sum(far) > 10000);
+  assert.ok(sum(meshes) <= 90000, `${sum(meshes)}`);
+  const nearby = near.flatMap((mesh) => Array.from(mesh.geometry.attributes.position?.array || []));
+  for (let i = 0; i < nearby.length; i += 3) assert.ok(Math.hypot(nearby[i], Math.max(0, nearby[i + 1] - 110, -20 - nearby[i + 1])) < 110);
+});
+
+test('Ausblenden und Einblenden eines Hauses kommen ohne Umbau aus und erneuern die Schattenkarte', () => {
+  const { world, homes, frame, renderer } = stageWorld();
+  const houses = [block(5, 20), block(-20, 40), block(300, 300)];
+  world.build(houses);
+  frame();
+  let updates = 0;
+  renderer.shadowMap.render = function () { if (this.needsUpdate) updates++; this.needsUpdate = false; };
+  const meshes = homes(), geometries = meshes.map((mesh) => mesh.geometry), full = snapshot(meshes);
+  frame();
+  assert.equal(updates, 0);
+  world.build(houses.slice(1));
+  assert.ok(meshes.every((mesh, i) => mesh.geometry === geometries[i]));
+  const without = snapshot(meshes), gone = without.reduce((total, list, i) => total + flattened(list) - flattened(full[i]), 0);
+  assert.ok(gone > 50);
+  assert.ok(without.every((list, i) => list.length === full[i].length));
+  assert.ok(meshes.some((mesh) => mesh.geometry.attributes.position?.updateRanges.length));
+  frame();
+  assert.equal(updates, 1);
+  world.build(houses);
+  assert.ok(meshes.every((mesh, i) => mesh.geometry === geometries[i]));
+  assert.deepEqual(snapshot(meshes), full);
+  frame();
+  assert.equal(updates, 2);
+});
+
+test('Ein Haus, das beim Umbau fehlte, kommt später mit vollen Details dazu', () => {
+  const { world, homes, frame, renderer } = stageWorld();
+  const houses = [block(5, 20), block(-20, 40)];
+  world.build(houses.slice(1));
+  frame();
+  const near = () => homes().filter((mesh) => mesh.castShadow).reduce((total, mesh) => total + corners(mesh), 0), before = near();
+  world.build(houses);
+  assert.ok(near() > before + 50);
+  assert.equal(renderer.shadowMap.needsUpdate, false);
+  let updated = false;
+  renderer.shadowMap.render = function () { updated ||= this.needsUpdate; };
+  frame();
+  assert.equal(updated, true);
+});
+
+test('Ein neuer Umbau erneuert die Schattenkarte, sonst wird der Tiefenbereich nicht abgefragt', () => {
+  const { world, frame, asked } = stageWorld();
+  world.build([block(5, 20)]);
+  frame();
+  const first = asked.length;
+  assert.ok(first > 0);
+  frame();
+  frame();
+  assert.equal(asked.length, first);
+  world.build([block(5, 20), block(9, 60)].concat(Array.from({ length: 50 }, (_, i) => block(i * 12, 90))));
+  frame();
+  assert.equal(asked.length, first + 1);
+});
+
+test('Gebäudeteile über dem Boden beginnen erst in ihrer Höhe, ohne Sockel und Tür', () => {
+  for (const simple of [false, true]) {
+    for (const height of [30, 14]) {
+      const built = rideWorld.shell({ ring: rectangle(12, 9), height, seed: 0.3, dark: false, base: 0, low: 12, wall: '#f3ead8', roof: '#a4523a', simple });
+      const lowest = Math.min(...shapes(built).flatMap((shape) => heights(shape)));
+      assert.ok(lowest > 11.2, `${simple} ${height}: ${lowest}`);
+      assert.ok(Math.min(...built.walls.flatMap((shape) => heights(shape))) >= 12);
+      if (!simple) assert.equal(panels(built, 2), 0);
+    }
+  }
+  const { world, homes } = stageWorld();
+  world.build([block(5, 20, 10, 9, 30, { properties: { render_min_height: 12 } })]);
+  const all = snapshot(homes()).flat();
+  assert.ok(Math.min(...all.filter((_, i) => i % 3 === 2)) >= 11.2);
+});
+
+test('Jedes Dreieck der Häuser ist zu seiner Richtung hin gewickelt', () => {
+  const rings = [rectangle(12, 9), rectangle(9, 12), rectangle(12, 9).reverse(), [[0, 0], [14, 0], [14, 6], [7, 6], [7, 11], [0, 11]]];
+  for (const ring of rings) {
+    for (const [height, seed, simple] of [[8, 0.1, false], [8, 0.9, false], [8, 0.3, true], [24, 0.3, false], [24, 0.3, true]]) {
+      for (const shape of shapes(house(ring, height, seed))) assertFacing(shape);
+      for (const shape of shapes(rideWorld.shell({ ring, height, seed, simple, dark: false, base: 0, low: -0.8, wall: '#f3ead8', roof: '#a4523a' }))) assertFacing(shape);
+    }
+  }
+});
+
+function assertFacing({ position, normal }) {
+  for (let i = 0; i < position.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = position.slice(i, i + 9);
+    const u = [bx - ax, by - ay, bz - az], v = [cx - ax, cy - ay, cz - az];
+    const cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const along = cross.reduce((sum, value, k) => sum + value * normal[i + k], 0);
+    assert.ok(along > -1e-9, `Dreieck bei ${[ax, ay, az].map((value) => value.toFixed(2))} mit Richtung ${normal.slice(i, i + 3)}`);
+  }
+}
+
+test('Die Häuser fordern das Umgebungslicht an', () => {
+  const { scene, stage } = stageWorld();
+  assert.equal(scene.environment, stage.uniforms.skyMap.value);
+});
+
+test('Am Tag leuchtet kein Fenster', () => {
+  for (const dark of [false, true]) {
+    const { world, homes, T } = stageWorld(dark);
+    world.build([block(5, 20), block(300, 300)]);
+    const glazed = homes().filter((mesh) => mesh.material.metalnessMap);
+    assert.equal(glazed.length, 12);
+    for (const mesh of glazed) {
+      const shader = { vertexShader: T.ShaderLib.standard.vertexShader, fragmentShader: T.ShaderLib.standard.fragmentShader, uniforms: {} };
+      mesh.material.onBeforeCompile(shader);
+      assert.equal(shader.uniforms.night.value, dark ? 1 : 0);
+    }
+  }
+});
+
+test('Nahe Häuser haben einen vorstehenden Sockel, die einfache Hülle keinen', () => {
+  const outside = (built) => {
+    let count = 0;
+    const { position } = built.stone;
+    for (let i = 0; i < position.length; i += 3) if (position[i + 2] <= 0.45 + 1e-6 && (position[i] < -0.05 || position[i] > 12.05 || position[i + 1] < -0.05 || position[i + 1] > 9.05)) count++;
+    return count;
+  };
+  const plain = (simple) => rideWorld.shell({ ring: rectangle(12, 9), height: 20, seed: 0.3, simple, dark: false, base: 0, low: -0.8, wall: '#f3ead8', roof: '#a4523a' });
+  assert.ok(outside(plain(false)) > 12);
+  assert.equal(outside(plain(true)), 0);
+});
+
+const pixel = (images, width, row, x, y) => (row * width + Math.floor(y * width)) * width + Math.floor(x * width);
+
+test('Die Fensterlaibung liegt verschattet und vertieft in der Wand', () => {
+  const images = rideWorld.facadeImages(0, 128);
+  const brightness = (x, y) => images.color[pixel(images, 128, 1, x, y) * 4];
+  assert.ok(brightness(0.45, 0.815) < brightness(0.45, 0.93) * 0.75);
+  const tilt = (x, y) => Math.abs(images.normal[pixel(images, 128, 1, x, y) * 4] - 127);
+  const widest = Math.max(...[-2, -1, 0, 1, 2].map((step) => tilt(0.235 + step / 128, 0.5)));
+  assert.ok(widest > 40, `${widest}`);
+  assert.ok(tilt(0.12, 0.5) < 20);
+});
+
+test('Die Dachziegel haben ein Relief, auf dem Dach und im Bild', () => {
+  const { normal, color } = rideWorld.tileImages(128);
+  const steep = (channel) => normal.filter((value, i) => i % 4 === channel && Math.abs(value - 127) > 40).length;
+  assert.ok(steep(0) > 500 && steep(1) > 500, `${steep(0)} ${steep(1)}`);
+  assert.ok(new Set(color.filter((_, i) => i % 4 === 0)).size > 40);
+  const { world, homes } = stageWorld();
+  world.build([block(5, 20)]);
+  const roof = homes().find((mesh) => mesh.visible && mesh.castShadow && !mesh.material.metalnessMap && mesh.material.normalMap.image.width === 128);
+  assert.deepEqual(Array.from(roof.material.normalMap.image.data), Array.from(normal));
 });
