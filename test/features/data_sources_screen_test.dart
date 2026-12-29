@@ -138,4 +138,13 @@ void main() {
     final row = find.textContaining('Letzter Fehler: ', skipOffstage: false);
     expect(tester.widget<Text>(row).maxLines, isNull);
   });
+
+  testWidgets('früher gespeicherter Rohtext als letzter Fehler erscheint nicht', (tester) async {
+    final container = await open(tester);
+    final sources = container.read(appModelProvider).sources;
+    unawaited(sources.recordFailure(DataProvider.appleHealth, error: 'SqliteException(1): no such table'));
+    await wait(tester);
+    expect(find.text('Letzter Fehler: Die Daten kamen nicht an.', skipOffstage: false), findsOneWidget);
+    expect(find.textContaining('SqliteException', skipOffstage: false), findsNothing);
+  });
 }

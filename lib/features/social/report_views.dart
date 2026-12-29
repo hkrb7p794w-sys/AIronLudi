@@ -9,7 +9,7 @@ import '../../ui/liquid.dart';
 import '../../ui/state_views.dart';
 import '../../ui/tokens.dart';
 
-String _errorText(Object error) => userErrorText(error, tr('Das hat nicht geklappt. Bitte versuche es noch einmal.'));
+String _errorText(Object error) => userErrorText(error, tr('Bitte versuche es noch einmal.'));
 
 /// Fragt nach dem Grund und meldet den Inhalt. `true`, wenn die Meldung angekommen ist.
 Future<bool> showReportSheet(BuildContext context, {required ReportKind kind, required String id}) async {

@@ -25,6 +25,7 @@ class _FakeReports implements ReportService {
 
   @override
   Future<List<ContentReport>> open() async {
+    if (broken) throw StateError('errno 7');
     if (error case final message?) throw AIClientError.network(message);
     return reports;
   }
@@ -149,6 +150,13 @@ void main() {
     await tester.tap(find.text('Erneut versuchen'));
     await tester.pumpAndSettle();
     expect(find.text('Keine offenen Meldungen.'), findsOneWidget);
+  });
+
+  testWidgets('Betreiber: unbekannter Fehler wiederholt den Titel nicht', (tester) async {
+    service.broken = true;
+    await open(tester, const ReportsScreen());
+    expect(find.text('Das hat nicht geklappt'), findsOneWidget);
+    expect(find.text('Bitte versuche es noch einmal.'), findsOneWidget);
   });
 
   test('unbekannte Art einer neueren Version wird übergangen', () {

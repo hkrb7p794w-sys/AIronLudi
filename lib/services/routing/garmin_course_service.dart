@@ -73,9 +73,11 @@ abstract final class GarminCourseService {
       return GarminCourseSent(id);
     } on Object catch (error) {
       final detail = userErrorText(error, tr('Der Kurs kam nicht bei Garmin an.'));
-      return GarminCourseFailed(tr('{0} Du kannst den Kurs auch als FIT-Datei teilen.', [detail]));
+      return GarminCourseFailed(tr('{0} Du kannst den Kurs auch als FIT-Datei teilen.', [_sentence(detail)]));
     }
   }
+
+  static String _sentence(String text) => RegExp(r'[.!?…]$').hasMatch(text) ? text : '$text.';
 }
 
 /// Zugang zum Garmin-Konto für Kurse; in Tests überschreibbar.

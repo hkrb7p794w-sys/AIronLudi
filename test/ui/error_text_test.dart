@@ -117,6 +117,18 @@ void main() {
       throwsA(isA<HttpTransportException>().having((e) => e.message, 'message', 'Unbekannter Netzwerkfehler.')),
     );
   });
+
+  test('früher gespeicherter Rohtext wird durch den allgemeinen Satz ersetzt', () {
+    for (final raw in [
+      'SqliteException(1): no such table',
+      'PlatformException(write, …)',
+      'FormatError: unexpected',
+      'ClientException: http://example.com',
+    ]) {
+      expect(storedErrorText(raw, 'Satz.'), 'Satz.', reason: raw);
+    }
+    expect(storedErrorText('Keine Verbindung zum Server.', 'Satz.'), 'Keine Verbindung zum Server.');
+  });
 }
 
 final class _FailingAdapter implements HttpClientAdapter {

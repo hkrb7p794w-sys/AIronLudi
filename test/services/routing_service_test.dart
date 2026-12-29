@@ -186,6 +186,19 @@ void main() {
       expect(((body['costing_options']! as Map)['bicycle'] as Map)['bicycle_type'], 'Mountain');
     });
 
+    test('BRouter ohne Weg (400): kein Servertext in der Meldung', () async {
+      final transport = FakeHttpTransport(
+        (request) => HttpResponse(400, utf8.encode('target island detected for section 0')),
+      );
+      await expectLater(
+        BRouterEngine(
+          transport,
+          gate: instantGate(),
+        ).route([start, end], discipline: RouteDiscipline.run, variant: RouteVariant.balanced),
+        throwsA(isA<NoRouteFound>().having((e) => e.message, 'message', 'Kein Weg gefunden. Verschiebe einen Punkt.')),
+      );
+    });
+
     test('BRouter ausgelastet (403, „watchdog“): einmal warten, dann Valhalla statt „kein Weg“', () async {
       final pauses = <Duration>[];
       final transport = FakeHttpTransport((request) {
@@ -494,6 +507,13 @@ void main() {
       );
       expect(failed.message, 'Der Kurs kam nicht bei Garmin an. Du kannst den Kurs auch als FIT-Datei teilen.');
       expect(route.garminCourseID, 7);
+      final offline = await GarminCourseService.send(
+        route,
+        isLoggedIn: true,
+        sender: ({required method, required path, required json}) async =>
+            throw const HttpTransportException('Keine Verbindung zum Server'),
+      );
+      expect(offline.message, 'Keine Verbindung zum Server. Du kannst den Kurs auch als FIT-Datei teilen.');
     });
   });
 

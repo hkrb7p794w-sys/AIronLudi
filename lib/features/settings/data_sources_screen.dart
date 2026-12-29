@@ -252,7 +252,7 @@ class _ProviderRow extends StatelessWidget {
           if (connected && state != null) ...[
             if (lastFailure != null)
               Text(
-                tr('Letzter Fehler: {0}', [lastFailure]),
+                tr('Letzter Fehler: {0}', [storedErrorText(lastFailure, tr('Die Daten kamen nicht an.'))]),
                 style: small?.copyWith(color: AppColors.of(context).caution),
               ),
             if (state!.lastSuccess case final success?) Text(tr('Zuletzt erfolgreich {0}', [relativeTime(success)])),

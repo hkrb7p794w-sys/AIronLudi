@@ -3,13 +3,45 @@ import 'dart:io';
 
 import 'package:aironludi/data/db/database.dart';
 import 'package:aironludi/data/repositories/meal_repository.dart';
+import 'package:aironludi/data/secure/secret_store.dart';
+import 'package:aironludi/data/settings/settings_store.dart';
+import 'package:aironludi/data/storage.dart';
+import 'package:aironludi/services/ai/ai_client.dart';
 import 'package:aironludi/services/background/voice_shortcuts.dart';
+import 'package:aironludi/services/http/http_transport.dart';
+import 'package:aironludi/services/providers.dart';
 import 'package:coach_core/coach_core.dart';
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import '../app_test.dart' show app;
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('Mahlzeit per Siri: unbekannter Fehler ohne Klammer, niemand sagt sie doppelt', () async {
+    final scope = await app(
+      onboarded: true,
+      overrides: [
+        aiClientProvider.overrideWith(
+          (ref) => AIClient(
+            secrets: Secrets.memory({SecretKey.aiAppToken: 'tok'}),
+            settings: ref.watch(settingsStoreProvider),
+            transport: FakeHttpTransport((_) => throw StateError('errno 7')),
+          ),
+        ),
+      ],
+    ) as UncontrolledProviderScope;
+    final container = scope.container;
+    await container
+        .read(settingsStoreProvider)
+        .setString(SettingsKeys.workerURL, 'https://coach-ai.example.workers.dev');
+    final answer = await VoiceShortcuts.answer(container, VoiceRequest.meal, 'Haferbrei', after: (_) {});
+    expect(answer, VoiceAnswers.mealPending(''));
+  });
+
   test('Anfrage lesen', () {
     expect(VoiceRequest.parse('today'), VoiceRequest.today);
     expect(VoiceRequest.parse('meal'), VoiceRequest.meal);

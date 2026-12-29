@@ -23,6 +23,10 @@ import '../services/whoop/whoop_service.dart';
 
 String userErrorText(Object error, String fallback) => _knownText(error) ?? fallback;
 
+String storedErrorText(String stored, String fallback) => _technicalText.hasMatch(stored) ? fallback : stored;
+
+final _technicalText = RegExp('Exception|Error:|http');
+
 String? _knownText(Object? error) => switch (error) {
   ParallelWaitError(:final Object? errors) => _parts(
     errors,

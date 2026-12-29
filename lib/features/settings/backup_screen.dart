@@ -257,7 +257,13 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                     if (error != null)
                       ListTile(
                         leading: Icon(Icons.warning_amber_rounded, color: AppColors.of(context).caution),
-                        title: Text(error, style: Theme.of(context).textTheme.bodySmall),
+                        title: Text(
+                          storedErrorText(
+                            error,
+                            tr('Die Sicherung hat nicht geklappt. Prüfe den Ordner oder wähle ihn neu.'),
+                          ),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                       ),
                     ListTile(
                       leading: const Icon(Icons.refresh),
