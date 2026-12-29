@@ -113,7 +113,7 @@ Richtung zu Bildpunkt, Stichproben der Exporte (`MeshPhysicalMaterial`, `Data3DT
 ### T2: Berechneter Himmel mit plastischen Wolken
 
 - **Status:** in Arbeit
-- **Verbrauch:** 340042
+- **Verbrauch:** 1056714
 - **Abhängig von:** T1
 - **UI:** ja
 - **Modell:** sonnet
@@ -143,7 +143,7 @@ zurück, Nord ohne Naht.
 ### T3: Wasser mit Wellen, Spiegelung und Ufer
 
 - **Status:** in Arbeit
-- **Verbrauch:** 544359
+- **Verbrauch:** 729853
 - **Abhängig von:** T1
 - **UI:** ja
 - **Modell:** sonnet
@@ -174,6 +174,7 @@ Ufer, Kanten am Kachelrand zählen nicht als Ufer, Brücke bleibt ausgespart.
 ### T4: Berge mit Fels, Schnee und feinem Relief
 
 - **Status:** in Arbeit
+- **Verbrauch:** 191878
 - **Abhängig von:** T1
 - **UI:** ja
 - **Modell:** sonnet
@@ -202,7 +203,7 @@ gemeinsamen Rand zweier Kacheln, fehlende Daten.
 ### T5: Häuser, Bäume und Gras mit Material und Schatten
 
 - **Status:** in Arbeit
-- **Verbrauch:** 761900
+- **Verbrauch:** 1970597
 - **Abhängig von:** T1
 - **UI:** ja
 - **Modell:** sonnet
