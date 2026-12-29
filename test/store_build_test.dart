@@ -217,6 +217,15 @@ void main() {
     expect(read('Über Fit', 'de.firma.app').id, 'de.firma.app');
   });
 
+  test('nicht gespeicherte Änderungen werden genannt, store.json zählt nicht', () {
+    expect(unsavedFiles(''), isEmpty);
+    expect(unsavedFiles(' M store/store.json\n'), isEmpty);
+    expect(unsavedFiles(' M store/store.json\n M ios/Podfile.lock\nM  pubspec.lock\n'), [
+      'ios/Podfile.lock',
+      'pubspec.lock',
+    ]);
+  });
+
   test('Hochladen ist gesperrt, solange Name, Server oder Pflicht-Adressen fehlen', () {
     expect(missingForUpload({}), ['APP_NAME', 'TERMS_URL', 'PRIVACY_URL', 'SSO_SERVER']);
     const complete = {
