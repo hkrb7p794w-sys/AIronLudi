@@ -114,8 +114,12 @@ final class WidgetPublisher {
   }
 
   /// Stand schreiben und die Widgets neu laden. Günstig: rechnet dieselben Regeln wie die Reiter, ohne KI.
-  Future<void> publish({DateTime? now}) async {
-    if (isDemo || !settings.isReady) return;
+  Future<void> publish({DateTime? now}) => _publish(now: now, onlyIfChanged: false);
+
+  Future<bool> publishIfChanged({DateTime? now}) => _publish(now: now, onlyIfChanged: true);
+
+  Future<bool> _publish({required DateTime? now, required bool onlyIfChanged}) async {
+    if (isDemo || !settings.isReady) return false;
     final current = now ?? DateTime.now();
     final available = await store.isAvailable;
     // Die Live-Aktivität „Mahlzeiten heute“ braucht keinen gemeinsamen Ordner. Während einer Einheit tritt sie zurück
@@ -123,10 +127,11 @@ final class WidgetPublisher {
     final showsMeals = showsMealsActivity(now: current);
     if (!available && !showsMeals) {
       await liveActivities?.updateMeals(null, now: current);
-      return;
+      return false;
     }
     final value = await snapshot(now: current);
-    if (available) {
+    final reloads = available && !(onlyIfChanged && await store.hasSameContent(value));
+    if (reloads) {
       await store.save(value);
       await store.reloadWidgets();
     }
@@ -140,6 +145,7 @@ final class WidgetPublisher {
           : null,
       now: current,
     );
+    return reloads;
   }
 
   Future<WidgetSnapshot> snapshot({DateTime? now}) async {

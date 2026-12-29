@@ -146,6 +146,8 @@ void main() {
   late _LoggingHealth health;
   late CalendarDay today;
   late bool garminNight;
+  late bool whoopNight;
+  late bool garminActivity;
   late Completer<HttpResponse>? hangingActivities;
   late Completer<void> activitiesReached;
 
@@ -157,6 +159,8 @@ void main() {
     health = _LoggingHealth(events);
     today = CalendarDay.today();
     garminNight = false;
+    whoopNight = true;
+    garminActivity = false;
     hangingActivities = null;
     activitiesReached = Completer<void>();
   });
@@ -173,9 +177,19 @@ void main() {
     if (path.contains('/activities/search')) {
       log('Garmin: Aktivitäten');
       if (!activitiesReached.isCompleted) activitiesReached.complete();
-      return hangingActivities?.future ?? _json(const <Object>[]);
+      return hangingActivities?.future ??
+          _json([
+            if (garminActivity)
+              {
+                'activityId': 7,
+                'startTimeLocal': '${today.iso} 07:00:00',
+                'activityType': {'typeKey': 'running'},
+                'duration': 1800,
+                'distance': 5000,
+              },
+          ]);
     }
-    if (path.contains('userprofile') || path.contains('heartRateZones')) return _json(const <Object>[]);
+    if (RegExp('userprofile|heartRateZones|activity|download').hasMatch(path)) return _json(const <Object>[]);
     log('Garmin: Tage');
     return garminNight && path.toLowerCase().contains('sleep')
         ? _json([
@@ -188,7 +202,7 @@ void main() {
     final path = request.url.path;
     if (path.contains('/user/')) return HttpResponse(404, const []);
     log(path.endsWith('/workout') ? 'WHOOP: Aktivitäten' : 'WHOOP: Tage');
-    if (!path.endsWith('/sleep')) return _json({'records': const <Object>[]});
+    if (!path.endsWith('/sleep') || !whoopNight) return _json({'records': const <Object>[]});
     return _json({
       'records': [
         {
@@ -299,6 +313,7 @@ void main() {
   });
 
   test('Reihenfolge: Tageswerte aller Quellen, Aktivitäten, Widgets, Fotos, Widgets, Wochenanalyse', () async {
+    garminActivity = true;
     final host = await open(withWhoop: true, withHealth: true, withPhoto: true);
     expect(await BackgroundRefresh.run(RefreshTrigger.schedule, host), isTrue);
     expect(events, [
@@ -307,7 +322,6 @@ void main() {
       'WHOOP: Tage',
       'Widgets',
       'Health: Tage',
-      'Widgets',
       'Garmin: Aktivitäten',
       'WHOOP: Aktivitäten',
       'Health: Aktivitäten',
@@ -318,6 +332,59 @@ void main() {
     ]);
     expect((await snapshot())?.nutrition?.kcal, 700);
     expect(host.workmanager.registered, [BackgroundRefresh.task]);
+  });
+
+  group('Neuladen der Widgets', () {
+    int reloads() => events.where((event) => event == 'Widgets').length;
+
+    Future<_FakeHost> openWithStoredSnapshot({bool allSources = false}) async {
+      final host = await open(withWhoop: allSources, withHealth: allSources);
+      final publisher = host.container.read(widgetPublisherProvider);
+      await publisher.publish(now: DateTime.now().subtract(const Duration(seconds: 1)));
+      events.clear();
+      return host;
+    }
+
+    test('nichts Neues: einmal am Ende', () async {
+      final host = await openWithStoredSnapshot();
+      await BackgroundRefresh.run(RefreshTrigger.schedule, host);
+      expect(reloads(), 1);
+      expect(events.indexOf('Widgets'), greaterThan(events.indexOf('Garmin: Aktivitäten')));
+    });
+
+    test('Nacht von einer Quelle, danach nichts: einmal vor den Aktivitäten', () async {
+      garminNight = true;
+      final host = await openWithStoredSnapshot();
+      await BackgroundRefresh.run(RefreshTrigger.schedule, host);
+      expect(reloads(), 1);
+      expect(events.indexOf('Widgets'), lessThan(events.indexOf('Garmin: Aktivitäten')));
+    });
+
+    test('Nacht von Garmin, danach neue Aktivitäten: zweimal', () async {
+      garminNight = true;
+      garminActivity = true;
+      final host = await openWithStoredSnapshot();
+      await BackgroundRefresh.run(RefreshTrigger.schedule, host);
+      expect(reloads(), 2);
+      expect(events.indexOf('Widgets'), lessThan(events.indexOf('Garmin: Aktivitäten')));
+      expect((await snapshot())?.streak?.activeToday, isTrue);
+    });
+
+    test('drei Quellen ohne Änderung: einmal am Ende', () async {
+      whoopNight = false;
+      final host = await openWithStoredSnapshot(allSources: true);
+      await BackgroundRefresh.run(RefreshTrigger.schedule, host);
+      expect(reloads(), 1);
+      expect(events.indexOf('Widgets'), greaterThan(events.indexOf('Health: Aktivitäten')));
+    });
+
+    test('geöffnete App: jede Versorgung lädt neu, auch ohne Änderung', () async {
+      final host = await openWithStoredSnapshot();
+      final publisher = host.container.read(widgetPublisherProvider);
+      await publisher.publish();
+      await publisher.publish();
+      expect(reloads(), 2);
+    });
   });
 
   test('während der Garmin-Aktivitäten getrennte Quellen liefern keine Aktivitäten mehr', () async {
@@ -339,7 +406,7 @@ void main() {
   test('nur Health verbunden: Widgets auch dort vor den Aktivitäten', () async {
     final host = await open(withGarmin: false, withHealth: true);
     await BackgroundRefresh.run(RefreshTrigger.schedule, host);
-    expect(events, ['Health: Tage', 'Widgets', 'Health: Aktivitäten', 'Widgets', 'Wochenanalyse']);
+    expect(events, ['Health: Tage', 'Widgets', 'Health: Aktivitäten', 'Wochenanalyse']);
   });
 
   test('ohne eingetragenes Foto keine zweite Versorgung der Widgets', () async {
@@ -350,6 +417,7 @@ void main() {
 
   test('Abruf scheitert: Widgets und Fotos trotzdem, Garmin-Aktivitäten ebenso', () async {
     health.unavailable = StateError('kaputt');
+    garminActivity = true;
     final host = await open(withHealth: true, withPhoto: true);
     expect(await BackgroundRefresh.run(RefreshTrigger.schedule, host), isTrue);
     expect(events, ['Garmin: Tage', 'Widgets', 'Garmin: Aktivitäten', 'Widgets', 'Foto', 'Widgets', 'Wochenanalyse']);
@@ -358,14 +426,14 @@ void main() {
   test('Kurzbefehl: weder Fotos noch Wochenanalyse', () async {
     final host = await open(withPhoto: true);
     expect(await BackgroundRefresh.run(RefreshTrigger.shortcut, host), isTrue);
-    expect(events, ['Garmin: Tage', 'Widgets', 'Garmin: Aktivitäten', 'Widgets']);
+    expect(events, ['Garmin: Tage', 'Widgets', 'Garmin: Aktivitäten']);
   });
 
   test('Kurzbefehl meldet einen gescheiterten Abruf und versorgt die Widgets trotzdem', () async {
     health.unavailable = StateError('kaputt');
-    final host = await open(withGarmin: false, withWhoop: true, withHealth: true);
+    final host = await open(withGarmin: false, withHealth: true);
     expect(await BackgroundRefresh.run(RefreshTrigger.shortcut, host), isFalse);
-    expect(events.last, 'Widgets');
+    expect(events, ['Widgets']);
   });
 
   test('Foto-Lauf: eingetragenes Foto steht danach in den Widgets', () async {

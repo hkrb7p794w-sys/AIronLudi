@@ -142,7 +142,7 @@ abstract final class BackgroundRefresh {
     try {
       if (container.read(appModelProvider).isDemo) return true;
       final service = container.read(pendingMealServiceProvider);
-      await _logPendingMeals(container);
+      await _logPendingMeals(container, _RunWidgets(container));
       if (!service.hasAutoLog) return true;
       if (host.isIOS) await scheduleMeals(host: host);
       return !host.isAndroid;
@@ -164,11 +164,9 @@ abstract final class BackgroundRefresh {
     }
   }
 
-  static Future<void> _publishWidgets(ProviderContainer container) => container.read(widgetPublisherProvider).publish();
-
-  static Future<void> _logPendingMeals(ProviderContainer container) async {
+  static Future<void> _logPendingMeals(ProviderContainer container, _RunWidgets widgets) async {
     final logged = await container.read(pendingMealServiceProvider).processDue(notify: true);
-    if (logged.isNotEmpty) await _succeeds(() => _publishWidgets(container));
+    if (logged.isNotEmpty) await _succeeds(widgets.finish);
   }
 
   static Future<bool> _succeeds(Future<void> Function() work) async {
@@ -180,23 +178,17 @@ abstract final class BackgroundRefresh {
     }
   }
 
-  static Future<void> _fetch(ProviderContainer container, {required bool requested}) async {
+  static Future<void> _fetch(ProviderContainer container, _RunWidgets widgets, {required bool requested}) async {
     final model = container.read(appModelProvider);
-    Future<void> publish() => _publishWidgets(container);
     await model.start();
     if (!requested) {
-      await model.syncIfDue(onDayValues: publish);
+      await model.syncIfDue(onDayValues: widgets.updateIfChanged);
     } else if (BackgroundRefreshPlan.requestedSyncIsDue(lastSync: model.lastSync, now: DateTime.now())) {
-      // Wie „Jetzt abrufen“: ohne Wartezeit nach Fehlern, nur nicht zweimal in wenigen Minuten.
       model.refreshGoalGuards();
-      await model.syncNow(onDayValues: publish);
+      await model.syncNow(onDayValues: widgets.updateIfChanged);
     }
   }
 
-  /// Ein Durchlauf im Hintergrund: abrufen, wenn fällig, und die Widgets versorgen (schon nach den Tageswerten jeder
-  /// Quelle), dann wartende Fotos eintragen und den nächsten Lauf planen. Der Kurzbefehl ([RefreshTrigger.shortcut])
-  /// hat wenig Zeit: Er ruft nur ab und versorgt die Widgets; Fotos und Wochenanalyse bleiben dem regelmäßigen Abruf
-  /// und dem Öffnen der App.
   static Future<bool> run([
     RefreshTrigger trigger = RefreshTrigger.schedule,
     BackgroundHost host = const BackgroundHost(),
@@ -209,10 +201,11 @@ abstract final class BackgroundRefresh {
       if (model.isDemo || !settings.isReady) return true;
       planWith = settings.sleep;
       final requested = trigger == RefreshTrigger.shortcut;
-      final fetched = await _succeeds(() => _fetch(container, requested: requested));
-      final published = await _succeeds(() => _publishWidgets(container));
+      final widgets = _RunWidgets(container);
+      final fetched = await _succeeds(() => _fetch(container, widgets, requested: requested));
+      final published = await _succeeds(widgets.finish);
       if (requested) return fetched && published;
-      await _succeeds(() => _logPendingMeals(container));
+      await _succeeds(() => _logPendingMeals(container, widgets));
       // Wochenanalyse mit den frischen Werten, falls eingeschaltet und fällig; meldet sich per Mitteilung.
       await _succeeds(() => container.read(weeklyAnalysisProvider).runIfDue());
       return true;
@@ -224,6 +217,23 @@ abstract final class BackgroundRefresh {
       container.dispose();
       await database.close();
     }
+  }
+}
+
+final class _RunWidgets {
+  _RunWidgets(this._container);
+
+  final ProviderContainer _container;
+  bool _reloaded = false;
+
+  Future<void> updateIfChanged() async {
+    if (await _container.read(widgetPublisherProvider).publishIfChanged()) _reloaded = true;
+  }
+
+  Future<void> finish() async {
+    if (_reloaded) return updateIfChanged();
+    await _container.read(widgetPublisherProvider).publish();
+    _reloaded = true;
   }
 }
 
