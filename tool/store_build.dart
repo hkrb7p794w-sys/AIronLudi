@@ -40,11 +40,16 @@ void main(List<String> arguments) {
     stdout.writeln(brand.id);
     return;
   }
-  final dirty = Process.runSync('git', ['status', '--porcelain', '--untracked-files=no']).stdout as String;
-  if (dirty.trim().isNotEmpty && dirty.trim() != 'M $storeFile') {
-    stderr.writeln('Es gibt nicht gespeicherte Änderungen. Erst committen, damit sich alles zurücknehmen lässt.');
-    exitCode = 1;
-    return;
+  final dirty = unsavedFiles(
+    Process.runSync('git', ['status', '--porcelain', '--untracked-files=no']).stdout as String,
+  );
+  if (dirty.isNotEmpty) {
+    stderr.writeln('Nicht gespeicherte Änderungen: ${dirty.join(', ')}');
+    if (Platform.environment['GITHUB_ACTIONS'] != 'true') {
+      stderr.writeln('Erst committen, damit sich alles zurücknehmen lässt.');
+      exitCode = 1;
+      return;
+    }
   }
   final changed = storeFiles(brand);
   changed.forEach((path, content) => File(path).writeAsStringSync(content));
@@ -58,6 +63,12 @@ void main(List<String> arguments) {
     exitCode = 1;
   }
 }
+
+/// Geänderte Dateien aus `git status --porcelain`, ohne `store/store.json`.
+List<String> unsavedFiles(String status) => [
+  for (final line in const LineSplitter().convert(status))
+    if (line.length > 3 && line.substring(3) != storeFile) line.substring(3),
+];
 
 /// Angaben, ohne die nichts hochgeladen wird: der Name, der Server und die Adressen, die beide Stores auf dem Kaufbildschirm
 /// verlangen. Ohne Adresse blendet die App den Link still aus.

@@ -46,7 +46,7 @@ Abständen nach, holt die Werte vor allem anderen und zeigt, wie die Aktualisier
 
 ### T1: Der Plan fasst morgens alle 30 Minuten nach, bis die Nacht da ist
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** sonnet
@@ -73,7 +73,7 @@ mit dem Zeitpunkt des nächsten Abrufs und `retry` (gleiche Angaben) mit dem Nac
 
 ### T2: Die Nacht steht in den Widgets, bevor der Rest geladen ist
 
-- **Status:** offen
+- **Status:** in Arbeit
 - **Abhängig von:** –
 - **UI:** nein
 - **Modell:** opus
